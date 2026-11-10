@@ -1,0 +1,143 @@
+import {
+  ComposioApiError,
+  ComposioClient,
+} from '../client';
+
+function jsonResponse(payload: any, ok = true, status = 200) {
+  return {
+    ok,
+    status,
+    statusText: ok ? 'OK' : 'Error',
+    json: async () => payload,
+    text: async () => JSON.stringify(payload),
+  };
+}
+
+function makeFetch(responses: any[]) {
+  const calls: Array<{url: string; init: any}> = [];
+  const fetchFn = jest.fn(async (url: string, init: any) => {
+    calls.push({url, init});
+    const next = responses.shift();
+    if (next instanceof Error) {
+      throw next;
+    }
+    return next;
+  });
+  return {fetchFn, calls};
+}
+
+describe('ComposioClient', () => {
+  it('sends the x-api-key header and validates a good key', async () => {
+    const {fetchFn, calls} = makeFetch([jsonResponse({items: []})]);
+    const client = new ComposioClient('ak-test', fetchFn as any);
+    await client.validateKey('user-1');
+    expect(calls[0].url).toContain('/api/v3.1/connected_accounts');
+    expect(calls[0].url).toContain('user_ids=user-1');
+    expect(calls[0].init.headers['x-api-key']).toBe('ak-test');
+  });
+
+  it('surfaces the API error message on a bad key', async () => {
+    const {fetchFn} = makeFetch([
+      jsonResponse({error: {message: 'Invalid API key'}}, false, 401),
+    ]);
+    const client = new ComposioClient('ak-bad', fetchFn as any);
+    await expect(client.validateKey('user-1')).rejects.toMatchObject({
+      status: 401,
+      message: 'Invalid API key',
+    });
+  });
+
+  it('creates a Tool Router session and parses the id', async () => {
+    const {fetchFn, calls} = makeFetch([jsonResponse({session_id: 'sess-9'})]);
+    const client = new ComposioClient('ak', fetchFn as any);
+    const {sessionId} = await client.createToolRouterSession('user-1');
+    expect(sessionId).toBe('sess-9');
+    expect(calls[0].init.method).toBe('POST');
+    expect(JSON.parse(calls[0].init.body)).toEqual({user_id: 'user-1'});
+  });
+
+  it('parses connected accounts from the items wrapper', async () => {
+    const {fetchFn} = makeFetch([
+      jsonResponse({
+        items: [
+          {id: 'ca-1', toolkit: {slug: 'Gmail'}, status: 'ACTIVE'},
+          {id: 'ca-2', toolkit_slug: 'github', status: 'ACTIVE'},
+          {id: '', toolkit: {slug: 'broken'}, status: 'ACTIVE'},
+        ],
+      }),
+    ]);
+    const client = new ComposioClient('ak', fetchFn as any);
+    const accounts = await client.listConnectedAccounts('user-1');
+    expect(accounts).toEqual([
+      {connectedAccountId: 'ca-1', toolkitSlug: 'gmail', status: 'ACTIVE'},
+      {connectedAccountId: 'ca-2', toolkitSlug: 'github', status: 'ACTIVE'},
+    ]);
+  });
+
+  it('parses tools for a toolkit', async () => {
+    const {fetchFn} = makeFetch([
+      jsonResponse({
+        items: [
+          {
+            slug: 'GMAIL_SEND_EMAIL',
+            name: 'Send email',
+            description: 'Send an email',
+            input_parameters: {type: 'object', properties: {to: {type: 'string'}}},
+          },
+        ],
+      }),
+    ]);
+    const client = new ComposioClient('ak', fetchFn as any);
+    const tools = await client.listToolsForToolkit('gmail');
+    expect(tools).toHaveLength(1);
+    expect(tools[0]).toMatchObject({slug: 'GMAIL_SEND_EMAIL', toolkitSlug: 'gmail'});
+    expect(tools[0].parameters.type).toBe('object');
+  });
+
+  it('executes a tool and returns its data', async () => {
+    const {fetchFn, calls} = makeFetch([
+      jsonResponse({successful: true, data: {id: 'msg-1'}, error: null}),
+    ]);
+    const client = new ComposioClient('ak', fetchFn as any);
+    const result = await client.executeTool('GMAIL_SEND_EMAIL', 'user-1', {
+      to: 'a@b.c',
+    });
+    expect(result).toEqual({successful: true, data: {id: 'msg-1'}, error: undefined});
+    expect(calls[0].url).toContain('/tools/execute/GMAIL_SEND_EMAIL');
+    expect(JSON.parse(calls[0].init.body)).toEqual({
+      arguments: {to: 'a@b.c'},
+      user_id: 'user-1',
+    });
+  });
+
+  it('reports an unsuccessful execution with its error', async () => {
+    const {fetchFn} = makeFetch([
+      jsonResponse({successful: false, data: null, error: 'quota exceeded'}),
+    ]);
+    const client = new ComposioClient('ak', fetchFn as any);
+    const result = await client.executeTool('X', 'user-1', {});
+    expect(result.successful).toBe(false);
+    expect(result.error).toBe('quota exceeded');
+  });
+
+  it('returns the hosted-auth redirect URL from the link flow', async () => {
+    const {fetchFn} = makeFetch([
+      jsonResponse({items: [{id: 'ac-1'}]}),
+      jsonResponse({redirect_url: 'https://auth.composio.dev/start'}),
+    ]);
+    const client = new ComposioClient('ak', fetchFn as any);
+    const url = await client.createConnectLink('user-1', 'gmail', 'Gmail');
+    expect(url).toBe('https://auth.composio.dev/start');
+  });
+
+  it('explains the dashboard step when no auth config exists', async () => {
+    const {fetchFn} = makeFetch([jsonResponse({items: []})]);
+    const client = new ComposioClient('ak', fetchFn as any);
+    const err = await client
+      .createConnectLink('user-1', 'gmail', 'Gmail')
+      .catch(e => e);
+    expect(err).toBeInstanceOf(ComposioApiError);
+    expect(err.message).toMatch(/Composio dashboard/);
+    expect(err.message).toMatch(/Auth Configs/);
+  });
+});

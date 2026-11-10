@@ -1,0 +1,79 @@
+import React from 'react';
+
+import {
+  act,
+  fireEvent,
+  render as baseRender,
+  waitFor,
+} from '../../../../jest/test-utils';
+
+import {MemoriesScreen} from '../MemoriesScreen';
+import {memoryStore} from '../../../store/MemoryStore';
+import {__resetMockMemories} from '../../../../__mocks__/database';
+
+jest.mock('mobx-persist-store', () => ({
+  makePersistable: jest.fn().mockReturnValue(Promise.resolve()),
+}));
+
+const render = (ui: React.ReactElement) =>
+  baseRender(ui, {withSafeArea: true, withNavigation: true});
+
+describe('MemoriesScreen', () => {
+  beforeEach(async () => {
+    // The mocked DB collection is shared across tests in this file;
+    // clear it and reload the singleton store so each test starts empty.
+    __resetMockMemories();
+    await memoryStore.loadMemories();
+  });
+
+  it('shows the empty state when there are no memories', async () => {
+    const {getByText} = render(<MemoriesScreen />);
+    await waitFor(() => {
+      expect(getByText('No memories yet')).toBeTruthy();
+    });
+    expect(getByText(/Edit or delete anything here/i)).toBeTruthy();
+  });
+
+  it('adds a memory from the add form and shows it in the list', async () => {
+    const {getByTestId, getByText} = render(<MemoriesScreen />);
+    await waitFor(() => {
+      expect(getByText('No memories yet')).toBeTruthy();
+    });
+
+    fireEvent.press(getByTestId('memory-add-button'));
+    fireEvent.changeText(getByTestId('memory-title-input'), 'Prefers trains');
+    fireEvent.changeText(
+      getByTestId('memory-content-input'),
+      'Takes the train over flying when possible.',
+    );
+    fireEvent.press(getByTestId('memory-kind-preference'));
+    fireEvent.press(getByTestId('memory-save-button'));
+
+    await waitFor(() => {
+      expect(getByText('Prefers trains')).toBeTruthy();
+    });
+    expect(
+      getByText('Takes the train over flying when possible.'),
+    ).toBeTruthy();
+    expect(memoryStore.memories).toHaveLength(1);
+  });
+
+  it('removes a deleted memory from the list', async () => {
+    const created = await memoryStore.addMemory({
+      kind: 'fact',
+      title: 'Prefers trains',
+      content: 'Takes the train over flying when possible.',
+    });
+    const {getByText, queryByText} = render(<MemoriesScreen />);
+    await waitFor(() => {
+      expect(getByText('Prefers trains')).toBeTruthy();
+    });
+    await act(async () => {
+      await memoryStore.deleteMemory(created.id);
+    });
+    await waitFor(() => {
+      expect(queryByText('Prefers trains')).toBeNull();
+    });
+    expect(memoryStore.memories).toHaveLength(0);
+  });
+});

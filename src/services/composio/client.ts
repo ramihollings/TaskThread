@@ -1,0 +1,268 @@
+/**
+ * Composio API client (BYOK).
+ *
+ * Talks to the user's OWN Composio project with the project API key the
+ * user pasted in Settings. Base: https://backend.composio.dev/api/v3.1,
+ * auth header `x-api-key`. The fetch implementation is injectable so
+ * tests never touch the network.
+ *
+ * Response parsing is deliberately tolerant: Composio wraps lists in
+ * `{items: [...]}` / `{data: [...]}` depending on the endpoint, and field
+ * names for toolkits vary (`toolkit: {slug}` vs `toolkit_slug`). We key
+ * off the documented names first and fall back gracefully.
+ */
+
+export const COMPOSIO_API_BASE = 'https://backend.composio.dev/api/v3.1';
+
+export interface ComposioToolkitConnection {
+  connectedAccountId: string;
+  toolkitSlug: string;
+  status: string;
+}
+
+export interface ComposioToolInfo {
+  slug: string;
+  name: string;
+  description: string;
+  toolkitSlug: string;
+  /** JSON-schema object for the tool's arguments (OpenAI-style). */
+  parameters: Record<string, any>;
+}
+
+export interface ComposioExecuteResult {
+  successful: boolean;
+  data: unknown;
+  error?: string;
+}
+
+type FetchFn = (
+  url: string,
+  init: {method: string; headers: Record<string, string>; body?: string},
+) => Promise<{
+  ok: boolean;
+  status: number;
+  statusText: string;
+  json: () => Promise<any>;
+  text: () => Promise<string>;
+}>;
+
+export class ComposioApiError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'ComposioApiError';
+    this.status = status;
+  }
+}
+
+function asArray(payload: any): any[] {
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+  if (Array.isArray(payload?.items)) {
+    return payload.items;
+  }
+  if (Array.isArray(payload?.data)) {
+    return payload.data;
+  }
+  return [];
+}
+
+function toolkitSlugOf(item: any): string {
+  return (
+    item?.toolkit?.slug ??
+    item?.toolkit_slug ??
+    item?.toolkitSlug ??
+    item?.appName ??
+    ''
+  );
+}
+
+export class ComposioClient {
+  private readonly apiKey: string;
+  private readonly fetchFn: FetchFn;
+  private readonly base: string;
+
+  constructor(
+    apiKey: string,
+    fetchFn: FetchFn = fetch as unknown as FetchFn,
+    base: string = COMPOSIO_API_BASE,
+  ) {
+    this.apiKey = apiKey;
+    this.fetchFn = fetchFn;
+    this.base = base;
+  }
+
+  private async request<T>(
+    method: string,
+    path: string,
+    body?: Record<string, unknown>,
+  ): Promise<T> {
+    let response;
+    try {
+      response = await this.fetchFn(`${this.base}${path}`, {
+        method,
+        headers: {
+          'x-api-key': this.apiKey,
+          'Content-Type': 'application/json',
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch (err) {
+      throw new ComposioApiError(
+        0,
+        `Could not reach Composio: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    const payload = await response.json().catch(() => undefined);
+    if (!response.ok) {
+      const message =
+        payload?.error?.message ??
+        payload?.message ??
+        `Composio request failed (${response.status} ${response.statusText})`;
+      throw new ComposioApiError(response.status, String(message));
+    }
+    return payload as T;
+  }
+
+  /** Lightweight authenticated call used to validate a pasted API key. */
+  async validateKey(userId: string): Promise<void> {
+    await this.listConnectedAccounts(userId);
+  }
+
+  /** Create (or reuse server-side) a Tool Router session for the user. */
+  async createToolRouterSession(userId: string): Promise<{sessionId: string}> {
+    const payload = await this.request<any>('POST', '/tool_router/session', {
+      user_id: userId,
+    });
+    const sessionId = payload?.session_id ?? payload?.id ?? payload?.data?.id;
+    if (typeof sessionId !== 'string' || !sessionId) {
+      throw new ComposioApiError(
+        0,
+        'Composio did not return a Tool Router session id.',
+      );
+    }
+    return {sessionId};
+  }
+
+  async listConnectedAccounts(
+    userId: string,
+  ): Promise<ComposioToolkitConnection[]> {
+    const payload = await this.request<any>(
+      'GET',
+      `/connected_accounts?user_ids=${encodeURIComponent(userId)}&page_size=100`,
+    );
+    return asArray(payload)
+      .map(item => ({
+        connectedAccountId: String(item?.id ?? item?.connected_account_id ?? ''),
+        toolkitSlug: toolkitSlugOf(item).toLowerCase(),
+        status: String(item?.status ?? 'ACTIVE'),
+      }))
+      .filter(c => c.connectedAccountId && c.toolkitSlug);
+  }
+
+  async listToolsForToolkit(toolkitSlug: string): Promise<ComposioToolInfo[]> {
+    const payload = await this.request<any>(
+      'GET',
+      `/tools?toolkit_slug=${encodeURIComponent(toolkitSlug)}&page_size=50`,
+    );
+    return asArray(payload)
+      .map(item => ({
+        slug: String(item?.slug ?? ''),
+        name: String(item?.name ?? item?.slug ?? ''),
+        description: String(item?.description ?? ''),
+        toolkitSlug: toolkitSlugOf(item).toLowerCase() || toolkitSlug,
+        parameters: (item?.input_parameters ??
+          item?.parameters ?? {type: 'object', properties: {}}) as Record<
+          string,
+          any
+        >,
+      }))
+      .filter(t => t.slug);
+  }
+
+  async executeTool(
+    toolSlug: string,
+    userId: string,
+    args: Record<string, unknown>,
+  ): Promise<ComposioExecuteResult> {
+    const payload = await this.request<any>(
+      'POST',
+      `/tools/execute/${encodeURIComponent(toolSlug)}`,
+      {arguments: args, user_id: userId},
+    );
+    const data = payload?.data ?? payload;
+    const error = payload?.error;
+    return {
+      successful: payload?.successful !== false && !error,
+      data,
+      error:
+        typeof error === 'string'
+          ? error
+          : error?.message
+            ? String(error.message)
+            : undefined,
+    };
+  }
+
+  async findAuthConfigId(toolkitSlug: string): Promise<string | null> {
+    const payload = await this.request<any>(
+      'GET',
+      `/auth_configs?toolkit_slug=${encodeURIComponent(toolkitSlug)}&page_size=10`,
+    );
+    const first = asArray(payload)[0];
+    const id = first?.id ?? first?.auth_config_id;
+    return typeof id === 'string' && id ? id : null;
+  }
+
+  /**
+   * Start Composio's hosted auth for a toolkit. Returns the redirect URL
+   * to open in the browser. Throws a plain-language error when the
+   * project has no auth config for the toolkit yet.
+   */
+  async createConnectLink(
+    userId: string,
+    toolkitSlug: string,
+    toolkitLabel: string,
+  ): Promise<string> {
+    const authConfigId = await this.findAuthConfigId(toolkitSlug);
+    if (!authConfigId) {
+      throw new ComposioApiError(
+        0,
+        `Your Composio project has no sign-in setup for ${toolkitLabel} yet. Open your Composio dashboard, add ${toolkitLabel} under Auth Configs, then try again.`,
+      );
+    }
+    const payload = await this.request<any>('POST', '/connected_accounts/link', {
+      user_id: userId,
+      auth_config_id: authConfigId,
+    });
+    const redirectUrl = payload?.redirect_url ?? payload?.redirectUrl;
+    if (typeof redirectUrl !== 'string' || !redirectUrl) {
+      throw new ComposioApiError(
+        0,
+        'Composio did not return a sign-in link for this app.',
+      );
+    }
+    return redirectUrl;
+  }
+
+  async deleteConnectedAccount(connectedAccountId: string): Promise<void> {
+    await this.request(
+      'DELETE',
+      `/connected_accounts/${encodeURIComponent(connectedAccountId)}`,
+    );
+  }
+}
+
+/** Popular toolkits offered in the "Connect an app" list. */
+export const POPULAR_TOOLKITS: Array<{slug: string; label: string; blurb: string}> = [
+  {slug: 'gmail', label: 'Gmail', blurb: 'Read and send email.'},
+  {
+    slug: 'googlecalendar',
+    label: 'Google Calendar',
+    blurb: 'See and manage your calendar events.',
+  },
+  {slug: 'github', label: 'GitHub', blurb: 'Repos, issues, and pull requests.'},
+  {slug: 'slack', label: 'Slack', blurb: 'Read and post messages.'},
+  {slug: 'notion', label: 'Notion', blurb: 'Pages and databases.'},
+];

@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Task Thread</string>
+    <string name="automation_service_description">Task Thread Automation: lets Task Thread read the screen and tap, type and scroll on your behalf to run your saved Routines. Only enabled when you turn it on in Accessibility settings.</string>
+</resources>

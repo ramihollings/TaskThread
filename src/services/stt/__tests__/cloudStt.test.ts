@@ -1,0 +1,94 @@
+import {Platform} from 'react-native';
+
+import {
+  startCloudRecording,
+  stopCloudRecording,
+  transcribeCloudAudio,
+} from '../cloudStt';
+import {CLOUD_RECORDER_AUDIO_SET} from '../constants';
+
+describe('cloud STT', () => {
+  const target = {serverUrl: 'https://api.example.com/v1/', apiKey: 'sk-test'};
+
+  it('records to an .m4a file and stops it', async () => {
+    const recorder = {
+      startRecorder: jest.fn().mockResolvedValue('/docs/stt/recording.m4a'),
+      stopRecorder: jest.fn().mockResolvedValue('/docs/stt/recording.m4a'),
+    };
+    const uri = await startCloudRecording({
+      recorder,
+      documentDirectoryPath: '/docs',
+    });
+    expect(uri).toBe('/docs/stt/recording.m4a');
+    // The recorder gets the platform audio set (AAC on iOS in Jest,
+    // MPEG_4/AAC on Android) — assert the wiring, not one platform.
+    expect(recorder.startRecorder).toHaveBeenCalledWith(
+      '/docs/stt/recording.m4a',
+      CLOUD_RECORDER_AUDIO_SET,
+    );
+    await expect(stopCloudRecording({recorder})).resolves.toBe(
+      '/docs/stt/recording.m4a',
+    );
+  });
+
+  it('posts the recording to the provider transcription endpoint', async () => {
+    const fetchFn = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({text: '  hello from the cloud  '}),
+    });
+    const text = await transcribeCloudAudio('/docs/stt/recording.m4a', target, {
+      fetchFn: fetchFn as any,
+    });
+    expect(text).toBe('hello from the cloud');
+    const [url, init] = fetchFn.mock.calls[0];
+    expect(url).toBe('https://api.example.com/v1/audio/transcriptions');
+    expect(init.method).toBe('POST');
+    expect(init.headers.Authorization).toBe('Bearer sk-test');
+    expect(init.body).toBeInstanceOf(FormData);
+  });
+
+  it('works without an API key (keyless local server)', async () => {
+    const fetchFn = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({text: 'ok'}),
+    });
+    await transcribeCloudAudio(
+      '/docs/stt/recording.m4a',
+      {serverUrl: 'http://localhost:8080/v1', apiKey: undefined},
+      {fetchFn: fetchFn as any},
+    );
+    expect(fetchFn.mock.calls[0][1].headers.Authorization).toBeUndefined();
+  });
+
+  it('throws on a non-200 provider response', async () => {
+    const fetchFn = jest.fn().mockResolvedValue({ok: false, status: 401});
+    await expect(
+      transcribeCloudAudio('/docs/stt/recording.m4a', target, {
+        fetchFn: fetchFn as any,
+      }),
+    ).rejects.toThrow('HTTP 401');
+  });
+
+  it('throws when the provider returns no text', async () => {
+    const fetchFn = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({}),
+    });
+    await expect(
+      transcribeCloudAudio('/docs/stt/recording.m4a', target, {
+        fetchFn: fetchFn as any,
+      }),
+    ).rejects.toThrow('no text');
+  });
+
+  it('propagates network failures', async () => {
+    const fetchFn = jest
+      .fn()
+      .mockRejectedValue(new TypeError('Network request failed'));
+    await expect(
+      transcribeCloudAudio('/docs/stt/recording.m4a', target, {
+        fetchFn: fetchFn as any,
+      }),
+    ).rejects.toThrow('Network request failed');
+  });
+});

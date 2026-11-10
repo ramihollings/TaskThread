@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AccessibilityService configuration for Task Thread automation.
+     Feeds the shared native automation layer used by both lanes:
+     Lane A (Task Thread Routines, prod-safe) and Lane B (autonomous phone
+     agent, sideload-only). The Lane B gate lives in JS — this config
+     is identical either way. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/automation_service_description"
+    android:accessibilityEventTypes="typeViewClicked|typeViewTextChanged|typeViewScrolled|typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:notificationTimeout="100"
+    android:canRetrieveWindowContent="true"
+    android:canTakeScreenshot="true"
+    android:canPerformGestures="true" />

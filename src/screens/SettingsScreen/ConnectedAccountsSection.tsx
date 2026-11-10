@@ -1,0 +1,313 @@
+/**
+ * Settings → "Connected accounts".
+ *
+ * One place that lists every model provider Task Thread can use and its
+ * status: the two plan sign-ins (ChatGPT, Grok — buttons reflect the
+ * feature flags in src/api/providerConnect/config.ts honestly), then
+ * the API-key providers whose connect flow is fully live today
+ * (validate the key against the provider, save it as a server, fetch
+ * its models).
+ *
+ * Copy is deliberately plain ("Connect a provider", no "endpoint"
+ * jargon); a design/localization pass comes later, so strings here are
+ * literals rather than l10n keys for now.
+ */
+
+import React, {useEffect, useState} from 'react';
+import {View, Linking} from 'react-native';
+
+import {observer} from 'mobx-react-lite';
+import {Button, Card, Text, TextInput} from 'react-native-paper';
+
+import {useTheme} from '../../hooks';
+import {createStyles} from './styles';
+
+import {modelStore, serverStore} from '../../store';
+// Direct import (not via the store index): ModelStore pulls this module
+// in during the index's own evaluation, and the index re-export binding
+// can resolve to undefined in that cycle. ModelStore does the same.
+import {providerAuthStore} from '../../store/ProviderAuthStore';
+import type {PlanProviderId} from '../../api/providerConnect/config';
+import {
+  chatgptOssLoopbackEnabled,
+  chatgptPlanEnabled,
+} from '../../api/providerConnect/config';
+import {API_KEY_PROVIDERS} from '../../api/providerConnect/presets';
+import type {ApiKeyProviderPreset} from '../../api/providerConnect/presets';
+import {
+  connectApiKeyProvider,
+  disconnectApiKeyProvider,
+  findProviderServer,
+} from '../../api/providerConnect/connect';
+
+const PLAN_CARDS: Array<{
+  id: PlanProviderId;
+  title: string;
+  description: string;
+  pendingNote: string;
+}> = [
+  {
+    id: 'chatgpt',
+    title: 'ChatGPT',
+    description: 'Use your ChatGPT plan (Plus or Pro) for AI requests.',
+    pendingNote:
+      'Sign-in with ChatGPT is coming — Task Thread is waiting for OpenAI partner approval. You can use an OpenAI API key below today.',
+  },
+  {
+    id: 'grok',
+    title: 'Grok',
+    description: 'Use your SuperGrok or X Premium+ plan for AI requests.',
+    pendingNote:
+      'Grok plan sign-in is not available yet. You can connect Grok with an API key below today.',
+  },
+];
+
+const PlanAccountCard: React.FC<{card: (typeof PLAN_CARDS)[number]}> =
+  observer(({card}) => {
+    const theme = useTheme();
+    const styles = createStyles(theme);
+    const state = providerAuthStore.stateFor(card.id);
+    const enabled = providerAuthStore.isEnabled(card.id);
+    // Sideload-only OSS loopback test: ChatGPT only, commercial flag
+    // still off. Plain-language labeling so the test is never
+    // mistaken for the finished partner sign-in.
+    const isOssTest =
+      card.id === 'chatgpt' && !chatgptPlanEnabled && chatgptOssLoopbackEnabled;
+
+    // When a plan connects, pull its live model catalog into the picker.
+    useEffect(() => {
+      if (state.status === 'connected') {
+        modelStore.fetchPlanModels(card.id);
+      }
+    }, [state.status, card.id]);
+
+    return (
+      <View
+        style={[
+          styles.settingItemContainer,
+          state.status === 'connected' && {
+            borderWidth: 1,
+            borderColor: theme.colors.activeBorder,
+            borderRadius: 12,
+            padding: 12,
+          },
+        ]}
+        testID={`plan-card-${card.id}`}>
+        <Text variant="titleMedium" style={styles.textLabel}>
+          {card.title}
+        </Text>
+        <Text variant="labelSmall" style={styles.textDescription}>
+          {card.description}
+        </Text>
+        {state.status === 'connected' ? (
+          <>
+            <Text variant="labelSmall" style={styles.textDescription}>
+              Connected{state.accountLabel ? ` as ${state.accountLabel}` : ''}
+              {isOssTest ? ' (sideload test)' : ''}
+            </Text>
+            <Button
+              mode="outlined"
+              testID={`plan-disconnect-${card.id}`}
+              onPress={() => providerAuthStore.disconnect(card.id)}>
+              Disconnect
+            </Button>
+          </>
+        ) : (
+          <>
+            {!enabled && (
+              <Text variant="labelSmall" style={styles.textDescription}>
+                {card.pendingNote}
+              </Text>
+            )}
+            {isOssTest && (
+              <Text variant="labelSmall" style={styles.textDescription}>
+                Sideload-only test: sign in with your own Plus or Pro
+                account to try ChatGPT plan use. This is a test of a
+                sign-in method, not the finished feature — you can
+                disconnect any time.
+              </Text>
+            )}
+            {state.status === 'connecting' &&
+              state.pendingUserCode && (
+                <Text variant="labelSmall" style={styles.textDescription}>
+                  Enter this code to finish signing in: {state.pendingUserCode}
+                </Text>
+              )}
+            {state.status === 'error' && state.error && (
+              <Text variant="labelSmall" style={styles.errorText}>
+                {state.error}
+              </Text>
+            )}
+            <Button
+              mode="contained"
+              disabled={!enabled || state.status === 'connecting'}
+              loading={state.status === 'connecting'}
+              testID={`plan-connect-${card.id}`}
+              onPress={() => providerAuthStore.connect(card.id)}>
+              {card.id === 'chatgpt' ? 'Continue with ChatGPT' : 'Connect Grok'}
+            </Button>
+            {state.status === 'connecting' &&
+              state.pendingVerificationUrl && (
+                <Button
+                  mode="text"
+                  onPress={() =>
+                    Linking.openURL(state.pendingVerificationUrl!)
+                  }>
+                  Open the sign-in page
+                </Button>
+              )}
+          </>
+        )}
+      </View>
+    );
+  });
+
+const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
+  ({preset}) => {
+    const theme = useTheme();
+    const styles = createStyles(theme);
+    const [apiKey, setApiKey] = useState('');
+    const [customUrl, setCustomUrl] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | undefined>(undefined);
+    const [connectedCount, setConnectedCount] = useState<
+      number | undefined
+    >(undefined);
+
+    const server = findProviderServer(preset);
+    const discoveredCount = server
+      ? serverStore.serverModels.get(server.id)?.length
+      : undefined;
+    const isConnected = server !== undefined;
+
+    const onConnect = async () => {
+      setBusy(true);
+      setError(undefined);
+      const result = await connectApiKeyProvider(
+        preset,
+        apiKey,
+        preset.id === 'custom' ? customUrl : undefined,
+      );
+      setBusy(false);
+      if (result.ok) {
+        setApiKey('');
+        setConnectedCount(result.modelCount);
+      } else {
+        setError(result.error);
+      }
+    };
+
+    return (
+      <View
+        style={styles.settingItemContainer}
+        testID={`provider-card-${preset.id}`}>
+        <Text variant="titleMedium" style={styles.textLabel}>
+          {preset.name}
+        </Text>
+        <Text variant="labelSmall" style={styles.textDescription}>
+          {preset.description}
+        </Text>
+        {preset.subscriptionNote && (
+          <Text variant="labelSmall" style={styles.textDescription}>
+            {preset.subscriptionNote}
+          </Text>
+        )}
+        {isConnected ? (
+          <>
+            <Text variant="labelSmall" style={styles.textDescription}>
+              Connected
+              {` — ${(discoveredCount ?? connectedCount ?? 0)} models available`}
+            </Text>
+            <Button
+              mode="outlined"
+              testID={`provider-disconnect-${preset.id}`}
+              onPress={() => {
+                disconnectApiKeyProvider(preset);
+                setConnectedCount(undefined);
+              }}>
+              Disconnect
+            </Button>
+          </>
+        ) : (
+          <>
+            {preset.id === 'custom' && (
+              <TextInput
+                mode="outlined"
+                label="Server address"
+                placeholder="https://your-server.example.com"
+                autoCapitalize="none"
+                autoCorrect={false}
+                value={customUrl}
+                onChangeText={setCustomUrl}
+                style={styles.textInput}
+                testID={`provider-url-${preset.id}`}
+              />
+            )}
+            <TextInput
+              mode="outlined"
+              label="API key"
+              placeholder="Paste your key"
+              autoCapitalize="none"
+              autoCorrect={false}
+              secureTextEntry
+              value={apiKey}
+              onChangeText={setApiKey}
+              style={styles.textInput}
+              testID={`provider-key-${preset.id}`}
+            />
+            {error && (
+              <Text variant="labelSmall" style={styles.errorText}>
+                {error}
+              </Text>
+            )}
+            <View style={styles.switchContainer}>
+              {preset.keyPageUrl ? (
+                <Button
+                  mode="text"
+                  testID={`provider-getkey-${preset.id}`}
+                  onPress={() => Linking.openURL(preset.keyPageUrl)}>
+                  Get a key
+                </Button>
+              ) : (
+                <View />
+              )}
+              <Button
+                mode="contained"
+                loading={busy}
+                disabled={busy || !apiKey.trim()}
+                testID={`provider-connect-${preset.id}`}
+                onPress={onConnect}>
+                Connect
+              </Button>
+            </View>
+          </>
+        )}
+      </View>
+    );
+  },
+);
+
+export const ConnectedAccountsSection: React.FC = observer(() => {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+  return (
+    <Card
+      elevation={0}
+      style={styles.card}
+      testID="connected-accounts-card">
+      <Card.Title title="Connected accounts" />
+      <Card.Content>
+        <Text variant="labelSmall" style={styles.textDescription}>
+          Connect a provider to use its models in Task Thread. Keys and
+          sign-ins stay on this device.
+        </Text>
+        {PLAN_CARDS.map(card => (
+          <PlanAccountCard key={card.id} card={card} />
+        ))}
+        {API_KEY_PROVIDERS.map(preset => (
+          <ApiKeyCard key={preset.id} preset={preset} />
+        ))}
+      </Card.Content>
+    </Card>
+  );
+});

@@ -1,0 +1,26 @@
+{
+  "extends": "@react-native/typescript-config/tsconfig.json",
+  "compilerOptions": {
+    "noImplicitAny": false,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "useDefineForClassFields": true,
+    "skipLibCheck": true,
+    // whisper.rn 0.7.4 ships types but its `exports` map has no `.`
+    // entry, so bundler resolution cannot find it. These paths point
+    // at the real shipped types (TS only — Metro/Jest resolve the
+    // runtime modules separately; see NATIVE_SETUP.md).
+    "paths": {
+      "whisper.rn": [
+        "./node_modules/whisper.rn/lib/typescript/index.d.ts"
+      ],
+      "whisper.rn/realtime-transcription": [
+        "./node_modules/whisper.rn/lib/typescript/realtime-transcription/index.d.ts"
+      ],
+      "whisper.rn/realtime-transcription/adapters/AudioPcmStreamAdapter": [
+        "./node_modules/whisper.rn/lib/typescript/realtime-transcription/adapters/AudioPcmStreamAdapter.d.ts"
+      ]
+    }
+  },
+  "exclude": ["node_modules", "e2e"]
+}
