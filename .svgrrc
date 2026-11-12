@@ -3,5 +3,29 @@
     "#333333": "{props.fill}",
     "#858585": "{props.fill}",
     "#FF653F": "{props.fill}"
+  },
+  "svgoConfig": {
+    "plugins": [
+      {
+        "name": "preset-default",
+        "params": {
+          "overrides": {
+            "inlineStyles": {
+              "onlyMatchedOnce": false
+            },
+            "removeViewBox": false,
+            "removeUnknownsAndDefaults": false,
+            "convertColors": false
+          }
+        }
+      },
+      {
+        "name": "removeAttrs",
+        "params": {
+          "attrs": "style"
+        }
+      }
+    ]
   }
 }
+

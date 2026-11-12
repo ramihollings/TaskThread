@@ -490,17 +490,18 @@ const HydrationHold = () => {
 // theme dependency — is the chosen host. While unhydrated it renders the
 // neutral background-only hold above.
 const AppWithMigrationWrapper = observer(() => {
-  if (!isHydrated(uiStore)) {
-    return <HydrationHold />;
-  }
   return (
     // Root error boundary: a render throw anywhere below (avatar, chat,
-    // onboarding) becomes a fallback screen with a retry button instead
+    // onboarding, hydration hold) becomes a fallback screen with a retry button instead
     // of a fatal crash in release builds.
     <ErrorBoundary>
-      <AppWithMigration>
-        <App />
-      </AppWithMigration>
+      {!isHydrated(uiStore) ? (
+        <HydrationHold />
+      ) : (
+        <AppWithMigration>
+          <App />
+        </AppWithMigration>
+      )}
     </ErrorBoundary>
   );
 });
