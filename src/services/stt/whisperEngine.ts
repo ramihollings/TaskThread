@@ -20,9 +20,20 @@
  * neural engines.
  */
 import * as RNFS from '@dr.pogodin/react-native-fs';
-import {initWhisper, type WhisperContext} from 'whisper.rn';
-import {AudioPcmStreamAdapter} from 'whisper.rn/realtime-transcription/adapters/AudioPcmStreamAdapter';
+import type {initWhisper as initWhisperType, WhisperContext} from 'whisper.rn';
 import type {AudioStreamInterface} from 'whisper.rn/realtime-transcription';
+
+function getDefaultInitWhisper(): typeof initWhisperType {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const whisperRn = require('whisper.rn');
+  return whisperRn.initWhisper;
+}
+
+function getDefaultAudioStream(): AudioStreamInterface {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const {AudioPcmStreamAdapter} = require('whisper.rn/realtime-transcription/adapters/AudioPcmStreamAdapter');
+  return new AudioPcmStreamAdapter();
+}
 
 import {
   STT_LANGUAGE,
@@ -51,7 +62,7 @@ export interface WhisperEngineFs {
 }
 
 export interface WhisperEngineDeps {
-  initWhisperFn?: typeof initWhisper;
+  initWhisperFn?: typeof initWhisperType;
   createAudioStream?: () => AudioStreamInterface;
   fs?: WhisperEngineFs;
   /** Test seam: replaces the wall-clock auto-stop timer. */
@@ -105,9 +116,10 @@ export class WhisperEngine {
 
   constructor(deps: WhisperEngineDeps = {}) {
     this.deps = {
-      initWhisperFn: deps.initWhisperFn ?? initWhisper,
-      createAudioStream:
-        deps.createAudioStream ?? (() => new AudioPcmStreamAdapter()),
+      initWhisperFn:
+        deps.initWhisperFn ??
+        ((...args) => getDefaultInitWhisper()(...args)),
+      createAudioStream: deps.createAudioStream ?? getDefaultAudioStream,
       fs:
         deps.fs ??
         (RNFS as unknown as WhisperEngineFs),

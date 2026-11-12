@@ -74,6 +74,7 @@ class MainActivity : ReactActivity() {
    */
   private fun fixExternalDisplayDensity() {
       try {
+          DisplayMetricsHolder.initDisplayMetricsIfNotInitialized(this)
           val screenMetrics = DisplayMetricsHolder.getScreenDisplayMetrics()
           val windowMetrics = DisplayMetricsHolder.getWindowDisplayMetrics()
           if (screenMetrics.densityDpi != windowMetrics.densityDpi) {

@@ -15,8 +15,6 @@
  * why on-device capture goes through whisper.rn's PCM stream adapter
  * instead (see whisperEngine.ts).
  */
-import Sound from 'react-native-nitro-sound';
-
 import {
   CLOUD_RECORDING_FILENAME,
   CLOUD_RECORDER_AUDIO_SET,
@@ -32,6 +30,19 @@ export interface CloudRecorder {
     meteringEnabled?: boolean,
   ) => Promise<string>;
   stopRecorder: () => Promise<string>;
+}
+
+// react-native-nitro-sound is lazy-loaded on demand to avoid eager
+// native/JSI initialization during bundle evaluation.
+let defaultRecorderInstance: CloudRecorder | null = null;
+function getDefaultRecorder(): CloudRecorder {
+  if (!defaultRecorderInstance) {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const soundModule = require('react-native-nitro-sound');
+    defaultRecorderInstance = (soundModule.default ??
+      soundModule) as unknown as CloudRecorder;
+  }
+  return defaultRecorderInstance;
 }
 
 export interface CloudSttDeps {
@@ -50,7 +61,7 @@ export interface CloudSttTarget {
 export async function startCloudRecording(
   deps: CloudSttDeps = {},
 ): Promise<string> {
-  const recorder = deps.recorder ?? (Sound as unknown as CloudRecorder);
+  const recorder = deps.recorder ?? getDefaultRecorder();
   const dir = getSttDir(
     deps.documentDirectoryPath ?? '/tmp',
   );
@@ -65,7 +76,7 @@ export async function startCloudRecording(
 export async function stopCloudRecording(
   deps: CloudSttDeps = {},
 ): Promise<string> {
-  const recorder = deps.recorder ?? (Sound as unknown as CloudRecorder);
+  const recorder = deps.recorder ?? getDefaultRecorder();
   return recorder.stopRecorder();
 }
 
