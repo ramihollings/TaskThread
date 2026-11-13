@@ -50,6 +50,7 @@ jobs:
     name: Build Prod & Sideload APKs
     needs: checks
     runs-on: ubuntu-latest
+    timeout-minutes: 240
     steps:
       - name: Free disk space on runner
         run: |
@@ -96,6 +97,8 @@ jobs:
 
       - name: Setup ccache
         uses: ./.github/actions/setup-ccache
+        with:
+          max-size: 5G
 
       - name: Setup Hexagon SDK
         uses: ./.github/actions/setup-hexagon-sdk
