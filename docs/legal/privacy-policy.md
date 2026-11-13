@@ -1,0 +1,117 @@
+# Task Thread Privacy Policy
+
+**Draft—not yet effective**
+
+This is a review draft. The release behavior and final publisher identity must be confirmed, and this policy approved before publication. No effective date has been assigned.
+
+- **Operator/publisher:** Mr.Technology
+- **Website:** `https://mr.technology`
+- **Privacy, support, and content-report contact:** editor@mr.technology
+- **Proposed publication location:** `https://mr.technology/privacy/task-thread` — proposed, not live or verified.
+
+## 1. What this policy covers
+
+Task Thread is a mobile AI workspace for conversations, downloaded models, saved memories, voice and image input, and optional connections to external AI providers and tools. This policy describes the Android app, including its intended Google Play edition and separate sideload edition. Features available in an installed edition determine which data flows apply.
+
+“We” means the operator identified above. Task Thread does not require a Task Thread account. Accounts, API keys, and subscriptions you use with Google or other external services are separate from Task Thread.
+
+Local model inference runs on your device. Other features can contact external services, and Android can back up eligible app data. Using a local model does not by itself prevent network requests from downloads, connected tools, browsing, or other enabled features.
+
+## 2. Information stored or processed on your device
+
+The app stores information needed to provide and remember your workspace, including:
+
+- Conversation text, generated responses, titles, timestamps, tool activity and results, and related conversation settings or metadata.
+- Saved memories about facts, preferences, and decisions, including notes derived from conversations. Memories are stored separately from the source conversation.
+- Personas or Threads, instructions, model selections, routing and generation preferences, and other app settings.
+- Downloaded AI, speech-recognition, and speech-output model files; model metadata; and download progress, URLs, and error information.
+- Images you select or capture, document text you import, audio recordings or transcripts used for voice input, and associated working files or references.
+- Configured provider and tool connections, account labels, authorization state, and credentials needed to use those services.
+- Saved Android Routines, their steps and configured inputs, and local diagnostic information.
+
+These data support conversations, personalization, memory management, model operation, automation, and troubleshooting. The app uses its local database, settings storage, and files. Several provider, search, MCP, and Composio credentials use the operating system's credential storage. App databases and files also store data; authenticated download state can contain authorization information.
+
+## 3. External AI providers, routing, and saved memories
+
+If you configure or connect an external AI provider or remote server, the app sends requests to that service to perform the selected task. Requests can include your prompt, relevant conversation history, system or persona instructions, saved-memory context, tool descriptions, tool arguments and results, and images or imported document text included in the conversation. They also include technical request details such as the requested model and generation settings. Authentication uses the credentials for that connection.
+
+Automatic routing can select an available cloud model according to the app's routing configuration and your settings. A remote server may be on your own network or operated by another organization. Its operator receives the information sent to it.
+
+**Saved-memory context can be included in ordinary cloud chat requests even when cloud memory consolidation is turned off.** Cloud consolidation is a separate optional setting: when enabled and used, it can send recent conversation text and existing memories to the active remote model to create, correct, or organize memories. Turning off cloud consolidation does not remove memory context from ordinary remote conversations.
+
+The external provider's terms, privacy policy, account settings, and agreement with you govern its handling of requests. Those rules may address retention, human review, model improvement or training, security, and processing locations. This policy does not promise that a provider offers zero retention or excludes training. Review the service's policies and controls before sending sensitive information.
+
+## 4. Microphone, camera, documents, and speech
+
+The app requests microphone access for voice input and camera access for image or camera features. It reads documents and images you select through the device's file or media interfaces. Imported document text can become part of a prompt; selected or captured images can be supplied to a compatible model. Information included in a remote-model request leaves the device.
+
+Voice input can use an on-device Whisper model or a configured provider's transcription endpoint. **The default automatic voice selection can fall back to cloud transcription when the local model is unavailable or its download fails and a cloud provider is available.** The cloud path records audio to a working file and uploads it to that configured provider, which returns a transcript. The reviewed interface has no separate switch to force on-device transcription. To avoid uploading voice recordings, use typed input instead of recording, or revoke microphone permission in Android settings. A transcript sent as chat input follows the conversation data flows described above.
+
+Downloaded neural speech-output engines process reply text on the device. The system speech option passes text to the device's configured speech engine; that engine's processing and network behavior depend on the engine and device settings.
+
+You can revoke camera and microphone permissions in Android settings. Features that need those permissions will then be unavailable. Revoking permission does not erase information already recorded, saved, or sent.
+
+## 5. Model browsing, downloads, and technical requests
+
+Browsing or downloading models contacts the model host or download service, such as Hugging Face, and may involve its delivery network. The recipient receives the search terms or requested model/file URL, your IP address, request timing and ordinary connection metadata, and any authentication token required for that request. Hugging Face requests identify the app and its version in a user-agent header.
+
+The app also downloads speech model assets and can retrieve model recommendation or device-rule updates from external hosts, including a content delivery network. These requests disclose ordinary network metadata to their recipients. Downloading a local model does not itself require sending your conversations to the model host.
+
+## 6. Connected tools, MCP, Composio, search, and browsing
+
+Enabled tools extend what a model can read and do. A model may call an enabled tool during a conversation or task. Do not assume that every tool request or action has a separate confirmation screen.
+
+- **MCP servers:** The app sends the called tool's name and arguments, plus connection and authentication information needed for the request, to the server you connect. Tool arguments can include information from your task. Server results return to the conversation and may be sent to its AI provider.
+- **Composio and connected apps:** The app sends your Composio API key and requests to Composio. Requests can include tool arguments and a persistent identifier generated for this app installation. Connected services may read or change information within the permissions you grant, for example retrieving records or sending content. Their results can become AI model context. Composio and the connected service each have their own data handling practices.
+- **Web search and page reading:** Search providers receive search queries and the credentials required for their service. Page-reading requests can send the requested URL to an extraction service; the current default reader uses Jina AI's `r.jina.ai`. Search results and extracted page text can be included in subsequent model requests.
+- **Browser tools:** An embedded browser loads real websites, runs their JavaScript, and supports cookies, third-party cookies, and website storage. Sites and their embedded services can receive normal browser requests, entered information, and actions. Browser page text and action results can return to the model. The browser can navigate, enter text, and click controls as part of a task, including when its page is not visible in the chat interface.
+
+External services can retain information or perform actions outside the app. Their policies and the permissions you grant control that processing. Choose trusted connections and review the access you grant. Removing a local connection does not reverse a message sent, a record changed, or another completed external action.
+
+## 7. Android Accessibility and the two editions
+
+Both Android editions support user-defined Routines through an optional Accessibility service. When you enable that service in Android settings, the app can inspect accessible screen elements, including text, labels, layout, and the foreground app, and can perform taps, text entry, scrolling, and navigation to record or replay a Routine. Routine steps and configuration are stored locally. Recording masks captured typed input and omits password-field text, but other visible screen content can still contain personal information. Routine names and execution summaries or errors can appear in chat and can reach a remote model when that conversation uses one.
+
+The **separate sideload edition** additionally supports the autonomous Phone Agent. It uses your goal, the foreground app identifier, readable screen information, and recent actions or results to ask the selected model what to do next, then performs device gestures or navigation. If that selected model is remote, this screen and task information is sent to its provider. This can expose information visible in other apps. The reviewed Phone Agent uses screen descriptions in its model requests.
+
+The autonomous Phone Agent is intended to be excluded from the Google Play edition. Routines remain available in that edition. You can disable the Accessibility service through Android settings to stop its access; this does not erase saved Routines or information already sent elsewhere.
+
+## 8. Google Play purchases
+
+Where the installed edition offers Google Play purchases, Google processes payment details through its purchase interface. The app's billing integration receives purchase information such as product identifiers, purchase status, purchase tokens, transaction identifiers or times, and entitlement information to unlock and restore features. It does not provide Task Thread with your full payment-card details.
+
+Google's terms and privacy policy govern its payment processing and store records. Removing app data or uninstalling Task Thread does not cancel a subscription or delete Google's purchase records. Manage subscriptions through Google Play.
+
+## 9. Diagnostics, feedback, and contact
+
+The app records local startup stages and timestamps and writes diagnostic messages and errors to device or system logs. Logs can include feature activity, model/download details, errors, and information entered into reporting forms. Some download diagnostics can include authorization information. Review logs before sharing them and avoid including secrets in report text. Android, a device manufacturer, or Google Play may separately process diagnostics under their own settings and policies.
+
+**The built-in feedback, content-report, and model-error forms in the reviewed version do not deliver reports to the operator.** Their current implementation can log entries locally even if the interface shows success. Do not rely on those forms to send a privacy request or obtain support.
+
+For privacy questions, support, or content reports, email editor@mr.technology. If you separately send the operator a message or diagnostic material through a working contact channel, the operator receives what you choose to send and the contact details supplied by that channel. Do not include conversations, files, credentials, or other people's information unless needed for your request.
+
+## 10. Backups, retention, and deletion
+
+Local conversations, memories, configuration, and files can remain on your device until you delete them, remove relevant app data, or uninstall the app. Working files, caches, and system logs have separate lifecycles; this policy does not promise immediate secure erasure or a fixed retention period for them.
+
+Android backup and device transfer are enabled in the reviewed configuration. Depending on your Android version, device settings, and backup provider, eligible app databases, preferences, and files can be copied to cloud backup or another device. Current rules exclude some large model files, but do not exclude all personal app data. Manage those copies with your device or backup provider. Restoring a backup can restore previously saved app data.
+
+You can delete conversations in the app and view, edit, or delete saved memories. **Deleting a conversation does not automatically delete a memory derived from it; review memories separately.** Deleting a chat record does not necessarily remove selected source files, copied attachments, exports, working files, or backups. Conversation exports create additional files that you can save or share through other apps; manage those copies and their recipients separately.
+
+Connection controls have different effects. Disconnecting a connected AI-provider account clears its locally stored authorization tokens. For an MCP server, **Disconnect keeps its saved configuration and credentials; Remove deletes those local entries.** Removing a Composio key clears local access state, while disconnecting a linked app requests disconnection through Composio. These actions do not guarantee revocation of every external authorization or deletion of third-party records. Use the provider's own controls to revoke access and request deletion where needed. Website cookies and browser storage may require clearing app data if no dedicated control is available.
+
+Deleting app data or uninstalling normally removes the app's private local workspace, subject to Android behavior, credential storage, and backups. It does not erase shared/exported files, undo external actions, delete provider histories or Google purchase records, or cancel subscriptions. External recipients apply their own retention rules. For any information the operator actually receives through a contact channel, retention and applicable request handling must be confirmed with the operator; no support-record retention schedule has been established in this draft.
+
+## 11. Your choices and privacy rights
+
+You can choose local models, review routing settings, avoid or remove external connections, manage saved memories, delete conversations, and revoke Android permissions. To avoid cloud voice transcription, use typed input instead of recording, or revoke microphone permission in Android settings. To keep task content off external services, also consider routing, tools, browsing, exports, and Android backups.
+
+Depending on the law that applies to you and the processing involved, you may have rights to request access, correction, deletion, or a portable copy of personal information; to restrict or object to processing; or to withdraw consent where processing relies on it. You may also have a right to complain to a data protection authority. Send requests concerning information held by the operator to editor@mr.technology. We may need enough information to identify the request and verify your authority to make it.
+
+The operator cannot retrieve a device-only conversation merely from a Task Thread account, because there is no Task Thread account. Use the app's local controls for local records, and contact external services directly about information they hold. Your request should identify the service or data involved without sending unnecessary sensitive material.
+
+## 12. Changes and website scope
+
+When this policy is approved and published, it must identify its effective date. Changes to the app's processing or the operator's practices may require an updated policy and, where required, additional notice or choices. This draft has no effective date.
+
+This document addresses the app. The proposed `mr.technology` policy page has not been deployed or reviewed here. The website's hosting, access logs, cookies, analytics, and any other website processing must be assessed and disclosed for the actual hosting configuration before publication; this draft makes no claim about those unknown practices.
