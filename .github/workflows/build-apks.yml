@@ -51,6 +51,8 @@ jobs:
     needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
     steps:
       - name: Free disk space on runner
         run: |
