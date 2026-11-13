@@ -320,10 +320,17 @@ class ModelStore {
         'planSelectedModels',
       ],
       storage: AsyncStorage,
-    }).then(async () => {
-      await this.initializeThreadCount();
-      this.initializeStore();
-    });
+    })
+      .then(async () => {
+        await this.initializeThreadCount();
+        await this.initializeStore();
+      })
+      .catch(error => {
+        console.error(
+          'Failed to initialize ModelStore after hydration:',
+          error,
+        );
+      });
 
     this.setupAppStateListener();
 
@@ -791,84 +798,95 @@ class ModelStore {
   };
 
   initializeStore = async () => {
-    const storedVersion = this.version || 0;
-    console.log('models: ', this.models);
-
-    this.healDraftVisionClassification();
-
-    // Sync download manager with active downloads
-    await downloadManager.syncWithActiveDownloads(this.models);
-
-    // After the sync so an in-flight mmproj download is visible and waits. A
-    // failure retries next launch; it must not abort the rest of init.
     try {
-      await this.drainPendingProjectionCleanup();
-    } catch (error) {
-      console.warn('[ModelStore] projection cleanup drain failed:', error);
-    }
+      const storedVersion = this.version || 0;
+      console.log('models: ', this.models);
 
-    // Apply the bundled offline floor immediately (no network) so the list is
-    // never empty while a slow rules fetch is in flight, then merge/reconcile.
-    const presets = await this.resolvePresets();
+      this.healDraftVisionClassification();
 
-    if (storedVersion < MODEL_LIST_VERSION) {
-      await this.mergeModelLists(presets);
-      // mergeModelLists awaits the download-status checks (which re-anchor stale
-      // container paths), so pruning here — as the non-migration branch does —
-      // is now safe: a recoverable local model has already been settled and will
-      // not be dropped as missing.
-      this.removeInvalidLocalModels();
-      // Only finalize the one-time migration once presets actually resolved.
-      // An empty result signals a transient resolve failure (e.g. the RAM read
-      // rejected); leave the version unbumped so the migration retries next
-      // launch instead of locking in an empty default list.
-      if (presets.length > 0) {
-        runInAction(() => {
-          this.version = MODEL_LIST_VERSION;
-        });
-      }
-    } else {
-      this.reconcilePresets(presets);
-      await this.initializeDownloadStatus();
-      this.removeInvalidLocalModels();
-    }
+      // Sync download manager with active downloads
+      await downloadManager.syncWithActiveDownloads(this.models);
 
-    // Upgrade past the bundled floor to the online rules override in the
-    // background; reconcile (id-keyed, dedup) folds in any newer set.
-    this.upgradeToFetchedRules();
-
-    await this.initializeGpuSettings(); // Should be awaited to ensure GPU settings are applied before initializing context
-
-    // Initialize available memory ceiling at app startup if not set
-    if (this.availableMemoryCeiling === undefined) {
+      // After the sync so an in-flight mmproj download is visible and waits. A
+      // failure retries next launch; it must not abort the rest of init.
       try {
-        const availableBytes = await NativeHardwareInfo.getAvailableMemory();
-        runInAction(() => {
-          this.availableMemoryCeiling = availableBytes;
-        });
+        await this.drainPendingProjectionCleanup();
       } catch (error) {
-        // Fallback when native call fails
-        console.warn(
-          '[ModelStore] Native getAvailableMemory failed, using fallback:',
-          error,
-        );
-        const totalMemory = await DeviceInfo.getTotalMemory();
-        // Use conservative heuristic: min(60% of RAM, RAM - 1.2GB)
-        const fallbackCeiling = Math.min(
-          totalMemory * 0.6,
-          totalMemory - 1.2 * 1e9,
-        );
-        runInAction(() => {
-          this.availableMemoryCeiling = Math.max(fallbackCeiling, 0); // Ensure non-negative
-        });
+        console.warn('[ModelStore] projection cleanup drain failed:', error);
       }
+
+      // Apply the bundled offline floor immediately (no network) so the list is
+      // never empty while a slow rules fetch is in flight, then merge/reconcile.
+      const presets = await this.resolvePresets();
+
+      if (storedVersion < MODEL_LIST_VERSION) {
+        await this.mergeModelLists(presets);
+        // mergeModelLists awaits the download-status checks (which re-anchor stale
+        // container paths), so pruning here — as the non-migration branch does —
+        // is now safe: a recoverable local model has already been settled and will
+        // not be dropped as missing.
+        this.removeInvalidLocalModels();
+        // Only finalize the one-time migration once presets actually resolved.
+        // An empty result signals a transient resolve failure (e.g. the RAM read
+        // rejected); leave the version unbumped so the migration retries next
+        // launch instead of locking in an empty default list.
+        if (presets.length > 0) {
+          runInAction(() => {
+            this.version = MODEL_LIST_VERSION;
+          });
+        }
+      } else {
+        this.reconcilePresets(presets);
+        await this.initializeDownloadStatus();
+        this.removeInvalidLocalModels();
+      }
+
+      // Upgrade past the bundled floor to the online rules override in the
+      // background; reconcile (id-keyed, dedup) folds in any newer set.
+      this.upgradeToFetchedRules();
+
+      await this.initializeGpuSettings(); // Should be awaited to ensure GPU settings are applied before initializing context
+
+      // Initialize available memory ceiling at app startup if not set
+      if (this.availableMemoryCeiling === undefined) {
+        try {
+          const availableBytes = await NativeHardwareInfo.getAvailableMemory();
+          runInAction(() => {
+            this.availableMemoryCeiling = availableBytes;
+          });
+        } catch (error) {
+          // Fallback when native call fails
+          console.warn(
+            '[ModelStore] Native getAvailableMemory failed, using fallback:',
+            error,
+          );
+          try {
+            const totalMemory = await DeviceInfo.getTotalMemory();
+            // Use conservative heuristic: min(60% of RAM, RAM - 1.2GB)
+            const fallbackCeiling = Math.min(
+              totalMemory * 0.6,
+              totalMemory - 1.2 * 1e9,
+            );
+            runInAction(() => {
+              this.availableMemoryCeiling = Math.max(fallbackCeiling, 0); // Ensure non-negative
+            });
+          } catch (memError) {
+            console.warn(
+              '[ModelStore] DeviceInfo.getTotalMemory fallback failed:',
+              memError,
+            );
+          }
+        }
+      }
+
+      // Load missing GGUF metadata for downloaded models (background, non-blocking)
+      this.loadMissingGGUFMetadata();
+
+      // Check if we need to reload an auto-released model (for app restarts)
+      this.checkAndReloadAutoReleasedModel();
+    } catch (error) {
+      console.error('[ModelStore] initializeStore failed:', error);
     }
-
-    // Load missing GGUF metadata for downloaded models (background, non-blocking)
-    this.loadMissingGGUFMetadata();
-
-    // Check if we need to reload an auto-released model (for app restarts)
-    this.checkAndReloadAutoReleasedModel();
   };
 
   // Synthesize the minimal {hfModel, modelFile} pair the unchanged hfAsModel
@@ -2780,10 +2798,7 @@ class ModelStore {
           if (!slug) {
             continue;
           }
-          if (
-            entry?.visibility !== undefined &&
-            entry.visibility !== 'list'
-          ) {
+          if (entry?.visibility !== undefined && entry.visibility !== 'list') {
             continue;
           }
           const fullId = `plan-${provider}/${slug}`;

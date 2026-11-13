@@ -1,7 +1,6 @@
 import {Platform} from 'react-native';
 
 import * as RNFS from '@dr.pogodin/react-native-fs';
-import Speech, {TTSEngine} from '@pocketpalai/react-native-speech';
 
 import {
   KITTEN_MODEL_BASE_URL,
@@ -12,6 +11,7 @@ import {
   TTS_PARENT_SUBDIR,
 } from '../../constants';
 import {ttsRuntime} from '../../runtime';
+import {getSpeech, getTTSEngine} from '../../speechModule';
 import {createEngineStreamingHandle} from '../../streamingHandle';
 import type {Engine, StreamingHandle, Voice} from '../../types';
 import {KITTEN_VOICES} from './voices';
@@ -148,8 +148,8 @@ export class KittenEngine implements Engine {
 
   async loadInto(): Promise<void> {
     const modelDir = this.getModelPath();
-    await Speech.initialize({
-      engine: TTSEngine.KITTEN,
+    await getSpeech().initialize({
+      engine: getTTSEngine().KITTEN,
       modelPath: `file://${modelDir}/kitten.onnx`,
       voicesPath: `file://${modelDir}/voices-manifest.json`,
       dictPath: `file://${modelDir}/${TTS_DICT_FILENAME}`,
@@ -164,7 +164,7 @@ export class KittenEngine implements Engine {
     if (!(await this.isInstalled())) {
       throw new Error('Kitten model is not installed');
     }
-    await ttsRuntime.acquire(this, () => Speech.speak(text, voice.id));
+    await ttsRuntime.acquire(this, () => getSpeech().speak(text, voice.id));
   }
 
   playStreaming(voice: Voice, waitFor?: Promise<void>): StreamingHandle {
@@ -172,6 +172,6 @@ export class KittenEngine implements Engine {
   }
 
   async stop(): Promise<void> {
-    await Speech.stop();
+    await getSpeech().stop();
   }
 }

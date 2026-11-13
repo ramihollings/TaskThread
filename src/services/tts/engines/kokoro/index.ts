@@ -1,7 +1,6 @@
 import {Platform} from 'react-native';
 
 import * as RNFS from '@dr.pogodin/react-native-fs';
-import Speech, {TTSEngine} from '@pocketpalai/react-native-speech';
 
 import {
   KOKORO_MODEL_BASE_URL,
@@ -14,6 +13,7 @@ import {
   TTS_PARENT_SUBDIR,
 } from '../../constants';
 import {ttsRuntime} from '../../runtime';
+import {getSpeech, getTTSEngine} from '../../speechModule';
 import {createEngineStreamingHandle} from '../../streamingHandle';
 import type {Engine, StreamingHandle, Voice} from '../../types';
 import {KOKORO_VOICES} from './voices';
@@ -228,8 +228,8 @@ export class KokoroEngine implements Engine {
 
   async loadInto(): Promise<void> {
     const modelDir = this.getModelPath();
-    await Speech.initialize({
-      engine: TTSEngine.KOKORO,
+    await getSpeech().initialize({
+      engine: getTTSEngine().KOKORO,
       modelPath: `file://${modelDir}/model_fp32.onnx`,
       tokenizerPath: `file://${modelDir}/tokenizer.json`,
       voicesPath: `file://${modelDir}/${KOKORO_VOICES_MANIFEST_FILENAME}`,
@@ -245,7 +245,7 @@ export class KokoroEngine implements Engine {
     if (!(await this.isInstalled())) {
       throw new Error('Kokoro model is not installed');
     }
-    await ttsRuntime.acquire(this, () => Speech.speak(text, voice.id));
+    await ttsRuntime.acquire(this, () => getSpeech().speak(text, voice.id));
   }
 
   playStreaming(voice: Voice, waitFor?: Promise<void>): StreamingHandle {
@@ -253,6 +253,6 @@ export class KokoroEngine implements Engine {
   }
 
   async stop(): Promise<void> {
-    await Speech.stop();
+    await getSpeech().stop();
   }
 }

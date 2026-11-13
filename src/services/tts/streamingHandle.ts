@@ -1,8 +1,8 @@
-import Speech, {
-  type SpeechStreamOptions,
-} from '@pocketpalai/react-native-speech';
+import type SpeechType from '@pocketpalai/react-native-speech';
+import type {SpeechStreamOptions} from '@pocketpalai/react-native-speech';
 
 import {ttsRuntime} from './runtime';
+import {getSpeech} from './speechModule';
 import type {Engine, StreamingHandle} from './types';
 
 /**
@@ -39,7 +39,7 @@ export function createEngineStreamingHandle(
   // `Speech.currentEngine` to `engine`. Creating it earlier would bind the
   // stream's internal engine-factory to whichever engine was previously
   // loaded, causing synthesis on the wrong engine.
-  let stream: ReturnType<typeof Speech.createSpeechStream> | null = null;
+  let stream: ReturnType<typeof SpeechType.createSpeechStream> | null = null;
 
   let acquired = false;
   let dead = false;
@@ -59,7 +59,7 @@ export function createEngineStreamingHandle(
         if (dead) {
           return;
         }
-        stream = Speech.createSpeechStream(voiceId, {
+        stream = getSpeech().createSpeechStream(voiceId, {
           targetChars: STREAM_TARGET_CHARS,
           ...options,
         });

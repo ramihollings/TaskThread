@@ -16,21 +16,12 @@
  * and the subscription itself is still enforced by Google Play.
  */
 import {Platform} from 'react-native';
-import {
-  initConnection,
-  endConnection,
-  hasActiveSubscriptions,
-  getAvailablePurchases,
-  fetchProducts,
-  requestPurchase,
-  finishTransaction,
-  purchaseUpdatedListener,
-  purchaseErrorListener,
-  type Product,
-  type ProductSubscription,
-  type Purchase,
-  type PurchaseError,
-  type SubscriptionOffer,
+import type {
+  Product,
+  ProductSubscription,
+  Purchase,
+  PurchaseError,
+  SubscriptionOffer,
 } from 'react-native-iap';
 
 import {
@@ -47,6 +38,20 @@ export type {
   SubscriptionOffer,
 };
 
+type IapModule = typeof import('react-native-iap');
+
+// react-native-iap v16 depends on react-native-nitro-modules, which
+// synchronously installs Nitro JSI/Worklets bindings when imported.
+// Lazy-loading keeps store initialization from failing during bundle eval
+// on builds/devices where NitroModules or Play Billing isn't ready yet.
+let cachedIapModule: IapModule | null = null;
+function getIapModule(): IapModule {
+  if (!cachedIapModule) {
+    cachedIapModule = require('react-native-iap') as IapModule;
+  }
+  return cachedIapModule;
+}
+
 /** Billing is only wired on Android (Play Billing). iOS is out of scope. */
 export const isBillingPlatform = (): boolean => Platform.OS === 'android';
 
@@ -57,7 +62,7 @@ export const isBillingPlatform = (): boolean => Platform.OS === 'android';
  */
 export async function connectBilling(): Promise<boolean> {
   try {
-    return await initConnection();
+    return await getIapModule().initConnection();
   } catch {
     return false;
   }
@@ -66,7 +71,7 @@ export async function connectBilling(): Promise<boolean> {
 /** Tear down the billing connection. */
 export async function disconnectBilling(): Promise<void> {
   try {
-    await endConnection();
+    await getIapModule().endConnection();
   } catch {
     // Best-effort cleanup; nothing to do if it fails.
   }
@@ -78,7 +83,13 @@ export async function disconnectBilling(): Promise<void> {
  * BillingClient.queryPurchasesAsync via the library.
  */
 export async function refreshProEntitlement(): Promise<boolean> {
-  return hasActiveSubscriptions([...PRO_SUBSCRIPTION_SKUS]);
+  try {
+    return await getIapModule().hasActiveSubscriptions([
+      ...PRO_SUBSCRIPTION_SKUS,
+    ]);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -89,12 +100,16 @@ export async function refreshProEntitlement(): Promise<boolean> {
 export async function getProProduct(
   sku: string = PRO_SUBSCRIPTION_SKU,
 ): Promise<ProductSubscription | null> {
-  const products = await fetchProducts({
-    skus: [sku],
-    type: 'subs',
-  });
-  const match = (products ?? []).find(p => p.id === sku);
-  return (match as ProductSubscription | undefined) ?? null;
+  try {
+    const products = await getIapModule().fetchProducts({
+      skus: [sku],
+      type: 'subs',
+    });
+    const match = (products ?? []).find(p => p.id === sku);
+    return (match as ProductSubscription | undefined) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -103,14 +118,18 @@ export async function getProProduct(
  * The paywall renders one option per returned product.
  */
 export async function getProProducts(): Promise<ProductSubscription[]> {
-  const products = await fetchProducts({
-    skus: [...PRO_SUBSCRIPTION_SKUS],
-    type: 'subs',
-  });
-  const byId = new Map((products ?? []).map(p => [p.id, p]));
-  return PRO_SUBSCRIPTION_SKUS.map(sku => byId.get(sku)).filter(
-    (p): p is ProductSubscription => p !== undefined,
-  ) as ProductSubscription[];
+  try {
+    const products = await getIapModule().fetchProducts({
+      skus: [...PRO_SUBSCRIPTION_SKUS],
+      type: 'subs',
+    });
+    const byId = new Map((products ?? []).map(p => [p.id, p]));
+    return PRO_SUBSCRIPTION_SKUS.map(sku => byId.get(sku)).filter(
+      (p): p is ProductSubscription => p !== undefined,
+    ) as ProductSubscription[];
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -142,7 +161,7 @@ export async function requestProSubscription(
   sku: string = product.id,
 ): Promise<void> {
   const offerToken = pickOfferToken(product);
-  await requestPurchase({
+  await getIapModule().requestPurchase({
     request: {
       google: {
         skus: [sku],
@@ -158,23 +177,31 @@ export async function requestProSubscription(
  * as pending. Subscriptions are not consumable.
  */
 export async function acknowledgePurchase(purchase: Purchase): Promise<void> {
-  await finishTransaction({purchase, isConsumable: false});
+  await getIapModule().finishTransaction({purchase, isConsumable: false});
 }
 
 /** Subscribe to completed/cancelled purchase updates. Returns an unsubscribe fn. */
 export function onPurchaseUpdated(
   listener: (purchase: Purchase) => void,
 ): () => void {
-  const subscription = purchaseUpdatedListener(listener);
-  return () => subscription.remove();
+  try {
+    const subscription = getIapModule().purchaseUpdatedListener(listener);
+    return () => subscription.remove();
+  } catch {
+    return () => {};
+  }
 }
 
 /** Subscribe to purchase errors (e.g. user cancelled). Returns an unsubscribe fn. */
 export function onPurchaseError(
   listener: (error: PurchaseError) => void,
 ): () => void {
-  const subscription = purchaseErrorListener(listener);
-  return () => subscription.remove();
+  try {
+    const subscription = getIapModule().purchaseErrorListener(listener);
+    return () => subscription.remove();
+  } catch {
+    return () => {};
+  }
 }
 
 /** True when this purchase belongs to a Task Thread Pro SKU. */
@@ -194,7 +221,7 @@ export function isProPurchase(purchase: Purchase): boolean {
  */
 export async function refreshMcpAddonEntitlement(): Promise<boolean> {
   try {
-    const purchases = await getAvailablePurchases();
+    const purchases = await getIapModule().getAvailablePurchases();
     return (purchases ?? []).some(p => p.productId === MCP_ADDON_SKU);
   } catch {
     return false;
@@ -207,12 +234,16 @@ export async function refreshMcpAddonEntitlement(): Promise<boolean> {
  * (e.g. before the owner creates the product — see README.md).
  */
 export async function getMcpAddonProduct(): Promise<Product | null> {
-  const products = await fetchProducts({
-    skus: [MCP_ADDON_SKU],
-    type: 'in-app',
-  });
-  const match = (products ?? []).find(p => p.id === MCP_ADDON_SKU);
-  return (match as Product | undefined) ?? null;
+  try {
+    const products = await getIapModule().fetchProducts({
+      skus: [MCP_ADDON_SKU],
+      type: 'in-app',
+    });
+    const match = (products ?? []).find(p => p.id === MCP_ADDON_SKU);
+    return (match as Product | undefined) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -224,7 +255,7 @@ export async function requestMcpAddonPurchase(
   product: Product,
   sku: string = product.id,
 ): Promise<void> {
-  await requestPurchase({
+  await getIapModule().requestPurchase({
     request: {
       google: {
         skus: [sku],

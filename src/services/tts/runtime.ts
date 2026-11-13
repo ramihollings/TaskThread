@@ -1,5 +1,4 @@
-import Speech from '@pocketpalai/react-native-speech';
-
+import {getSpeech} from './speechModule';
 import type {Engine, EngineId} from './types';
 
 /**
@@ -69,7 +68,7 @@ class TTSRuntime {
         return;
       }
       try {
-        await Speech.stop();
+        await getSpeech().stop();
       } catch (err) {
         console.warn('[ttsRuntime] stop failed:', err);
       }
@@ -99,7 +98,7 @@ class TTSRuntime {
     // System engine doesn't hold neural resources — nothing to release.
     if (prev !== 'system') {
       try {
-        await Speech.release();
+        await getSpeech().release();
       } catch (err) {
         console.warn(`[ttsRuntime] release failed for ${prev}:`, err);
       }

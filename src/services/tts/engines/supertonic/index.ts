@@ -1,10 +1,7 @@
 import {Platform} from 'react-native';
 
 import * as RNFS from '@dr.pogodin/react-native-fs';
-import Speech, {
-  TTSEngine,
-  type SupertonicLanguage,
-} from '@pocketpalai/react-native-speech';
+import type {SupertonicLanguage} from '@pocketpalai/react-native-speech';
 
 import {
   SUPERTONIC_MODEL_BASE_URL,
@@ -17,6 +14,7 @@ import {
   TTS_PARENT_SUBDIR,
 } from '../../constants';
 import {ttsRuntime} from '../../runtime';
+import {getSpeech, getTTSEngine} from '../../speechModule';
 import {createEngineStreamingHandle} from '../../streamingHandle';
 import type {
   Engine,
@@ -303,8 +301,8 @@ export class SupertonicEngine implements Engine {
 
   async loadInto(): Promise<void> {
     const modelDir = this.getModelPath();
-    await Speech.initialize({
-      engine: TTSEngine.SUPERTONIC,
+    await getSpeech().initialize({
+      engine: getTTSEngine().SUPERTONIC,
       durationPredictorPath: `file://${modelDir}/duration_predictor.onnx`,
       textEncoderPath: `file://${modelDir}/text_encoder.onnx`,
       vectorEstimatorPath: `file://${modelDir}/vector_estimator.onnx`,
@@ -327,7 +325,7 @@ export class SupertonicEngine implements Engine {
       throw new Error('Supertonic model is not installed');
     }
     await ttsRuntime.acquire(this, () =>
-      Speech.speak(text, voice.id, {
+      getSpeech().speak(text, voice.id, {
         language: opts?.language ?? DEFAULT_SUPERTONIC_LANGUAGE,
         ...(opts?.inferenceSteps ? {inferenceSteps: opts.inferenceSteps} : {}),
       }),
@@ -351,6 +349,6 @@ export class SupertonicEngine implements Engine {
   }
 
   async stop(): Promise<void> {
-    await Speech.stop();
+    await getSpeech().stop();
   }
 }

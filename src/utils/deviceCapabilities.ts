@@ -56,7 +56,12 @@ export interface CpuInfo {
  */
 export async function checkGpuSupport(): Promise<GpuCapabilities> {
   // Check for simulator/emulator first - Metal residency sets not supported on simulators
-  const isSimulator = await DeviceInfo.isEmulator();
+  let isSimulator = false;
+  try {
+    isSimulator = await DeviceInfo.isEmulator();
+  } catch (error) {
+    console.warn('Failed to check simulator status:', error);
+  }
   if (isSimulator) {
     return {
       isSupported: false,

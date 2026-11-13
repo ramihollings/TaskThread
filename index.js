@@ -16,7 +16,10 @@ if (__E2E__) {
 
 import App from './App';
 import {name as appName} from './app.json';
-import {beginStartupRecording} from './src/services/startupDiagnostic';
+import {
+  beginStartupRecording,
+  recordStartupStage,
+} from './src/services/startupDiagnostic';
 
 // Snapshot the previous launch's last startup stage, then record "entry"
 // for this launch. Fire-and-forget and non-throwing by design: the
@@ -24,5 +27,22 @@ import {beginStartupRecording} from './src/services/startupDiagnostic';
 // crashes again, the snapshotted stage is what the user reads back in
 // Settings → About (and on the loading screen at next launch).
 void beginStartupRecording();
+
+const errorUtils = global && global.ErrorUtils;
+
+if (
+  errorUtils &&
+  typeof errorUtils.getGlobalHandler === 'function' &&
+  typeof errorUtils.setGlobalHandler === 'function'
+) {
+  const defaultGlobalHandler = errorUtils.getGlobalHandler();
+  errorUtils.setGlobalHandler((error, isFatal) => {
+    const message = error instanceof Error ? error.message : String(error);
+    recordStartupStage(`js-error:${message.slice(0, 120)}`).catch(() => {});
+    if (typeof defaultGlobalHandler === 'function') {
+      defaultGlobalHandler(error, isFatal);
+    }
+  });
+}
 
 AppRegistry.registerComponent(appName, () => App);

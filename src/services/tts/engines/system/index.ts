@@ -1,6 +1,5 @@
-import Speech, {TTSEngine} from '@pocketpalai/react-native-speech';
-
 import {ttsRuntime} from '../../runtime';
+import {getSpeech, getTTSEngine} from '../../speechModule';
 import {createEngineStreamingHandle} from '../../streamingHandle';
 import type {Engine, StreamingHandle, Voice} from '../../types';
 import {getSystemVoices} from './voices';
@@ -28,11 +27,11 @@ export class SystemEngine implements Engine {
    * engine; switching back to a neural engine triggers its own loadInto.
    */
   async loadInto(): Promise<void> {
-    await Speech.initialize({engine: TTSEngine.OS_NATIVE});
+    await getSpeech().initialize({engine: getTTSEngine().OS_NATIVE});
   }
 
   async play(text: string, voice: Voice): Promise<void> {
-    await ttsRuntime.acquire(this, () => Speech.speak(text, voice.id));
+    await ttsRuntime.acquire(this, () => getSpeech().speak(text, voice.id));
   }
 
   /**
@@ -47,6 +46,6 @@ export class SystemEngine implements Engine {
   }
 
   async stop(): Promise<void> {
-    await Speech.stop();
+    await getSpeech().stop();
   }
 }

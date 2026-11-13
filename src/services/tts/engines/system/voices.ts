@@ -1,5 +1,4 @@
-import Speech from '@pocketpalai/react-native-speech';
-
+import {getSpeech} from '../../speechModule';
 import type {Voice} from '../../types';
 
 /**
@@ -9,7 +8,7 @@ import type {Voice} from '../../types';
  * `SystemEngine`.
  */
 export const getSystemVoices = async (): Promise<Voice[]> => {
-  const voices = await Speech.getAvailableVoices();
+  const voices = await getSpeech().getAvailableVoices();
   return voices.map(v => ({
     id: v.identifier,
     name: v.name ?? v.identifier,

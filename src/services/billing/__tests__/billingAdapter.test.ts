@@ -239,6 +239,31 @@ describe('listeners', () => {
     unsubscribe();
     expect(remove).toHaveBeenCalled();
   });
+  test('refreshProEntitlement returns false when native query rejects', async () => {
+    iap.hasActiveSubscriptions.mockRejectedValueOnce(new Error('nitro error'));
+    await expect(refreshProEntitlement()).resolves.toBe(false);
+  });
+
+  test('getProProduct and getProProducts return empty fallbacks on error', async () => {
+    iap.fetchProducts.mockRejectedValueOnce(new Error('no billing'));
+    await expect(getProProduct()).resolves.toBeNull();
+    iap.fetchProducts.mockRejectedValueOnce(new Error('no billing'));
+    await expect(getProProducts()).resolves.toEqual([]);
+  });
+
+  test('listeners return no-op unsubscribe when registration throws', () => {
+    iap.purchaseUpdatedListener.mockImplementationOnce(() => {
+      throw new Error('nitro unavailable');
+    });
+    const unsubUpdated = onPurchaseUpdated(jest.fn());
+    expect(() => unsubUpdated()).not.toThrow();
+
+    iap.purchaseErrorListener.mockImplementationOnce(() => {
+      throw new Error('nitro unavailable');
+    });
+    const unsubError = onPurchaseError(jest.fn());
+    expect(() => unsubError()).not.toThrow();
+  });
 });
 
 describe('isProPurchase', () => {
