@@ -10,10 +10,7 @@ import BottomSheet, {
 
 import {useTheme} from '../../hooks';
 import {createStyles} from './styles';
-import {
-  DEFAULT_THREAD_AVATAR_CONFIG,
-  ThreadAvatar,
-} from '../ThreadAvatar';
+import {DEFAULT_THREAD_AVATAR_CONFIG, ThreadAvatar} from '../ThreadAvatar';
 import {modelStore, palStore, chatSessionStore} from '../../store';
 import {routerStore} from '../../store/RouterStore';
 import {resolveCloudTargetFromModels} from '../../services/router';
@@ -188,8 +185,7 @@ export const ChatPalModelPickerSheet = observer(
           style={[styles.listItem, isAuto && styles.activeListItem]}
           onPress={handleAutoToggle}>
           <View style={styles.itemContent}>
-            <Text
-              style={[styles.itemTitle, isAuto && styles.activeItemTitle]}>
+            <Text style={[styles.itemTitle, isAuto && styles.activeItemTitle]}>
               {l10n.components.chatPalModelPickerSheet.autoMode}
             </Text>
             <Text
@@ -207,10 +203,9 @@ export const ChatPalModelPickerSheet = observer(
                 isAuto && styles.activeItemSubtitle,
               ]}>
               {cloudLabel
-                ? t(
-                    l10n.components.chatPalModelPickerSheet.autoCloud,
-                    {label: cloudLabel},
-                  )
+                ? t(l10n.components.chatPalModelPickerSheet.autoCloud, {
+                    label: cloudLabel,
+                  })
                 : l10n.components.chatPalModelPickerSheet.autoNoCloud}
             </Text>
           </View>
@@ -259,8 +254,9 @@ export const ChatPalModelPickerSheet = observer(
     // "No Thread" is a proper option, not a system-default row: it is
     // always listed, and reads as the current selection (champagne
     // active state) when no Thread is active.
+    const noActivePal = !chatSessionStore.activePalId;
+
     const renderDisablePalItem = React.useCallback(() => {
-      const noActivePal = !chatSessionStore.activePalId;
       return (
         <Pressable
           key="disable-pal"
@@ -276,10 +272,7 @@ export const ChatPalModelPickerSheet = observer(
           />
           <View style={styles.itemContent}>
             <Text
-              style={[
-                styles.itemTitle,
-                noActivePal && styles.activeItemTitle,
-              ]}>
+              style={[styles.itemTitle, noActivePal && styles.activeItemTitle]}>
               {l10n.components.chatPalModelPickerSheet.noPal}
             </Text>
             <Text
@@ -297,7 +290,7 @@ export const ChatPalModelPickerSheet = observer(
       theme.colors.onSurface,
       theme.colors.champagne,
       theme.dark,
-      chatSessionStore.activePalId,
+      noActivePal,
       l10n.components.chatPalModelPickerSheet.noPal,
       l10n.components.chatPalModelPickerSheet.disablePal,
       handlePalSelect,

@@ -11,6 +11,7 @@ import {TOPIC_TO_PAL} from '../../../../store/onboarding/onboardingPals';
 import {Onboarding6Screen} from '../Onboarding6Screen';
 
 jest.mock('@react-navigation/native', () => ({
+  ...jest.requireActual('@react-navigation/native'),
   useNavigation: () => ({
     navigate: jest.fn(),
     goBack: jest.fn(),

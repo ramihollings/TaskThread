@@ -25,6 +25,15 @@ jest.mock('react-native-keyboard-controller', () => {
   return KeyboardControllerMock;
 });
 
+jest.mock('react-native-worklets', () => {
+  const workletsMock = require('react-native-worklets/src/mock');
+  return {
+    ...workletsMock,
+    getDynamicFeatureFlag: jest.fn(() => false),
+    registerCustomSerializable: jest.fn(),
+  };
+});
+
 // Mock react-native-reanimated
 //require('react-native-reanimated').setUpTests();
 jest.mock('react-native-reanimated', () => {
@@ -92,9 +101,7 @@ jest.mock('../src/specs/NativeAutomation', () => ({
         }),
       ),
     ),
-    performAction: jest.fn(() =>
-      Promise.resolve(JSON.stringify({ok: true})),
-    ),
+    performAction: jest.fn(() => Promise.resolve(JSON.stringify({ok: true}))),
     openApp: jest.fn(() => Promise.resolve(true)),
     startRecording: jest.fn(),
     stopRecording: jest.fn(() => Promise.resolve('[]')),

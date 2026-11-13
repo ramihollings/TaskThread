@@ -5,9 +5,9 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  SafeAreaView,
   Alert,
 } from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
 import {Card, Button} from 'react-native-paper';
 import {useTheme} from '../../../../hooks';
 import type {Theme} from '../../../../utils/types';
@@ -83,7 +83,10 @@ const DatabaseInspectorScreen = () => {
   const resetPalMigration = async () => {
     try {
       await palRepository.resetMigration();
-      Alert.alert('Thread migration reset successful', 'Please restart the app.');
+      Alert.alert(
+        'Thread migration reset successful',
+        'Please restart the app.',
+      );
     } catch (error) {
       console.error('Failed to reset pal migration:', error);
       Alert.alert(
@@ -388,154 +391,154 @@ const DatabaseInspectorScreen = () => {
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 16,
-    backgroundColor: theme.colors.surface,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: theme.colors.onSurface,
-  },
-  closeButton: {
-    padding: 8,
-  },
-  closeButtonText: {
-    color: theme.colors.onSurface,
-    fontWeight: 'bold',
-  },
-  content: {
-    flex: 1,
-    padding: 16,
-  },
-  card: {
-    marginBottom: 16,
-  },
-  collectionItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.divider,
-  },
-  collectionName: {
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  recordCount: {
-    color: theme.colors.textSecondary,
-  },
-  recordList: {
-    maxHeight: 400,
-  },
-  recordItem: {
-    padding: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.divider,
-  },
-  recordId: {
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-    marginBottom: 4,
-  },
-  recordTitle: {
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  recordSessionId: {
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-    marginTop: 4,
-  },
-  emptyText: {
-    textAlign: 'center',
-    padding: 20,
-    color: theme.colors.textSecondary,
-  },
-  recordDetails: {
-    maxHeight: 500,
-  },
-  detailItem: {
-    marginBottom: 8,
-  },
-  detailKey: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: theme.colors.onSurface,
-  },
-  detailValue: {
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-  },
-  cardActions: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  navigationButtons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  relatedRecordsSection: {
-    marginTop: 20,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.divider,
-    paddingTop: 12,
-  },
-  relatedRecordsTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 8,
-    color: theme.colors.onSurface,
-  },
-  relatedCollection: {
-    marginBottom: 12,
-  },
-  relatedCollectionTitle: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: theme.colors.textSecondary,
-    marginBottom: 4,
-  },
-  relatedRecord: {
-    backgroundColor: theme.colors.surface,
-    padding: 8,
-    borderRadius: 4,
-    marginBottom: 4,
-    marginLeft: 8,
-  },
-  relatedRecordId: {
-    fontSize: 12,
-    color: theme.colors.textSecondary,
-  },
-  relatedRecordTitle: {
-    fontSize: 13,
-    fontWeight: '500',
-  },
-  next: {
-    flexDirection: 'row-reverse',
-  },
-  cardActionsColumn: {
-    flexDirection: 'column',
-    alignItems: 'stretch',
-    gap: 8,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  resetButton: {
-    flex: 1,
-  },
-});
+    container: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
+    header: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      padding: 16,
+      backgroundColor: theme.colors.surface,
+    },
+    headerTitle: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: theme.colors.onSurface,
+    },
+    closeButton: {
+      padding: 8,
+    },
+    closeButtonText: {
+      color: theme.colors.onSurface,
+      fontWeight: 'bold',
+    },
+    content: {
+      flex: 1,
+      padding: 16,
+    },
+    card: {
+      marginBottom: 16,
+    },
+    collectionItem: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingVertical: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.divider,
+    },
+    collectionName: {
+      fontSize: 16,
+      fontWeight: '500',
+    },
+    recordCount: {
+      color: theme.colors.textSecondary,
+    },
+    recordList: {
+      maxHeight: 400,
+    },
+    recordItem: {
+      padding: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.divider,
+    },
+    recordId: {
+      fontSize: 14,
+      color: theme.colors.textSecondary,
+      marginBottom: 4,
+    },
+    recordTitle: {
+      fontSize: 16,
+      fontWeight: '500',
+    },
+    recordSessionId: {
+      fontSize: 14,
+      color: theme.colors.textSecondary,
+      marginTop: 4,
+    },
+    emptyText: {
+      textAlign: 'center',
+      padding: 20,
+      color: theme.colors.textSecondary,
+    },
+    recordDetails: {
+      maxHeight: 500,
+    },
+    detailItem: {
+      marginBottom: 8,
+    },
+    detailKey: {
+      fontSize: 14,
+      fontWeight: '500',
+      color: theme.colors.onSurface,
+    },
+    detailValue: {
+      fontSize: 14,
+      color: theme.colors.textSecondary,
+      marginTop: 2,
+    },
+    cardActions: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    navigationButtons: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    relatedRecordsSection: {
+      marginTop: 20,
+      borderTopWidth: 1,
+      borderTopColor: theme.colors.divider,
+      paddingTop: 12,
+    },
+    relatedRecordsTitle: {
+      fontSize: 16,
+      fontWeight: 'bold',
+      marginBottom: 8,
+      color: theme.colors.onSurface,
+    },
+    relatedCollection: {
+      marginBottom: 12,
+    },
+    relatedCollectionTitle: {
+      fontSize: 14,
+      fontWeight: '500',
+      color: theme.colors.textSecondary,
+      marginBottom: 4,
+    },
+    relatedRecord: {
+      backgroundColor: theme.colors.surface,
+      padding: 8,
+      borderRadius: 4,
+      marginBottom: 4,
+      marginLeft: 8,
+    },
+    relatedRecordId: {
+      fontSize: 12,
+      color: theme.colors.textSecondary,
+    },
+    relatedRecordTitle: {
+      fontSize: 13,
+      fontWeight: '500',
+    },
+    next: {
+      flexDirection: 'row-reverse',
+    },
+    cardActionsColumn: {
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      gap: 8,
+    },
+    buttonRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      gap: 8,
+    },
+    resetButton: {
+      flex: 1,
+    },
+  });
 
 export default DatabaseInspectorScreen;

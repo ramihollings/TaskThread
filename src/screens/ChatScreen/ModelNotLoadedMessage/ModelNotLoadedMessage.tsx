@@ -1,5 +1,4 @@
 import React, {useState, useEffect} from 'react';
-import {View} from 'react-native';
 
 import {Snackbar} from 'react-native-paper';
 import {useNavigation} from '@react-navigation/native';

@@ -93,15 +93,16 @@ export const SpacesScreen: React.FC = observer(() => {
     }, []),
   );
 
+  const rawSpaces = spaceStore.spaces;
   const spaces = useMemo(
     () =>
-      [...spaceStore.spaces].sort((a, b) => {
+      [...rawSpaces].sort((a, b) => {
         if (a.pinned !== b.pinned) {
           return a.pinned ? -1 : 1;
         }
         return b.updatedAt - a.updatedAt;
       }),
-    [spaceStore.spaces],
+    [rawSpaces],
   );
 
   const selected = selectedId ? spaceStore.getById(selectedId) : undefined;
@@ -140,12 +141,13 @@ export const SpacesScreen: React.FC = observer(() => {
       <SafeAreaView style={styles.safeArea}>
         <Animated.View entering={fadeInEntering} style={styles.empty}>
           <ThreadAvatar size={72} aiState="IDLE" />
-          <Text variant="titleMedium">Spaces are a Task Thread Pro feature</Text>
+          <Text variant="titleMedium">
+            Spaces are a Task Thread Pro feature
+          </Text>
           <Text variant="bodyMedium" style={styles.emptySub}>
-            Describe a tracker, planner, or board in chat — for example
-            “track my workouts” — and Task Thread builds it as a screen you can
-            pin here. It refreshes from your connected apps while the app is
-            open.
+            Describe a tracker, planner, or board in chat — for example “track
+            my workouts” — and Task Thread builds it as a screen you can pin
+            here. It refreshes from your connected apps while the app is open.
           </Text>
           <Button
             mode="contained"
@@ -234,23 +236,27 @@ export const SpacesScreen: React.FC = observer(() => {
             </View>
           )}
           <Text variant="labelMedium" style={styles.intervalLabel}>
-            Refresh: {refreshLabel(selected.refreshMinutes)} · while the app
-            is open
+            Refresh: {refreshLabel(selected.refreshMinutes)} · while the app is
+            open
           </Text>
           <View style={styles.intervalRow}>
             {REFRESH_INTERVALS_MINUTES.map(minutes => (
               <Button
                 key={minutes}
                 mode={
-                  selected.refreshMinutes === minutes
-                    ? 'contained'
-                    : 'outlined'
+                  selected.refreshMinutes === minutes ? 'contained' : 'outlined'
                 }
                 compact
                 onPress={() =>
                   void spaceStore.setRefreshMinutes(selected.id, minutes)
                 }>
-                {minutes === 0 ? 'Manual' : minutes < 60 ? `${minutes}m` : minutes === 1440 ? 'Daily' : `${minutes / 60}h`}
+                {minutes === 0
+                  ? 'Manual'
+                  : minutes < 60
+                    ? `${minutes}m`
+                    : minutes === 1440
+                      ? 'Daily'
+                      : `${minutes / 60}h`}
               </Button>
             ))}
           </View>
@@ -302,17 +308,17 @@ export const SpacesScreen: React.FC = observer(() => {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
         <Text variant="bodyMedium" style={styles.intro}>
-          Spaces are screens you describe in chat — a tracker, a planner, or
-          a board — pinned here. They refresh from your connected apps while
-          the app is open, never in the background when it is closed.
+          Spaces are screens you describe in chat — a tracker, a planner, or a
+          board — pinned here. They refresh from your connected apps while the
+          app is open, never in the background when it is closed.
         </Text>
         {spaces.length === 0 ? (
           <Animated.View entering={fadeInEntering} style={styles.empty}>
             <ThreadAvatar size={72} aiState="IDLE" />
             <Text variant="titleMedium">No Spaces yet</Text>
             <Text variant="bodyMedium" style={styles.emptySub}>
-              In chat, try “track my workouts”, “plan next week’s meals”, or
-              “a board for the house move”.
+              In chat, try “track my workouts”, “plan next week’s meals”, or “a
+              board for the house move”.
             </Text>
           </Animated.View>
         ) : (
@@ -321,9 +327,7 @@ export const SpacesScreen: React.FC = observer(() => {
             keyExtractor={item => item.id}
             contentContainerStyle={styles.listContent}
             renderItem={({item}) => (
-              <Card
-                style={styles.card}
-                onPress={() => setSelectedId(item.id)}>
+              <Card style={styles.card} onPress={() => setSelectedId(item.id)}>
                 <Card.Title
                   title={item.name}
                   subtitle={`${KIND_LABELS[item.kind]} · ${item.source.label}`}

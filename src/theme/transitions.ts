@@ -19,7 +19,7 @@
  * stores and business logic are untouched.
  */
 import {CardStyleInterpolators, TransitionSpecs} from '@react-navigation/stack';
-import {FadeIn, Layout} from 'react-native-reanimated';
+import {FadeIn, LinearTransition} from 'react-native-reanimated';
 
 /** Spec-literal mount fade duration (ms). */
 export const FADE_IN_DURATION_MS = 350;
@@ -39,7 +39,7 @@ export const fadeInEntering = FadeIn.duration(FADE_IN_DURATION_MS);
  * avatar repositioning when the empty state gives way to chat): a soft
  * spring, damping 18 / stiffness 120 per the spec.
  */
-export const springLayout = Layout.springify()
+export const springLayout = LinearTransition.springify()
   .damping(SPRING_DAMPING)
   .stiffness(SPRING_STIFFNESS);
 

@@ -17,7 +17,6 @@
 
 import {makeAutoObservable, runInAction} from 'mobx';
 
-
 import {palRepository} from '../repositories/PalRepository';
 
 import {registerDefaultTalents} from '../services/talents';
@@ -25,8 +24,6 @@ import {LOOKIE_DEFAULT_MODEL} from './builtinPalModels';
 
 import type {Pal} from '../types/pal';
 
-import {ModelOrigin} from '../utils/types';
-import type {Model} from '../utils/types';
 import {deletePalThumbnail} from '../utils/imageUtils';
 
 class PalStore {

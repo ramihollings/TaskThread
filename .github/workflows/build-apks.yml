@@ -1,0 +1,177 @@
+name: Build Android Release APKs
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Typecheck, Lint, and Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+
+      - name: Install JS dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Typecheck
+        run: yarn typecheck
+
+      - name: Validate l10n
+        run: yarn l10n:validate
+
+      - name: Verify bundled fonts
+        run: yarn verify:fonts
+
+      - name: Lint (non-Prettier rules)
+        run: npx eslint --rule 'prettier/prettier: off' .
+
+      - name: Run Jest unit tests
+        run: npx jest --no-coverage
+
+  build-android-apks:
+    name: Build Prod & Sideload APKs
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free disk space on runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+
+      - name: Install JS dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install required Android SDK / NDK / CMake packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.3.13750724" \
+            "cmake;3.22.1"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Setup ccache
+        uses: ./.github/actions/setup-ccache
+
+      - name: Setup Hexagon SDK
+        uses: ./.github/actions/setup-hexagon-sdk
+
+      - name: Configure Gradle native build options
+        run: |
+          VARIANTS=$(node scripts/verify-android-payload.js --print-variants)
+          echo "ORG_GRADLE_PROJECT_rnllamaBuildFromSource=true" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_rnllamaVariants=${VARIANTS}" >> "$GITHUB_ENV"
+          echo "rnllama variants: ${VARIANTS}"
+
+      - name: Build Prod Play-safe APK (com.taskthread.app)
+        env:
+          APP_RELEASE_STORE_PASSWORD: ${{ secrets.APP_RELEASE_STORE_PASSWORD }}
+          APP_RELEASE_KEY_PASSWORD: ${{ secrets.APP_RELEASE_KEY_PASSWORD }}
+          PHONE_AGENT_BUILD: 'false'
+        run: |
+          mkdir -p dist
+          cd android
+          ./gradlew assembleProdRelease --no-daemon
+          cd ..
+          cp android/app/build/outputs/apk/prod/release/app-prod-release.apk dist/taskthread-app-release.apk
+
+      - name: Purge Metro and React asset caches between flavors
+        run: |
+          rm -rf /tmp/metro-* "${TMPDIR:-/tmp}"/metro-* "${TMPDIR:-/tmp}"/haste-map-* \
+            android/app/build/generated/assets/react \
+            android/app/build/intermediates/assets \
+            android/app/build/outputs/apk/prod
+
+      - name: Build Sideload APK with Phone Agent (com.taskthread.app.sideload)
+        env:
+          APP_RELEASE_STORE_PASSWORD: ${{ secrets.APP_RELEASE_STORE_PASSWORD }}
+          APP_RELEASE_KEY_PASSWORD: ${{ secrets.APP_RELEASE_KEY_PASSWORD }}
+          PHONE_AGENT_BUILD: 'true'
+        run: |
+          cd android
+          ./gradlew generateCodegenArtifactsFromSchema assembleSideloadRelease --no-daemon
+          cd ..
+          cp android/app/build/outputs/apk/sideload/release/app-sideload-release.apk dist/taskthread-app-sideload.apk
+
+      - name: Verify native payloads and package IDs
+        run: |
+          node scripts/verify-android-payload.js --apk dist/taskthread-app-release.apk
+          node scripts/verify-android-payload.js --apk dist/taskthread-app-sideload.apk
+          AAPT2="${ANDROID_HOME}/build-tools/36.0.0/aapt2"
+          PROD_INFO=$("$AAPT2" dump badging dist/taskthread-app-release.apk | head -n 5)
+          SIDELOAD_INFO=$("$AAPT2" dump badging dist/taskthread-app-sideload.apk | head -n 5)
+          echo "=== Prod APK ==="
+          echo "$PROD_INFO"
+          echo "=== Sideload APK ==="
+          echo "$SIDELOAD_INFO"
+          echo "$PROD_INFO" | grep -q "name='com.taskthread.app'"
+          echo "$SIDELOAD_INFO" | grep -q "name='com.taskthread.app.sideload'"
+          ls -lh dist/
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: taskthread-release-apks
+          path: dist/*.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release with both APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APP_VERSION=$(node -p "require('./package.json').version")
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          TAG="v${APP_VERSION}-${SHORT_SHA}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              dist/taskthread-app-release.apk \
+              dist/taskthread-app-sideload.apk \
+              --clobber
+          else
+            gh release create "$TAG" \
+              dist/taskthread-app-release.apk \
+              dist/taskthread-app-sideload.apk \
+              --title "TaskThread ${APP_VERSION} (${SHORT_SHA})" \
+              --notes "Release APKs built from ${GITHUB_SHA}:
+          - \`taskthread-app-release.apk\` (\`com.taskthread.app\`, Play-safe build)
+          - \`taskthread-app-sideload.apk\` (\`com.taskthread.app.sideload\`, Phone Agent enabled)" \
+              --target "${GITHUB_SHA}"
+          fi
