@@ -54,7 +54,26 @@ jobs:
     steps:
       - name: Free disk space on runner
         run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL \
+            /opt/hostedtoolcache/go \
+            /opt/hostedtoolcache/Ruby \
+            /opt/hostedtoolcache/PyPy \
+            /usr/local/share/powershell \
+            /usr/local/share/chromium \
+            /usr/share/swift \
+            /usr/local/julia* \
+            /usr/local/.ghcup \
+            /usr/local/lib/android/sdk/system-images \
+            /usr/local/lib/android/sdk/emulator
+          if [ -d /usr/local/lib/android/sdk/ndk ]; then
+            find /usr/local/lib/android/sdk/ndk -mindepth 1 -maxdepth 1 ! -name '27.3.13750724' -exec sudo rm -rf {} +
+          fi
+          sudo docker system prune -af --volumes >/dev/null 2>&1 || true
+          sudo apt-get clean >/dev/null 2>&1 || true
           df -h
 
       - name: Checkout repository
@@ -98,7 +117,7 @@ jobs:
       - name: Setup ccache
         uses: ./.github/actions/setup-ccache
         with:
-          max-size: 5G
+          max-size: 3G
 
       - name: Setup Hexagon SDK
         uses: ./.github/actions/setup-hexagon-sdk
@@ -109,6 +128,7 @@ jobs:
           echo "ORG_GRADLE_PROJECT_rnllamaBuildFromSource=true" >> "$GITHUB_ENV"
           echo "ORG_GRADLE_PROJECT_rnllamaVariants=${VARIANTS}" >> "$GITHUB_ENV"
           echo "rnllama variants: ${VARIANTS}"
+          df -h
 
       - name: Build Prod Play-safe APK (com.taskthread.app)
         env:
@@ -121,13 +141,28 @@ jobs:
           ./gradlew assembleProdRelease --no-daemon
           cd ..
           cp android/app/build/outputs/apk/prod/release/app-prod-release.apk dist/taskthread-app-release.apk
+          ccache -s || true
+          df -h
 
-      - name: Purge Metro and React asset caches between flavors
+      - name: Save ccache on failure
+        if: ${{ failure() && !cancelled() }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.ccache
+          key: ccache-android-${{ github.sha }}
+
+      - name: Purge Metro and Prod flavor caches between flavors
         run: |
           rm -rf /tmp/metro-* "${TMPDIR:-/tmp}"/metro-* "${TMPDIR:-/tmp}"/haste-map-* \
             android/app/build/generated/assets/react \
             android/app/build/intermediates/assets \
+            android/app/build/intermediates/merged_native_libs/prodRelease \
+            android/app/build/intermediates/stripped_native_libs/prodRelease \
+            android/app/build/intermediates/dex/prodRelease \
+            android/app/build/intermediates/dexBuilderProdRelease \
             android/app/build/outputs/apk/prod
+          df -h
 
       - name: Build Sideload APK with Phone Agent (com.taskthread.app.sideload)
         env:
@@ -139,6 +174,7 @@ jobs:
           ./gradlew generateCodegenArtifactsFromSchema assembleSideloadRelease --no-daemon
           cd ..
           cp android/app/build/outputs/apk/sideload/release/app-sideload-release.apk dist/taskthread-app-sideload.apk
+          df -h
 
       - name: Verify native payloads and package IDs
         run: |
