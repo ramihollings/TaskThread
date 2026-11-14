@@ -2,6 +2,8 @@
 
 Reviewed 2026-11-13 at commit `a80ab842313dfc91b4780e6487a29582d729958d`.
 
+This is the historical baseline review. Implementation and later verification are recorded in [testing-handoff.md](testing-handoff.md). Network access to the dependency host and official policy sites was restored on 2026-11-14; [play-submission-requirements.md](play-submission-requirements.md) records the current policy recheck and unresolved submission requirements. The baseline findings below are retained as reviewed, rather than presented as the current implementation state.
+
 Status: **not ready to submit to a store**. This is a source/configuration review, not certification of published binaries or store-policy compliance. No product code was changed during this review.
 
 ## What the app does

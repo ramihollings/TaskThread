@@ -33,10 +33,7 @@
       "requiredSymbols": [
         {
           "lib": "librnllama_v8_2_dotprod_i8mm_hexagon_opencl.so",
-          "mustExport": [
-            "lm_ggml_backend_hexagon_reg",
-            "lm_ggml_backend_is_hexagon"
-          ]
+          "mustExport": ["ggml_backend_hexagon_reg", "ggml_backend_is_hexagon"]
         }
       ],
       "requiredAssetElfMachine": 164

@@ -302,13 +302,18 @@ gradle.taskGraph.whenReady { graph ->
     }
 }
 // Release validation belongs to the selected task graph, leaving debug/E2E usable.
-// BundleHermesCTask tracks nodeExecutableAndArgs as @Input; this captures every
-// edition flag and prevents cross-flavor/stale JS even in one Gradle invocation.
 tasks.configureEach { task ->
     if (task.name ==~ /.*(Prod|Sideload)Release.*/) {
         task.dependsOn(validateReleaseInputs)
     }
-    if (task instanceof com.facebook.react.tasks.BundleHermesCTask) {
+}
+
+// React Native's variant registration sets nodeExecutableAndArgs after an
+// earlier tasks.configureEach action. Configure after all projects evaluate so
+// that plugin default cannot silently replace the per-variant wrapper with node.
+// These arguments remain @Input values, before Gradle snapshots task inputs.
+gradle.projectsEvaluated {
+    tasks.withType(com.facebook.react.tasks.BundleHermesCTask).configureEach { task ->
         def match = task.name =~ /^createBundle(.+)JsAndAssets$/
         if (!match.matches()) {
             throw new GradleException("Unrecognized React Native bundle task")
@@ -316,6 +321,7 @@ tasks.configureEach { task ->
         def variant = match[0][1].uncapitalize()
         def skipOnboarding = System.getenv("E2E_SKIP_ONBOARDING") == "false" ? "false" : "true"
         task.nodeExecutableAndArgs.set(["node", file("../../scripts/android-variant-node.js").absolutePath, variant, skipOnboarding])
+        task.nodeExecutableAndArgs.finalizeValue()
         task.inputs.file(file("../../babel.config.js"))
         task.inputs.file(file("../../scripts/android-variant-node.js"))
     }

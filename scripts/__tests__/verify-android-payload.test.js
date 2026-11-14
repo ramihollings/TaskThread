@@ -93,8 +93,8 @@ function buildElf(symbols, {omitDynsym = false, emptyDynsym = false} = {}) {
 }
 
 const REQUIRED_HEXAGON_SYMBOLS = [
-  'lm_ggml_backend_hexagon_reg',
-  'lm_ggml_backend_is_hexagon',
+  'ggml_backend_hexagon_reg',
+  'ggml_backend_is_hexagon',
 ];
 
 /**
@@ -267,6 +267,73 @@ describe('a conforming artifact', () => {
 });
 
 describe('the Hexagon backend', () => {
+  it('requires exact current ABI definitions, rejecting legacy lm-only exports', () => {
+    const entries = conformingEntries();
+    entries['lib/arm64-v8a/librnllama_v8_2_dotprod_i8mm_hexagon_opencl.so'] =
+      buildElf([
+        {name: 'lm_ggml_backend_hexagon_reg', defined: true},
+        {name: 'lm_ggml_backend_is_hexagon', defined: true},
+      ]);
+    const result = gateApk(entries);
+    expect(result.status).toBe(1);
+    for (const name of REQUIRED_HEXAGON_SYMBOLS)
+      expect(result.output).toContain(`MISSING  ${name}`);
+  });
+  it.each(REQUIRED_HEXAGON_SYMBOLS)(
+    'rejects undefined current export %s even with defined legacy exports',
+    missing => {
+      const entries = conformingEntries();
+      entries['lib/arm64-v8a/librnllama_v8_2_dotprod_i8mm_hexagon_opencl.so'] =
+        buildElf([
+          ...REQUIRED_HEXAGON_SYMBOLS.map(name => ({
+            name,
+            defined: name !== missing,
+          })),
+          {name: 'lm_ggml_backend_hexagon_reg', defined: true},
+          {name: 'lm_ggml_backend_is_hexagon', defined: true},
+        ]);
+      const result = gateApk(entries);
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(`MISSING  ${missing}`);
+    },
+  );
+  it('matches the installed pinned llama header ABI and real prebuilt defined dynamic exports', () => {
+    const root = path.join(__dirname, '../../node_modules/llama.rn');
+    const installed = JSON.parse(
+      fs.readFileSync(path.join(root, 'package.json'), 'utf8'),
+    );
+    const app = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../package.json'), 'utf8'),
+    );
+    expect(installed.version).toBe(app.dependencies['llama.rn']);
+    const header = fs.readFileSync(
+      path.join(root, 'vendor/llama.cpp/ggml/include/ggml-hexagon.h'),
+      'utf8',
+    );
+    const {readDynsym} = require('../verify-android-payload');
+    const symbols = readDynsym(
+      fs.readFileSync(
+        path.join(
+          root,
+          'android/src/main/jniLibs/arm64-v8a/librnllama_v8_2_dotprod_i8mm_hexagon_opencl.so',
+        ),
+      ),
+    );
+    const defined = symbols
+      .filter(symbol => symbol.defined)
+      .map(symbol => symbol.name);
+    for (const name of REQUIRED_HEXAGON_SYMBOLS) {
+      expect(header).toContain(`${name}(`);
+      expect(defined).toContain(name);
+    }
+    const rule = manifest.abis
+      .find(abi => abi.abi === 'arm64-v8a')
+      .requiredSymbols.find(
+        item => item.lib === 'librnllama_v8_2_dotprod_i8mm_hexagon_opencl.so',
+      );
+    expect(rule.mustExport).toEqual(REQUIRED_HEXAGON_SYMBOLS);
+  });
+
   it('fails when the required symbols are absent, naming both', () => {
     const entries = conformingEntries();
     entries['lib/arm64-v8a/librnllama_v8_2_dotprod_i8mm_hexagon_opencl.so'] =
@@ -284,12 +351,12 @@ describe('the Hexagon backend', () => {
     const entries = conformingEntries();
     entries['lib/arm64-v8a/librnllama_v8_2_dotprod_i8mm_hexagon_opencl.so'] =
       buildElf([
-        {name: 'lm_ggml_backend_hexagon_reg', defined: false},
-        {name: 'lm_ggml_backend_is_hexagon', defined: true},
+        {name: 'ggml_backend_hexagon_reg', defined: false},
+        {name: 'ggml_backend_is_hexagon', defined: true},
       ]);
     const {status, output} = gateApk(entries);
     expect(status).toBe(1);
-    expect(output).toContain('MISSING  lm_ggml_backend_hexagon_reg');
+    expect(output).toContain('MISSING  ggml_backend_hexagon_reg');
   });
 
   it('names the llama.rn version the symbols were read from', () => {
@@ -420,7 +487,7 @@ describe('a check that cannot run', () => {
   it('fails when the library has no .dynsym section', () => {
     const entries = conformingEntries();
     entries['lib/arm64-v8a/librnllama_v8_2_dotprod_i8mm_hexagon_opencl.so'] =
-      buildElf([{name: 'lm_ggml_backend_hexagon_reg', defined: true}], {
+      buildElf([{name: 'ggml_backend_hexagon_reg', defined: true}], {
         omitDynsym: true,
       });
     const {status, output} = gateApk(entries);

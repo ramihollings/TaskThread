@@ -11,6 +11,7 @@ const {
   readZip,
   verifyBundle,
   verifyMetadata,
+  verifyApkMetadata,
   verifyCertificate,
 } = require('../verify-android-release');
 
@@ -36,6 +37,105 @@ function elf(bits = 64, alignment = 16384) {
     data.writeUInt32LE(alignment, 80);
   }
   return data;
+}
+
+// Official Android RELRO example, encoded as actual ELF program headers.
+// https://developer.android.com/guide/practices/page-sizes#relro-flag
+function relroElf(bits, endian, options = {}) {
+  const wide = bits === 64,
+    little = endian === 'LE';
+  const header = wide ? 64 : 52,
+    stride = wide ? 56 : 32;
+  const b = Buffer.alloc(0xd2000);
+  const u16 = (value, offset) =>
+    little ? b.writeUInt16LE(value, offset) : b.writeUInt16BE(value, offset);
+  const u32 = (value, offset) =>
+    little ? b.writeUInt32LE(value, offset) : b.writeUInt32BE(value, offset);
+  const word = (value, offset) =>
+    wide
+      ? little
+        ? b.writeBigUInt64LE(BigInt(value), offset)
+        : b.writeBigUInt64BE(BigInt(value), offset)
+      : u32(value, offset);
+  b.write('\x7fELF');
+  b[4] = wide ? 2 : 1;
+  b[5] = little ? 1 : 2;
+  b[6] = 1;
+  word(header, wide ? 32 : 28);
+  u16(header, wide ? 52 : 40);
+  u16(stride, wide ? 54 : 42);
+  u16(options.extraLoad ? 4 : options.noRelro ? 2 : 3, wide ? 56 : 44);
+  function segment(
+    index,
+    type,
+    offset,
+    address,
+    fileSize,
+    memorySize,
+    flags,
+    alignment,
+  ) {
+    const p = header + index * stride;
+    u32(type, p);
+    if (wide) {
+      u32(flags, p + 4);
+      word(offset, p + 8);
+      word(address, p + 16);
+      word(fileSize, p + 32);
+      word(memorySize, p + 40);
+      word(alignment, p + 48);
+    } else {
+      word(offset, p + 4);
+      word(address, p + 8);
+      word(fileSize, p + 16);
+      word(memorySize, p + 20);
+      u32(flags, p + 24);
+      word(alignment, p + 28);
+    }
+  }
+  segment(
+    0,
+    1,
+    0,
+    0,
+    options.firstLoadSize ?? 0xcfaf0,
+    options.firstLoadSize ?? 0xcfaf0,
+    5,
+    0x4000,
+  );
+  segment(
+    1,
+    1,
+    options.loadOffset ?? 0xcfaf0,
+    options.loadAddress ?? 0xdfaf0,
+    options.loadFileSize ?? 0x2510,
+    options.loadMemorySize ?? 0x4510,
+    options.loadFlags ?? 6,
+    0x4000,
+  );
+  if (!options.noRelro)
+    segment(
+      2,
+      0x6474e552,
+      options.relroOffset ?? 0xcfaf0,
+      options.relroAddress ?? 0xdfaf0,
+      options.relroFileSize ?? 0x1510,
+      options.relroMemorySize ?? 0x1510,
+      4,
+      1,
+    );
+  if (options.extraLoad)
+    segment(
+      3,
+      1,
+      options.extraLoad.offset,
+      options.extraLoad.address,
+      0,
+      options.extraLoad.memorySize ?? 0x1000,
+      options.extraLoad.flags ?? 6,
+      0x4000,
+    );
+  return b;
 }
 
 // Minimal structurally valid DEX with real string/type/class/map sections,
@@ -166,6 +266,180 @@ describe('built Android release inspection', () => {
     expect(() => verifyElf(elf(bits).subarray(0, 70))).toThrow(
       /bounds|truncated/,
     );
+  });
+  describe.each([
+    [32, 'LE'],
+    [32, 'BE'],
+    [64, 'LE'],
+    [64, 'BE'],
+  ])('ELF%d %s RELRO', (bits, endian) => {
+    test('rejects official unaligned RELRO example with subsequent writable data', () => {
+      expect(() => verifyElf(relroElf(bits, endian))).toThrow(/RELRO.*16 KB/);
+    });
+    test('rejects mid-page RELRO start after writable bytes despite aligned end', () => {
+      // 4 KB-aligned start is safe on 4 KB devices, but 16 KB rounding
+      // additionally protects the preceding writable bytes in this LOAD.
+      expect(() =>
+        verifyElf(
+          relroElf(bits, endian, {
+            relroOffset: 0xd1000,
+            relroAddress: 0xe1000,
+            relroFileSize: 0,
+            relroMemorySize: 0x3000,
+          }),
+        ),
+      ).toThrow(/RELRO start.*16 KB/);
+    });
+    test('accepts unaligned RELRO start at LOAD start and aligned interior start', () => {
+      expect(() =>
+        verifyElf(
+          relroElf(bits, endian, {
+            relroFileSize: 0x510,
+            relroMemorySize: 0x510,
+          }),
+        ),
+      ).not.toThrow();
+      expect(() =>
+        verifyElf(
+          relroElf(bits, endian, {
+            relroOffset: 0xd0000,
+            relroAddress: 0xe0000,
+            relroFileSize: 0,
+            relroMemorySize: 0x4000,
+          }),
+        ),
+      ).not.toThrow();
+    });
+    test('rejects separate writable LOADs sharing rounded RELRO prefix or suffix', () => {
+      expect(() =>
+        verifyElf(
+          relroElf(bits, endian, {
+            relroFileSize: 0x510,
+            relroMemorySize: 0x510,
+            extraLoad: {offset: 0, address: 0xdc000},
+          }),
+        ),
+      ).toThrow(/RELRO start.*16 KB/);
+      expect(() =>
+        verifyElf(
+          relroElf(bits, endian, {
+            loadFileSize: 0x1510,
+            loadMemorySize: 0x1510,
+            extraLoad: {offset: 0x2000, address: 0xe2000},
+          }),
+        ),
+      ).toThrow(/RELRO end.*16 KB/);
+      // A distinct read-only LOAD in the prefix does not lose write access.
+      expect(() =>
+        verifyElf(
+          relroElf(bits, endian, {
+            relroFileSize: 0x510,
+            relroMemorySize: 0x510,
+            extraLoad: {offset: 0, address: 0xdc000, flags: 4},
+          }),
+        ),
+      ).not.toThrow();
+    });
+    test('accepts aligned RELRO end, entire LOAD remainder and absent RELRO', () => {
+      expect(() =>
+        verifyElf(
+          relroElf(bits, endian, {
+            relroFileSize: 0x510,
+            relroMemorySize: 0x510,
+          }),
+        ),
+      ).not.toThrow();
+      expect(() =>
+        verifyElf(
+          relroElf(bits, endian, {
+            loadFileSize: 0x1510,
+            loadMemorySize: 0x1510,
+          }),
+        ),
+      ).not.toThrow();
+      expect(() =>
+        verifyElf(relroElf(bits, endian, {noRelro: true})),
+      ).not.toThrow();
+    });
+    test('accepts real AndroidX RELRO padding only inside its anchored mapped LOAD page', () => {
+      const graphics = {
+        firstLoadSize: 0x1c40,
+        loadOffset: 0x1c40,
+        loadAddress: 0x5c40,
+        loadFileSize: 0x390,
+        loadMemorySize: 0x390,
+        relroOffset: 0x1c40,
+        relroAddress: 0x5c40,
+        relroFileSize: 0x390,
+        relroMemorySize: 0x3c0,
+        extraLoad: {offset: 0x1fd0, address: 0x9fd0, memorySize: 0x10},
+      };
+      expect(() => verifyElf(relroElf(bits, endian, graphics))).not.toThrow();
+      expect(() =>
+        verifyElf(
+          relroElf(bits, endian, {
+            ...graphics,
+            loadFileSize: 0,
+            loadMemorySize: 0,
+            relroFileSize: 0,
+            relroMemorySize: 0x100,
+          }),
+        ),
+      ).toThrow(/RELRO.*LOAD/);
+      const datastore = {
+        firstLoadSize: 0x11c0,
+        loadOffset: 0x11c0,
+        loadAddress: 0x51c0,
+        loadFileSize: 0x268,
+        loadMemorySize: 0x268,
+        relroOffset: 0x11c0,
+        relroAddress: 0x51c0,
+        relroFileSize: 0x268,
+        relroMemorySize: 0xe40,
+        extraLoad: {offset: 0x1428, address: 0x9428, memorySize: 1},
+      };
+      expect(() => verifyElf(relroElf(bits, endian, datastore))).not.toThrow();
+      expect(() =>
+        verifyElf(
+          relroElf(bits, endian, {...graphics, relroMemorySize: 0x23c1}),
+        ),
+      ).toThrow(/RELRO.*LOAD/);
+      expect(() =>
+        verifyElf(
+          relroElf(bits, endian, {
+            ...graphics,
+            relroAddress: 0x5c50,
+            relroMemorySize: 0x3b0,
+          }),
+        ),
+      ).toThrow(/RELRO.*LOAD/);
+      expect(() =>
+        verifyElf(
+          relroElf(bits, endian, {
+            ...graphics,
+            extraLoad: {offset: 0x1fe0, address: 0x5fe0, memorySize: 0x10},
+          }),
+        ),
+      ).toThrow(/RELRO.*padding/);
+    });
+    test('rejects invalid RELRO file ranges and missing containing LOAD', () => {
+      expect(() =>
+        verifyElf(relroElf(bits, endian, {relroOffset: 0xd2000})),
+      ).toThrow(/bounds/);
+      expect(() =>
+        verifyElf(relroElf(bits, endian, {relroAddress: 0xf0000})),
+      ).toThrow(/RELRO.*LOAD/);
+      expect(() =>
+        verifyElf(relroElf(bits, endian, {relroMemorySize: 0x100})),
+      ).toThrow(/RELRO.*size/);
+    });
+  });
+  test('rejects overflowing 64-bit RELRO virtual range', () => {
+    expect(() =>
+      verifyElf(
+        relroElf(64, 'LE', {relroAddress: Number.MAX_SAFE_INTEGER - 3}),
+      ),
+    ).toThrow(/RELRO.*bounds/);
   });
   test('rejects missing PT_LOAD, corrupt ELF and unsafe 64-bit offsets', () => {
     const data = elf();
@@ -303,6 +577,39 @@ describe('built Android release inspection', () => {
         'sideload',
       ),
     ).not.toThrow();
+  });
+  test('rejects actual SDK36 debug attributes and badging without missing namespace expansion', () => {
+    const args = {
+      edition: 'prod',
+      'version-code': '123',
+      'version-name': '1.17.3',
+    };
+    const badging =
+      "package: name='com.taskthread.app' versionCode='123' versionName='1.17.3'\n";
+    const tree = attribute =>
+      `E: manifest (line=1)\n  E: application (line=2)\n    A: ${attribute}\n`;
+    for (const attribute of [
+      'http://schemas.android.com/apk/res/android:debuggable(0x0101000f)=true',
+      'android:debuggable(0x0101000f)=(type 0x12)0xffffffff',
+      'http://schemas.android.com/apk/res/android:debuggable(0x0101000f)=unknown',
+    ])
+      expect(() => verifyApkMetadata(tree(attribute), badging, args)).toThrow(
+        /debuggable/,
+      );
+    for (const attribute of [
+      'http://schemas.android.com/apk/res/android:debuggable(0x0101000f)=false',
+      'android:debuggable(0x0101000f)=(type 0x12)0x0',
+    ])
+      expect(() =>
+        verifyApkMetadata(tree(attribute), badging, args),
+      ).not.toThrow();
+    expect(() =>
+      verifyApkMetadata(
+        'E: manifest\n E: application\n',
+        badging + 'application-debuggable\n',
+        args,
+      ),
+    ).toThrow(/debuggable/);
   });
   test('validates decoded manifest and exact expected signer', () => {
     const args = {
@@ -530,7 +837,7 @@ else process.exit(1);`,
       '../../node_modules/react-native/sdks/hermesc/linux64-bin/hermesc',
     );
     const source = path.join(root, 'bundle.js'),
-      bytecode = path.join(root, 'bundle.hbc');
+      bytecode = path.join(root, 'index.android.bundle');
     fs.writeFileSync(
       source,
       'global.releaseMarker = "phoneAgent/PhoneAgentSession";',

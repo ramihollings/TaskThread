@@ -62,29 +62,103 @@ function verifyElf(b) {
     'ELF program headers missing or unsupported',
   );
   bounded(b, offset, size * count);
-  let loads = 0;
+  const loads = [],
+    relros = [];
   for (let i = 0; i < count; i++) {
     const p = offset + i * size;
-    if (u32(p) !== 1) continue;
-    loads++;
+    const type = u32(p);
+    if (type !== 1 && type !== 0x6474e552) continue;
+    const label = type === 1 ? 'PT_LOAD' : 'GNU_RELRO';
     const fileOffset = wide ? u64(p + 8) : u32(p + 4);
     const address = wide ? u64(p + 16) : u32(p + 8);
     const fileSize = wide ? u64(p + 32) : u32(p + 16);
     const memorySize = wide ? u64(p + 40) : u32(p + 20);
-    const alignment = wide ? u64(p + 48) : u32(p + 28);
+    const flags = u32(p + (wide ? 4 : 24));
     bounded(b, fileOffset, fileSize);
     requireCondition(
       memorySize >= fileSize,
-      'ELF PT_LOAD memory size smaller than file size',
+      `ELF ${label} memory size smaller than file size`,
+    );
+    const end = address + memorySize;
+    requireCondition(
+      Number.isSafeInteger(end),
+      `ELF ${label} virtual range exceeds safe bounds`,
+    );
+    if (type === 1) {
+      const alignment = wide ? u64(p + 48) : u32(p + 28);
+      requireCondition(
+        alignment >= 16384 &&
+          Number.isInteger(Math.log2(alignment)) &&
+          fileOffset % alignment === address % alignment,
+        'ELF PT_LOAD must support 16 KB alignment',
+      );
+      loads.push({address, end, writable: Math.floor(flags / 2) % 2 === 1});
+    } else relros.push({address, end});
+  }
+  requireCondition(loads.length > 0, 'ELF has no PT_LOAD segments');
+  // Android's linker rounds RELRO protection out to page boundaries.
+  // Writable LOAD data outside RELRO must not share either protected edge.
+  // https://developer.android.com/guide/practices/page-sizes#relro-flag
+  for (const relro of relros) {
+    const containing = loads.filter(
+      load => load.address <= relro.address && relro.end <= load.end,
+    );
+    // AndroidX/linker output can describe RELRO padding beyond p_memsz,
+    // up to the containing LOAD's already mapped final page. This exception
+    // must be anchored at that LOAD start and cannot swallow writable data
+    // belonging to another LOAD.
+    const paddingAnchors = loads.filter(
+      load =>
+        load.address === relro.address &&
+        load.end > load.address &&
+        load.end < relro.end &&
+        relro.end <= Math.ceil(load.end / 16384) * 16384,
     );
     requireCondition(
-      alignment >= 16384 &&
-        Number.isInteger(Math.log2(alignment)) &&
-        fileOffset % alignment === address % alignment,
-      'ELF PT_LOAD must support 16 KB alignment',
+      containing.length > 0 || paddingAnchors.length > 0,
+      'ELF GNU_RELRO has no containing PT_LOAD',
+    );
+    if (containing.length === 0)
+      requireCondition(
+        paddingAnchors.some(
+          anchor =>
+            !loads.some(
+              load =>
+                load.writable &&
+                Math.max(anchor.end, load.address) <
+                  Math.min(relro.end, load.end),
+            ),
+        ),
+        'ELF GNU_RELRO padding overlaps writable PT_LOAD data',
+      );
+    // bionic also rounds the start down. Inspect all writable LOADs,
+    // because a distinct segment can share the same protected edge page.
+    const protectedStart = Math.floor(relro.address / 16384) * 16384;
+    const protectedEnd = Math.ceil(relro.end / 16384) * 16384;
+    requireCondition(
+      Number.isSafeInteger(protectedEnd),
+      'ELF GNU_RELRO rounded protection exceeds safe bounds',
+    );
+    const overlapsWritable = (start, end) =>
+      loads.some(
+        load =>
+          load.writable &&
+          Math.max(start, load.address) < Math.min(end, load.end),
+      );
+    requireCondition(
+      !overlapsWritable(protectedStart, relro.address),
+      'ELF GNU_RELRO start must be aligned to 16 KB when protected PT_LOAD data precedes it',
+    );
+    requireCondition(
+      relro.end % 16384 === 0 ||
+        !containing.some(load => load.writable && relro.end < load.end),
+      'ELF GNU_RELRO end must be aligned to 16 KB when writable PT_LOAD data follows',
+    );
+    requireCondition(
+      !overlapsWritable(relro.end, protectedEnd),
+      'ELF GNU_RELRO end must be aligned to 16 KB when protected PT_LOAD data follows it',
     );
   }
-  requireCondition(loads > 0, 'ELF has no PT_LOAD segments');
 }
 
 // Read central directory and cross-check local headers; do not trust filenames
@@ -388,7 +462,7 @@ function verifyBundle(data, edition, filename) {
         __dirname,
         '../node_modules/react-native/sdks/hermesc/linux64-bin/hermesc',
       );
-    text = run(compiler, ['-dump-bytecode', filename]);
+    text = run(compiler, ['-b', '-dump-bytecode', filename]);
     requireCondition(
       /Bytecode|Global String Table|Function</.test(text),
       'Hermes decoder produced unrecognized output',
@@ -469,6 +543,36 @@ function verifyMetadata(xml, args) {
     m.application['android:debuggable'] === undefined ||
       m.application['android:debuggable'] === 'false',
     'Artifact is debuggable or value unreadable',
+  );
+}
+function verifyApkMetadata(manifest, badging, args) {
+  const pkg = badging.match(
+    /^package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'/m,
+  );
+  requireCondition(pkg, 'aapt2 package metadata unreadable');
+  requireCondition(
+    /E: manifest(?:\s|$)/m.test(manifest) &&
+      /E: application(?:\s|$)/m.test(manifest),
+    'aapt2 manifest tree unreadable',
+  );
+  const debugLines = manifest
+    .split('\n')
+    .filter(line =>
+      /^\s*A:\s+(?:android:|http:\/\/schemas\.android\.com\/apk\/res\/android:)?debuggable(?:\(|=|\s)/.test(
+        line,
+      ),
+    );
+  requireCondition(
+    !/^application-debuggable(?:\s|$)/m.test(badging) &&
+      debugLines.length <= 1 &&
+      debugLines.every(line =>
+        /[=]\s*(?:false|\(type 0x12\)0x0)\s*$/.test(line),
+      ),
+    'Artifact is debuggable or value unreadable',
+  );
+  verifyMetadata(
+    `<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="${pkg[1]}" android:versionCode="${pkg[2]}" android:versionName="${pkg[3]}"><application/></manifest>`,
+    args,
   );
 }
 function verifyCertificate(output, expected) {
@@ -570,27 +674,7 @@ async function verify(args) {
       // aapt2 xmltree is a typed tree rather than XML; obtain decoded values
       // from badging, and explicitly reject unreadable debuggable attributes.
       const badging = run(sdkTool('aapt2'), ['dump', 'badging', artifact]);
-      const pkg = badging.match(
-        /^package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'/m,
-      );
-      requireCondition(pkg, 'aapt2 package metadata unreadable');
-      requireCondition(
-        /E: manifest(?:\s|$)/m.test(manifest) &&
-          /E: application(?:\s|$)/m.test(manifest),
-        'aapt2 manifest tree unreadable',
-      );
-      const debugLines = manifest
-        .split('\n')
-        .filter(l => /android:debuggable/.test(l));
-      requireCondition(
-        debugLines.length <= 1 &&
-          debugLines.every(l => /\(type 0x12\)0x0(?:\s|$)/.test(l)),
-        'Artifact is debuggable or value unreadable',
-      );
-      verifyMetadata(
-        `<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="${pkg[1]}" android:versionCode="${pkg[2]}" android:versionName="${pkg[3]}"><application/></manifest>`,
-        args,
-      );
+      verifyApkMetadata(manifest, badging, args);
     } else {
       const jar = process.env.BUNDLETOOL_JAR;
       requireCondition(
@@ -704,6 +788,7 @@ module.exports = {
   readZip,
   verifyBundle,
   verifyMetadata,
+  verifyApkMetadata,
   verifyCertificate,
   parseArgs,
   verify,

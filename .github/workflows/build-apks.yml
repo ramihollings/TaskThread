@@ -125,6 +125,8 @@ jobs:
           python3 android/app/src/test/download-security/security_test.py
           bash android/app/src/test/download-security/run.sh
           GRADLE_TEST_EXECUTABLE="$PWD/android/gradlew" node scripts/test-android-variant-isolation.js
+          ./android/gradlew -p android help --no-daemon --max-workers=2
+          GRADLE_TEST_EXECUTABLE="$PWD/android/gradlew" node scripts/test-android-bundle-variants.js
 
       - name: Setup ccache
         uses: ./.github/actions/setup-ccache

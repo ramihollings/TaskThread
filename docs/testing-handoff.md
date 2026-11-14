@@ -15,25 +15,51 @@ This change preserves the full app and the separate Google Play / sideload editi
 
 ## Automated evidence
 
-The final integrated run passed **358 Jest suites, 4,988 tests and 310 snapshots**, with two tests skipped. TypeScript and CI ESLint passed (lint warnings remain); locale JSON and font checks passed. The test runner retains a worker-teardown warning. A video-screen test timed out while CPU-heavy bundle/bytecode builds ran concurrently; the isolated rerun and the final full run without that load passed. The separate artifact verifier's 13 tests and native harness also passed.
+The integrated app run passed **358 Jest suites, 4,988 tests and 310 snapshots**, with two tests skipped. TypeScript and CI ESLint passed (lint warnings remain); locale JSON and font checks passed. The test runner retains a worker-teardown warning. A video-screen test timed out while CPU-heavy bundle/bytecode builds ran concurrently; the isolated rerun and the full run without that load passed. The native harness also passed. Follow-up checks passed **43/43 release-verifier tests**, **51/51 native-payload tests**, and the real-plugin configuration regression for **all six variants**, including independent review/reruns. Scoped ESLint and diff checks passed.
 
 Actual production and sideload release-mode JavaScript bundles were built, compiled by Hermes, decoded and checked: all four edition-isolation gates passed. This caught and fixed a real prod dependency on the sideload-only OSS sign-in module. Terser's identifier-renaming step was profiled as the release-build bottleneck; Metro now skips that pass while retaining compression/dead-code elimination, with larger intermediate JavaScript as the tradeoff. These are actual bundle/bytecode checks, not a signed APK/AAB or device validation.
 
 Native Gradle configuration (`help --offline`) succeeded. Direct release-input validation rejected missing explicit release inputs as intended. The standalone JVM cipher/attempt-tracker harness and actual migration-SQL/backup-rule checks passed; these are not Android Keystore/LiveData/WorkManager device tests. An offline Gradle regression reproduced and then verified the combined-flavor codegen fix and cached conflicting-flag rejection.
 
-The existing native payload checker remains required. The new release checker inspects manifest/version/package/debug/signing identity, compiled JS/Hermes and DEX flavor boundaries, Android-loaded ELF alignment, and APK native ZIP offsets. DSP firmware is checked separately by the existing payload checker rather than subjected to Android-loader alignment. AAB verification generates inspection APKs with a disposable local inspection key; it does not replace or choose the publisher's upload key. Its binary fixtures and subprocess tests are not certification of actual signed release files.
+The existing native payload checker remains required. The new release checker inspects manifest/version/package/debug/signing identity, compiled JS/Hermes and DEX flavor boundaries, Android-loaded ELF alignment and GNU_RELRO boundaries, and APK native ZIP offsets. DSP firmware is checked separately by the existing payload checker rather than subjected to Android-loader alignment. AAB verification generates inspection APKs with a disposable local inspection key; it does not replace or choose the publisher's upload key. Its binary fixtures and subprocess tests are not certification of actual signed release files.
+
+On 2026-11-14, verified HTTPS access to the previously blocked React Native AAR returned HTTP 206 and ZIP bytes. The final full-ABI source build passed in **48m 49s** (926 actionable tasks), using the pinned, digest-verified Hexagon SDK and the native variant list from the payload manifest:
+
+```sh
+source /workspace/.taskthread-tools/env.sh
+cd /workspace/TaskThread/android
+export ORG_GRADLE_PROJECT_rnllamaBuildFromSource=true
+export ORG_GRADLE_PROJECT_rnllamaVariants="$(node ../scripts/verify-android-payload.js --print-variants)"
+./gradlew assembleProdDebug assembleSideloadDebug --no-daemon --max-workers=2
+```
+
+Both final APKs passed actual ZIP/native ELF/RELRO alignment, parsed DEX edition boundaries, decoded Hermes edition boundaries, and the independent native payload checker. Each contains 81 Android native libraries (45 arm64-v8a, 36 x86_64), with every required library, DSP asset and defined backend export present. The packaged bundles are distinct: prod excludes the phone agent/loopback implementation and sideload contains its expected implementation. `apksigner` verifies both signatures.
+
+Both packages have version **1.17.3 / code 1**, `debuggable=true`, and certificate `CN=Android Debug`, SHA-256 `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`. The full release-verifier CLI was run on each and correctly exited 1 with `Artifact is debuggable or value unreadable`, after preceding structural/flavor/signer checks passed. This expected rejection is separate from the passing debug artifact checks. No signed production APK/AAB or device behavior is certified here.
+
+Actual APK inspection caught and resolved issues that compile-only checks missed: React Native overwrote the early per-edition Node wrapper, producing identical prod-only bundles. Configuration now runs after plugin registration and finalizes the arguments; the real-plugin regression covers all six variants. The initial native check also expected obsolete `lm_` Hexagon names. Pinned llama.rn 0.13.0-rc.9 headers and both prebuilt/source `.dynsym` tables confirmed the backend was present under `ggml_backend_hexagon_reg` and `ggml_backend_is_hexagon`. The contract now checks those two exact defined names; legacy-only and undefined-current regressions remain failures. AndroidX mapped-page RELRO padding and actual SDK 36/Hermes inspector formats also have coverage.
+
+Local APKs are not committed. These SHA-256 hashes identify this specific build; rebuilding can change them:
+
+| Edition | Local output | Bytes | SHA-256 |
+| --- | --- | --- | --- |
+| Play edition, debug | `android/app/build/outputs/apk/prod/debug/app-prod-debug.apk` | 367,262,196 | `c75bfdf4045079f60e778a3481f8aa5f76396bea9f47370875a11acd31dce160` |
+| Sideload edition, debug | `android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk` | 392,472,748 | `dce4699975aa65f80f49d95e539bc05f55469a3533fbef45efef2ae39606e248` |
+
+The GitHub releases API was reachable but returned an empty release list for `ramihollings/TaskThread`. Earlier APKs therefore remain unavailable for binary comparison; the two editions have now been reviewed from source and these newly generated APKs.
 
 ## Build and launch prerequisites
 
-1. Apply the pending environment network permission for `repo.reactnative.dev`; its React Native/Hermes artifact downloads still return proxy HTTP 403. No TLS or checksum verification was bypassed.
-2. Supply the existing upload keystore path, alias, passwords, expected certificate SHA-256, and next Play version code through secure release settings. Never put signing passwords into app `.env` or chat. Use the same signing identity required for upgrades; do not generate a replacement blindly.
-3. Follow `docs/android-release-validation.md` to prepare the pinned bundletool digest and run the manual workflow. A real prod AAB/APK and sideload APK must pass both verifiers before being called release-ready. Debug/E2E variants remain development paths and are not store submissions.
-4. Before store submission, confirm the published legal URLs and configure a real report receiver using `docs/legal/reporting-receiver.md`. A working mailbox is not a report API. The policy HTML at `docs/legal/privacy-policy.html` is a draft for your future mr.technology page, not an already published policy.
-5. Before store submission and purchase testing, configure the existing products/offers/test accounts in Play Console and validate current policy declarations and account-specific testing requirements. No Play upload, rollout or website publication has been performed.
+1. Supply the existing upload keystore path, alias, passwords, expected certificate SHA-256, and next Play version code through secure release settings. Never put signing passwords into app `.env` or chat. Use the same signing identity required for upgrades; do not generate a replacement blindly.
+2. Follow `docs/android-release-validation.md` to prepare the pinned bundletool digest and run the manual workflow. A real prod AAB/APK and sideload APK must pass both verifiers before being called release-ready. Debug/E2E variants remain development paths and are not store submissions. No TLS or checksum verification was bypassed to restore dependency access.
+3. Before store submission, confirm the published legal URLs and configure a real report receiver using `docs/legal/reporting-receiver.md`. A working mailbox is not a report API. The policy HTML at `docs/legal/privacy-policy.html` is a draft for your future mr.technology page, not an already published policy.
+4. Choose, implement and validate [AI-content safeguards](ai-safety-release-gap.md); the on-device/service preference question is pending. Configure the existing products/offers/test accounts in Play Console and complete the current policy declarations and account-specific testing requirements. [play-submission-requirements.md](play-submission-requirements.md) records the official-policy recheck. No Play upload, rollout or website publication has been performed.
 
 ## Your hands-on checklist
 
 Record device model, Android version, edition/package, version code and install/upgrade path for each pass. Test a current device and, where supported, an older/lower-memory device. Keep production and sideload results separate.
+
+Debug APKs use development signing and version code 1, with the existing package IDs (`com.taskthread.app` and `com.taskthread.app.sideload`). Use a disposable test device/profile. A differently signed installed release cannot be upgraded with these APKs; do not delete valuable app data to work around a signature mismatch. Use correctly signed release artifacts for real upgrade and Play Billing/internal-track acceptance tests. Keep Metro stopped when checking the packaged bundles. The debug builds retain developer support and are not store submissions.
 
 - [ ] First install, existing-data upgrade and relaunch: no unexpected loss of conversations, memories, settings, credentials or avatar choices.
 - [ ] Launcher normal/round/themed masks: knot legible and uncropped. Check the Play icon and all in-app logos for old artwork.
@@ -48,6 +74,7 @@ Record device model, Android version, edition/package, version code and install/
 - [ ] With license testers: paid-only offer and eligible trial, pending/complete/cancel, restore/reinstall, unavailable network, completed checkout during refresh, acknowledgement retry and subscription-management link. Do not use real charges merely for testing.
 - [ ] Reports: unconfigured, offline, rejected, timeout and real acknowledged delivery. Verify optional model/device/context choices and no automatic transcript attachment. Confirm receipt in the actual approved receiver.
 - [ ] Privacy policy/contact and final terms pages: public HTTPS, correct publisher/content, mobile-readable and reachable from the signed release and Play listing.
+- [ ] 16 KB runtime: record `adb shell getconf PAGE_SIZE` returning `16384`, then test installation, startup, inference and voice on that device/emulator. Static ELF/ZIP/RELRO checks alone do not establish runtime compatibility.
 - [ ] Crash/ANR/low-memory behavior, back navigation, permissions and Play pre-launch results before considering a production rollout.
 
-The website, report receiver, signing identity, real artifacts, device behavior and Play review remain external validation steps; this checklist does not claim they passed.
+AI-safeguard implementation, the website/report receiver, release signing/artifacts, device acceptance and Play review remain unfinished. These debug APKs support manual testing; the app is not yet ready for Google Play submission.

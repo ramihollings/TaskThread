@@ -24,6 +24,13 @@ The bundle task derives JS flags from its concrete variant. Its node invocation 
 
 The selected task graph also rejects conflicting `PHONE_AGENT_BUILD` even when a bundle task is cached. Leave that shell variable unset when building multiple editions together. Prod/E2E Java compilation excludes the sideload-only generated Loopback superclass from its own inputs; shared codegen files remain intact for sideload compilation in the same invocation.
 
+The per-variant Node arguments are configured after React Native finishes registering its bundle tasks, then finalized before Gradle snapshots inputs. An earlier `configureEach` assignment was overwritten by the plugin's later defaults; a successful native compile alone did not reveal that both APKs contained the prod bundle. The regression below inspects the real plugin's effective arguments and tracked inputs for all six variants, including release/E2E without executing their build actions or requiring signing keys. Warm Gradle's dependency cache with `help` first; the assertion itself runs offline:
+
+```sh
+./android/gradlew -p android help --no-daemon
+GRADLE_TEST_EXECUTABLE="$PWD/android/gradlew" node scripts/test-android-bundle-variants.js
+```
+
 A lightweight offline Gradle regression compiles synthetic prod and sideload Java sources through the actual isolation configuration and checks the cached-task conflict gate:
 
 ```sh
@@ -34,4 +41,8 @@ Configure a protected GitHub `android-release` environment with owner-provided s
 
 The workflow checks both APK native payloads and the AAB payload, then invokes the release artifact verifier on all three outputs before uploading a review artifact. The verifier needs Android SDK inspection tools, Java, and `BUNDLETOOL_JAR` for decoded AAB inspection. An unavailable inspector is a failure. The upload step only runs after successful verification. Signing material is removed even on failure.
 
-Automated JS regressions verify conflicting and stale variant flags. Native build validation remains blocked in this environment by access to `repo.reactnative.dev`; no release artifact or actual signing/Gradle outcome is claimed. Before submission, validate the actual output certificate, package, code/version, flavor isolation, native payloads and 16 KB compatibility, then complete the device/Play internal-track checklist. Hosting, reporting, Play configuration and owner signing inputs remain external prerequisites.
+Automated JS regressions verify conflicting and stale variant flags. Access to `repo.reactnative.dev` was restored on 2026-11-14; both full-ABI source-built debug APKs passed actual native/DEX/Hermes edition checks and signature verification. The full release verifier correctly rejects their debug configuration. See `docs/testing-handoff.md` for exact artifacts/hashes. This does not supply owner signing inputs or validate a production artifact. Before submission, validate the actual output certificate, package, code/version, flavor isolation, native payloads and 16 KB compatibility, then complete the device/Play internal-track checklist. AI safeguards, hosting, reporting, Play configuration and owner signing inputs remain prerequisites.
+
+The payload manifest's exact defined Hexagon exports follow the pinned llama.rn 0.13.0-rc.9 ABI: `ggml_backend_hexagon_reg` and `ggml_backend_is_hexagon`. Its earlier `lm_` names were stale; both shipped prebuilt and source-built libraries define the current names. Checks still reject undefined imports, legacy-only exports, missing DSP assets and malformed files.
+
+The ELF checker also validates GNU_RELRO: its rounded 16 KB protection range must not cover writable LOAD bytes before its start or after its end, including bytes in a separate LOAD segment. A bounded exception permits actual AndroidX trailing mapped-page padding anchored at a nonempty LOAD start, without swallowing other writable data. ELF32/64 and both byte orders have regression coverage. Hermes bytecode is explicitly decoded with `-b`, including `.bundle` filenames; APK debug checks recognize actual SDK 36 namespaced/typed output and badging. These checks supplement LOAD/ZIP alignment and do not replace a 16 KB runtime test. Current policy requirements and unresolved AI-reporting/safeguard work are recorded in `docs/play-submission-requirements.md`.
