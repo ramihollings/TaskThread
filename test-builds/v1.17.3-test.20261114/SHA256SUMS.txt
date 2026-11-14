@@ -1,0 +1,3 @@
+c75bfdf4045079f60e778a3481f8aa5f76396bea9f47370875a11acd31dce160  TaskThread-1.17.3-play-debug.apk
+dce4699975aa65f80f49d95e539bc05f55469a3533fbef45efef2ae39606e248  TaskThread-1.17.3-sideload-debug.apk
+905712cb439bdf6a29b34707b05da81f5ffe54deaa4bfe65529d03956dd4290c  TaskThread-code-and-setup-handoff.zip
