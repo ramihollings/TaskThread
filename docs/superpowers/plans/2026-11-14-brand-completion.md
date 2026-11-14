@@ -20,8 +20,8 @@
 - [x] Update onboarding, About, help, video welcome and Siri display copy; validate locale structure and preserve interpolation.
 - [x] Polish the first impression in splash/chat/video/About using existing typography, avatar and theme surfaces.
 - [x] Run relevant component tests, typecheck, localization, lint/format and icon/package validation. Independently review the diff.
-- [ ] Build both source editions with test version code 2; inspect fresh APKs, signatures, bundles, ABI/ELF/ZIP payload and packaged art.
-- [ ] Commit/push source, publish uniquely labeled test APKs via Git LFS, verify downloaded bytes, and update download instructions.
+- [x] Build both source editions with test version code 2; inspect fresh APKs, signatures, bundles, ABI/ELF/ZIP payload and packaged art.
+- [x] Commit/push source, publish uniquely labeled test APKs via Git LFS, verify downloaded bytes, and update download instructions.
 
 ## Review focus
 
