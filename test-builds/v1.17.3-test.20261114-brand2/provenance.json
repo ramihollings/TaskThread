@@ -1,0 +1,29 @@
+{
+  "tag": "v1.17.3-test.20261114-brand2",
+  "sourceCommit": "caadeb033ecb921fb6570b5f03e941fe92c61858",
+  "versionName": "1.17.3",
+  "versionCode": 2,
+  "artworkVersion": "thread-ribbon-v2",
+  "debuggable": true,
+  "signingCertificateSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+  "build": "assembleProdDebug assembleSideloadDebug --no-daemon --max-workers=2; APP_RELEASE_VERSION_CODE=2; rnllamaBuildFromSource=true; native variants from verify-android-payload.js --print-variants",
+  "files": [
+    {
+      "edition": "play",
+      "filename": "TaskThread-1.17.3-build2-play-debug.apk",
+      "bytes": 386673449,
+      "sha256": "02ed94ca3b6d2baff26b438c2625d2d73a6b031923c1617a17a4225aef34cc4f",
+      "applicationId": "com.taskthread.app"
+    },
+    {
+      "edition": "sideload",
+      "filename": "TaskThread-1.17.3-build2-sideload-debug.apk",
+      "bytes": 367105437,
+      "sha256": "ead046f18acc8adfd0e61910d8a700d7b5ea08b2f1e130c79d7b95478d8b36d4",
+      "applicationId": "com.taskthread.app.sideload"
+    }
+  ],
+  "verification": "Fresh source build; current bundle byte hashes; identity/signature; required native payload; ELF/ZIP/RELRO alignment; DEX/Hermes edition boundaries; current launcher PNG bytes/pixels; retired image/SVG absence.",
+  "deviceExecutionVerified": false,
+  "productionRelease": false
+}
