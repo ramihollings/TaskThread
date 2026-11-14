@@ -7,6 +7,7 @@ export const createStyles = (theme: Theme) =>
     chip: {
       // Figma `888:30378`: bg muted/subtle, radius m=12, padding sm.
       alignSelf: 'center',
+      maxWidth: '100%',
       paddingHorizontal: theme.spacing.sm,
       paddingVertical: theme.spacing.sm,
       borderRadius: theme.radius.m,
@@ -14,13 +15,16 @@ export const createStyles = (theme: Theme) =>
     },
     row: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
+      justifyContent: 'center',
       gap: theme.spacing.xs,
     },
     text: {
       ...theme.typography.captionM,
       color: theme.colors.text,
       opacity: 0.7,
+      flexShrink: 1,
     },
     bullet: {
       width: 1.5,

@@ -1,8 +1,9 @@
 import React from 'react';
 import {Pressable, Text, View} from 'react-native';
+import Svg, {Path} from 'react-native-svg';
 
 import {ArrowRightGlyph} from '../../../../assets/onboarding/illustrations';
-import {ChevronLeftLgIcon, DownloadIcon} from '../../../../assets/icons';
+import {DownloadIcon} from '../../../../assets/icons';
 import {useTheme} from '../../../../hooks';
 import {createStyles} from './styles';
 
@@ -61,10 +62,16 @@ export const OnboardingBottomBar: React.FC<OnboardingBottomBarProps> = ({
             accessibilityLabel={backAccessibilityLabel}
             onPress={onBack}
             style={styles.backBtn}>
-            {/* Figma `746:26300` chevron-left lg variant — native
-                viewBox 6.5×11.5. Fill baked into the SVG export
-                (#181715, matches `onBackground` in light). */}
-            <ChevronLeftLgIcon width={6.5} height={11.5} />
+            <Svg width={20} height={20} viewBox="0 0 20 20">
+              <Path
+                d="m12 5-5 5 5 5"
+                fill="none"
+                stroke={theme.colors.onBackground}
+                strokeWidth={1.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </Svg>
           </Pressable>
         ) : null}
         {hasPrimary ? (

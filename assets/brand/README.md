@@ -1,13 +1,13 @@
 # Thread artwork
 
-The current artwork version is **`thread-filament-v1`**, recorded in [current.json](current.json). Its [version manifest](versions/thread-filament-v1/manifest.json) records the source commit, dimensions and SHA-256 hashes of both masters. The versioned copies preserve the artwork used for the published Android test builds.
+The current artwork version is **`thread-ribbon-v2`**, recorded in [current.json](current.json). Its [version manifest](versions/thread-ribbon-v2/manifest.json) records the source base, dimensions and SHA-256 hashes of both masters. Broader champagne ribbons and a clear central opening make the knot easier to read at launcher size. The earlier [filament v1](versions/thread-filament-v1/manifest.json) remains preserved for comparison and rollback.
 
-| Master                       | Purpose                                                                 | Versioned source                                                                 |
-| ---------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `thread-icon-master.png`     | Opaque app/store artwork, 1254 × 1254                                   | [Filament v1](versions/thread-filament-v1/thread-icon-master.png)                |
-| `thread-icon-foreground.png` | Transparent adaptive foreground with launcher-mask spacing, 1254 × 1254 | [Filament v1 foreground](versions/thread-filament-v1/thread-icon-foreground.png) |
+| Master                       | Purpose                                                                 | Versioned source                                                             |
+| ---------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `thread-icon-master.png`     | Opaque app/store artwork, 1254 × 1254                                   | [Ribbon v2](versions/thread-ribbon-v2/thread-icon-master.png)                |
+| `thread-icon-foreground.png` | Transparent adaptive foreground with launcher-mask spacing, 1254 × 1254 | [Ribbon v2 foreground](versions/thread-ribbon-v2/thread-icon-foreground.png) |
 
-The root-level master files are the packager's current inputs. They match this version's snapshots byte for byte. They were generated from the owner's champagne-filament knot references; they are derivatives, not copies of the original uploads. The originals remain in the conversation.
+The root-level master files are the packager's current inputs and match v2's snapshots byte for byte. They are generated derivatives of the owner's champagne-knot direction. The originals remain in the conversation. The adaptive foreground has genuine transparency through the openings and generous safe spacing. The live avatar remains a procedural SVG with user-controlled density, pattern, dimension and motion, rather than a bitmap animation.
 
 ## Package the current artwork
 

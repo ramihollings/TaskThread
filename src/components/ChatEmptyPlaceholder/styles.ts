@@ -8,25 +8,29 @@ export const createStyles = ({theme}: {theme: Theme}) =>
       justifyContent: 'center',
       alignItems: 'center',
       paddingHorizontal: 32,
-      gap: theme.spacing.default,
+      paddingTop: 24,
+      gap: 24,
+    },
+    content: {
+      width: '100%',
+      maxWidth: 380,
     },
     title: {
       color: theme.colors.onSurface,
       textAlign: 'center',
-      marginBottom: 8,
-      ...theme.fonts.titleMedium,
+      marginBottom: 12,
+      ...theme.typography.headlineH1,
+      fontSize: 28,
+      lineHeight: 36,
     },
     description: {
       color: theme.colors.onSurfaceVariant,
       textAlign: 'center',
-      ...theme.fonts.bodyMedium,
+      ...theme.typography.bodyM,
+      lineHeight: 24,
     },
     button: {
       minWidth: 200,
-    },
-    logo: {
-      width: 112,
-      height: 112,
-      borderRadius: 30,
+      borderRadius: 28,
     },
   });

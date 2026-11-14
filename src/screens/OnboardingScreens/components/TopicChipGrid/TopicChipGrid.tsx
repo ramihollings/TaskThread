@@ -56,8 +56,7 @@ export const TopicChipGrid: React.FC<TopicChipGridProps> = ({
               />
             ) : null}
             <View style={styles.textBlock}>
-              <Text
-                style={[styles.label, isSelected && styles.labelSelected]}>
+              <Text style={[styles.label, isSelected && styles.labelSelected]}>
                 {labels[key]}
               </Text>
               {description ? (

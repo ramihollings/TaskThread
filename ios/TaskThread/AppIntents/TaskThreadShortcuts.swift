@@ -15,18 +15,18 @@ struct TaskThreadShortcuts: AppShortcutsProvider {
             intent: AskPalIntent(),
             phrases: [
                 "Ask \(.applicationName)",
-                "Ask my \(.applicationName) pal",
+                "Ask a Thread in \(.applicationName)",
                 "Question for \(.applicationName)",
             ],
-            shortTitle: "Ask Pal",
+            shortTitle: "Ask Thread",
             systemImageName: "message.fill"
         )
-        
+
         AppShortcut(
             intent: OpenPalChatIntent(),
             phrases: [
                 "Open \(.applicationName) chat",
-                "Chat with my pal in \(.applicationName)",
+                "Chat with my Thread in \(.applicationName)",
                 "Start \(.applicationName) conversation",
             ],
             shortTitle: "Open Chat",

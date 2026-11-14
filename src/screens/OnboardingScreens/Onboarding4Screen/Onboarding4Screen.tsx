@@ -1,5 +1,4 @@
 import React from 'react';
-import {View} from 'react-native';
 import {observer} from 'mobx-react';
 
 import {OnboardingScaffold} from '../components/OnboardingScaffold';
@@ -7,9 +6,8 @@ import {OnboardingBottomBar} from '../components/OnboardingBottomBar';
 import {OnboardingContent} from '../components/OnboardingContent';
 import {ItalicAccentTitle} from '../components/ItalicAccentTitle';
 import {HighlightText} from '../components/HighlightText';
-import {PhoneWithShield} from '../illustrations/PhoneWithShield';
+import {ThreadIllustration} from '../illustrations/ThreadIllustration';
 import {useOnboardingHandlers} from '../useOnboardingHandlers';
-import {styles} from './styles';
 
 export const Onboarding4Screen: React.FC = observer(() => {
   const {l10n, next, goBack} = useOnboardingHandlers(4);
@@ -17,11 +15,7 @@ export const Onboarding4Screen: React.FC = observer(() => {
   return (
     <OnboardingScaffold
       step={4}
-      illustration={
-        <View style={styles.illustrationWrap}>
-          <PhoneWithShield width={85} />
-        </View>
-      }
+      illustration={<ThreadIllustration scene="privacy" />}
       content={
         <OnboardingContent
           eyebrow={t.screen4.eyebrow}

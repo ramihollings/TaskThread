@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/brand/versions/thread-filament-v1/thread-icon-master.png" alt="Task Thread champagne filament knot on obsidian" width="240" />
+<img src="assets/brand/versions/thread-ribbon-v2/thread-icon-master.png" alt="Task Thread champagne ribbon knot on obsidian" width="240" />
 
 # Task Thread
 

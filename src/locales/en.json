@@ -520,11 +520,11 @@
   },
   "about": {
     "screenTitle": "App Info",
-    "description": "An app that brings language models directly to your phone. Sits on the shoulders of llama.cpp and llama.rn.",
-    "supportProject": "Support the Project",
-    "supportProjectDescription": "If you enjoy using Task Thread, please consider supporting the project by:",
+    "description": "A little space for useful ideas. Write, learn, plan, and create with Threads and the models you choose. Built on llama.cpp and llama.rn.",
+    "supportProject": "Help shape Task Thread",
+    "supportProjectDescription": "Follow the project on GitHub or share what would make Task Thread more useful to you.",
     "githubButton": "Star on GitHub",
-    "orBy": "or by",
+    "orBy": "or",
     "versionCopiedTitle": "Version copied",
     "versionCopiedDescription": "Version information has been copied to clipboard",
     "tour": "Tour",
@@ -535,8 +535,8 @@
   },
   "feedback": {
     "title": "Send Feedback",
-    "description": "Your voice matters! Tell us how Task Thread is helping you and what we can do to make it even more useful.",
-    "shareThoughtsButton": "Sharing your thoughts",
+    "description": "Tell us what you’re making with Task Thread, what works well, and what could work better.",
+    "shareThoughtsButton": "Share feedback",
     "useCase": {
       "label": "What are you using Task Thread for?",
       "placeholder": "e.g., summarization, roleplay, etc."
@@ -622,15 +622,15 @@
       "elapsed": "{{seconds}}s"
     },
     "chatEmptyPlaceholder": {
-      "noModelsTitle": "No Models Available",
-      "noModelsDescription": "Download a model to start chatting with Task Thread",
-      "noModelsButton": "Download Model",
-      "activateModelTitle": "Activate Model To Get Started",
-      "activateModelDescription": "Select the model and download it. After downloading, tap Load next to the model and start chatting.",
-      "activateModelButton": "Select Model",
-      "loading": "Loading...",
+      "noModelsTitle": "Your next idea starts here.",
+      "noModelsDescription": "Choose a model to power your chat. On-device models need a download before you can use them.",
+      "noModelsButton": "Choose a model",
+      "activateModelTitle": "Choose what powers your chat.",
+      "activateModelDescription": "Select a model and tap Load to begin. If it isn’t downloaded yet, download it first.",
+      "activateModelButton": "Choose a model",
+      "loading": "Loading…",
       "gettingReadyTitle": "{{name}} is getting ready",
-      "gettingReadyDescription": "We’ll let you know the moment your thread can chat. Tap the banner up top to see how it’s going."
+      "gettingReadyDescription": "Your model is downloading. Tap the banner above to see its progress."
     },
     "chatInput": {
       "inputPlaceholder": "Message",
@@ -955,11 +955,11 @@
     },
     "lookiePalSheet": {
       "title": {
-        "create": "Create Lookie Thread",
-        "edit": "Edit Lookie Thread"
+        "create": "Create Video Thread",
+        "edit": "Edit Video Thread"
       },
       "palName": "Thread Name",
-      "palNamePlaceholder": "Enter a name for your Lookie Thread",
+      "palNamePlaceholder": "Name your Video Thread",
       "visionModel": "Vision Model",
       "visionModelPlaceholder": "Select a vision model",
       "requiredModelsSection": "Required Models",
@@ -1189,8 +1189,8 @@
     "captureIntervalUnit": "ms",
     "liveCommentary": "Live Commentary",
     "emptyPlaceholder": {
-      "title": "Welcome to Lookie",
-      "subtitle": "Private On-Device Real-time Video Analysis",
+      "title": "A fresh perspective.",
+      "subtitle": "Explore your camera feed with a video Thread",
       "experimentalNotice": "This is an experimental feature. Accuracy depends on the selected model, speed depends on your device specs, and some models might fail.",
       "howToUse": "How to use:",
       "step1": "• Edit the prompt (optional) to guide the analysis",
@@ -1202,7 +1202,7 @@
   "screenTitles": {
     "chat": "Chat",
     "models": "Models",
-    "pals": "Threads (experimental)",
+    "pals": "Threads",
     "patterns": "Patterns",
     "benchmark": "Benchmark",
     "settings": "Settings",
@@ -1552,39 +1552,39 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "Meet your threads.",
-      "titleAccent": "threads.",
-      "body": "Meet Pip, Codie, Mentor, Echo, and Muse — five Threads that live on your phone.\nLet’s get you set up — it’ll take a minute.",
-      "cta": "Show me Around",
+      "title": "A little spark.\nA lot of possibility.",
+      "titleAccent": "possibility.",
+      "body": "Write, learn, plan, and make something useful.\nStart with a Thread — an assistant shaped for the job.",
+      "cta": "Show me around",
       "eyebrow": "Welcome to Task Thread"
     },
     "screen2": {
-      "title": "Anytime,\nAnywhere.",
-      "body": "Your threads live inside your phone.\nNo internet, no signal - they work on planes, off-grid, in remote villages.",
-      "highlight": "No internet, no signal",
+      "title": "Your ideas.\nWithin reach.",
+      "body": "A compatible model, downloaded and loaded, can answer offline.\nCloud replies and connected tools need the internet.",
+      "highlight": "answer offline",
       "cta": "Next",
       "eyebrow": "The idea",
-      "titleAccent": "Anytime,"
+      "titleAccent": "Within reach."
     },
     "screen3": {
-      "title": "Smaller,\nbut yours.",
-      "titleAccent": "Smaller,",
-      "body": "Threads on your phone are quick and private - but lighter than cloud AI. Think pocket companion, not all-knowing oracle.",
-      "highlight": "quick and private",
+      "title": "Your model.\nYour choice.",
+      "titleAccent": "Your choice.",
+      "body": "Choose an on-device model that suits your phone. Connect a cloud provider if you want more choice.\nSwitch as your needs change.",
+      "highlight": "more choice",
       "cta": "Got it",
-      "eyebrow": "A heads-up"
+      "eyebrow": "Models"
     },
     "screen4": {
-      "title": "Private by default.",
-      "titleAccent": "default.",
-      "body": "No accounts. No tracking. Your chats live on your phone.\nNothing leaves it unless you ask — a cloud reply goes to the provider you connected, and only then.",
-      "highlight": "No accounts. No tracking.",
-      "cta": "Get Started",
+      "title": "Your space.\nYour say.",
+      "titleAccent": "Your say.",
+      "body": "Your chats and Threads are saved on this device.\nWhen you use cloud models or connected tools, those services receive the content they need.",
+      "highlight": "saved on this device",
+      "cta": "Get started",
       "eyebrow": "Privacy"
     },
     "screen5": {
-      "title": "What’s your thread for?",
-      "body": "Pick what you’d like to discuss - we’ll match a thread that fits your phone.",
+      "title": "What’s your Thread for?",
+      "body": "Pick a starting point. We’ll suggest a Thread, then help you choose its on-device model.",
       "topic": {
         "smartchat": "Smart Chat",
         "coding": "Coding",
@@ -1594,12 +1594,12 @@
         "else": "Looking for something else?"
       },
       "topicDescription": {
-        "smartchat": "Friendly everyday companion",
+        "smartchat": "Everyday questions and plans",
         "coding": "Code, debug, explain",
         "education": "Learn, explain, quiz",
         "roleplay": "Characters, scenarios",
         "creative_writing": "Stories, ideas, drafts",
-        "else": "Browse all threads later in the app"
+        "else": "Explore and create Threads in the app"
       }
     },
     "screen6": {
@@ -1615,22 +1615,22 @@
         "balanced": "Balanced",
         "best": "Best"
       },
-      "subtitleTemplate": "{{name}} answers using a small AI model on your phone — pick one that fits.",
+      "subtitleTemplate": "Choose an on-device model for {{name}}. Speed and quality depend on the model and your phone.",
       "pal": {
         "pip": {
-          "body": "We found a perfect thread for you - a friendly everyday companion. Smart enough for most things, light enough for any phone."
+          "body": "Meet Pip — a friendly Thread for everyday questions, quick plans, and finding a place to start."
         },
         "codie": {
-          "body": "Meet Codie — your local pair-programmer. Reads code, writes code, explains tricky bits without ever leaving your phone."
+          "body": "Meet Codie — a Thread for writing code, working through bugs, and making the tricky bits clearer."
         },
         "mentor": {
-          "body": "Mentor is patient, curious, and walks you through ideas step by step. A study buddy you keep in your pocket."
+          "body": "Meet Mentor — a patient Thread for exploring new ideas, asking questions, and learning one step at a time."
         },
         "echo": {
-          "body": "Echo is a versatile roleplay companion — stays in character, paints scenes, follows wherever your story leads."
+          "body": "Meet Echo — a Thread for characters, scenes, and exploring where your story could go next."
         },
         "muse": {
-          "body": "Muse helps you write. Suggests phrasing, finds the rhythm, and keeps your tone intact."
+          "body": "Meet Muse — a Thread for first drafts, fresh phrasing, and finding the words that feel like you."
         }
       }
     },
@@ -1643,7 +1643,7 @@
       "steps": {
         "first-message": {
           "title": "Say hello",
-          "body": "Type a message in the chat box and tap send. Your Thread answers right on your phone — no setup beyond the model you just picked."
+          "body": "Once your model is downloaded and loaded, type a message and tap send. Ask your Thread a question, sketch a plan, or try out an idea."
         },
         "threads": {
           "title": "Switch Threads",
@@ -1659,7 +1659,7 @@
         },
         "memory": {
           "title": "Where memory lives",
-          "body": "Task Thread quietly turns recent chats into notes on your phone — that is memory. See what is saved on the Memories screen, and delete anything you do not want kept. Cloud memory is off unless you turn it on in Settings."
+          "body": "Memory saves useful notes from chats on this device. View, edit, or delete them on the Memories screen. Using saved notes in cloud chat and letting the cloud tidy them have separate controls in Settings, both off by default."
         },
         "help": {
           "title": "Stuck? Help is in the app",

@@ -17,7 +17,7 @@ function convert(args) {
 }
 function resize(source, size, output) {
   fs.mkdirSync(path.dirname(output), {recursive: true});
-  convert([source, '-resize', `${size}x${size}!`, output]);
+  convert([source, '-resize', `${size}x${size}!`, '-strip', output]);
 }
 if (process.argv.includes('--ios-only')) {
   if (!fs.existsSync(master)) {
@@ -94,6 +94,7 @@ for (const [density, scale] of Object.entries({
     '-compose',
     'CopyOpacity',
     '-composite',
+    '-strip',
     path.join(dir, 'ic_launcher_round.png'),
   ]);
   resize(foreground, 108 * scale, path.join(dir, 'ic_launcher_foreground.png'));
@@ -105,6 +106,7 @@ for (const [density, scale] of Object.entries({
     'set',
     '100%',
     '+channel',
+    '-strip',
     path.join(dir, 'ic_launcher_monochrome.png'),
   ]);
 }
