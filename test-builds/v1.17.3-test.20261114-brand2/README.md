@@ -2,11 +2,11 @@ Thread visual refresh — **Android build 2**. New champagne ribbon launcher ico
 
 ## Download and install
 
-Sign into GitHub with repository access, open an APK link, then choose **Download raw file**. Open the downloaded APK on your Android device to install. These files are stored with Git LFS.
+Sign into GitHub with repository access, then choose an APK under **Assets** below or use the direct links here. Open the downloaded APK on your Android device to install. These are normal GitHub release attachments, avoiding the large-file media host used by the earlier raw-file links.
 
-- [**Sideload APK — build 2**](https://github.com/ramihollings/TaskThread/blob/v1.17.3-test.20261114-brand2/test-builds/v1.17.3-test.20261114-brand2/TaskThread-1.17.3-build2-sideload-debug.apk) — includes the sideload Phone Agent and loopback functionality.
-- [**Play edition APK — build 2**](https://github.com/ramihollings/TaskThread/blob/v1.17.3-test.20261114-brand2/test-builds/v1.17.3-test.20261114-brand2/TaskThread-1.17.3-build2-play-debug.apk) — retains the Play edition boundary; this is a downloaded test APK, not a Play Store release.
-- [Checksums](https://github.com/ramihollings/TaskThread/blob/v1.17.3-test.20261114-brand2/test-builds/v1.17.3-test.20261114-brand2/SHA256SUMS.txt) · [Build provenance](https://github.com/ramihollings/TaskThread/blob/v1.17.3-test.20261114-brand2/test-builds/v1.17.3-test.20261114-brand2/provenance.json) · [Verification report](https://github.com/ramihollings/TaskThread/blob/v1.17.3-test.20261114-brand2/test-builds/v1.17.3-test.20261114-brand2/verification.json).
+- [**Sideload APK — build 2**](https://github.com/ramihollings/TaskThread/releases/download/v1.17.3-test.20261114-brand2/TaskThread-1.17.3-build2-sideload-debug.apk) — includes the sideload Phone Agent and loopback functionality.
+- [**Play edition APK — build 2**](https://github.com/ramihollings/TaskThread/releases/download/v1.17.3-test.20261114-brand2/TaskThread-1.17.3-build2-play-debug.apk) — retains the Play edition boundary; this is a downloaded test APK, not a Play Store release.
+- [Checksums](https://github.com/ramihollings/TaskThread/releases/download/v1.17.3-test.20261114-brand2/SHA256SUMS.txt) · [Build provenance](https://github.com/ramihollings/TaskThread/blob/v1.17.3-test.20261114-brand2/test-builds/v1.17.3-test.20261114-brand2/provenance.json) · [Verification report](https://github.com/ramihollings/TaskThread/blob/v1.17.3-test.20261114-brand2/test-builds/v1.17.3-test.20261114-brand2/verification.json).
 
 Already installed an earlier test build? Replay **App Info → Show intro again** to see the new tour. Saved setup is retained. English wording was refreshed; other translations were preserved.
 
