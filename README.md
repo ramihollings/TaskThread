@@ -1,224 +1,197 @@
 <div align="center">
 
-<img src="src/assets/taskthread-logo.png" alt="Task Thread Logo" width="128" />
+<img src="src/assets/taskthread-logo.png" alt="Task Thread champagne filament knot" width="128" />
 
 # Task Thread
 
-### **A pocket AI that turns words into finished work.**
+### A pocket AI that turns words into finished work.
 
-**Private on-device intelligence meets cloud power, Model Context Protocol (MCP), and autonomous workflows — crafted in React Native with the Luminous Obsidian design system.**
+Local models, optional cloud connections, voice, memory and tools in a React Native mobile workspace.
 
-[![Latest Release](https://img.shields.io/badge/Download-Android%20APKs-FFE5B4?style=for-the-badge&logo=android&logoColor=0A0C10)](https://github.com/ramihollings/TaskThread/releases)
+[![Android test builds](https://img.shields.io/badge/Android-Test%20APKs-FFE5B4?style=for-the-badge&logo=android&logoColor=0A0C10)](https://github.com/ramihollings/TaskThread/releases/tag/v1.17.3-test.20261114)
+[![React Native](https://img.shields.io/badge/React%20Native-0.82.1-8A94A6?style=for-the-badge&logo=react&logoColor=0A0C10)](https://reactnative.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F4F4F6?style=for-the-badge)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS-8A94A6?style=for-the-badge)](#-quick-start--building-from-source)
-[![React Native](https://img.shields.io/badge/React%20Native-0.82.1-61DAFB?style=for-the-badge&logo=react&logoColor=0A0C10)](https://reactnative.dev)
-[![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-22C55E?style=for-the-badge)](https://github.com/ramihollings/TaskThread/pulls)
 
-<br />
-
-<img src="doc/screenshots/thread-avatar-showcase.jpg" alt="The Thread Procedural Avatar & Customization Showcase" width="760" />
-
-<sub><b>"The Thread" Procedural Avatar Engine</b> — Real-time 60fps 3D parametric torus knot projection with depth-shaded interwoven strands, radial floor bloom, and live physical customization (Density, Pattern, Dimension, Motion, and Geometry).</sub>
+**Android testing prerelease · Google Play preparation in progress**
 
 </div>
 
----
+## Download Android test builds
 
-## ✨ Overview
+The current [testing prerelease](https://github.com/ramihollings/TaskThread/releases/tag/v1.17.3-test.20261114) contains version **1.17.3 / Android code 1**:
 
-Most mobile AI apps force a compromise: either every prompt leaves your phone for someone else's cloud, or you're limited to a basic offline chat box that can't take action.
+| Edition          | Download                                                                                                                                                                             | Application ID                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| Play edition     | [TaskThread-1.17.3-play-debug.apk](https://github.com/ramihollings/TaskThread/blob/v1.17.3-test.20261114/test-builds/v1.17.3-test.20261114/TaskThread-1.17.3-play-debug.apk)         | `com.taskthread.app`          |
+| Sideload edition | [TaskThread-1.17.3-sideload-debug.apk](https://github.com/ramihollings/TaskThread/blob/v1.17.3-test.20261114/test-builds/v1.17.3-test.20261114/TaskThread-1.17.3-sideload-debug.apk) | `com.taskthread.app.sideload` |
 
-**Task Thread** bridges both worlds in an open-source, privacy-first mobile workspace:
+Open an APK link and choose **Download raw file**. The full binaries are stored with Git LFS. Sign into GitHub with access to this repository if needed. [SHA-256 checksums](https://github.com/ramihollings/TaskThread/blob/v1.17.3-test.20261114/test-builds/v1.17.3-test.20261114/SHA256SUMS.txt) are available beside the APKs; both files were downloaded back from GitHub and verified against the tested builds.
 
-- **🔒 Private by Default (On-Device GGUF Inference)** — Download and run open-weight models (**Gemma, Qwen, Llama, Phi, Ministral, DeepSeek**, and more) directly on your phone via `llama.rn` (`llama.cpp`) with **CPU, GPU (OpenCL / Metal), and Qualcomm Hexagon NPU** acceleration.
-- **☁️ Cloud When You Want It (Provider Connect)** — Connect your own API keys for **OpenAI, Anthropic, xAI (Grok), Google Gemini, OpenRouter**, or any custom LAN/self-hosted OpenAI-compatible server (`Ollama`, `LM Studio`, `vLLM`, `llama-server`). Keys are stored exclusively in the hardware-backed device **Keychain**.
-- **🧭 Smart Local Router** — Let Task Thread automatically route quick everyday turns to your fast on-device model and escalate complex reasoning or coding tasks to your connected cloud model.
-- **🧶 "The Thread" Procedural Avatar & Luminous UI** — A real-time, 60fps procedural torus-knot assistant indicator driven by `react-native-reanimated` worklets and `react-native-svg` that reacts organically to voice amplitude and AI states (`IDLE`, `LISTENING`, `THINKING`, `SPEAKING`).
-- **🔌 Model Context Protocol (MCP) & Composio** — Connect remote **MCP servers** over Streamable HTTP (with OAuth 2.1 + PKCE or Bearer tokens) and **Composio** toolkits (**Gmail, Google Calendar, GitHub, Slack, Notion**) directly into your chat agent loop.
-- **🌐 On-Device JS Sandbox & Headless Browser Tools** — Execute isolated JavaScript (`run_javascript`) under a strict Content-Security-Policy and navigate/extract live web pages (`browser_navigate`, `browser_click`, `browser_type`, `browser_extract`) with untrusted-output prompt-injection guards.
-- **🗣️ Neural Voice & Semantic Memory** — Speak naturally with on-device **Whisper.cpp** speech-to-text (`whisper.rn`), listen with offline neural text-to-speech (**Kokoro, Supertonic, Kitten**, or system voices), and build persistent on-device memories in **WatermelonDB**.
+These are **debug-signed test builds** for Android **7+ / API 24**, with **arm64-v8a** and **x86_64** support. Android may refuse installation over an existing differently signed or newer build. Preserve valuable app data and use a spare test device or emulator. Keep Metro stopped when testing the packaged bundles.
 
----
+Start with the [hands-on testing checklist](docs/testing-handoff.md). Signed production releases, device acceptance and Google Play approval remain unfinished.
 
-## 📱 Screenshots
+## What Task Thread does
+
+- **Local and cloud AI.** Download compatible GGUF models for local inference through `llama.rn`, or connect cloud providers and OpenAI-compatible servers. Auto routing can choose between configured local and remote models.
+- **A workspace around your conversations.** Organize chats with personas, Spaces and persistent memories; work with supported images and documents; create user-authored Routines.
+- **Connected tools.** Use MCP servers, Composio integrations, web search, page extraction, browser tools and an isolated JavaScript sandbox from the agent workflow. Availability depends on configuration, permissions and edition.
+- **Voice.** Use local Whisper transcription or explicitly choose cloud transcription. Downloaded neural TTS engines provide local speech output; system voices depend on the installed speech engine.
+- **Native acceleration.** CPU inference and optional GPU/Hexagon backends support compatible devices and models. Actual acceleration depends on hardware, model support and the libraries packaged in the build.
+- **The Thread avatar.** A customizable procedural knot follows listening, thinking and speaking states, with a shared visual style across light and dark themes.
+
+### Android editions
+
+The two editions use separate application IDs and can coexist. Distribution boundaries are implemented in the compiled JavaScript and native code; they do not establish store-policy approval.
+
+| Capability                                         | Play edition                      | Sideload edition                  |
+| -------------------------------------------------- | --------------------------------- | --------------------------------- |
+| Local models, cloud connections and Auto routing   | Included                          | Included                          |
+| Voice, memories, personas and Spaces               | Included                          | Included                          |
+| Browser, JavaScript sandbox and Composio tools     | Included                          | Included                          |
+| User-authored Accessibility Routines               | Included; system consent required | Included; system consent required |
+| MCP client                                         | Play Billing add-on               | Unlocked by the sideload edition  |
+| Autonomous Phone Agent and OSS loopback connection | Excluded                          | Included                          |
+
+The Phone Agent includes package blocks, password-field checks and model-requested approval/choice cards. These controls do not guarantee that every sensitive or irreversible action receives an approval prompt. See [Phone Agent implementation](src/phoneAgent/) and the [release requirements](docs/play-submission-requirements.md).
+
+## The Thread: avatar and visual identity
+
+The interface carries the **Luminous Obsidian** aesthetic through its navigation, composer, menus, sheets and response surfaces: charcoal/obsidian backgrounds, champagne accents and warm neutral light surfaces. Error and status colors remain distinct.
 
 <div align="center">
-  <img src="doc/screenshots/chat.jpg" alt="On-device chat with live token stats" width="260" />
-  <img src="doc/screenshots/models.jpg" alt="Model manager downloading GGUF models" width="260" />
-  <img src="doc/screenshots/drawer.jpg" alt="Navigation drawer and session history" width="260" />
+  <img src="assets/brand/versions/thread-filament-v1/thread-icon-master.png" alt="Thread filament v1 champagne knot icon on obsidian" width="440" />
+  <p><sub>Current Thread icon artwork, version <code>thread-filament-v1</code>. The animated in-app avatar is rendered separately with SVG.</sub></p>
 </div>
 
-<div align="center">
-  <sub><b>Left:</b> Chat screen with live token/sec telemetry · <b>Center:</b> Built-in Hugging Face GGUF model manager · <b>Right:</b> Session & workspace drawer</sub>
-</div>
+The implemented [`ThreadAvatar`](src/components/ThreadAvatar/) renders a procedural torus knot with SVG and Reanimated. It animates with app states and a speaking pulse, respects reduced motion, and pauses when backgrounded, unfocused or explicitly paused. Device frame rate has not been measured.
 
-<br />
+Tap or long-press the avatar in the chat header or empty state to open the customization sheet. It provides a live preview, saved settings and reset controls.
 
-<div align="center">
-  <img src="doc/screenshots/onboarding.jpg" alt="Guided onboarding and Thread matching" width="260" />
-  <img src="doc/screenshots/privacy.jpg" alt="Privacy by default" width="260" />
-  <img src="doc/screenshots/about.jpg" alt="About screen and build diagnostics" width="260" />
-</div>
+| Control   | Options                              |
+| --------- | ------------------------------------ |
+| Density   | 4–24 strands; default 12             |
+| Pattern   | Solid, Dashed, Data Stream, Braided  |
+| Dimension | Glowing Fibers, Origami Ribbon       |
+| Motion    | 0–1; default 0.12                    |
+| Geometry  | 3:5 Signature, 2:3 Trefoil, 4:7 Star |
 
-<div align="center">
-  <sub><b>Left:</b> Guided Thread persona matching · <b>Center:</b> Transparent privacy architecture · <b>Right:</b> Build info & startup diagnostics</sub>
-</div>
+The filament-knot branding is packaged for Android launcher/adaptive/themed icons, the Play icon and shared in-app artwork. Native iOS source artwork also uses the Thread identity, with platform validation still pending. [Versioned artwork and packaging instructions](assets/brand/README.md) document the current masters and how to update or restore a version.
 
----
+This pass refreshes the shared theme, chat surfaces, menus, sheets and avatar controls while preserving the app's existing navigation and feature workflows. [Earlier screenshots and the visual reference](doc/screenshots/README.md) are archived separately; updated device captures are pending hands-on testing.
 
-## 🧶 "The Thread" Procedural Avatar & Design Language
+## Privacy and data handling
 
-Task Thread's visual identity is built around **Luminous Obsidian** (`#0A0C10` deep matte charcoal, `rgba(24, 28, 36, 0.75)` translucent cards, `1px` `rgba(255, 255, 255, 0.10)` hairline borders, and `#FFE5B4` warm champagne accents) and **`<ThreadAvatar />`** (`src/components/ThreadAvatar/`).
+Local inference can run offline after the required models are downloaded. Cloud providers, Auto routing, connected tools, browsing, downloads and some system speech engines can involve network services. Review the selected route and enabled integrations.
 
-Instead of static video loops or heavy Lottie files, `<ThreadAvatar />` projects a 3D multi-strand **Torus Knot** onto 2D SVG paths on the UI thread at 60fps:
+- Saved-memory context in ordinary cloud chat and cloud memory consolidation have **separate, default-off permissions**.
+- Cloud transcription requires a disclosed provider/server choice for each recording. A failed local setup does not authorize cloud audio upload.
+- Credentials use OS credential storage in the supported integrations. Authenticated Android download tokens are encrypted with a Keystore key before persistence; legacy plaintext tokens require reauthorization. Download databases and sidecars are excluded from backup.
+- Android backups remain enabled for other eligible app data. Deleting a chat and deleting its saved memories are separate actions.
+- Reports require an accepted HTTPS receipt before showing success. The receiving service is not configured yet, so reporting is a remaining launch requirement.
 
-$$\begin{aligned}
-r(t) &= R_{\text{base}} + \bigl(R_{\text{tube}} + \tfrac{1}{2}W(t)\bigr)\cos(q\cdot t + 2\delta_s - \tau) \\
-x(t) &= c_x + r(t)\cos\bigl(p\cdot t + \delta_s + 0.5\tau\bigr) + W(t)\sin(3t) \\
-y(t) &= c_y + r(t)\sin\bigl(p\cdot t + \delta_s + 0.5\tau\bigr) + W(t)\cos(2t)
-\end{aligned}$$
+The [privacy-policy draft](docs/legal/privacy-policy.md) and [standalone HTML](docs/legal/privacy-policy.html) describe the current behavior and owner publication decisions. The public privacy/terms URLs are not configured. Intended publisher: **Mr.Technology** at [mr.technology](https://mr.technology), with **[editor@mr.technology](mailto:editor@mr.technology)** for support and privacy requests.
 
-### User-Customizable Physical Parameters
-Tapping or long-pressing the avatar opens **`<ThreadCustomizationSheet />`** with a live interactive preview and persistent `AsyncStorage` state:
+## Build from source
 
-| Parameter | Range / Options | Visual Effect |
-| :--- | :--- | :--- |
-| **The Density** | `4` – `24` strands (Default: `12`) | Controls the number of interwoven parallel `<Path>` strands with 3D over/under luminance shading. |
-| **The Pattern** | `SOLID` · `DASHED` · `DATA_STREAM` · `BRAIDED` | Animates `strokeDashoffset` pulses along sleek dark carbon carrier tracks. |
-| **The Dimension** | `GLOWING_FIBERS` · `ORIGAMI_RIBBON` | Switches between luminous rounded filaments with halo bloom and wide, bevel-shaded geometric origami ribbons. |
-| **The Motion** | `0.00` – `1.00` (Default: `0.12`) | Scales organic wave distortion (`dynamicChaos = motionChaos + audioAmplitude * 0.45`). |
-| **The Geometry** | `3:5 Signature` · `2:3 Trefoil` · `4:7 Star` | Configures the $(p, q)$ torus-knot symmetry lobes and twists. |
-
----
-
-## 📦 Two Android APK Flavors: Play Store vs. Sideload
-
-Task Thread builds two distinct Android distribution flavors from the same codebase so it complies strictly with Google Play policies while offering full autonomous phone control for power users who sideload:
-
-| Feature / Capability | **Play Store Edition (`prodRelease`)** | **Sideload Edition (`sideloadRelease`)** |
-| :--- | :--- | :--- |
-| **Application ID** | `com.taskthread.app` | `com.taskthread.app.sideload` |
-| **APK Filename** | `taskthread-app-release.apk` | `taskthread-app-sideload.apk` |
-| **Side-by-Side Install** | Yes | Yes (separate package namespace) |
-| **On-Device GGUF + Cloud AI** | ✅ Included | ✅ Included |
-| **JS Sandbox & Browser Tools** | ✅ Included | ✅ Included |
-| **Routines & Pinned Spaces** | ✅ Included | ✅ Included |
-| **MCP Client (`mcp_*` tools)** | ✅ Included (Play Billing add-on) | ✅ **Auto-Unlocked out of the box** |
-| **Autonomous Phone Agent** | ❌ Stripped at compile time (Play policy) | ✅ **Included** (`TaskThreadAutomationService` accessibility observe→act loop with mid-run approval cards & banking app deny-list) |
-
----
-
-## 🏗️ Architecture
-
-```
-┌───────────────────────────────────────────────────────────────────────────┐
-│  React Native UI & Luminous Obsidian Theme (src/screens, src/components)  │
-│  • ChatScreen, ThreadAvatar (Reanimated UI Worklets), Spaces, Routines    │
-├───────────────────────────────────────────────────────────────────────────┤
-│  Agent Runner & Tool Dispatch (src/services/agent, src/services/talents)  │
-│  • Built-in Talents: web_search, read_url, calculate, datetime            │
-│  • On-Device Sandbox: run_javascript (CSP-locked WebView)                 │
-│  • Headless Browser: browser_navigate / click / type / extract            │
-│  • Dynamic Tools: MCP Client (mcp_*) & Composio (composio_*)              │
-│  • Sideload Lane (__PHONE_AGENT__): PhoneAgentSession observe→act loop    │
-├───────────────────────────────────────────────────────────────────────────┤
-│  State & Persistence (src/store, src/database)                            │
-│  • MobX Stores + WatermelonDB (Sessions, Messages, Semantic Memories)     │
-│  • Hardware Keychain (API keys, OAuth tokens, MCP & Composio secrets)     │
-├───────────────────────────────────────────────────────────────────────────┤
-│  Native Bridges & Inference Engines (JSI / TurboModules)                  │
-│  • LLM: llama.rn (llama.cpp GGUF — CPU / OpenCL GPU / Hexagon NPU / Metal)│
-│  • Speech: whisper.rn (STT) + ONNX Runtime (Kokoro / Supertonic / Kitten) │
-└───────────────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 🚀 Quick Start & Building from Source
+Current development source is on [`codex/taskthread-play-prep`](https://github.com/ramihollings/TaskThread/tree/codex/taskthread-play-prep). APKs and their handoff archive are kept separately on [`codex/taskthread-test-apks`](https://github.com/ramihollings/TaskThread/tree/codex/taskthread-test-apks).
 
 ### Prerequisites
-- **Node.js** `>= 22.21.0` (see `.nvmrc`)
-- **Yarn** `1.22.22` (`corepack enable`)
-- **JDK 17+**
-- **Android SDK** (`platform-36`, `build-tools 36.0.0`, **NDK `27.3.13750724`**, `CMake 3.22.1`)
 
-### 1. Clone & Install Dependencies
+- Node.js **22.21.0+** (`.nvmrc`), Yarn **1.22.22**, and **JDK 17**.
+- Android SDK platforms **36 and 35**, build-tools **36.0.0 and 35.0.0**, and platform-tools.
+- NDKs **27.3.13750724** and **27.0.12077973** (speech dependency), plus CMake **3.22.1**.
+- An Android device/emulator for runtime testing. The current Android builds target API 36 and require API 24 or later.
 
-```bash
-git clone https://github.com/ramihollings/TaskThread.git
+Set `ANDROID_HOME` to your SDK, or configure `sdk.dir` in an ignored `android/local.properties`. For Hexagon-enabled source builds, follow the repository's [pinned SDK provisioning action](.github/actions/setup-hexagon-sdk/action.yml). A missing SDK can omit the backend while compilation still succeeds; validate the actual native payload.
+
+### Install and run
+
+```sh
+git clone --single-branch --branch codex/taskthread-play-prep https://github.com/ramihollings/TaskThread.git
 cd TaskThread
-yarn install
+if [ ! -f .env ]; then
+  cp .env.example .env
+fi
+yarn install --frozen-lockfile
 ```
 
-### 2. Run in Development
+Start Metro in one terminal, then launch the standard debug edition in another:
 
-```bash
-# Start Metro bundler
+```sh
 yarn start
+```
 
-# Launch Play Store flavor in debug mode on a connected Android device/emulator
+```sh
 yarn android
 ```
 
-### 3. Build Release Artifacts
+To build both debug APKs with the default phone/emulator architectures:
 
-First configure build-only signing inputs and the next version code using [Android release validation](docs/android-release-validation.md). Release builds fail without them; never put signing passwords in app `.env`. Use `yarn build:android:release` for the prod Google Play AAB.
-
-**Standard Release APK (`com.taskthread.app`):**
-```bash
+```sh
 cd android
-./gradlew assembleProdRelease
-# Output: android/app/build/outputs/apk/prod/release/app-prod-release.apk
+./gradlew assembleProdDebug assembleSideloadDebug --no-daemon --max-workers=2
 ```
 
-**Sideload Release APK with Phone Agent & Unlocked MCP (`com.taskthread.app.sideload`):**
-```bash
-cd android
-./gradlew assembleSideloadRelease
-# Output: android/app/build/outputs/apk/sideload/release/app-sideload-release.apk
+Keep `PHONE_AGENT_BUILD` unset for combined Gradle builds; each concrete variant supplies its own bundle flags. Live sideload development through Metro requires `PHONE_AGENT_BUILD=true` in that Metro process and a restart when changing editions. The first native source build can take substantial time.
+
+The repository also contains [iOS source](ios/). Building it requires macOS/Xcode and separate signing and device validation; no iOS release is distributed here.
+
+### Release artifacts
+
+Provision the existing signing identity, expected certificate and explicit next Play version code through secure build settings. Never put `APP_RELEASE_*` inputs in application `.env`, paste signing passwords into chat, or replace an existing upload key blindly.
+
+From the repository root, after provisioning the required native SDK and secure inputs:
+
+```sh
+yarn build:android:release   # Google Play AAB: bundleProdRelease
+yarn build:android:apk       # Play edition APK: assembleProdRelease
+yarn build:android:sideload  # Sideload APK: assembleSideloadRelease
 ```
 
-> **Edition isolation:** bundle flags derive from each concrete variant and are tracked by Gradle. Leave `PHONE_AGENT_BUILD` unset for combined builds. The manual release workflow verifies artifacts before offering them for review; it does not publish automatically.
+Outputs are under `android/app/build/outputs/bundle/prodRelease/` and `android/app/build/outputs/apk/{prod,sideload}/release/`. Release tasks reject missing signing/version inputs and have no debug-signing fallback.
 
-### 4. Quality Gates & Tests
+The [manual release workflow](.github/workflows/build-apks.yml) validates the prod AAB/APK and sideload APK before offering artifacts for review. It does not upload to Google Play automatically. Follow [Android release validation](docs/android-release-validation.md) for inputs, bundletool verification, edition checks and native requirements, or [Build on your machine](BUILD_ON_YOUR_MACHINE.md) for the shorter build guide.
 
-```bash
-# TypeScript typecheck
+### Quality checks
+
+```sh
 yarn typecheck
-
-# Full Jest test suite (350+ suites / 4,900+ unit & integration tests)
-yarn test
-
-# ESLint & locale validation
-yarn lint
+yarn eslint --rule 'prettier/prettier: off' .
 yarn l10n:validate
+yarn verify:fonts
+yarn test --no-coverage --maxWorkers=2
 ```
 
----
+The [testing handoff](docs/testing-handoff.md) records the verified app tests, real-plugin variant regression, native checks and exact published APK hashes. Both published test APKs passed binary/payload/edition/signature checks; their debuggable configuration correctly fails the production release validator. Device behavior and 16 KB runtime compatibility still require testing.
 
-## 🛡️ Security & Privacy Design
+## Google Play readiness
 
-1. **Zero Silent Telemetry**: On-device inference runs completely offline. Cloud requests occur only when you explicitly select a cloud provider or enable cloud tools.
-2. **Hardware Keychain Storage**: Provider API keys, OAuth refresh tokens, Composio keys, and MCP server credentials are stored in the OS Keychain (`react-native-keychain`)—never in plaintext `AsyncStorage`.
-3. **Prompt-Injection Boundaries (`wrapUntrusted`)**: All external content returned by `read_url`, `browser_extract`, `composio_*`, and `mcp_*` tools is wrapped in nonce-delimited untrusted-data markers before entering the model context.
-4. **Hard Safety Guards on Phone Agent**: In the sideload flavor, banking and payment package IDs are hard-blocked at the session layer, password fields are never echoed to logs, and irreversible actions pause for explicit user approval (`ask_approval` / `ask_choice`).
+Production submission remains in preparation. Outstanding work includes:
 
----
+- Implementing and validating [AI-content safeguards](docs/ai-safety-release-gap.md) across the supported routes.
+- Hosting reviewed legal pages and configuring a live [in-app report receiver](docs/legal/reporting-receiver.md).
+- Completing production signing, version history, Play products, disclosures and Console declarations.
+- Device testing for upgrades, billing, permissions, Accessibility, native inference, voice, visuals and 16 KB pages.
+- Reviewing dependency security alerts before production.
 
-## 🤝 Contributing
+See the [submission requirements](docs/play-submission-requirements.md), [owner publication checklist](docs/legal/owner-publication-checklist.md) and [cloud environment handoff](docs/cloud-environment-handoff.md).
 
-Contributions, issues, and feature requests are welcome!
-1. Fork the repository (`https://github.com/ramihollings/TaskThread/fork`)
-2. Create a feature branch (`git checkout -b feat/your-feature`)
-3. Commit using Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`)
-4. Run `yarn typecheck && yarn test` and open a Pull Request.
+## Project map
 
----
+| Area                                       | Source                                                                                                                                         |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Screens, components and shared theme       | [`src/screens/`](src/screens/), [`src/components/`](src/components/), [`src/utils/`](src/utils/)                                               |
+| Local/cloud completion engines and routing | [`src/api/completionEngines.ts`](src/api/completionEngines.ts), [`src/services/router/`](src/services/router/)                                 |
+| Agent orchestration and tools              | [`src/services/agent/`](src/services/agent/), [`src/services/talents/`](src/services/talents/)                                                 |
+| MCP, Composio and browser integrations     | [`src/services/mcp/`](src/services/mcp/), [`src/services/composio/`](src/services/composio/), [`src/services/browser/`](src/services/browser/) |
+| State, conversations and memories          | [`src/store/`](src/store/), [`src/database/`](src/database/), [`src/services/memory/`](src/services/memory/)                                   |
+| Native platform code                       | [`android/`](android/), [`ios/`](ios/)                                                                                                         |
 
-## 📄 License & Attribution
+## Contributing
 
-Released under the [MIT License](LICENSE). See [ATTRIBUTION.md](ATTRIBUTION.md) for third-party open-source credits.
+Open an issue or a pull request with the problem, intended behavior and relevant validation. Use a feature branch and Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`). Run the checks appropriate to your change and keep Play/sideload behavior and privacy disclosures aligned.
 
-<div align="center">
-  <sub>Built with ❤️ for the open-source local AI community. Star ⭐ the repo if Task Thread helps you get work done!</sub>
-</div>
+## License and attribution
+
+Task Thread's source is released under the [MIT License](LICENSE). See [ATTRIBUTION.md](ATTRIBUTION.md) for third-party credits. Downloaded models and connected services have their own licenses and terms.
