@@ -26,7 +26,11 @@ const addonProduct = {
   id: MCP_ADDON_SKU,
   displayPrice: '$9.99',
 } as unknown as Product;
-const addonPurchase = {productId: MCP_ADDON_SKU} as Purchase;
+const addonPurchase = {
+  productId: MCP_ADDON_SKU,
+  purchaseState: 'purchased',
+  id: 'mcp-1',
+} as Purchase;
 const proPurchase = {productId: 'taskthread_pro_monthly'} as Purchase;
 
 beforeEach(() => {
@@ -80,9 +84,9 @@ describe('refreshMcpAddonEntitlement', () => {
     await expect(refreshMcpAddonEntitlement()).resolves.toBe(false);
   });
 
-  it('is false (never throws) when Play Billing fails', async () => {
+  it('rejects when Play Billing fails', async () => {
     iap.getAvailablePurchases.mockRejectedValue(new Error('no play store'));
-    await expect(refreshMcpAddonEntitlement()).resolves.toBe(false);
+    await expect(refreshMcpAddonEntitlement()).rejects.toThrow('no play store');
   });
 });
 

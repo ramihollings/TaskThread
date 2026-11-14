@@ -8,14 +8,14 @@
  * LIMITATION — no server-side receipt validation. This is a server-free
  * fork, so there is no backend to verify purchase tokens against the
  * Google Play Developer API. Entitlement is derived on-device:
- * `hasActiveSubscriptions()` → BillingClient.queryPurchasesAsync, which
+ * `getAvailablePurchases()` → BillingClient.queryPurchasesAsync, which
  * only returns purchases Play itself considers active, and the
  * purchaseUpdatedListener fires for completed Play checkouts. On-device
  * checks are weaker than server-side validation (a compromised device
  * could in principle lie); they are the best available without a server,
  * and the subscription itself is still enforced by Google Play.
  */
-import {Platform} from 'react-native';
+import {Linking, Platform} from 'react-native';
 import type {
   Product,
   ProductSubscription,
@@ -83,13 +83,8 @@ export async function disconnectBilling(): Promise<void> {
  * BillingClient.queryPurchasesAsync via the library.
  */
 export async function refreshProEntitlement(): Promise<boolean> {
-  try {
-    return await getIapModule().hasActiveSubscriptions([
-      ...PRO_SUBSCRIPTION_SKUS,
-    ]);
-  } catch {
-    return false;
-  }
+  const purchases = await getOwnedPurchases();
+  return purchases.some(isProPurchase);
 }
 
 /**
@@ -139,15 +134,7 @@ export async function getProProducts(): Promise<ProductSubscription[]> {
  * product exposes no offers at all.
  */
 export function pickOfferToken(product: ProductSubscription): string | null {
-  const offers = product.subscriptionOffers ?? [];
-  const trial = offers.find(
-    o => o.paymentMode === 'free-trial' && o.offerTokenAndroid,
-  );
-  if (trial?.offerTokenAndroid) {
-    return trial.offerTokenAndroid;
-  }
-  const any = offers.find(o => o.offerTokenAndroid);
-  return any?.offerTokenAndroid ?? null;
+  return selectedOffer(product)?.offerTokenAndroid ?? null;
 }
 
 /**
@@ -173,10 +160,16 @@ export async function requestProSubscription(
 }
 
 /**
- * Acknowledge a completed subscription purchase so Play stops treating it
- * as pending. Subscriptions are not consumable.
+ * Acknowledge a completed purchase before Play's acknowledgement deadline.
+ * Pending payments cannot be acknowledged. These products are not consumable.
  */
 export async function acknowledgePurchase(purchase: Purchase): Promise<void> {
+  if (
+    purchase.purchaseState !== 'purchased' ||
+    ('isAcknowledgedAndroid' in purchase && purchase.isAcknowledgedAndroid)
+  ) {
+    return;
+  }
   await getIapModule().finishTransaction({purchase, isConsumable: false});
 }
 
@@ -220,12 +213,8 @@ export function isProPurchase(purchase: Purchase): boolean {
  * as Pro (see the header comment).
  */
 export async function refreshMcpAddonEntitlement(): Promise<boolean> {
-  try {
-    const purchases = await getIapModule().getAvailablePurchases();
-    return (purchases ?? []).some(p => p.productId === MCP_ADDON_SKU);
-  } catch {
-    return false;
-  }
+  const purchases = await getOwnedPurchases();
+  return purchases.some(isMcpAddonPurchase);
 }
 
 /**
@@ -268,4 +257,88 @@ export async function requestMcpAddonPurchase(
 /** True when this purchase is the MCP add-on (not a Pro subscription). */
 export function isMcpAddonPurchase(purchase: Purchase): boolean {
   return purchase.productId === MCP_ADDON_SKU;
+}
+
+/** A failed query throws; only a successful empty result confirms no ownership. */
+export async function getOwnedPurchases(): Promise<Purchase[]> {
+  const purchases = await getIapModule().getAvailablePurchases();
+  if (!Array.isArray(purchases)) {
+    throw new Error('billing-ownership-query-failed');
+  }
+  return purchases.filter(
+    p =>
+      p.purchaseState === 'purchased' &&
+      !('isSuspendedAndroid' in p && p.isSuspendedAndroid),
+  );
+}
+
+export function selectedOffer(
+  product: ProductSubscription,
+): SubscriptionOffer | undefined {
+  const offers = product.subscriptionOffers ?? [];
+  return (
+    offers.find(o => o.paymentMode === 'free-trial' && o.offerTokenAndroid) ??
+    offers.find(o => o.offerTokenAndroid)
+  );
+}
+
+const defaultPeriodLabels = {
+  day: 'day',
+  days: 'days',
+  week: 'week',
+  weeks: 'weeks',
+  month: 'month',
+  months: 'months',
+  year: 'year',
+  years: 'years',
+  period: 'billing period',
+};
+
+/** Play supplies ISO-8601 calendar periods; show readable units, never raw codes. */
+function billingPeriodText(
+  period: string,
+  labels: typeof defaultPeriodLabels,
+): string {
+  const match = /^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?$/.exec(period);
+  if (!match || !match.slice(1).some(Boolean)) {
+    return labels.period;
+  }
+  const units = [
+    [labels.year, labels.years],
+    [labels.month, labels.months],
+    [labels.week, labels.weeks],
+    [labels.day, labels.days],
+  ];
+  return match
+    .slice(1)
+    .flatMap((value, index) => {
+      const count = Number(value);
+      return count > 0 ? [`${count} ${units[index][count === 1 ? 0 : 1]}`] : [];
+    })
+    .join(' ');
+}
+
+/** Display every phase of the exact offer sent to Play, including introductory pricing. */
+export function offerPresentation(
+  product?: ProductSubscription,
+  periodLabels = defaultPeriodLabels,
+) {
+  const offer = product ? selectedOffer(product) : undefined;
+  const phases = offer?.pricingPhasesAndroid?.pricingPhaseList ?? [];
+  return {
+    price: phases.length
+      ? phases[phases.length - 1].formattedPrice
+      : offer?.displayPrice,
+    hasTrial: phases.some(p => Number(p.priceAmountMicros) === 0),
+    terms: phases
+      .map(
+        p =>
+          `${p.formattedPrice} / ${billingPeriodText(p.billingPeriod, periodLabels)}${p.billingCycleCount > 0 ? ` × ${p.billingCycleCount}` : ''}`,
+      )
+      .join(' → '),
+  };
+}
+
+export async function openSubscriptionManagement(): Promise<void> {
+  await Linking.openURL('https://play.google.com/store/account/subscriptions');
 }

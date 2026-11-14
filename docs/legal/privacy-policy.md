@@ -29,7 +29,7 @@ The app stores information needed to provide and remember your workspace, includ
 - Configured provider and tool connections, account labels, authorization state, and credentials needed to use those services.
 - Saved Android Routines, their steps and configured inputs, and local diagnostic information.
 
-These data support conversations, personalization, memory management, model operation, automation, and troubleshooting. The app uses its local database, settings storage, and files. Several provider, search, MCP, and Composio credentials use the operating system's credential storage. App databases and files also store data; authenticated download state can contain authorization information.
+These data support conversations, personalization, memory management, model operation, automation, and troubleshooting. The app uses its local database, settings storage, and files. Several provider, search, MCP, and Composio credentials use the operating system's credential storage. Authenticated model-download tokens are encrypted with a device Keystore-backed key before persistence. This does not mean that all chats, files, or other workspace data are encrypted by that credential mechanism.
 
 ## 3. External AI providers, routing, and saved memories
 
@@ -37,7 +37,7 @@ If you configure or connect an external AI provider or remote server, the app se
 
 Automatic routing can select an available cloud model according to the app's routing configuration and your settings. A remote server may be on your own network or operated by another organization. Its operator receives the information sent to it.
 
-**Saved-memory context can be included in ordinary cloud chat requests even when cloud memory consolidation is turned off.** Cloud consolidation is a separate optional setting: when enabled and used, it can send recent conversation text and existing memories to the active remote model to create, correct, or organize memories. Turning off cloud consolidation does not remove memory context from ordinary remote conversations.
+**Saved memories are not added to ordinary remote chat unless you enable “Use saved memories in cloud chat.”** This choice is off by default and also applies when Auto routing selects a cloud model. Local models can continue using saved memories on the device. Cloud consolidation is a separate optional setting: when enabled and used, it can send recent conversation text and existing memories to the active remote model to create, correct, or organize memories. Turning either option off does not remove information already sent to a provider or information you include manually in a prompt.
 
 The external provider's terms, privacy policy, account settings, and agreement with you govern its handling of requests. Those rules may address retention, human review, model improvement or training, security, and processing locations. This policy does not promise that a provider offers zero retention or excludes training. Review the service's policies and controls before sending sensitive information.
 
@@ -45,7 +45,7 @@ The external provider's terms, privacy policy, account settings, and agreement w
 
 The app requests microphone access for voice input and camera access for image or camera features. It reads documents and images you select through the device's file or media interfaces. Imported document text can become part of a prompt; selected or captured images can be supplied to a compatible model. Information included in a remote-model request leaves the device.
 
-Voice input can use an on-device Whisper model or a configured provider's transcription endpoint. **The default automatic voice selection can fall back to cloud transcription when the local model is unavailable or its download fails and a cloud provider is available.** The cloud path records audio to a working file and uploads it to that configured provider, which returns a transcript. The reviewed interface has no separate switch to force on-device transcription. To avoid uploading voice recordings, use typed input instead of recording, or revoke microphone permission in Android settings. A transcript sent as chat input follows the conversation data flows described above.
+Voice input can use an on-device Whisper model or a configured provider’s transcription endpoint. Before a cloud recording, the app identifies the provider and server and asks you to choose whether to use cloud voice. Choosing cloud voice records audio to a working file and uploads it to that selected provider, which returns a transcript. A local-model download failure does not itself authorize cloud recording or upload. You can cancel, retry the local path, or use typed input instead. A transcript sent as chat input follows the conversation data flows described above.
 
 Downloaded neural speech-output engines process reply text on the device. The system speech option passes text to the device's configured speech engine; that engine's processing and network behavior depend on the engine and device settings.
 
@@ -84,9 +84,9 @@ Google's terms and privacy policy govern its payment processing and store record
 
 ## 9. Diagnostics, feedback, and contact
 
-The app records local startup stages and timestamps and writes diagnostic messages and errors to device or system logs. Logs can include feature activity, model/download details, errors, and information entered into reporting forms. Some download diagnostics can include authorization information. Review logs before sharing them and avoid including secrets in report text. Android, a device manufacturer, or Google Play may separately process diagnostics under their own settings and policies.
+The app records local startup stages and timestamps and writes diagnostic messages and errors to device or system logs. Logs can include feature activity, model/download details, and errors. The reporting adapter does not log form content, and download diagnostics exclude authentication tokens and private configuration. Review logs before sharing them and avoid including secrets in report text. Android, a device manufacturer, or Google Play may separately process diagnostics under their own settings and policies.
 
-**The built-in feedback, content-report, and model-error forms in the reviewed version do not deliver reports to the operator.** Their current implementation can log entries locally even if the interface shows success. Do not rely on those forms to send a privacy request or obtain support.
+**The built-in feedback, content-report, and model-error forms currently have no configured receiver and do not deliver reports to the operator.** They show an unavailable error and retain the form instead of claiming success. Once an owner-approved HTTPS receiver is configured, feedback sends the entered feedback fields; content reports send the selected category and description, with model identifiers only if selected; model-error reports send the displayed error and additional text, plus model, context, and device details according to the visible choices. No chat transcript is automatically attached. Only an explicit accepted server receipt confirms submission. Network errors and timeouts leave delivery unconfirmed. Receiver identity, retention, deletion, and service-provider disclosures must be completed before enabling delivery. Do not rely on unavailable forms to send a privacy request or obtain support.
 
 For privacy questions, support, or content reports, email editor@mr.technology. If you separately send the operator a message or diagnostic material through a working contact channel, the operator receives what you choose to send and the contact details supplied by that channel. Do not include conversations, files, credentials, or other people's information unless needed for your request.
 
@@ -94,7 +94,7 @@ For privacy questions, support, or content reports, email editor@mr.technology. 
 
 Local conversations, memories, configuration, and files can remain on your device until you delete them, remove relevant app data, or uninstall the app. Working files, caches, and system logs have separate lifecycles; this policy does not promise immediate secure erasure or a fixed retention period for them.
 
-Android backup and device transfer are enabled in the reviewed configuration. Depending on your Android version, device settings, and backup provider, eligible app databases, preferences, and files can be copied to cloud backup or another device. Current rules exclude some large model files, but do not exclude all personal app data. Manage those copies with your device or backup provider. Restoring a backup can restore previously saved app data.
+Android backup and device transfer are enabled. Depending on your Android version, device settings, and backup provider, eligible app databases, preferences, and files can be copied to cloud backup or another device. Backup rules exclude the authenticated-download database and its sidecars, as well as some large model files; they do not exclude all personal app data. Manage backup copies with your device or backup provider. Restoring a backup can restore previously saved app data.
 
 You can delete conversations in the app and view, edit, or delete saved memories. **Deleting a conversation does not automatically delete a memory derived from it; review memories separately.** Deleting a chat record does not necessarily remove selected source files, copied attachments, exports, working files, or backups. Conversation exports create additional files that you can save or share through other apps; manage those copies and their recipients separately.
 
@@ -104,7 +104,7 @@ Deleting app data or uninstalling normally removes the app's private local works
 
 ## 11. Your choices and privacy rights
 
-You can choose local models, review routing settings, avoid or remove external connections, manage saved memories, delete conversations, and revoke Android permissions. To avoid cloud voice transcription, use typed input instead of recording, or revoke microphone permission in Android settings. To keep task content off external services, also consider routing, tools, browsing, exports, and Android backups.
+You can choose local models, review routing settings, avoid or remove external connections, manage saved memories, delete conversations, and revoke Android permissions. To avoid cloud voice transcription, decline the cloud-voice choice and use local transcription or typed input; you can also revoke microphone permission in Android settings. To keep task content off external services, also consider routing, tools, browsing, exports, and Android backups.
 
 Depending on the law that applies to you and the processing involved, you may have rights to request access, correction, deletion, or a portable copy of personal information; to restrict or object to processing; or to withdraw consent where processing relies on it. You may also have a right to complain to a data protection authority. Send requests concerning information held by the operator to editor@mr.technology. We may need enough information to identify the request and verify your authority to make it.
 

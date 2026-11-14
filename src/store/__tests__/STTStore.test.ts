@@ -131,7 +131,7 @@ describe('STTStore', () => {
     expect(store.source).toBe('on-device');
   });
 
-  it('failed download in auto falls back to the cloud provider', async () => {
+  it('failed local download never authorizes cloud capture or upload', async () => {
     const deps = makeDeps({
       getCloudTarget: jest.fn().mockReturnValue(cloudTarget),
     });
@@ -142,15 +142,51 @@ describe('STTStore', () => {
     const store = new STTStore(deps);
     await store.init();
     await store.startListening(rationale);
-    expect(store.state).toBe('listening');
-    expect(store.source).toBe('cloud');
-    expect(deps.startCloudRecordingFn).toHaveBeenCalled();
+    expect(store.state).toBe('error');
+    expect(deps.startCloudRecordingFn).not.toHaveBeenCalled();
+    expect(deps.transcribeCloud).not.toHaveBeenCalled();
+  });
+
+  it('cloud preference alone does not authorize capture; disclosed choice pins provider', async () => {
+    const deps = makeDeps({
+      getCloudTarget: jest.fn().mockReturnValue(cloudTarget),
+    });
+    const store = new STTStore(deps);
+    await store.init();
+    store.setSourcePreference('cloud');
+    await store.startListening(rationale);
+    expect(deps.startCloudRecordingFn).not.toHaveBeenCalled();
+    const choice = store.cloudVoiceChoice;
+    expect(choice?.provider).toContain('OpenAI');
+    await store.startListening(rationale, choice);
+    expect(deps.startCloudRecordingFn).toHaveBeenCalledTimes(1);
+    (deps.getServerUrl as jest.Mock).mockReturnValue(
+      'https://different.example/v1',
+    );
+    await store.stopListening();
+    expect(deps.transcribeCloud).not.toHaveBeenCalled();
+  });
+
+  it('explicit cloud choice transcribes; cancelling and retrying requires a new choice', async () => {
+    const deps = makeDeps({
+      getCloudTarget: jest.fn().mockReturnValue(cloudTarget),
+    });
+    const store = new STTStore(deps);
+    await store.init();
+    store.setSourcePreference('cloud');
+    await store.startListening(rationale, store.cloudVoiceChoice);
+    await store.cancelListening();
+    expect(deps.transcribeCloud).not.toHaveBeenCalled();
+    await store.startListening(rationale);
+    expect(deps.startCloudRecordingFn).toHaveBeenCalledTimes(1);
+    store.dismissError();
+    await store.startListening(rationale, store.cloudVoiceChoice);
     await store.stopListening();
     expect(store.lastTranscript).toBe('cloud hello');
-    expect(deps.transcribeCloud).toHaveBeenCalledWith(
-      '/docs/recording.m4a',
-      {serverUrl: 'https://api.example.com/v1', apiKey: 'sk-test'},
-    );
+    expect(deps.transcribeCloud).toHaveBeenCalledWith('/docs/recording.m4a', {
+      serverUrl: 'https://api.example.com/v1',
+      apiKey: 'sk-test',
+    });
   });
 
   it('failed download with no provider keeps the network error', async () => {

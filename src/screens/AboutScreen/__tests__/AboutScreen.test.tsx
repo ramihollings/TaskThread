@@ -48,6 +48,30 @@ describe('AboutScreen', () => {
     expect(getByText(l10n.en.about.githubButton)).toBeTruthy();
   });
 
+  it('explains unpublished legal documents without opening a proposed URL', () => {
+    const {getByText} = render(<AboutScreen />);
+    fireEvent.press(getByText(l10n.en.about.privacyPolicy));
+    expect(Alert.alert).toHaveBeenCalledWith(
+      l10n.en.about.privacyPolicy,
+      expect.stringContaining('not yet published'),
+    );
+    expect(Linking.openURL).not.toHaveBeenCalled();
+    fireEvent.press(getByText(l10n.en.about.termsOfService));
+    expect(Alert.alert).toHaveBeenCalledWith(
+      l10n.en.about.termsOfService,
+      expect.stringContaining('Not yet published'),
+    );
+  });
+
+  it('opens a support email composer without claiming delivery', () => {
+    const {getByText} = render(<AboutScreen />);
+    fireEvent.press(
+      getByText('Support / privacy / content reports: editor@mr.technology'),
+    );
+    expect(Linking.openURL).toHaveBeenCalledWith('mailto:editor@mr.technology');
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
   it('copies version to clipboard when version button is pressed', () => {
     const {getByText} = render(<AboutScreen />);
 

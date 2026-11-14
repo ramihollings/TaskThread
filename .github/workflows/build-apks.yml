@@ -1,13 +1,15 @@
-name: Build Android Release APKs
+name: Validate Android Release Artifacts
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'Explicit next Android version code, checked against Play history'
+        required: true
+        type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: build-apks-${{ github.ref }}
@@ -47,9 +49,10 @@ jobs:
         run: npx jest --no-coverage
 
   build-android-apks:
-    name: Build Prod & Sideload APKs
+    name: Build Prod AAB and Prod & Sideload APKs
     needs: checks
     runs-on: ubuntu-latest
+    environment: android-release
     timeout-minutes: 240
     env:
       NODE_OPTIONS: --max-old-space-size=6144
@@ -116,6 +119,13 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Verify native credential and variant regressions
+        run: |
+          ./android/gradlew --version
+          python3 android/app/src/test/download-security/security_test.py
+          bash android/app/src/test/download-security/run.sh
+          GRADLE_TEST_EXECUTABLE="$PWD/android/gradlew" node scripts/test-android-variant-isolation.js
+
       - name: Setup ccache
         uses: ./.github/actions/setup-ccache
         with:
@@ -132,93 +142,59 @@ jobs:
           echo "rnllama variants: ${VARIANTS}"
           df -h
 
-      - name: Build Prod Play-safe APK (com.taskthread.app)
+      - name: Restore owner-provided upload keystore
         env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.APP_RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$RELEASE_KEYSTORE_BASE64"
+          umask 077
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/taskthread-upload.keystore"
+
+      - name: Provision pinned official bundletool for AAB inspection
+        env:
+          BUNDLETOOL_SHA256: ${{ vars.BUNDLETOOL_1_18_2_SHA256 }}
+        run: |
+          test "${#BUNDLETOOL_SHA256}" -eq 64
+          curl --fail --location --proto '=https' --tlsv1.2 https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar --output "$RUNNER_TEMP/bundletool.jar"
+          printf '%s  %s\n' "$BUNDLETOOL_SHA256" "$RUNNER_TEMP/bundletool.jar" | sha256sum --check --strict
+          echo "BUNDLETOOL_JAR=$RUNNER_TEMP/bundletool.jar" >> "$GITHUB_ENV"
+
+      - name: Build pinned release variants
+        env:
+          APP_RELEASE_STORE_FILE: ${{ runner.temp }}/taskthread-upload.keystore
           APP_RELEASE_STORE_PASSWORD: ${{ secrets.APP_RELEASE_STORE_PASSWORD }}
+          APP_RELEASE_KEY_ALIAS: ${{ secrets.APP_RELEASE_KEY_ALIAS }}
           APP_RELEASE_KEY_PASSWORD: ${{ secrets.APP_RELEASE_KEY_PASSWORD }}
-          PHONE_AGENT_BUILD: 'false'
+          APP_RELEASE_VERSION_CODE: ${{ inputs.version_code }}
         run: |
           mkdir -p dist
           cd android
-          ./gradlew assembleProdRelease --no-daemon
+          ./gradlew bundleProdRelease assembleProdRelease assembleSideloadRelease --no-daemon
           cd ..
-          cp android/app/build/outputs/apk/prod/release/app-prod-release.apk dist/taskthread-app-release.apk
-          ccache -s || true
-          df -h
+          cp android/app/build/outputs/bundle/prodRelease/app-prod-release.aab dist/taskthread-prod.aab
+          cp android/app/build/outputs/apk/prod/release/app-prod-release.apk dist/taskthread-prod.apk
+          cp android/app/build/outputs/apk/sideload/release/app-sideload-release.apk dist/taskthread-sideload.apk
 
-      - name: Save ccache on failure
-        if: ${{ failure() && !cancelled() }}
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.ccache
-          key: ccache-android-${{ github.sha }}
-
-      - name: Purge Metro and Prod flavor caches between flavors
-        run: |
-          rm -rf /tmp/metro-* "${TMPDIR:-/tmp}"/metro-* "${TMPDIR:-/tmp}"/haste-map-* \
-            android/app/build/generated/assets/react \
-            android/app/build/intermediates/assets \
-            android/app/build/intermediates/merged_native_libs/prodRelease \
-            android/app/build/intermediates/stripped_native_libs/prodRelease \
-            android/app/build/intermediates/dex/prodRelease \
-            android/app/build/intermediates/dexBuilderProdRelease \
-            android/app/build/outputs/apk/prod
-          df -h
-
-      - name: Build Sideload APK with Phone Agent (com.taskthread.app.sideload)
+      - name: Verify native payloads and release identity before offering artifacts
         env:
-          APP_RELEASE_STORE_PASSWORD: ${{ secrets.APP_RELEASE_STORE_PASSWORD }}
-          APP_RELEASE_KEY_PASSWORD: ${{ secrets.APP_RELEASE_KEY_PASSWORD }}
-          PHONE_AGENT_BUILD: 'true'
+          APP_RELEASE_VERSION_CODE: ${{ inputs.version_code }}
+          APP_RELEASE_CERTIFICATE_SHA256: ${{ secrets.APP_RELEASE_CERTIFICATE_SHA256 }}
         run: |
-          cd android
-          ./gradlew generateCodegenArtifactsFromSchema assembleSideloadRelease --no-daemon
-          cd ..
-          cp android/app/build/outputs/apk/sideload/release/app-sideload-release.apk dist/taskthread-app-sideload.apk
-          df -h
+          node scripts/verify-android-payload.js --apk dist/taskthread-prod.apk --aab dist/taskthread-prod.aab
+          node scripts/verify-android-payload.js --apk dist/taskthread-sideload.apk
+          VERSION_NAME=$(node -p "require('./package.json').version")
+          node scripts/verify-android-release.js --artifact dist/taskthread-prod.aab --edition prod --version-code "$APP_RELEASE_VERSION_CODE" --version-name "$VERSION_NAME" --certificate-sha256 "$APP_RELEASE_CERTIFICATE_SHA256"
+          node scripts/verify-android-release.js --artifact dist/taskthread-prod.apk --edition prod --version-code "$APP_RELEASE_VERSION_CODE" --version-name "$VERSION_NAME" --certificate-sha256 "$APP_RELEASE_CERTIFICATE_SHA256"
+          node scripts/verify-android-release.js --artifact dist/taskthread-sideload.apk --edition sideload --version-code "$APP_RELEASE_VERSION_CODE" --version-name "$VERSION_NAME" --certificate-sha256 "$APP_RELEASE_CERTIFICATE_SHA256"
 
-      - name: Verify native payloads and package IDs
-        run: |
-          node scripts/verify-android-payload.js --apk dist/taskthread-app-release.apk
-          node scripts/verify-android-payload.js --apk dist/taskthread-app-sideload.apk
-          AAPT2="${ANDROID_HOME}/build-tools/36.0.0/aapt2"
-          PROD_INFO=$("$AAPT2" dump badging dist/taskthread-app-release.apk | head -n 5)
-          SIDELOAD_INFO=$("$AAPT2" dump badging dist/taskthread-app-sideload.apk | head -n 5)
-          echo "=== Prod APK ==="
-          echo "$PROD_INFO"
-          echo "=== Sideload APK ==="
-          echo "$SIDELOAD_INFO"
-          echo "$PROD_INFO" | grep -q "name='com.taskthread.app'"
-          echo "$SIDELOAD_INFO" | grep -q "name='com.taskthread.app.sideload'"
-          ls -lh dist/
-
-      - name: Upload APK artifacts
+      - name: Upload verified artifacts for manual review
         uses: actions/upload-artifact@v4
         with:
-          name: taskthread-release-apks
-          path: dist/*.apk
+          name: taskthread-verified-release-artifacts
+          path: dist/*
+          if-no-files-found: error
           retention-days: 30
 
-      - name: Publish GitHub Release with both APKs
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          APP_VERSION=$(node -p "require('./package.json').version")
-          SHORT_SHA=$(git rev-parse --short HEAD)
-          TAG="v${APP_VERSION}-${SHORT_SHA}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" \
-              dist/taskthread-app-release.apk \
-              dist/taskthread-app-sideload.apk \
-              --clobber
-          else
-            gh release create "$TAG" \
-              dist/taskthread-app-release.apk \
-              dist/taskthread-app-sideload.apk \
-              --title "TaskThread ${APP_VERSION} (${SHORT_SHA})" \
-              --notes "Release APKs built from ${GITHUB_SHA}:
-          - \`taskthread-app-release.apk\` (\`com.taskthread.app\`, Play-safe build)
-          - \`taskthread-app-sideload.apk\` (\`com.taskthread.app.sideload\`, Phone Agent enabled)" \
-              --target "${GITHUB_SHA}"
-          fi
+      - name: Remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/taskthread-upload.keystore"

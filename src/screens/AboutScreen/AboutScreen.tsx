@@ -8,6 +8,7 @@ import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {BuildInfo} from 'llama.rn';
 
 import {submitFeedback} from '../../api/feedback';
+import {publicLegal, publishedLegalUrl} from '../../config/publicLegal';
 
 import {CopyIcon, GithubIcon, ChevronRightIcon} from '../../assets/icons';
 
@@ -209,13 +210,77 @@ export const AboutScreen: React.FC = () => {
             </Button>
           </View>
 
-          <View style={styles.legalRow}>
-            {/* TODO(Play release): host a privacy policy and terms of service
-                and link them here. Play Store listing requires a privacy
-                policy URL. Links disabled until then. */}
-            <Text style={styles.legalLink}>{l10n.about.privacyPolicy}</Text>
-            <Text style={styles.legalSeparator}>·</Text>
-            <Text style={styles.legalLink}>{l10n.about.termsOfService}</Text>
+          <View style={styles.section}>
+            <Text>{publicLegal.publisher}</Text>
+            <Button
+              onPress={() => {
+                void Linking.openURL(publicLegal.website).catch(() =>
+                  Alert.alert('Unable to open website', publicLegal.website),
+                );
+              }}>
+              mr.technology
+            </Button>
+            <Button
+              onPress={() => {
+                void Linking.openURL(
+                  'mailto:' + publicLegal.contactEmail,
+                ).catch(() =>
+                  Alert.alert(
+                    'Email unavailable',
+                    'Use your email app to contact ' + publicLegal.contactEmail,
+                  ),
+                );
+              }}>
+              Support / privacy / content reports: {publicLegal.contactEmail}
+            </Button>
+            <Text>
+              Opens your email app. A message is sent only when you send it
+              there.
+            </Text>
+          </View>
+
+          <View style={styles.section}>
+            <Button
+              mode="text"
+              onPress={() => {
+                const url = publishedLegalUrl(publicLegal.privacyUrl);
+                if (url) {
+                  void Linking.openURL(url).catch(() =>
+                    Alert.alert(
+                      'Unable to open privacy policy',
+                      publicLegal.contactEmail,
+                    ),
+                  );
+                } else {
+                  Alert.alert(
+                    l10n.about.privacyPolicy,
+                    'Draft — not yet published. For privacy questions, contact ' +
+                      publicLegal.contactEmail,
+                  );
+                }
+              }}>
+              {l10n.about.privacyPolicy}
+            </Button>
+            <Button
+              mode="text"
+              onPress={() => {
+                const url = publishedLegalUrl(publicLegal.termsUrl);
+                if (url) {
+                  void Linking.openURL(url).catch(() =>
+                    Alert.alert(
+                      'Unable to open terms',
+                      publicLegal.contactEmail,
+                    ),
+                  );
+                } else {
+                  Alert.alert(
+                    l10n.about.termsOfService,
+                    'Not yet published. Contact ' + publicLegal.contactEmail,
+                  );
+                }
+              }}>
+              {l10n.about.termsOfService}
+            </Button>
           </View>
         </View>
       </ScrollView>

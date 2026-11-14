@@ -1,3 +1,4 @@
+import {Linking} from 'react-native';
 /**
  * Tests for billingAdapter — the thin wrapper over `react-native-iap`.
  *
@@ -6,6 +7,8 @@
  * adapter calls the library correctly and degrades gracefully.
  */
 import {
+  offerPresentation,
+  openSubscriptionManagement,
   connectBilling,
   disconnectBilling,
   refreshProEntitlement,
@@ -43,7 +46,11 @@ const productWithId = (id: string, offers: Array<ReturnType<typeof offer>>) =>
     subscriptionOffers: offers,
   }) as unknown as ProductSubscription;
 
-const proPurchase = {productId: PRO_SUBSCRIPTION_SKU} as Purchase;
+const proPurchase = {
+  productId: PRO_SUBSCRIPTION_SKU,
+  purchaseState: 'purchased',
+  id: 'pro-1',
+} as Purchase;
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -75,12 +82,11 @@ describe('disconnectBilling', () => {
 
 describe('refreshProEntitlement', () => {
   test('queries the Pro SKUs and returns Play state', async () => {
-    iap.hasActiveSubscriptions.mockResolvedValue(true);
-    await expect(refreshProEntitlement()).resolves.toBe(true);
-    expect(iap.hasActiveSubscriptions).toHaveBeenCalledWith([
-      PRO_SUBSCRIPTION_SKU,
-      PRO_YEARLY_SUBSCRIPTION_SKU,
+    iap.getAvailablePurchases.mockResolvedValue([
+      {productId: PRO_SUBSCRIPTION_SKU, purchaseState: 'purchased'},
     ]);
+    await expect(refreshProEntitlement()).resolves.toBe(true);
+    expect(iap.getAvailablePurchases).toHaveBeenCalled();
   });
 });
 
@@ -239,9 +245,9 @@ describe('listeners', () => {
     unsubscribe();
     expect(remove).toHaveBeenCalled();
   });
-  test('refreshProEntitlement returns false when native query rejects', async () => {
-    iap.hasActiveSubscriptions.mockRejectedValueOnce(new Error('nitro error'));
-    await expect(refreshProEntitlement()).resolves.toBe(false);
+  test('refreshProEntitlement rejects when native query rejects', async () => {
+    iap.getAvailablePurchases.mockRejectedValueOnce(new Error('nitro error'));
+    await expect(refreshProEntitlement()).rejects.toThrow('nitro error');
   });
 
   test('getProProduct and getProProducts return empty fallbacks on error', async () => {
@@ -273,4 +279,90 @@ describe('isProPurchase', () => {
       false,
     );
   });
+});
+
+test('pending ownership never grants Pro', async () => {
+  iap.getAvailablePurchases.mockResolvedValue([
+    {productId: PRO_SUBSCRIPTION_SKU, purchaseState: 'pending'},
+  ]);
+  await expect(refreshProEntitlement()).resolves.toBe(false);
+});
+
+describe('offer disclosure and subscription management', () => {
+  test('paid-only offer has no trial and uses its own price phases', () => {
+    const product = productWith([
+      {
+        ...offer(null, 'paid'),
+        displayPrice: '$8',
+        pricingPhasesAndroid: {
+          pricingPhaseList: [
+            {
+              formattedPrice: '$8',
+              priceAmountMicros: '8000000',
+              billingPeriod: 'P1M',
+              billingCycleCount: 0,
+            },
+          ],
+        },
+      } as ReturnType<typeof offer>,
+    ]);
+    expect(offerPresentation(product)).toEqual({
+      price: '$8',
+      hasTrial: false,
+      terms: '$8 / 1 month',
+    });
+  });
+  test('shows the actual trial duration and recurring price of the selected offer', () => {
+    const product = productWith([
+      {
+        ...offer('free-trial', 'trial'),
+        pricingPhasesAndroid: {
+          pricingPhaseList: [
+            {
+              formattedPrice: '$0',
+              priceAmountMicros: '0',
+              billingPeriod: 'P3D',
+              billingCycleCount: 1,
+            },
+            {
+              formattedPrice: '$6',
+              priceAmountMicros: '6000000',
+              billingPeriod: 'P1M',
+              billingCycleCount: 0,
+            },
+          ],
+        },
+      } as ReturnType<typeof offer>,
+    ]);
+    expect(offerPresentation(product)).toEqual({
+      price: '$6',
+      hasTrial: true,
+      terms: '$0 / 3 days × 1 → $6 / 1 month',
+    });
+  });
+  test('opens Google Play subscriptions', async () => {
+    await openSubscriptionManagement();
+    expect(Linking.openURL).toHaveBeenCalledWith(
+      'https://play.google.com/store/account/subscriptions',
+    );
+  });
+});
+
+test('suspended subscriptions are not owned access', async () => {
+  iap.getAvailablePurchases.mockResolvedValue([
+    {
+      productId: PRO_SUBSCRIPTION_SKU,
+      purchaseState: 'purchased',
+      isSuspendedAndroid: true,
+    },
+  ]);
+  await expect(refreshProEntitlement()).resolves.toBe(false);
+});
+
+test('already acknowledged purchases are not finished again', async () => {
+  await acknowledgePurchase({
+    ...proPurchase,
+    isAcknowledgedAndroid: true,
+  } as Purchase);
+  expect(iap.finishTransaction).not.toHaveBeenCalled();
 });

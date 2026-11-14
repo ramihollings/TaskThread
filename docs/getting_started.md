@@ -1,15 +1,12 @@
 # Getting Started
 
-Note: Part of this guide is outdated. It will be updated soon.
-
 ## Installation
 
-**iPhone** users can grab it here: [Task Thread on the App Store](https://github.com/mirzasayzz/botmind-ai/releases)
+Android is the current release target. Google Play publication is pending; no live store listing is claimed here. Install an owner-verified Android artifact when available, following the release documentation. The separate sideload edition retains additional features. This work does not publish an iOS release.
 
-**Android** users can get it from here: [Task Thread on Google Play](https://github.com/mirzasayzz/botmind-ai/releases)
+Local models require downloading before offline use. Optional remote providers, tools, cloud voice, browsing, and automatic routing can send task content to connected services. Review routing, privacy settings, and provider terms before using them.
 
-Note: This is a personal project, so I am working on it in my spare time. It might have bugs and issues, and obviously, I have not tested it on all devices. If you encounter any issues, open an issue, or even better, contribute to the project!
-
+Publisher: Mr.Technology — https://mr.technology. Privacy, support, and content reports: editor@mr.technology. About can open your email app; you must send the message yourself. In-app reporting remains unavailable until an approved HTTPS receiver is configured and verified. Public privacy and terms links are unavailable until hosted; the proposed policy path is not a live policy.
 
 ### Available Models
 Task Thread comes pre-configured with some popular SLMs:

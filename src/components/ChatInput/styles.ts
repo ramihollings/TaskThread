@@ -83,9 +83,10 @@ export const createStyles = ({
     inputContainer: {
       flex: 1,
       flexDirection: 'column',
-      borderRadius: 12,
-      borderWidth: 1,
+      borderRadius: 16,
+      borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.border,
+      backgroundColor: theme.colors.surface,
       overflow: 'hidden',
     },
     textInputArea: {

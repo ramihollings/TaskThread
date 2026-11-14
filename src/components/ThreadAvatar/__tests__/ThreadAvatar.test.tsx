@@ -1,10 +1,119 @@
-import {fireEvent, render} from '@testing-library/react-native';
+import {act, fireEvent, render} from '@testing-library/react-native';
 import * as React from 'react';
+import {AccessibilityInfo, AppState, type AppStateStatus} from 'react-native';
+import {NavigationContext} from '@react-navigation/native';
 
 import {DEFAULT_THREAD_AVATAR_CONFIG} from '../threadKnot';
 import {ThreadAvatar} from '../ThreadAvatar';
 
 describe('ThreadAvatar', () => {
+  it('stops while its mounted navigation screen is blurred and resumes on focus', async () => {
+    let focused = true;
+    const listeners = new Map<string, () => void>();
+    const unsubscribe = jest.fn();
+    const navigation = {
+      isFocused: () => focused,
+      addListener: (event: string, callback: () => void) => {
+        listeners.set(event, callback);
+        return unsubscribe;
+      },
+    } as unknown as React.ContextType<typeof NavigationContext>;
+    let changeState: (state: AppStateStatus) => void = () => {};
+    jest
+      .spyOn(AppState, 'addEventListener')
+      .mockImplementation((_, callback) => {
+        changeState = callback;
+        return {remove: jest.fn()};
+      });
+    jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockResolvedValue(false);
+    const timing = jest.spyOn(require('react-native-reanimated'), 'withTiming');
+    const cancel = jest.spyOn(
+      require('react-native-reanimated'),
+      'cancelAnimation',
+    );
+    const {unmount} = render(
+      <NavigationContext.Provider value={navigation}>
+        <ThreadAvatar config={DEFAULT_THREAD_AVATAR_CONFIG} />
+      </NavigationContext.Provider>,
+    );
+    await act(async () => {});
+    act(() => changeState('active'));
+    expect(timing).toHaveBeenCalled();
+    timing.mockClear();
+    cancel.mockClear();
+    act(() => {
+      focused = false;
+      listeners.get('blur')?.();
+    });
+    expect(cancel).toHaveBeenCalled();
+    expect(timing).not.toHaveBeenCalled();
+    act(() => {
+      focused = true;
+      listeners.get('focus')?.();
+    });
+    expect(timing).toHaveBeenCalled();
+    unmount();
+    expect(unsubscribe).toHaveBeenCalledTimes(2);
+    jest.restoreAllMocks();
+  });
+
+  it('stops timing while backgrounded, reduced motion is enabled, or explicitly paused', async () => {
+    let changeState: (state: AppStateStatus) => void = () => {};
+    let changeMotion: (enabled: boolean) => void = () => {};
+    jest
+      .spyOn(AppState, 'addEventListener')
+      .mockImplementation((_, callback) => {
+        changeState = callback;
+        return {remove: jest.fn()};
+      });
+    jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockResolvedValue(false);
+    const subscribeToMotion = (
+      _: 'reduceMotionChanged',
+      callback: (enabled: boolean) => void,
+    ) => {
+      changeMotion = callback;
+      // This Jest stub only needs the cleanup method used by the component.
+      return {remove: jest.fn()} as unknown as ReturnType<
+        typeof AccessibilityInfo.addEventListener
+      >;
+    };
+    jest
+      .spyOn(AccessibilityInfo, 'addEventListener')
+      .mockImplementation(
+        subscribeToMotion as unknown as typeof AccessibilityInfo.addEventListener,
+      );
+    const timing = jest.spyOn(require('react-native-reanimated'), 'withTiming');
+    const cancel = jest.spyOn(
+      require('react-native-reanimated'),
+      'cancelAnimation',
+    );
+    const {rerender, unmount} = render(
+      <ThreadAvatar config={DEFAULT_THREAD_AVATAR_CONFIG} />,
+    );
+    await act(async () => {});
+    act(() => changeState('active'));
+    expect(timing).toHaveBeenCalled();
+    act(() => changeState('background'));
+    expect(cancel).toHaveBeenCalled();
+    timing.mockClear();
+    act(() => changeMotion(true));
+    act(() => changeState('active'));
+    expect(timing).not.toHaveBeenCalled();
+    rerender(<ThreadAvatar config={DEFAULT_THREAD_AVATAR_CONFIG} paused />);
+    act(() => changeMotion(false));
+    expect(timing).not.toHaveBeenCalled();
+    rerender(<ThreadAvatar config={DEFAULT_THREAD_AVATAR_CONFIG} />);
+    expect(timing).toHaveBeenCalled();
+    cancel.mockClear();
+    unmount();
+    expect(cancel).toHaveBeenCalled();
+    jest.restoreAllMocks();
+  });
+
   it('renders one strand path per density step plus glow paths', () => {
     const {getByTestId, queryByTestId} = render(
       <ThreadAvatar size={100} config={DEFAULT_THREAD_AVATAR_CONFIG} />,
@@ -55,7 +164,7 @@ describe('ThreadAvatar', () => {
     // so only assert it is present; the raw value is covered by
     // getStrandStroke / config tests in threadKnot.test.ts.
     expect(strand.props.stroke).toBeTruthy();
-    expect(strand.props.strokeWidth).toBe(2);
+    expect(strand.props.strokeWidth).toBeCloseTo(100 / 90);
     // react-native-svg parses the dash string into an array in Jest.
     expect(strand.props.strokeDasharray).toEqual(['16', '12']);
     expect(typeof strand.props.d).toBe('string');

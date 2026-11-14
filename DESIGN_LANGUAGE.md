@@ -24,12 +24,14 @@ body 16/24, secondary 14/20, captions/labels 12/16. One title per
 screen, sentence case. Body text does the explaining — titles stay
 short.
 
-**Color** (`colors.ts`): MD3 bindings, light + dark. Primary is
-near-black (#333 light) with a blue secondary (#1E4DF6) reserved for
-links and the single primary action; error #FF653F. Don't introduce
-new accent colors per feature — connected/new things reuse the same
-palette (brand indigo→violet is for the app icon and store art, not
-in-app chrome).
+**Color** (`colors.ts`): shared light + dark MD3 bindings. Dark uses obsidian
+`#0A0C10`, charcoal surfaces, champagne `#FFE5B4`, and alabaster text.
+Light uses warm neutral `#FAF8F4` backgrounds and bronze `#66502C` primary
+accents so controls remain readable. Use theme colors in every screen,
+including menus, sheets, connections, and purchases; preserve semantic
+error/success/warning and model-type colors. Brand artwork uses the same
+champagne filament knot across Android launcher, Play listing, and in-app
+logos. Never restore the old B, yellow, or neural-network marks.
 
 **Elevation**: cards are flat (`elevation={0}`) with surface color
 doing the separation, matching the Settings cards.

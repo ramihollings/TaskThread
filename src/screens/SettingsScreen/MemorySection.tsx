@@ -4,7 +4,7 @@
  * Persistent agent memory, on-device by default. Consolidation runs
  * on the local model when the app is idle; the cloud option stays off
  * unless the user explicitly turns it on, and the copy says so
- * plainly: memory never leaves the device except through that opt-in.
+ * plainly, with independent permission for saved notes in remote chat.
  */
 
 import React, {useContext, useState} from 'react';
@@ -47,6 +47,25 @@ export const MemorySection: React.FC = observer(() => {
         <Text variant="bodyMedium" style={styles.textDescription}>
           {l10n.settings.memoryDescription}
         </Text>
+        <View style={styles.settingItemContainer}>
+          <View style={styles.switchContainer}>
+            <View style={styles.textContainer}>
+              <Text variant="titleMedium" style={styles.textLabel}>
+                {l10n.settings.memoryCloudChat}
+              </Text>
+              <Text variant="labelSmall" style={styles.textDescription}>
+                {l10n.settings.memoryCloudChatDescription}
+              </Text>
+            </View>
+            <Switch
+              testID="memory-cloud-chat-switch"
+              value={memoryStore.cloudChatMemoryEnabled}
+              onValueChange={value =>
+                memoryStore.setCloudChatMemoryEnabled(value)
+              }
+            />
+          </View>
+        </View>
         <View style={styles.settingItemContainer}>
           <View style={styles.switchContainer}>
             <View style={styles.textContainer}>

@@ -1,7 +1,7 @@
 # Task Thread: full-featured Google Play release
 
 Date: 2026-11-13
-Status: proposed design for owner review; implementation has not started.
+Status: implementation authorized through the owner’s continuing directions and manual-testing handoff. See docs/testing-handoff.md for automated evidence and external release prerequisites.
 
 ## Intent and decisions
 

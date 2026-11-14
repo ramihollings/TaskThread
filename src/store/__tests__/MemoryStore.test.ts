@@ -30,6 +30,24 @@ function idleRuntime(overrides: Partial<MemoryRuntime> = {}): MemoryRuntime {
 }
 
 describe('MemoryStore', () => {
+  it('keeps cloud chat permission separate from consolidation and local access', async () => {
+    const store = new MemoryStore(new InMemoryMemoryBackend(), idleRuntime());
+    await store.loadMemories();
+    await store.addMemory({
+      kind: 'fact',
+      title: 'Secret',
+      content: 'Private note',
+      pinnedToIndex: true,
+    });
+    store.setCloudConsolidationEnabled(true);
+    expect(store.cloudChatMemoryEnabled).toBe(false);
+    expect(store.memoryIndexForChat(false)).toContain('Secret');
+    expect(store.memoryIndexForChat(true)).toBe('');
+    store.setCloudChatMemoryEnabled(true);
+    expect(store.memoryIndexForChat(true)).toContain('Secret');
+    store.setCloudChatMemoryEnabled(false);
+    expect(store.memoryIndexForChat(true)).toBe('');
+  });
   it('loads memories from the backend', async () => {
     const store = new MemoryStore(
       new InMemoryMemoryBackend([
@@ -93,9 +111,9 @@ describe('MemoryStore', () => {
         title: 'City',
         content: 'Lives in Berlin.',
       });
-      await expect(store.updateMemory(created.id, {title: ' '})).rejects.toThrow(
-        /title/,
-      );
+      await expect(
+        store.updateMemory(created.id, {title: ' '}),
+      ).rejects.toThrow(/title/);
     });
   });
 
@@ -210,7 +228,9 @@ describe('MemoryStore', () => {
       if (outcome.status === 'skipped') {
         expect(outcome.reason).toBe('no-local-model-downloaded');
       }
-      expect(store.lastConsolidationNote).toMatch(/no local model is downloaded/i);
+      expect(store.lastConsolidationNote).toMatch(
+        /no local model is downloaded/i,
+      );
     });
   });
 

@@ -570,9 +570,7 @@ export const useChatSession = (
         chatSessionStore.activeSessionId ?? undefined,
       ) === 'auto'
     ) {
-      const cloudTarget = resolveCloudTargetFromModels(
-        modelStore.remoteModels,
-      );
+      const cloudTarget = resolveCloudTargetFromModels(modelStore.remoteModels);
       const localTarget = resolveLocalTarget(
         modelStore.availableModels,
         modelStore.lastUsedModelId,
@@ -589,7 +587,8 @@ export const useChatSession = (
       try {
         if (routerDecision.tier === 'cloud' && cloudTarget) {
           const cloudModel = modelStore.remoteModels.find(
-            m => m.id === `${cloudTarget.serverId}/${cloudTarget.remoteModelId}`,
+            m =>
+              m.id === `${cloudTarget.serverId}/${cloudTarget.remoteModelId}`,
           );
           if (cloudModel && cloudModel.id !== modelStore.activeModelId) {
             await modelStore.selectModel(cloudModel);
@@ -633,7 +632,6 @@ export const useChatSession = (
 
     const isMultimodalEnabled = modelStore.activeModelCaps.visionActive;
 
-
     const textMessage: MessageType.Text = {
       author: user,
       createdAt: Date.now(),
@@ -676,7 +674,13 @@ export const useChatSession = (
     // into the single leading system message by assembleMessages.
     // Empty index → no message, so sessions without memories behave
     // exactly as before.
-    const memoryMessage = memorySystemMessage(memoryStore.memoryIndexText);
+    const memoryMessage = memorySystemMessage(
+      memoryStore.memoryIndexForChat(
+        modelStore.activeModel
+          ? modelStore.activeModel.origin === ModelOrigin.REMOTE
+          : true,
+      ),
+    );
     if (memoryMessage) {
       systemMessages.push(memoryMessage);
     }

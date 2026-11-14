@@ -35,6 +35,7 @@ export type SttState =
 
 /** Machine-readable failure reasons, surfaced in plain language in the UI. */
 export type SttErrorKind =
+  | 'cloud-consent-required'
   | 'permission-denied'
   | 'permission-blocked'
   | 'no-model'
@@ -52,11 +53,7 @@ export interface SttError {
 
 /** Lifecycle of the on-device Whisper model file on disk. */
 export type WhisperModelState =
-  | 'unknown'
-  | 'not-installed'
-  | 'downloading'
-  | 'ready'
-  | 'error';
+  'unknown' | 'not-installed' | 'downloading' | 'ready' | 'error';
 
 /** Snapshot of voice-input status for the UI. */
 export interface SttStatus {

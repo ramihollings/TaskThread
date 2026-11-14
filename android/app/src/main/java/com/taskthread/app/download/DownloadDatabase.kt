@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [DownloadEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class DownloadDatabase : RoomDatabase() {
@@ -24,6 +24,17 @@ abstract class DownloadDatabase : RoomDatabase() {
             }
         }
 
+        // Reject old plaintext without ever converting missing authorization into a public request.
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.query("PRAGMA secure_delete = ON").use { it.moveToFirst() }
+                database.execSQL("UPDATE downloads SET authToken = 'ttcred:reauthorization-required', " +
+                    "status = CASE WHEN status IN ('QUEUED', 'RUNNING', 'PAUSED') THEN 'FAILED' ELSE status END, " +
+                    "error = 'Download authorization unavailable. Reauthorize and start the download again.' " +
+                    "WHERE authToken IS NOT NULL")
+            }
+        }
+
         @Volatile
         private var INSTANCE: DownloadDatabase? = null
 
@@ -34,7 +45,7 @@ abstract class DownloadDatabase : RoomDatabase() {
                     DownloadDatabase::class.java,
                     DATABASE_NAME
                 )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
                 .also { INSTANCE = it }
             }

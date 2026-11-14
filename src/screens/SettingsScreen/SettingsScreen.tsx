@@ -1,3 +1,4 @@
+import {openSubscriptionManagement} from '../../services/billing/billingAdapter';
 import React, {useState, useEffect, useRef, useContext} from 'react';
 import {
   View,
@@ -393,7 +394,15 @@ export const SettingsScreen: React.FC = observer(() => {
                   <Button
                     testID="pro-manage-button"
                     mode={patternStore.isPro ? 'outlined' : 'contained'}
-                    onPress={() => setShowPaywall(true)}
+                    onPress={() => {
+                      if (patternStore.isPro) {
+                        openSubscriptionManagement().catch(error =>
+                          Alert.alert(l10n.settings.proManage, String(error)),
+                        );
+                      } else {
+                        setShowPaywall(true);
+                      }
+                    }}
                     style={styles.menuButton}>
                     {patternStore.isPro
                       ? l10n.settings.proManage

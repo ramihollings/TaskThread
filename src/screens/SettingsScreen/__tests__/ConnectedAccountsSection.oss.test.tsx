@@ -25,6 +25,13 @@ jest.mock('../../../api/providerConnect/config', () => {
 import {ConnectedAccountsSection} from '../ConnectedAccountsSection';
 
 describe('ConnectedAccountsSection (sideload OSS test posture)', () => {
+  beforeAll(() => {
+    // Both the configuration and compile-time edition gate must be sideload.
+    (global as typeof global & {__PHONE_AGENT__: boolean}).__PHONE_AGENT__ = true;
+  });
+  afterAll(() => {
+    (global as typeof global & {__PHONE_AGENT__: boolean}).__PHONE_AGENT__ = false;
+  });
   it('enables Continue with ChatGPT with sideload-test labeling, Grok still pending', () => {
     const {getByText, getByTestId, queryByText} = render(
       <ConnectedAccountsSection />,

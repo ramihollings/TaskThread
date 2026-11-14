@@ -2,8 +2,8 @@
  * Play Billing product catalog.
  *
  * Task Thread sells one subscription — Task Thread Pro — in two plans: monthly and
- * yearly. The subscription products — base plans and the 7-day free-trial
- * offers — are created in the Google Play Console by the app owner (see
+ * yearly. The subscription products, base plans and optional trial
+ * offers are created in the Google Play Console by the app owner (see
  * src/services/billing/README.md); the app only references them by SKU here.
  * Change the SKUs in this file if the Console product ids ever change.
  *
@@ -28,8 +28,9 @@ export const PRO_SUBSCRIPTION_SKUS: readonly string[] = [
   PRO_YEARLY_SUBSCRIPTION_SKU,
 ];
 
-/** Human-facing description of the trial configured on the Console offer. */
-export const PRO_TRIAL_DESCRIPTION = '7-day free trial';
+/** Trial availability and duration come from the selected eligible Play offer. */
+export const PRO_TRIAL_DESCRIPTION =
+  'Trial terms vary by eligible Google Play offer';
 
 /**
  * Play Console one-time (non-consumable) product id for the MCP

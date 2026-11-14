@@ -45,8 +45,7 @@ export const ModelErrorReportSheet: React.FC<ModelErrorReportSheetProps> = ({
   const modelUrl = error?.metadata?.modelUrl as string | undefined;
   const modelSize = error?.metadata?.modelSize as number | undefined;
   const contextParams = error?.metadata?.contextParams as
-    | Omit<ContextParams, 'model'>
-    | undefined;
+    Omit<ContextParams, 'model'> | undefined;
   const errorMessage = error?.message ?? '';
   const hasModelInfo = !!(modelName || modelId || modelUrl || modelSize);
   const hasContextParams = !!contextParams;
@@ -148,10 +147,11 @@ export const ModelErrorReportSheet: React.FC<ModelErrorReportSheetProps> = ({
         [{text: l10n.common.ok, onPress: handleClose}],
       );
     } catch (err) {
-      console.error('Model error report submission error:', err);
       Alert.alert(
         l10n.components.modelErrorReportSheet.error.title,
-        l10n.components.modelErrorReportSheet.error.message,
+        err instanceof Error
+          ? err.message
+          : l10n.components.modelErrorReportSheet.error.message,
         [{text: l10n.common.ok}],
       );
     } finally {

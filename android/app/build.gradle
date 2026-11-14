@@ -9,6 +9,30 @@ apply plugin: "com.facebook.react"
 
 apply from: "../../node_modules/react-native-config/android/dotenv.gradle"
 
+// Fail during configuration, before any generated app resources can be written.
+if (project.env.keySet().any { it.startsWith("APP_RELEASE_") }) {
+    throw new GradleException("Signing inputs are forbidden in app env files; use build-only environment variables")
+}
+def marketingVersion = new groovy.json.JsonSlurper().parse(file("../../package.json")).version
+def releaseCode = System.getenv("APP_RELEASE_VERSION_CODE")
+def validReleaseCode = releaseCode != null && releaseCode ==~ /[1-9][0-9]*/ &&
+    releaseCode.toBigInteger() <= 2100000000
+def signingInputNames = ["APP_RELEASE_STORE_FILE", "APP_RELEASE_STORE_PASSWORD", "APP_RELEASE_KEY_ALIAS", "APP_RELEASE_KEY_PASSWORD"]
+def signingInputs = signingInputNames.collectEntries { [(it): System.getenv(it)] }
+def validateReleaseInputs = tasks.register("validateReleaseInputs") {
+    doLast {
+        if (!validReleaseCode) {
+            throw new GradleException("APP_RELEASE_VERSION_CODE must be an explicit positive Android version code (maximum 2100000000)")
+        }
+        if (signingInputs.values().any { it == null || it.trim().isEmpty() }) {
+            throw new GradleException("Release signing requires build-only store file, alias, and passwords")
+        }
+        if (!file(signingInputs["APP_RELEASE_STORE_FILE"]).isFile()) {
+            throw new GradleException("Release keystore file is unavailable")
+        }
+    }
+}
+
 /**
  * This is the configuration block to customize your React Native Android app.
  * By default you don't need to apply any configuration, just uncomment the lines you need.
@@ -89,8 +113,8 @@ android {
         applicationId "com.taskthread.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "0.1.0"
+        versionCode (validReleaseCode ? releaseCode.toInteger() : 1)
+        versionName marketingVersion
         // react-native-app-auth (Provider Connect OAuth): the system
         // browser returns sign-ins to taskthread://oauth/callback.
         manifestPlaceholders = [appAuthRedirectScheme: "taskthread"]
@@ -115,15 +139,11 @@ android {
             keyPassword 'android'
         }
         release {
-            // Read signing credentials from .env file or environment variables
-            def releaseStorePassword = project.env.get("APP_RELEASE_STORE_PASSWORD") ?: System.getenv("APP_RELEASE_STORE_PASSWORD")
-            def releaseKeyPassword = project.env.get("APP_RELEASE_KEY_PASSWORD") ?: System.getenv("APP_RELEASE_KEY_PASSWORD")
-
-            if (releaseStorePassword && releaseKeyPassword) {
-                storeFile file("taskthread-release-key.keystore")
-                storePassword releaseStorePassword
-                keyAlias "taskthread_key_alias"
-                keyPassword releaseKeyPassword
+            if (signingInputs.values().every { it != null && !it.trim().isEmpty() }) {
+                storeFile file(signingInputs["APP_RELEASE_STORE_FILE"])
+                storePassword signingInputs["APP_RELEASE_STORE_PASSWORD"]
+                keyAlias signingInputs["APP_RELEASE_KEY_ALIAS"]
+                keyPassword signingInputs["APP_RELEASE_KEY_PASSWORD"]
             }
         }
     }
@@ -136,16 +156,7 @@ android {
             buildConfigField "boolean", "USE_DEV_SUPPORT", "true"
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            // Only use release signing config if credentials are available, otherwise use debug
-            if (signingConfigs.release.storeFile != null) {
-                signingConfig signingConfigs.release
-            } else {
-                // Fall back to debug signing for CI builds without credentials
-                signingConfig signingConfigs.debug
-                println "Warning: Release signing credentials not found, using debug keystore"
-            }
+            signingConfig signingConfigs.release
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
             buildConfigField "boolean", "USE_DEV_SUPPORT", "false"
@@ -188,7 +199,7 @@ android {
             // Effective applicationId: com.taskthread.app.sideload
             // Direct-download only (never uploaded to Play); installs
             // side-by-side with prod. Built with:
-            //   PHONE_AGENT_BUILD=true ./gradlew assembleSideloadRelease
+            //   ./gradlew assembleSideloadRelease
             buildConfigField "boolean", "PHONE_AGENT_ENABLED", "true"
         }
     }
@@ -266,22 +277,46 @@ project.ext.vectoricons = [
 
 apply from: file("../../node_modules/react-native-vector-icons/fonts.gradle")
 
-// SIWC loopback cleanup (2026-11-08): the Loopback TurboModule is
-// sideload-only. Its Kotlin implementation lives in the sideload source
-// set, but react-native-codegen emits NativeLoopbackSpec.java into the
-// shared generated dir and it is compiled into EVERY variant — including
-// prod, where its `NAME = "LoopbackModule"` string would reach the DEX.
-// Delete the generated spec before prod Java compilation so no
-// LoopbackModule reference reaches the prod binary. Sideload builds are
-// unaffected (this hook targets the prod compile task only); Gradle
-// re-runs codegen when its output is missing, so a later sideload build
-// regenerates the file. `whenTaskAdded` is used because AGP registers
-// the compile task after this script is evaluated.
-tasks.whenTaskAdded { task ->
-    if (task.name == "compileProdReleaseJavaWithJavac") {
-        task.doFirst {
-            delete "$buildDir/generated/source/codegen/java/com/taskthread/app/specs/NativeLoopbackSpec.java"
-        }
+// SIWC loopback cleanup: generated sources are shared across variants.
+// Exclude the sideload-only superclass from each non-sideload Java compile
+// input instead of deleting another variant's codegen output.
+tasks.withType(JavaCompile).configureEach { task ->
+    if (task.name ==~ /compile(Prod|E2e).+JavaWithJavac/) {
+        task.exclude("**/NativeLoopbackSpec.java")
     }
 }
 
+// This gate runs for every selected graph, even when bundles/compiles are cached.
+gradle.taskGraph.whenReady { graph ->
+    def phoneAgentFlag = System.getenv("PHONE_AGENT_BUILD")
+    if (phoneAgentFlag) {
+        graph.allTasks.each { task ->
+            def variant = task.name =~ /.*(Prod|E2e|Sideload)(Debug|Release).*/
+            if (variant.matches()) {
+                def expectedFlag = variant[0][1] == "Sideload" ? "true" : "false"
+                if (phoneAgentFlag != expectedFlag) {
+                    throw new GradleException("Selected Android variant conflicts with PHONE_AGENT_BUILD")
+                }
+            }
+        }
+    }
+}
+// Release validation belongs to the selected task graph, leaving debug/E2E usable.
+// BundleHermesCTask tracks nodeExecutableAndArgs as @Input; this captures every
+// edition flag and prevents cross-flavor/stale JS even in one Gradle invocation.
+tasks.configureEach { task ->
+    if (task.name ==~ /.*(Prod|Sideload)Release.*/) {
+        task.dependsOn(validateReleaseInputs)
+    }
+    if (task instanceof com.facebook.react.tasks.BundleHermesCTask) {
+        def match = task.name =~ /^createBundle(.+)JsAndAssets$/
+        if (!match.matches()) {
+            throw new GradleException("Unrecognized React Native bundle task")
+        }
+        def variant = match[0][1].uncapitalize()
+        def skipOnboarding = System.getenv("E2E_SKIP_ONBOARDING") == "false" ? "false" : "true"
+        task.nodeExecutableAndArgs.set(["node", file("../../scripts/android-variant-node.js").absolutePath, variant, skipOnboarding])
+        task.inputs.file(file("../../babel.config.js"))
+        task.inputs.file(file("../../scripts/android-variant-node.js"))
+    }
+}

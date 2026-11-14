@@ -19,6 +19,13 @@ const config = {
     sourceExts: [...sourceExts, 'svg'],
   },
   transformer: {
+    // Terser's identifier mangling becomes quadratic on this dependency graph
+    // (release profiling stalls in next_mangled). Hermes compiles the final
+    // bytecode; keep Metro compression/dead-code elimination but skip that pass.
+    minifierConfig: {
+      ...defaultConfig.transformer.minifierConfig,
+      mangle: false,
+    },
     babelTransformerPath: require.resolve(
       'react-native-svg-transformer/react-native',
     ),

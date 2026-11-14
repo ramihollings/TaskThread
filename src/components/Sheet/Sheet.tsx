@@ -96,6 +96,8 @@ export const Sheet = forwardRef(
         failOffsetX={[-5, 5]}
         backgroundStyle={{
           backgroundColor: theme.colors.background,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
         }}
         snapPoints={snapPoints}
         onDismiss={onDismiss}

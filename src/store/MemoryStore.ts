@@ -9,8 +9,7 @@
  * - Consolidation runs ON-DEVICE ONLY, using the local model, when
  *   the app is idle. Cloud consolidation stays OFF unless the user
  *   explicitly enables it in Settings.
- * - Memory NEVER leaves the device except via that explicit
- *   cloud-consolidation opt-in.
+ * - Remote chat and cloud consolidation each require separate opt-ins.
  * - The always-loaded index is capped at 200 lines / 25 KB.
  *
  * The store never imports the chat hook or the router; `useChatSession`
@@ -61,6 +60,8 @@ export class MemoryStore {
   consolidationEnabled: boolean = true;
   /** Cloud consolidation. Default OFF — memory stays on-device. */
   cloudConsolidationEnabled: boolean = false;
+  /** Ordinary remote chat access, independent of consolidation consent. */
+  cloudChatMemoryEnabled: boolean = false;
   lastConsolidationAt: number | null = null;
   /** Plain-language note about the last consolidation attempt. */
   lastConsolidationNote: string | null = null;
@@ -83,6 +84,7 @@ export class MemoryStore {
       properties: [
         'consolidationEnabled',
         'cloudConsolidationEnabled',
+        'cloudChatMemoryEnabled',
         'lastConsolidationAt',
         'lastConsolidationNote',
       ],
@@ -94,6 +96,14 @@ export class MemoryStore {
   /** The always-loaded index, capped at 200 lines / 25 KB. */
   get memoryIndexText(): string {
     return buildMemoryIndex(this.memories);
+  }
+
+  memoryIndexForChat(isRemote: boolean): string {
+    return !isRemote || this.cloudChatMemoryEnabled ? this.memoryIndexText : '';
+  }
+
+  setCloudChatMemoryEnabled(value: boolean): void {
+    this.cloudChatMemoryEnabled = value;
   }
 
   /** Plain-language readiness note for Settings. */

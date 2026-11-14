@@ -66,6 +66,16 @@ describe('ThreadCustomizationSheet', () => {
     expect(stored.pattern).toBe('BRAIDED');
   });
 
+  it('names the native density and motion sliders for screen readers', () => {
+    const {getByTestId} = renderSheet();
+    expect(
+      getByTestId('thread-density-slider').props.accessibilityLabel,
+    ).toBe('Density');
+    expect(
+      getByTestId('thread-motion-slider').props.accessibilityLabel,
+    ).toBe('Motion');
+  });
+
   it('changes dimension and geometry via segmented pills', () => {
     const onChange = jest.fn();
     const {getByText} = renderSheet(onChange);

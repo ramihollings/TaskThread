@@ -60,10 +60,10 @@ export const createStyles = (colors: {
       backgroundColor: colors.background,
     },
     codeSurface: {
-      backgroundColor: '#282c34',
+      backgroundColor: '#141922',
     },
     codeInnerScroll: {
-      backgroundColor: '#282c34',
+      backgroundColor: '#141922',
     },
     codeContent: {
       padding: 12,
@@ -76,7 +76,7 @@ export const createStyles = (colors: {
       lineHeight: 16,
       // Default color for any token the highlighter doesn't colorize;
       // atomOneDark lays its own per-token colors on top.
-      color: '#abb2bf',
+      color: '#D5D8DE',
     },
     modalRoot: {
       flex: 1,

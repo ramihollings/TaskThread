@@ -42,7 +42,9 @@
     "proGoPro": "Go Pro",
     "proManage": "Manage",
     "memoryTitle": "Memory",
-    "memoryDescription": "The assistant keeps notes about you across chats — facts, preferences, decisions — stored on this device only. The few most important notes are loaded into every new chat.",
+    "memoryDescription": "The assistant saves notes on this device across chats. Local chat can use these notes. Cloud chat and cloud tidying each require their own permission below.",
+    "memoryCloudChat": "Use saved memories in cloud chat",
+    "memoryCloudChatDescription": "Off by default. When enabled, saved notes can be sent to the active remote chat provider, including when Auto chooses a cloud model. This is separate from cloud tidying.",
     "memoryConsolidation": "Tidy up memories when idle",
     "memoryConsolidationDescription": "When the app is idle, the assistant re-reads recent chats on this device, corrects notes that turned out wrong, merges duplicates, and picks which few notes belong in every chat.",
     "memoryCloudConsolidation": "Let the cloud tidy memories",
@@ -730,6 +732,10 @@
       "clearPalSettings": "Clear Thread Settings",
       "customSettingsFor": "Custom settings for {{palName}}",
       "inheritedSettingsFor": "Inherited settings for {{palName}}"
+    },
+    "threadAvatar": {
+      "avatarLabel": "Assistant avatar",
+      "customizeLabel": "Assistant avatar. Activate to customize."
     },
     "chatHeaderTitle": {
       "defaultTitle": "Chat"
@@ -1433,6 +1439,11 @@
     "cameraNotAvailable": "Camera not available in simulator. Please use a physical device."
   },
   "voiceInput": {
+    "sourceTitle": "Choose voice input",
+    "sourceDisclosure": "Cloud voice records your audio and uploads it for transcription to:",
+    "localChoice": "On device / retry download",
+    "cloudChoice": "Record with cloud",
+    "consentRequired": "Choose a voice source before cloud recording. You can retry on device or keep typing.",
     "micLabel": "Voice input",
     "micStopLabel": "Stop listening",
     "micCancelLabel": "Cancel voice input",
@@ -1693,13 +1704,25 @@
   "proPaywall": {
     "title": "Task Thread Pro",
     "subtitle": "Unlock the full pattern library — every Pro pattern, on every run.",
-    "trialNote": "Starts with a 7-day free trial, then {{price}} per month. Cancel anytime in Google Play.",
-    "trialNoteYearly": "Starts with a 7-day free trial, then {{price}} per year. Cancel anytime in Google Play.",
+    "trialNote": "{{price}} per month. Eligible offer terms are shown by Google Play.",
+    "trialNoteYearly": "{{price}} per year. Eligible offer terms are shown by Google Play.",
     "planMonthly": "Monthly",
     "planYearly": "Yearly",
     "yearlyBadge": "Best value",
     "priceUnavailable": "Price not available right now. Try again later.",
     "subscribe": "Start free trial",
+    "subscribePaid": "Subscribe",
+    "billingPeriods": {
+      "day": "day",
+      "days": "days",
+      "week": "week",
+      "weeks": "weeks",
+      "month": "month",
+      "months": "months",
+      "year": "year",
+      "years": "years",
+      "period": "billing period"
+    },
     "subscribing": "Opening Google Play…",
     "restore": "Restore purchase",
     "close": "Close",

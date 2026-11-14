@@ -6,8 +6,7 @@
  * Lottie, no 3D engine, no SVG blur filters — the glow is 2–3 wide,
  * faint background paths (the cheap-on-Android approach).
  *
- * Animation: a `requestAnimationFrame` loop advances a Reanimated shared
- * time value (JS thread only); each strand is an `AnimatedPath` whose
+ * Animation: Reanimated timing advances a shared time value on the UI thread; each strand is an `AnimatedPath` whose
  * `useAnimatedProps` worklet recomputes its `d` on the UI thread, so
  * frames never trigger React re-renders. When `paused` is set (off-screen)
  * the loop stops entirely; IDLE just runs slow (rotationSpeed 0.35).
@@ -17,9 +16,21 @@
  * statically — the component stays testable without the animation loop.
  */
 import * as React from 'react';
-import {TouchableOpacity, View} from 'react-native';
+import {
+  AccessibilityInfo,
+  AppState,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import Svg, {Ellipse, G, Path} from 'react-native-svg';
+import {NavigationContext} from '@react-navigation/native';
+import {L10nContext} from '../../utils';
+import en from '../../locales/en.json';
 import Reanimated, {
+  cancelAnimation,
+  Easing,
+  withRepeat,
+  withTiming,
   useAnimatedProps,
   useSharedValue,
   type SharedValue,
@@ -75,8 +86,11 @@ const ThreadStrand: React.FC<ThreadStrandProps> = React.memo(
     underlay,
   }) => {
     const stroke = getStrandStroke(config, strandIndex);
-    const dash =
-      glow || underlay ? undefined : getPatternDash(config.pattern);
+    const fiberScale =
+      config.dimension === 'GLOWING_FIBERS'
+        ? Math.max(0.28, size / 180)
+        : Math.max(0.3, size / 112);
+    const dash = glow || underlay ? undefined : getPatternDash(config.pattern);
     const shadedColor = React.useMemo(
       () =>
         glow
@@ -124,7 +138,7 @@ const ThreadStrand: React.FC<ThreadStrandProps> = React.memo(
           animatedProps={animatedProps}
           fill="none"
           stroke="#0A0C10"
-          strokeWidth={stroke.strokeWidth + 1.4}
+          strokeWidth={(stroke.strokeWidth + 1.4) * fiberScale}
           strokeLinecap="butt"
           strokeOpacity={0.78}
         />
@@ -139,7 +153,7 @@ const ThreadStrand: React.FC<ThreadStrandProps> = React.memo(
           animatedProps={animatedProps}
           fill="none"
           stroke="#1E1B18"
-          strokeWidth={stroke.strokeWidth + 1.2}
+          strokeWidth={(stroke.strokeWidth + 0.6) * fiberScale}
           strokeLinecap="round"
           strokeOpacity={0.72}
         />
@@ -155,7 +169,9 @@ const ThreadStrand: React.FC<ThreadStrandProps> = React.memo(
         animatedProps={animatedProps}
         fill="none"
         stroke={shadedColor}
-        strokeWidth={glow ? GLOW_STRAND_WIDTH : stroke.strokeWidth}
+        strokeWidth={
+          (glow ? GLOW_STRAND_WIDTH : stroke.strokeWidth) * fiberScale
+        }
         strokeLinecap={glow ? 'round' : stroke.strokeLinecap}
         strokeOpacity={glow ? GLOW_STRAND_OPACITY : stroke.strokeOpacity}
         strokeDasharray={dash}
@@ -195,9 +211,37 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
   onLongPress,
   testID = 'thread-avatar',
 }) => {
-  const [persistedConfig, setPersistedConfig] = React.useState<ThreadAvatarConfig>(
-    DEFAULT_THREAD_AVATAR_CONFIG,
+  // Optional context keeps standalone previews usable outside a navigator.
+  const navigation = React.useContext(NavigationContext);
+  const subscribeToFocus = React.useCallback(
+    (callback: () => void) => {
+      const removeFocus = navigation?.addListener('focus', callback);
+      const removeBlur = navigation?.addListener('blur', callback);
+      return () => {
+        removeFocus?.();
+        removeBlur?.();
+      };
+    },
+    [navigation],
   );
+  const getFocused = React.useCallback(
+    () => navigation?.isFocused() ?? true,
+    [navigation],
+  );
+  const screenFocused = React.useSyncExternalStore(
+    subscribeToFocus,
+    getFocused,
+    getFocused,
+  );
+  const l10n = React.useContext(L10nContext);
+  const avatarLabels =
+    (
+      l10n.components as {
+        threadAvatar?: typeof en.components.threadAvatar;
+      }
+    ).threadAvatar ?? en.components.threadAvatar;
+  const [persistedConfig, setPersistedConfig] =
+    React.useState<ThreadAvatarConfig>(DEFAULT_THREAD_AVATAR_CONFIG);
 
   React.useEffect(() => {
     if (configProp) {
@@ -228,25 +272,56 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
     amplitudeSV.value = audioAmplitude;
   }, [config, aiState, audioAmplitude, configSV, aiStateSV, amplitudeSV]);
 
-  // Advance time on the JS thread; path recomputation happens on the UI
-  // thread via useAnimatedProps, so this never re-renders React. IDLE
-  // runs slow rather than stopping; `paused` stops the loop outright.
+  // Start conservatively until the system motion preference is known.
+  const [reducedMotion, setReducedMotion] = React.useState(true);
+  const [appActive, setAppActive] = React.useState(
+    AppState.currentState === 'active',
+  );
   React.useEffect(() => {
-    if (paused || typeof requestAnimationFrame !== 'function') {
+    let mounted = true;
+    let preferenceChanged = false;
+    const motion = AccessibilityInfo.addEventListener(
+      'reduceMotionChanged',
+      enabled => {
+        preferenceChanged = true;
+        setReducedMotion(enabled);
+      },
+    );
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .then(enabled => {
+        if (mounted && !preferenceChanged) {
+          setReducedMotion(enabled);
+        }
+      })
+      .catch(() => {});
+    const lifecycle = AppState.addEventListener('change', state => {
+      setAppActive(state === 'active');
+    });
+    return () => {
+      mounted = false;
+      motion.remove();
+      lifecycle.remove();
+    };
+  }, []);
+
+  React.useEffect(() => {
+    cancelAnimation(timeSV);
+    if (paused || reducedMotion || !appActive || !screenFocused) {
       return;
     }
-    let raf = 0;
-    let last = Date.now();
-    const tick = () => {
-      const now = Date.now();
-      const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
-      last = now;
-      timeSV.value += dt * getStateParams(aiStateSV.value).rotationSpeed;
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [paused, timeSV, aiStateSV]);
+    // Reanimated drives the shared clock on the UI thread. Each very long
+    // cycle bounds the clock without a JS frame callback or React renders.
+    const speed = getStateParams(aiState).rotationSpeed;
+    timeSV.value = withRepeat(
+      withTiming(timeSV.value + 3600, {
+        duration: (3600 / speed) * 1000,
+        easing: Easing.linear,
+      }),
+      -1,
+      false,
+    );
+    return () => cancelAnimation(timeSV);
+  }, [paused, reducedMotion, appActive, screenFocused, aiState, timeSV]);
 
   const shared: StrandShared = React.useMemo(
     () => ({
@@ -365,16 +440,22 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
       <TouchableOpacity
         testID={testID}
         accessibilityRole="button"
-        accessibilityLabel="Assistant avatar. Activate to customize."
+        accessibilityLabel={avatarLabels.customizeLabel}
         onPress={onPress}
         onLongPress={onLongPress}
-        activeOpacity={0.85}>
+        activeOpacity={0.85}
+        style={{
+          minWidth: 48,
+          minHeight: 48,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
         {svg}
       </TouchableOpacity>
     );
   }
   return (
-    <View testID={testID} accessibilityLabel="Assistant avatar">
+    <View testID={testID} accessibilityLabel={avatarLabels.avatarLabel}>
       {svg}
     </View>
   );

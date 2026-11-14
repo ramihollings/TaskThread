@@ -12,6 +12,10 @@ import {
 } from '../../../jest/fixtures/models';
 
 import {useChatSession} from '../useChatSession';
+import {memoryStore} from '../../store/MemoryStore';
+import {routerStore} from '../../store/RouterStore';
+import * as router from '../../services/router/resolveRoute';
+import * as cloudTier from '../../services/router/cloudTier';
 import {isReadUrlAllowed} from '../../services/talents';
 
 import {
@@ -66,6 +70,143 @@ const applyChatTemplateSpy = jest
 describe('useChatSession', () => {
   beforeEach(() => {
     applyChatTemplateSpy.mockClear();
+  });
+
+  it.each([
+    [ModelOrigin.LOCAL, false, true],
+    [ModelOrigin.HF, false, true],
+    [ModelOrigin.PRESET, false, true],
+    [ModelOrigin.REMOTE, false, false],
+    [ModelOrigin.REMOTE, true, true],
+  ])(
+    'gates saved memory for %s with cloud permission %s',
+    async (origin, consent, included) => {
+      const originalMemories = memoryStore.memories;
+      const originalConsent = memoryStore.cloudChatMemoryEnabled;
+      runInAction(() => {
+        modelStore.models = [
+          {...mockBasicModel, id: 'memory-model', origin},
+        ] as any;
+        modelStore.activeModelId = 'memory-model';
+        memoryStore.memories = [
+          {
+            id: 'private',
+            kind: 'fact',
+            title: 'PrivateSentinel',
+            content: 'PrivateSavedNote',
+            links: [],
+            pinnedToIndex: true,
+            createdAt: 1,
+            updatedAt: 1,
+          },
+        ];
+        memoryStore.cloudChatMemoryEnabled = consent;
+      });
+      try {
+        const {result} = renderHook(() =>
+          useChatSession({current: null}, textMessage.author, mockAssistant),
+        );
+        await act(async () => {
+          await result.current.handleSendPress(textMessage);
+        });
+        const params = (modelStore.engine!.completion as jest.Mock).mock
+          .calls[0][0];
+        expect(
+          JSON.stringify(params.messages).includes('PrivateSentinel'),
+        ).toBe(included);
+      } finally {
+        runInAction(() => {
+          memoryStore.memories = originalMemories;
+          memoryStore.cloudChatMemoryEnabled = originalConsent;
+        });
+      }
+    },
+  );
+
+  it('checks memory consent after Auto selects a remote model', async () => {
+    const originalMemories = memoryStore.memories;
+    const originalConsent = memoryStore.cloudChatMemoryEnabled;
+    const remote = {
+      ...mockBasicModel,
+      id: 'srv-memory/remote',
+      origin: ModelOrigin.REMOTE,
+      serverId: 'srv-memory',
+      remoteModelId: 'remote',
+    };
+    const routeSpy = jest.spyOn(router, 'resolveRoute').mockReturnValue({
+      tier: 'cloud',
+      reasons: [],
+      cloudTarget: {
+        serverId: 'srv-memory',
+        remoteModelId: 'remote',
+        serverName: 'Provider',
+        isPlan: false,
+        isOpenRouterAuto: false,
+      },
+    } as any);
+    const targetSpy = jest
+      .spyOn(cloudTier, 'resolveCloudTargetFromModels')
+      .mockReturnValue({
+        serverId: 'srv-memory',
+        remoteModelId: 'remote',
+        serverName: 'Provider',
+        isPlan: false,
+        isOpenRouterAuto: false,
+      });
+    const previousRemoteModels = modelStore.remoteModels;
+    (modelStore as any).remoteModels = [remote];
+    const selectSpy = jest
+      .spyOn(modelStore, 'selectModel')
+      .mockImplementation(async () => {
+        runInAction(() => {
+          modelStore.activeModelId = remote.id;
+        });
+      });
+    runInAction(() => {
+      modelStore.models = [
+        {...mockBasicModel, id: 'local-memory', origin: ModelOrigin.LOCAL},
+        remote,
+      ] as any;
+      modelStore.activeModelId = 'local-memory';
+      memoryStore.memories = [
+        {
+          id: 'private',
+          kind: 'fact',
+          title: 'AutoPrivateSentinel',
+          content: 'PrivateSavedNote',
+          links: [],
+          pinnedToIndex: true,
+          createdAt: 1,
+          updatedAt: 1,
+        },
+      ];
+      memoryStore.cloudChatMemoryEnabled = false;
+    });
+    routerStore.setRouterMode('session-1', 'auto');
+    try {
+      const {result} = renderHook(() =>
+        useChatSession({current: null}, textMessage.author, mockAssistant),
+      );
+      await act(async () => {
+        await result.current.handleSendPress(textMessage);
+      });
+      expect(selectSpy).toHaveBeenCalledWith(remote);
+      const params = (modelStore.engine!.completion as jest.Mock).mock
+        .calls[0][0];
+      expect(JSON.stringify(params.messages)).not.toContain(
+        'AutoPrivateSentinel',
+      );
+    } finally {
+      routeSpy.mockRestore();
+      targetSpy.mockRestore();
+      (modelStore as any).remoteModels = previousRemoteModels;
+      selectSpy.mockRestore();
+      routerStore.setRouterMode('session-1', 'manual');
+      runInAction(() => {
+        memoryStore.memories = originalMemories;
+        memoryStore.cloudChatMemoryEnabled = originalConsent;
+      });
+    }
   });
 
   it('should send a message and update the chat session', async () => {

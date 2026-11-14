@@ -160,9 +160,11 @@ yarn start
 yarn android
 ```
 
-### 3. Build Production APKs
+### 3. Build Release Artifacts
 
-**Play Store Release APK (`com.taskthread.app`):**
+First configure build-only signing inputs and the next version code using [Android release validation](docs/android-release-validation.md). Release builds fail without them; never put signing passwords in app `.env`. Use `yarn build:android:release` for the prod Google Play AAB.
+
+**Standard Release APK (`com.taskthread.app`):**
 ```bash
 cd android
 ./gradlew assembleProdRelease
@@ -172,11 +174,11 @@ cd android
 **Sideload Release APK with Phone Agent & Unlocked MCP (`com.taskthread.app.sideload`):**
 ```bash
 cd android
-PHONE_AGENT_BUILD=true ./gradlew assembleSideloadRelease
+./gradlew assembleSideloadRelease
 # Output: android/app/build/outputs/apk/sideload/release/app-sideload-release.apk
 ```
 
-> **Note when switching flavors:** Gradle does not track `PHONE_AGENT_BUILD` as a task input. When switching between `prodRelease` and `sideloadRelease`, run `./gradlew clean` (or remove `android/app/build/generated/assets/react/sideloadRelease`) so Metro regenerates the flavor bundle cleanly.
+> **Edition isolation:** bundle flags derive from each concrete variant and are tracked by Gradle. Leave `PHONE_AGENT_BUILD` unset for combined builds. The manual release workflow verifies artifacts before offering them for review; it does not publish automatically.
 
 ### 4. Quality Gates & Tests
 

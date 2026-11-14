@@ -10,6 +10,7 @@ import * as Keychain from 'react-native-keychain';
 import {refresh} from 'react-native-app-auth';
 
 jest.mock('../../api/providerConnect/config', () => {
+  (global as any).__PHONE_AGENT__ = true;
   const actual = jest.requireActual('../../api/providerConnect/config');
   return {
     ...actual,

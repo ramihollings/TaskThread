@@ -10,7 +10,8 @@
  */
 import * as React from 'react';
 import {StyleSheet, View} from 'react-native';
-import {Button, SegmentedButtons, Text} from 'react-native-paper';
+import {Button, Text} from 'react-native-paper';
+import {useTheme} from '../../hooks';
 
 import {InputSlider} from '../InputSlider';
 import {Sheet} from '../Sheet';
@@ -35,6 +36,30 @@ export interface ThreadCustomizationSheetProps {
   onClose: () => void;
 }
 
+const ChoiceButtons = ({
+  value,
+  onValueChange,
+  buttons,
+}: {
+  value: string;
+  onValueChange: (value: string) => void;
+  buttons: Array<{value: string; label: string}>;
+}) => (
+  <View style={{gap: 6}}>
+    {buttons.map(option => (
+      <Button
+        key={option.value}
+        mode={value === option.value ? 'contained-tonal' : 'outlined'}
+        accessibilityLabel={option.label}
+        accessibilityState={{selected: value === option.value}}
+        contentStyle={{minHeight: 48}}
+        onPress={() => onValueChange(option.value)}>
+        {option.label}
+      </Button>
+    ))}
+  </View>
+);
+
 const PATTERN_OPTIONS: Array<{value: ThreadPattern; label: string}> = [
   {value: 'SOLID', label: 'Solid'},
   {value: 'DASHED', label: 'Dashed'},
@@ -50,6 +75,7 @@ const DIMENSION_OPTIONS: Array<{value: ThreadDimension; label: string}> = [
 export const ThreadCustomizationSheet: React.FC<
   ThreadCustomizationSheetProps
 > = ({visible, config, onChange, onClose}) => {
+  const theme = useTheme();
   const update = React.useCallback(
     (patch: Partial<ThreadAvatarConfig>) => {
       const next = clampThreadAvatarConfig({...config, ...patch});
@@ -66,14 +92,11 @@ export const ThreadCustomizationSheet: React.FC<
   }, [onChange]);
 
   return (
-    <Sheet
-      isVisible={visible}
-      onClose={onClose}
-      title="Avatar">
-      <View testID="thread-customization-content" style={styles.content}>
-        <View
-          testID="thread-customization-preview"
-          style={styles.previewStage}>
+    <Sheet isVisible={visible} onClose={onClose} title="Avatar">
+      <Sheet.ScrollView
+        testID="thread-customization-content"
+        contentContainerStyle={styles.content}>
+        <View testID="thread-customization-preview" style={styles.previewStage}>
           <ThreadAvatar
             testID="thread-customization-preview-avatar"
             size={112}
@@ -92,6 +115,7 @@ export const ThreadCustomizationSheet: React.FC<
         <InputSlider
           testID="thread-density-slider"
           label="Density"
+          accessibilityLabel="Density"
           description="Number of interwoven strands"
           value={config.density}
           min={DENSITY_MIN}
@@ -106,7 +130,7 @@ export const ThreadCustomizationSheet: React.FC<
           Pattern
         </Text>
         <View testID="thread-pattern-segmented">
-          <SegmentedButtons
+          <ChoiceButtons
             value={config.pattern}
             onValueChange={value => update({pattern: value as ThreadPattern})}
             buttons={PATTERN_OPTIONS.map(o => ({
@@ -119,7 +143,7 @@ export const ThreadCustomizationSheet: React.FC<
           Dimension
         </Text>
         <View testID="thread-dimension-segmented">
-          <SegmentedButtons
+          <ChoiceButtons
             value={config.dimension}
             onValueChange={value =>
               update({dimension: value as ThreadDimension})
@@ -133,6 +157,7 @@ export const ThreadCustomizationSheet: React.FC<
         <InputSlider
           testID="thread-motion-slider"
           label="Motion"
+          accessibilityLabel="Motion"
           description="How loosely the strands flow"
           value={config.motionChaos}
           min={0}
@@ -147,7 +172,7 @@ export const ThreadCustomizationSheet: React.FC<
           Geometry
         </Text>
         <View testID="thread-geometry-segmented">
-          <SegmentedButtons
+          <ChoiceButtons
             value={`${config.geometryPreset.p}:${config.geometryPreset.q}`}
             onValueChange={value => {
               const preset = GEOMETRY_PRESETS.find(
@@ -167,11 +192,12 @@ export const ThreadCustomizationSheet: React.FC<
         <Button
           testID="thread-reset-button"
           mode="text"
-          textColor="#FFE5B4"
+          textColor={theme.colors.primary}
+          contentStyle={{minHeight: 48}}
           onPress={reset}>
           Reset to defaults
         </Button>
-      </View>
+      </Sheet.ScrollView>
     </Sheet>
   );
 };

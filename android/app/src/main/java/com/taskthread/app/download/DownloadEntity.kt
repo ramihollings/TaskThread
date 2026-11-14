@@ -17,7 +17,9 @@ data class DownloadEntity(
     val createdAt: Long,
     val error: String? = null,
     val authToken: String? = null
-)
+) {
+    override fun toString(): String = "DownloadEntity(status=$status, privateFields=[REDACTED])"
+}
 
 enum class DownloadStatus {
     QUEUED, RUNNING, PAUSED, COMPLETED, FAILED, CANCELLED

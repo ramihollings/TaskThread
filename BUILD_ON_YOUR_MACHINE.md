@@ -1,55 +1,48 @@
-# Build Task Thread on your own machine
+# Build Task Thread on your machine
 
-Source: HEAD `4d64c71` (2026-11-09 — the Task Thread rename build).
-App: Task Thread v1.17.3, package `com.taskthread.app` (sideload flavor: `com.taskthread.app.sideload`).
+Use the current `package.json` marketing version. Android application IDs remain `com.taskthread.app` (prod) and `com.taskthread.app.sideload` (sideload). Keep the existing checkout; cloud tasks are already isolated.
 
-## What you need installed
+## Tools
 
-- **Node.js 22.21.0 or newer** (`.nvmrc` pins 22.21.0; `package.json` engines: `>=22.21.0`)
-- **Yarn 1.22.22** (`packageManager` field — `corepack enable`, or install Yarn 1.x)
-- **JDK 17**
-- **Android SDK** with: platform `android-36`, build-tools, **NDK `27.3.13750724`** (exact version pinned in `android/build.gradle`), platform-tools
-- Set `ANDROID_HOME` to your SDK path, and create `android/local.properties` with one line:
-  `sdk.dir=/path/to/your/Android/Sdk`
-- RAM: 8 GB+ recommended. The heavy part is the llama.rn native (C++) build; on a normal machine default parallelism is fine.
+- Node.js >=22.21.0 and Yarn 1.22.22.
+- JDK 17.
+- Android SDK platforms 36 and 35; build-tools 36.0.0 and 35.0.0; platform-tools; NDKs 27.3.13750724 and 27.0.12077973 (speech dependency); CMake 3.22.1.
+- Set `ANDROID_HOME` to the SDK, or use an ignored `android/local.properties` with its `sdk.dir`. Follow the repository's native payload/Hexagon requirements for release builds.
 
-No accounts, keys, or secrets are needed to build. No `.env` file is needed for the Android build.
-
-## Install dependencies
+Install dependencies without changing the lockfile:
 
 ```sh
-yarn install
+yarn install --frozen-lockfile
 ```
 
-## Build the APKs
+## Development
 
-Prod APK (the Play Store lane — no autonomous phone agent, no plan sign-in):
+No production signing credentials are needed for debug development. Start Metro, then use a connected Android device/emulator:
 
 ```sh
-cd android && ./gradlew assembleProdRelease
+yarn start
+# In another terminal:
+yarn android
 ```
 
-Output: `android/app/build/outputs/apk/prod/release/app-prod-release.apk`
+A debug APK uses Metro and is not a Google Play release. See `docs/testing-handoff.md` for the owner's hands-on checklist and the limits of the automated checks.
 
-Sideload APK (same app + the autonomous phone agent; barred from Google Play, sideload only):
+## Production and sideload builds
+
+Release tasks deliberately fail without complete build-only signing inputs and an explicit next Android version code. They never fall back to the public development key. Do not put `APP_RELEASE_*` variables in app `.env`, paste secrets into commands/chat, or replace an existing upload key blindly.
+
+Follow [Android release validation](docs/android-release-validation.md) for secure input names, the manual workflow, bundletool verification and artifact inspection. After securely provisioning those inputs:
 
 ```sh
-PHONE_AGENT_BUILD=true ./gradlew assembleSideloadRelease
+yarn build:android:release   # Google Play AAB: bundleProdRelease
+yarn build:android:apk       # Standard APK: assembleProdRelease
+yarn build:android:sideload  # Separate sideload APK: assembleSideloadRelease
 ```
 
-Output: `android/app/build/outputs/apk/sideload/release/app-sideload-release.apk`
+Outputs are under `android/app/build/outputs/bundle/prodRelease/` and `android/app/build/outputs/apk/{prod,sideload}/release/`. Bundle flags derive from each variant and are tracked; leave `PHONE_AGENT_BUILD` unset for combined builds. No manual cross-flavor cache purge is required. Both payload and release-artifact verification must pass before treating outputs as release candidates.
 
-For a Play upload bundle instead of an APK: `./gradlew bundleRelease`.
+Metro keeps compression and dead-code elimination but disables Terser's costly identifier-renaming pass. Hermes still compiles release bytecode. The first release graph can take time; use modest parallelism on smaller machines.
 
-First build takes a while (Metro JS bundle + llama.rn native compile — several minutes).
+## Current handoff
 
-## Two gotchas
-
-1. **Flipping between prod and sideload:** Gradle does not treat `PHONE_AGENT_BUILD` as a task input. After flipping it, delete `android/app/build/generated/{assets,sourcemaps,res}/react/sideloadRelease` (and `intermediates/assets/sideloadRelease`) or the bundle task stays UP-TO-DATE and silently ships the previous flavor's bundle. When in doubt, `./gradlew clean` first.
-2. **Signing:** these builds come out debug-signed, which is fine for installing/sideloading and testing. A Play release still needs a real release keystore — the signing config reads `APP_RELEASE_STORE_PASSWORD` / `APP_RELEASE_KEY_PASSWORD` from the environment, but no keystore is included here.
-
-## What's in the repo
-
-- `BUILD_REPORT.md` — full build history (what's in each build, what was verified).
-- `src/` — the React Native app. Key areas: `src/phoneAgent/` (sideload-only agent, gated out of prod), `src/services/browser/` (browser tools), `src/services/sandbox/` (JS sandbox), `src/components/ThreadAvatar/` (the knot avatar), `src/content/knowledgeBase.ts` (in-app help).
-- `play-console-prep/` — privacy policy, store listing, launch checklist, demo-video storyboard, 512px store icon.
+`docs/testing-handoff.md` records automated evidence, manual checks and outstanding network/signing/legal/report-receiver prerequisites. `docs/legal/` contains drafts for the future mr.technology policy page. `BUILD_REPORT.md` is historical build information, not certification of this change. No website publication, store upload or production rollout is implied by a successful local build.

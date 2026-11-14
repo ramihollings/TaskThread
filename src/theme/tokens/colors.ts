@@ -24,27 +24,27 @@ import {withOpacity, stateLayerOpacity} from '../../utils/colorUtils';
 
 import {TokenColors} from './types';
 
-// Light base colors (verbatim from src/utils/theme.ts:111-147).
-const LIGHT_PRIMARY = '#333333';
-const LIGHT_SECONDARY = '#1E4DF6';
+// Light uses warm neutral surfaces and bronze accents for readable contrast.
+const LIGHT_PRIMARY = '#66502C';
+const LIGHT_SECONDARY = '#74592C';
 const LIGHT_TERTIARY = '#7880FF';
 const LIGHT_ERROR = '#FF653F';
-const LIGHT_BACKGROUND = '#ffffff';
-const LIGHT_ON_BACKGROUND = '#111111';
-const LIGHT_SURFACE = '#F9FAFB';
-const LIGHT_ON_SURFACE = '#333333';
+const LIGHT_BACKGROUND = '#FAF8F4';
+const LIGHT_ON_BACKGROUND = '#1B2028';
+const LIGHT_SURFACE = '#FFFDFA';
+const LIGHT_ON_SURFACE = '#262B33';
 const LIGHT_INVERSE_ON_SURFACE = '#fcfcfc';
 
 export const lightColors: TokenColors = {
   // MD3 base palette (light)
   primary: LIGHT_PRIMARY,
   onPrimary: '#FFFFFF',
-  primaryContainer: '#DEE0E6',
+  primaryContainer: '#F0E4CE',
   onPrimaryContainer: '#2D2F33',
   secondary: LIGHT_SECONDARY,
   onSecondary: '#FFFFFF',
-  secondaryContainer: '#E0E0E0',
-  onSecondaryContainer: '#424242',
+  secondaryContainer: '#EDE5D6',
+  onSecondaryContainer: '#463C2C',
   tertiary: LIGHT_TERTIARY,
   onTertiary: '#FFFFFF',
   tertiaryContainer: '#F1F3FF',
@@ -57,14 +57,14 @@ export const lightColors: TokenColors = {
   onBackground: LIGHT_ON_BACKGROUND,
   surface: LIGHT_SURFACE,
   onSurface: LIGHT_ON_SURFACE,
-  surfaceVariant: '#e4e4e6',
-  onSurfaceVariant: '#646466',
+  surfaceVariant: '#EEE9E0',
+  onSurfaceVariant: '#5A626D',
   outline: withOpacity(LIGHT_PRIMARY, 0.05),
-  outlineVariant: '#a1a1a1',
+  outlineVariant: '#65707F',
   mutedLight: '#e5e3e1',
   // Figma `Color/Secondary/Default` — the secondary surface used by
   // small DS buttons (back chevron, audio glyph) over the muted canvas.
-  secondaryDefault: '#f3f2f2',
+  secondaryDefault: '#F0EBE4',
   // MD3 extras
   surfaceDisabled: withOpacity('#fcfcfc', 0.12),
   onSurfaceDisabled: withOpacity('#333333', 0.38),
@@ -87,13 +87,13 @@ export const lightColors: TokenColors = {
 
   // Text
   text: LIGHT_ON_BACKGROUND,
-  textSecondary: withOpacity(LIGHT_ON_SURFACE, 0.5),
+  textSecondary: withOpacity(LIGHT_ON_SURFACE, 0.72),
   inverseText: LIGHT_INVERSE_ON_SURFACE,
   inverseTextSecondary: withOpacity(LIGHT_INVERSE_ON_SURFACE, 0.5),
 
   // Border / placeholder
   border: withOpacity(LIGHT_ON_SURFACE, 0.05),
-  placeholder: withOpacity(LIGHT_ON_SURFACE, 0.3),
+  placeholder: withOpacity(LIGHT_ON_SURFACE, 0.66),
 
   // Interactive state opacities
   stateLayerOpacity: 0.12,
@@ -137,9 +137,9 @@ export const lightColors: TokenColors = {
   bgStatusIdle: '#d1d5db',
 
   // Buttons
-  btnPrimaryBg: '#eff6ff',
-  btnPrimaryBorder: '#bfdbff',
-  btnPrimaryText: '#1447e6',
+  btnPrimaryBg: '#F2EBDD',
+  btnPrimaryBorder: '#D1C1A4',
+  btnPrimaryText: '#594321',
   btnReadyBg: '#ecfdf5',
   btnReadyBorder: '#bbf7d0',
   btnReadyText: '#047857',
@@ -160,26 +160,23 @@ export const lightColors: TokenColors = {
   },
 
   // Luminous refresh (UI-polish spec Part 2) — filament dividers and
-  // champagne active states. New keys only; no existing light value
-  // changes. Light bindings are the same hues at dark-on-light opacity
-  // so the keys are safe to consume in either mode.
-  champagne: '#FFE5B4',
+  // champagne active states. The light accent is bronze rather than pale
+  // gold so text and actions remain readable on light surfaces.
+  champagne: '#795A28',
   divider: 'rgba(0, 0, 0, 0.08)',
   dividerChampagne: 'rgba(146, 109, 44, 0.30)',
   activeBorder: 'rgba(146, 109, 44, 0.45)',
 };
 
-// Dark base values from canonical Figma. Where the canonical dark binding
-// differs visibly from the current dark Theme value, the current value
-// wins to avoid visual regression (tracked as a designer follow-up).
+// Dark uses the shared Thread obsidian/champagne visual direction.
 //
 // Luminous refresh (UI-polish spec Part 2, dark tokens only): the pure
 // black background is replaced with deep obsidian, surfaces become the
 // translucent dark from the spec, primary text is soft alabaster and
 // secondary text muted slate, and hairline borders use the spec's white
 // 10% value. Light bindings below are untouched.
-const DARK_PRIMARY = '#DADDE6';
-const DARK_SECONDARY = '#95ABE6';
+const DARK_PRIMARY = '#FFE5B4';
+const DARK_SECONDARY = '#DBC49E';
 const DARK_TERTIARY = '#80E6E4';
 const DARK_ERROR = '#FF653F';
 const DARK_BACKGROUND = '#0A0C10';
@@ -189,13 +186,13 @@ const DARK_ON_SURFACE = '#F4F4F6';
 const DARK_INVERSE_ON_SURFACE = '#333333';
 
 export const darkColors: TokenColors = {
-  // MD3 base palette (dark) — verbatim from canonical Figma
+  // MD3 bindings share the Thread champagne/obsidian hierarchy.
   primary: DARK_PRIMARY,
-  onPrimary: '#44464C',
-  primaryContainer: '#5B5E66',
-  onPrimaryContainer: '#DEE0E6',
+  onPrimary: '#33291B',
+  primaryContainer: '#3A3023',
+  onPrimaryContainer: '#FFECCD',
   secondary: DARK_SECONDARY,
-  onSecondary: '#11214C',
+  onSecondary: '#30281B',
   secondaryContainer: '#424242',
   onSecondaryContainer: '#E0E0E0',
   tertiary: DARK_TERTIARY,
@@ -210,10 +207,10 @@ export const darkColors: TokenColors = {
   onBackground: DARK_ON_BACKGROUND,
   surface: DARK_SURFACE,
   onSurface: DARK_ON_SURFACE,
-  surfaceVariant: '#646466',
-  onSurfaceVariant: '#8A94A6',
-  outline: '#444444',
-  outlineVariant: '#a1a1a1',
+  surfaceVariant: '#242A34',
+  onSurfaceVariant: '#B3BCC8',
+  outline: '#65707F',
+  outlineVariant: '#65707F',
   mutedLight: 'rgba(255, 255, 255, 0.08)',
   // Figma `Color/Secondary/Default` — dark binding from canonical file.
   secondaryDefault: 'rgba(24, 28, 36, 0.75)',
@@ -224,29 +221,29 @@ export const darkColors: TokenColors = {
   inverseOnSurface: DARK_INVERSE_ON_SURFACE,
   inversePrimary: '#5B5E66',
   inverseSecondary: LIGHT_SECONDARY, // md3BaseColors.secondary used in current code
-  shadow: '#ffffff',
+  shadow: '#000000',
   scrim: 'rgba(0, 0, 0, 0.25)',
   backdrop: 'rgba(66, 66, 66, 0.8)',
 
   // Semantic surface variants (dark derives via surface-tint math)
   // Explicit binding pending in a later design-system phase.
-  surfaceContainerHighest: withOpacity(DARK_SURFACE, 0.22),
-  surfaceContainerHigh: withOpacity(DARK_SURFACE, 0.16),
-  surfaceContainer: withOpacity(DARK_SURFACE, 0.12),
-  surfaceContainerLow: withOpacity(DARK_SURFACE, 0.08),
-  surfaceContainerLowest: withOpacity(DARK_SURFACE, 0.04),
-  surfaceDim: withOpacity(DARK_SURFACE, 0.06),
-  surfaceBright: withOpacity(DARK_SURFACE, 0.24),
+  surfaceContainerHighest: '#303743',
+  surfaceContainerHigh: '#252C36',
+  surfaceContainer: '#1E242E',
+  surfaceContainerLow: '#171D26',
+  surfaceContainerLowest: '#121820',
+  surfaceDim: '#10151C',
+  surfaceBright: '#303743',
 
   // Text — primary alabaster, secondary muted slate (luminous refresh).
   text: DARK_ON_BACKGROUND,
-  textSecondary: '#8A94A6',
+  textSecondary: '#B3BCC8',
   inverseText: DARK_INVERSE_ON_SURFACE,
   inverseTextSecondary: withOpacity(DARK_INVERSE_ON_SURFACE, 0.5),
 
   // Border / placeholder — hairline white 10% (luminous refresh).
   border: 'rgba(255, 255, 255, 0.10)',
-  placeholder: withOpacity(DARK_ON_SURFACE, 0.3),
+  placeholder: withOpacity(DARK_ON_SURFACE, 0.6),
 
   // Interactive state opacities
   stateLayerOpacity: 0.12,
@@ -279,21 +276,21 @@ export const darkColors: TokenColors = {
   searchBarBackground: 'rgba(24, 28, 36, 0.75)',
 
   // Thinking bubble
-  thinkingBubbleBackground: '#142e4d',
-  thinkingBubbleText: '#6abaff',
-  thinkingBubbleBorder: 'rgba(74, 140, 199, 0.6)',
-  thinkingBubbleShadow: '#4a9fff',
-  thinkingBubbleChevronBackground: 'rgba(74, 140, 199, 0.15)',
-  thinkingBubbleChevronBorder: 'rgba(74, 140, 199, 0.3)',
+  thinkingBubbleBackground: '#211F1C',
+  thinkingBubbleText: '#FFE5B4',
+  thinkingBubbleBorder: 'rgba(255, 229, 180, 0.24)',
+  thinkingBubbleShadow: '#FFE5B4',
+  thinkingBubbleChevronBackground: 'rgba(255, 229, 180, 0.08)',
+  thinkingBubbleChevronBorder: 'rgba(255, 229, 180, 0.20)',
 
   // Status bar
   bgStatusActive: '#22c55e',
   bgStatusIdle: '#4b5563',
 
   // Buttons
-  btnPrimaryBg: '#0f1629',
-  btnPrimaryBorder: '#192645',
-  btnPrimaryText: '#93c5fd',
+  btnPrimaryBg: '#29251F',
+  btnPrimaryBorder: '#65553B',
+  btnPrimaryText: '#FFE5B4',
   btnReadyBg: '#052e16',
   btnReadyBorder: '#166534',
   btnReadyText: '#6ee7b7',

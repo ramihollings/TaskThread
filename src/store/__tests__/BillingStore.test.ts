@@ -48,14 +48,20 @@ beforeEach(() => {
   (Platform as {OS: string}).OS = 'android';
   patternStore.setIsPro(false);
   iap.initConnection.mockResolvedValue(true);
-  iap.hasActiveSubscriptions.mockResolvedValue(false);
+  iap.getAvailablePurchases.mockResolvedValue([]);
   iap.fetchProducts.mockResolvedValue([proProduct]);
   iap.finishTransaction.mockResolvedValue(true);
 });
 
 describe('init', () => {
   test('grants Pro when Play reports an active subscription', async () => {
-    iap.hasActiveSubscriptions.mockResolvedValue(true);
+    iap.getAvailablePurchases.mockResolvedValue([
+      {
+        productId: PRO_SUBSCRIPTION_SKU,
+        purchaseState: 'purchased',
+        id: 'pro-1',
+      },
+    ]);
     const store = new BillingStore();
     await store.init();
     expect(store.status).toBe('available');
@@ -88,7 +94,7 @@ describe('init', () => {
     expect(store.status).toBe('unavailable');
     // Entitlement untouched — the paywall explains instead of crashing.
     expect(patternStore.isPro).toBe(false);
-    expect(iap.hasActiveSubscriptions).not.toHaveBeenCalled();
+    expect(iap.getAvailablePurchases).not.toHaveBeenCalled();
   });
 
   test('degrades gracefully when initConnection resolves false', async () => {
@@ -188,13 +194,27 @@ describe('purchase flow', () => {
     const purchaseListener = iap.purchaseUpdatedListener.mock.calls[0][0] as (
       p: Purchase,
     ) => void;
-    iap.hasActiveSubscriptions.mockResolvedValue(true);
-    purchaseListener({productId: PRO_SUBSCRIPTION_SKU} as Purchase);
+    iap.getAvailablePurchases.mockResolvedValue([
+      {
+        productId: PRO_SUBSCRIPTION_SKU,
+        purchaseState: 'purchased',
+        id: 'pro-1',
+      },
+    ]);
+    purchaseListener({
+      productId: PRO_SUBSCRIPTION_SKU,
+      purchaseState: 'purchased',
+      id: 'pro-1',
+    } as Purchase);
     await flush();
     await flush();
 
     expect(iap.finishTransaction).toHaveBeenCalledWith({
-      purchase: {productId: PRO_SUBSCRIPTION_SKU},
+      purchase: {
+        productId: PRO_SUBSCRIPTION_SKU,
+        purchaseState: 'purchased',
+        id: 'pro-1',
+      },
       isConsumable: false,
     });
     expect(patternStore.isPro).toBe(true);
@@ -240,7 +260,13 @@ describe('refresh / restore', () => {
   test('restore() re-queries Play (Android has no separate restore API)', async () => {
     const store = new BillingStore();
     await store.init();
-    iap.hasActiveSubscriptions.mockResolvedValue(true);
+    iap.getAvailablePurchases.mockResolvedValue([
+      {
+        productId: PRO_SUBSCRIPTION_SKU,
+        purchaseState: 'purchased',
+        id: 'pro-1',
+      },
+    ]);
     await store.restore();
     expect(patternStore.isPro).toBe(true);
   });
@@ -250,6 +276,107 @@ describe('refresh / restore', () => {
     const store = new BillingStore();
     await store.init();
     await store.refresh();
-    expect(iap.hasActiveSubscriptions).not.toHaveBeenCalled();
+    expect(iap.getAvailablePurchases).not.toHaveBeenCalled();
   });
+});
+
+describe('ownership reconciliation safety', () => {
+  test('failed ownership lookup preserves known Pro and never grants new Pro', async () => {
+    const store = new BillingStore();
+    await store.init();
+    iap.getAvailablePurchases.mockRejectedValue(new Error('offline'));
+    await store.restore();
+    expect(patternStore.isPro).toBe(false);
+    expect(store.lastError).toBe('offline');
+    patternStore.setIsPro(true);
+    await store.restore();
+    expect(patternStore.isPro).toBe(true);
+    iap.getAvailablePurchases.mockResolvedValue([]);
+    await store.restore();
+    expect(patternStore.isPro).toBe(false);
+  });
+
+  test('pending event and ownership do not acknowledge or unlock', async () => {
+    const store = new BillingStore();
+    await store.init();
+    const pending = {
+      id: 'pending-1',
+      productId: PRO_SUBSCRIPTION_SKU,
+      purchaseState: 'pending',
+    };
+    iap.getAvailablePurchases.mockResolvedValue([pending]);
+    iap.purchaseUpdatedListener.mock.calls[0][0](pending);
+    await store.restore();
+    expect(patternStore.isPro).toBe(false);
+    expect(iap.finishTransaction).not.toHaveBeenCalled();
+  });
+
+  test('failed acknowledgement is visible, retried on restore and then idempotent', async () => {
+    const purchase = {
+      id: 'retry-1',
+      productId: PRO_SUBSCRIPTION_SKU,
+      purchaseState: 'purchased',
+    };
+    iap.getAvailablePurchases.mockResolvedValue([purchase]);
+    iap.finishTransaction.mockRejectedValueOnce(new Error('ack offline'));
+    const store = new BillingStore();
+    await store.init();
+    expect(store.lastError).toBe('ack offline');
+    await store.restore();
+    expect(store.lastError).toBeNull();
+    await store.restore();
+    expect(iap.finishTransaction).toHaveBeenCalledTimes(2);
+  });
+});
+
+test('completed event after ownership snapshot schedules one trailing reconciliation', async () => {
+  let releaseCatalog!: (products: (typeof proProduct)[]) => void;
+  const catalog = new Promise<(typeof proProduct)[]>(resolve => {
+    releaseCatalog = resolve;
+  });
+  iap.fetchProducts.mockReturnValue(catalog);
+  const store = new BillingStore();
+  const initialization = store.init();
+  await flush();
+  expect(iap.getAvailablePurchases).toHaveBeenCalledTimes(1);
+  expect(patternStore.isPro).toBe(false);
+  const purchase = {
+    id: 'during-catalog',
+    productId: PRO_SUBSCRIPTION_SKU,
+    purchaseState: 'purchased',
+  };
+  iap.getAvailablePurchases.mockResolvedValue([purchase]);
+  const listener = iap.purchaseUpdatedListener.mock.calls[0][0];
+  listener(purchase);
+  listener(purchase);
+  const restore = store.restore();
+  releaseCatalog([proProduct]);
+  await initialization;
+  await restore;
+  await flush();
+  expect(iap.getAvailablePurchases).toHaveBeenCalledTimes(2);
+  expect(patternStore.isPro).toBe(true);
+  expect(iap.finishTransaction).toHaveBeenCalledTimes(1);
+  expect(iap.finishTransaction).toHaveBeenCalledWith({
+    purchase,
+    isConsumable: false,
+  });
+});
+
+test('init and restores during reconciliation share one ownership snapshot', async () => {
+  let releaseCatalog!: (products: (typeof proProduct)[]) => void;
+  iap.fetchProducts.mockReturnValue(
+    new Promise<(typeof proProduct)[]>(resolve => {
+      releaseCatalog = resolve;
+    }),
+  );
+  const store = new BillingStore();
+  const initialization = store.init();
+  await flush();
+  const restore = store.restore();
+  const secondRestore = store.restore();
+  await store.init();
+  releaseCatalog([proProduct]);
+  await Promise.all([initialization, restore, secondRestore]);
+  expect(iap.getAvailablePurchases).toHaveBeenCalledTimes(1);
 });

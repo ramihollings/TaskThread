@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
     <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <exclude domain="database" path="downloads.db"/>
+        <exclude domain="database" path="downloads.db-wal"/>
+        <exclude domain="database" path="downloads.db-shm"/>
+        <exclude domain="database" path="downloads.db-journal"/>
         <exclude domain="file" path="models/"/>
         <!-- Neural TTS model files (Supertonic, ~265 MB) live under files/tts/ -->
         <exclude domain="file" path="tts/"/>
@@ -12,6 +16,10 @@
     </cloud-backup>
 
     <device-transfer>
+        <exclude domain="database" path="downloads.db"/>
+        <exclude domain="database" path="downloads.db-wal"/>
+        <exclude domain="database" path="downloads.db-shm"/>
+        <exclude domain="database" path="downloads.db-journal"/>
         <exclude domain="file" path="models/"/>
         <exclude domain="file" path="tts/"/>
         <exclude domain="file" path="BridgeReactNativeDevBundle.js"/>

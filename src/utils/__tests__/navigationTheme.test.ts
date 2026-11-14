@@ -23,9 +23,9 @@ describe('buildNavigationTheme', () => {
     const theme = buildTheme({mode: 'light', language: 'en'});
     const nav = buildNavigationTheme(theme);
     expect(nav.dark).toBe(false);
-    expect(nav.colors.background).toBe('#ffffff');
-    expect(nav.colors.card).toBe('#ffffff');
-    expect(nav.colors.primary).toBe('#333333');
-    expect(nav.colors.notification).toBe('#333333');
+    expect(nav.colors.background).toBe('#FAF8F4');
+    expect(nav.colors.card).toBe('#FAF8F4');
+    expect(nav.colors.primary).toBe('#66502C');
+    expect(nav.colors.notification).toBe('#66502C');
   });
 });

@@ -82,6 +82,12 @@ function isNetworkError(err: unknown): boolean {
   return /network|fetch|timed out|timeout|econn|enotfound/i.test(message);
 }
 
+export interface CloudVoiceChoice {
+  serverId: string;
+  serverUrl: string;
+  provider: string;
+}
+
 export class STTStore {
   state: SttState = 'idle';
   source: SttSource | null = null;
@@ -99,6 +105,7 @@ export class STTStore {
   private readonly deps: STTStoreDeps;
   private initialized = false;
   private downloadGeneration = 0;
+  private captureCloudChoice: CloudVoiceChoice | null = null;
 
   constructor(deps: STTStoreDeps = defaultDeps()) {
     this.deps = deps;
@@ -142,6 +149,15 @@ export class STTStore {
 
   setSourcePreference(preference: SttSourcePreference): void {
     this.sourcePreference = preference;
+  }
+
+  /** Disclosure snapshot: consent is valid only for this configured endpoint. */
+  get cloudVoiceChoice(): CloudVoiceChoice | undefined {
+    const target = this.deps.getCloudTarget();
+    const serverUrl = target && this.deps.getServerUrl(target.serverId);
+    return target && serverUrl
+      ? {serverId: target.serverId, serverUrl, provider: target.serverName}
+      : undefined;
   }
 
   dismissError(): void {
@@ -222,7 +238,10 @@ export class STTStore {
    * on-device, the model downloads first (with progress UI) and capture
    * starts automatically afterwards.
    */
-  async startListening(rationale: MicPermissionRationale): Promise<void> {
+  async startListening(
+    rationale: MicPermissionRationale,
+    cloudConsent?: CloudVoiceChoice,
+  ): Promise<void> {
     if (this.isBusy) {
       return;
     }
@@ -244,28 +263,11 @@ export class STTStore {
       return;
     }
 
-    // Backend selection. On-device is preferred, and the model is
-    // downloaded on demand: whenever the preference allows on-device
-    // and the model is missing, the download runs first — even when a
-    // cloud provider is connected. A failed download is not terminal in
-    // `auto`: the cloud provider is the fallback for exactly that case.
-    // The download error is only kept when there is no cloud to fall
-    // back to (an explicit `on-device` preference never falls back).
+    // A failed local download preserves the error and offers an explicit retry.
     const cloudTarget = this.deps.getCloudTarget();
     if (this.sourcePreference !== 'cloud' && this.modelState !== 'ready') {
-      const downloaded = await this.ensureModelDownload();
-      if (!downloaded) {
-        const fallback = resolveSttSource({
-          preference: this.sourcePreference,
-          modelReady: false,
-          cloudTarget,
-        });
-        if (!fallback.source) {
-          return;
-        }
-        runInAction(() => {
-          this.error = null;
-        });
+      if (!(await this.ensureModelDownload())) {
+        return;
       }
     }
     const resolution = resolveSttSource({
@@ -288,6 +290,25 @@ export class STTStore {
     }
 
     const source = resolution.source;
+    const choice = this.cloudVoiceChoice;
+    if (
+      source === 'cloud' &&
+      (!cloudConsent ||
+        !choice ||
+        cloudConsent.serverId !== choice.serverId ||
+        cloudConsent.serverUrl !== choice.serverUrl ||
+        cloudConsent.provider !== choice.provider)
+    ) {
+      runInAction(() => {
+        this.state = 'error';
+        this.error = toSttError(
+          'cloud-consent-required',
+          'Choose cloud voice before recording audio.',
+        );
+      });
+      return;
+    }
+    this.captureCloudChoice = source === 'cloud' ? {...choice!} : null;
     try {
       if (source === 'on-device') {
         await this.deps.engine.startCapture(() => {
@@ -332,14 +353,21 @@ export class STTStore {
         const fileUri = await this.deps.stopCloudRecordingFn({
           recorder: this.deps.cloudRecorder,
         });
-        const cloudTarget = this.deps.getCloudTarget();
-        const serverUrl = cloudTarget
-          ? this.deps.getServerUrl(cloudTarget.serverId)
-          : undefined;
-        if (!cloudTarget || !serverUrl) {
-          throw new Error('Cloud provider disconnected during recording');
+        const choice = this.captureCloudChoice;
+        const current = this.cloudVoiceChoice;
+        if (
+          !choice ||
+          !current ||
+          choice.serverId !== current.serverId ||
+          choice.serverUrl !== current.serverUrl ||
+          choice.provider !== current.provider
+        ) {
+          throw new Error(
+            'Cloud provider changed during recording; choose voice source again',
+          );
         }
-        const apiKey = await this.deps.getApiKey(cloudTarget.serverId);
+        const serverUrl = choice.serverUrl;
+        const apiKey = await this.deps.getApiKey(choice.serverId);
         text = await this.deps.transcribeCloud(fileUri, {
           serverUrl,
           apiKey,

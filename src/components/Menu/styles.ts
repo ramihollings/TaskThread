@@ -20,6 +20,8 @@ export const createStyles = (theme: Theme) =>
       paddingVertical: 0,
       backgroundColor: theme.colors.menuBackground,
       borderRadius: 12,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.border,
       // overflow: 'hidden', This removes shadow
       marginRight: 10,
     },

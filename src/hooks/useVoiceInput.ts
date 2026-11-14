@@ -9,6 +9,7 @@
  * reply plumbing of its own.
  */
 import * as React from 'react';
+import {Alert} from 'react-native';
 
 import {sttStore} from '../store/STTStore';
 import {L10nContext} from '../utils';
@@ -56,12 +57,39 @@ export function useVoiceInput({
     if (store.state === 'error') {
       store.dismissError();
     }
-    void store.startListening({
+    const rationale = {
       title: l10n.voiceInput.permissionTitle,
       message: l10n.voiceInput.permissionMessage,
       buttonPositive: l10n.components.exportUtils.continue,
       buttonNegative: l10n.common.cancel,
-    });
+    };
+    const choice = store.cloudVoiceChoice;
+    if (!choice) {
+      store.setSourcePreference('on-device');
+      void store.startListening(rationale);
+      return;
+    }
+    Alert.alert(
+      l10n.voiceInput.sourceTitle,
+      `${l10n.voiceInput.sourceDisclosure} ${choice.provider} (${choice.serverUrl}).`,
+      [
+        {text: l10n.common.cancel, style: 'cancel'},
+        {
+          text: l10n.voiceInput.localChoice,
+          onPress: () => {
+            store.setSourcePreference('on-device');
+            void store.startListening(rationale);
+          },
+        },
+        {
+          text: l10n.voiceInput.cloudChoice,
+          onPress: () => {
+            store.setSourcePreference('cloud');
+            void store.startListening(rationale, choice);
+          },
+        },
+      ],
+    );
   }, [store, l10n]);
 
   const cancel = React.useCallback(() => {
@@ -87,6 +115,8 @@ export function useVoiceInput({
       case 'error': {
         const kind: SttErrorKind | undefined = store.error?.kind;
         switch (kind) {
+          case 'cloud-consent-required':
+            return l10n.voiceInput.consentRequired;
           case 'permission-denied':
             return l10n.voiceInput.errorPermissionDenied;
           case 'permission-blocked':

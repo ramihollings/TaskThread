@@ -28,8 +28,7 @@ import {
   isBillingPlatform,
   connectBilling,
   disconnectBilling,
-  refreshProEntitlement,
-  refreshMcpAddonEntitlement,
+  getOwnedPurchases,
   getProProduct,
   getProProducts,
   getMcpAddonProduct,
@@ -75,6 +74,10 @@ class BillingStore {
   /** Last non-fatal billing error, surfaced by the paywall. */
   lastError: string | null = null;
 
+  private acknowledged = new Set<string>();
+  private reconciliation: Promise<void> | null = null;
+  private reconciliationDirty = false;
+
   private initialized: boolean = false;
   private unsubscribers: Array<() => void> = [];
 
@@ -112,7 +115,11 @@ class BillingStore {
       onPurchaseUpdated(purchase => {
         // handlePurchaseUpdate swallows its own errors; catch to satisfy
         // no-floating-promises.
-        this.handlePurchaseUpdate(purchase).catch(() => {});
+        this.handlePurchaseUpdate(purchase).catch(error => {
+          runInAction(() => {
+            this.lastError = String(error);
+          });
+        });
       }),
       onPurchaseError(error => {
         this.handlePurchaseError(error);
@@ -127,37 +134,72 @@ class BillingStore {
     if (this.status !== 'available') {
       return;
     }
+    if (this.reconciliation) {
+      return this.reconciliation;
+    }
+    this.reconciliation = this.reconcilePurchaseUpdates();
     try {
-      const [active, products, mcpOwned, mcpProduct] = await Promise.all([
-        refreshProEntitlement(),
+      await this.reconciliation;
+    } finally {
+      this.reconciliation = null;
+    }
+  };
+
+  private reconcilePurchaseUpdates = async (): Promise<void> => {
+    do {
+      this.reconciliationDirty = false;
+      await this.reconcile();
+      // Only a completed purchase can request another pass. Coalesce all
+      // events during a pass; init/restore callers merely share its promise.
+      // A failed query never schedules an automatic retry.
+    } while (this.reconciliationDirty);
+  };
+
+  private reconcile = async (): Promise<void> => {
+    try {
+      const purchases = await getOwnedPurchases();
+      // Query success is authoritative; pending and unknown states were filtered.
+      patternStore.setIsPro(purchases.some(isProPurchase));
+      mcpStore.setHasMcpAddon(purchases.some(isMcpAddonPurchase));
+      runInAction(() => {
+        this.lastError = null;
+      });
+      for (const purchase of purchases) {
+        if (isProPurchase(purchase) || isMcpAddonPurchase(purchase)) {
+          await this.acknowledge(purchase);
+        }
+      }
+      const [products, mcpProduct] = await Promise.all([
         getProProducts(),
-        refreshMcpAddonEntitlement(),
         getMcpAddonProduct(),
       ]);
       runInAction(() => {
         this.proProducts = products;
-        // Keep proProduct pointing at the monthly plan for callers that
-        // only know about a single product.
-        const monthly =
+        this.proProduct =
           products.find(p => p.id === PRO_SUBSCRIPTION_SKU) ?? null;
-        if (monthly) {
-          this.proProduct = monthly;
-        }
         this.mcpAddonProduct = mcpProduct;
-        this.lastError = null;
       });
-      // Sole writer of the entitlement (persisted by PatternStore).
-      patternStore.setIsPro(active);
-      // Sole writer of the MCP add-on entitlement (persisted by
-      // McpStore). Independent of Pro: a free user who bought the
-      // add-on keeps it.
-      mcpStore.setHasMcpAddon(mcpOwned);
     } catch (error) {
       runInAction(() => {
         this.lastError =
           error instanceof Error ? error.message : 'billing-refresh-failed';
       });
     }
+  };
+
+  private acknowledge = async (purchase: Purchase): Promise<void> => {
+    if (purchase.purchaseState !== 'purchased') {
+      return;
+    }
+    const key = purchase.purchaseToken ?? purchase.id;
+    if (!key) {
+      throw new Error('billing-purchase-identity-missing');
+    }
+    if (this.acknowledged.has(key)) {
+      return;
+    }
+    await acknowledgePurchase(purchase);
+    this.acknowledged.add(key);
   };
 
   /** Select which plan the paywall's subscribe button buys. */
@@ -278,12 +320,11 @@ class BillingStore {
     if (!isProPurchase(purchase) && !isMcpAddonPurchase(purchase)) {
       return;
     }
-    try {
-      await acknowledgePurchase(purchase);
-    } catch {
-      // Acknowledgement retries are handled by Play; keep going.
+    if (purchase.purchaseState !== 'purchased') {
+      return;
     }
     // Re-derive entitlement from Play rather than trusting the event.
+    this.reconciliationDirty = true;
     await this.refresh();
   };
 

@@ -26,6 +26,7 @@ import {useTheme} from '../hooks';
 import {L10nContext} from '../utils';
 import {t} from '../locales';
 import {Sheet} from './Sheet';
+import {offerPresentation} from '../services/billing/billingAdapter';
 import {patternStore, billingStore} from '../store';
 import {
   PRO_SUBSCRIPTION_SKU,
@@ -60,11 +61,10 @@ export const ProPaywallSheet: React.FC<ProPaywallSheetProps> = observer(
       ? billingStore.selectedPlanSku
       : (monthlyProduct?.id ?? yearlyProduct?.id ?? PRO_SUBSCRIPTION_SKU);
     const selectedProduct = products.find(p => p.id === selectedSku);
-    const price = selectedProduct?.displayPrice;
-    const trialNote =
-      selectedSku === PRO_YEARLY_SUBSCRIPTION_SKU
-        ? pw.trialNoteYearly
-        : pw.trialNote;
+    const {price, hasTrial, terms} = offerPresentation(
+      selectedProduct,
+      pw.billingPeriods,
+    );
 
     const handleSelectPlan = (sku: string) => {
       billingStore.selectPlan(sku);
@@ -117,7 +117,9 @@ export const ProPaywallSheet: React.FC<ProPaywallSheetProps> = observer(
                 <View style={styles.planPicker}>
                   <PlanOption
                     label={pw.planMonthly}
-                    price={monthlyProduct.displayPrice}
+                    price={
+                      offerPresentation(monthlyProduct, pw.billingPeriods).price
+                    }
                     badge={null}
                     selected={selectedSku === PRO_SUBSCRIPTION_SKU}
                     onSelect={() => handleSelectPlan(PRO_SUBSCRIPTION_SKU)}
@@ -125,10 +127,14 @@ export const ProPaywallSheet: React.FC<ProPaywallSheetProps> = observer(
                   />
                   <PlanOption
                     label={pw.planYearly}
-                    price={yearlyProduct.displayPrice}
+                    price={
+                      offerPresentation(yearlyProduct, pw.billingPeriods).price
+                    }
                     badge={pw.yearlyBadge}
                     selected={selectedSku === PRO_YEARLY_SUBSCRIPTION_SKU}
-                    onSelect={() => handleSelectPlan(PRO_YEARLY_SUBSCRIPTION_SKU)}
+                    onSelect={() =>
+                      handleSelectPlan(PRO_YEARLY_SUBSCRIPTION_SKU)
+                    }
                     testID="paywall-plan-yearly"
                   />
                 </View>
@@ -138,7 +144,7 @@ export const ProPaywallSheet: React.FC<ProPaywallSheetProps> = observer(
                 </Text>
               )}
               <Text variant="bodySmall" style={styles.body}>
-                {price ? t(trialNote, {price}) : pw.priceUnavailable}
+                {price ? terms || price : pw.priceUnavailable}
               </Text>
               {billingStore.lastError ? (
                 <HelperText type="error" visible>
@@ -183,7 +189,11 @@ export const ProPaywallSheet: React.FC<ProPaywallSheetProps> = observer(
                       )
                     : undefined
                 }>
-                {billingStore.isPurchasing ? pw.subscribing : pw.subscribe}
+                {billingStore.isPurchasing
+                  ? pw.subscribing
+                  : hasTrial
+                    ? pw.subscribe
+                    : pw.subscribePaid}
               </Button>
             </>
           )}

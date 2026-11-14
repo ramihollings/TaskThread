@@ -10,6 +10,7 @@
  * separate spoken-reply plumbing is asserted here because none exists.
  */
 import * as React from 'react';
+import {Alert} from 'react-native';
 import {fireEvent, waitFor} from '@testing-library/react-native';
 import {runInAction} from 'mobx';
 
@@ -52,10 +53,7 @@ async function renderChatInput(onSendPress = jest.fn()) {
   });
   const utils = render(
     <UserContext.Provider value={user}>
-      <ChatInput
-        onSendPress={onSendPress}
-        sendButtonVisibilityMode="editing"
-      />
+      <ChatInput onSendPress={onSendPress} sendButtonVisibilityMode="editing" />
     </UserContext.Provider>,
   );
   // Voice input needs the model check to have resolved first.
@@ -67,12 +65,55 @@ describe('ChatInput voice input', () => {
   beforeEach(resetSttStore);
   afterEach(resetSttStore);
 
+  it('discloses cloud audio destination and cancellation never starts recording', async () => {
+    const choice = {
+      serverId: 'voice-provider',
+      serverUrl: 'https://voice.example/v1',
+      provider: 'Voice Provider',
+    };
+    const deps = (sttStore as any).deps;
+    const previousTarget = deps.getCloudTarget;
+    const previousUrl = deps.getServerUrl;
+    deps.getCloudTarget = () => ({
+      serverId: choice.serverId,
+      serverName: choice.provider,
+    });
+    deps.getServerUrl = () => choice.serverUrl;
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation();
+    const previousRecorder = deps.startCloudRecordingFn;
+    const previousPermission = deps.requestPermission;
+    const startSpy = jest.fn().mockResolvedValue('/recording.m4a');
+    deps.startCloudRecordingFn = startSpy;
+    deps.requestPermission = jest.fn().mockResolvedValue('granted');
+    try {
+      const {getByTestId} = await renderChatInput();
+      fireEvent.press(getByTestId('voice-input-mic'));
+      expect(alertSpy).toHaveBeenCalledWith(
+        l10n.en.voiceInput.sourceTitle,
+        expect.stringContaining('Voice Provider (https://voice.example/v1)'),
+        expect.any(Array),
+      );
+      expect(startSpy).not.toHaveBeenCalled();
+      const buttons = alertSpy.mock.calls[0][2]!;
+      expect(buttons[0].style).toBe('cancel');
+      expect(buttons[0].onPress).toBeUndefined();
+      buttons[2].onPress!();
+      await waitFor(() => expect(startSpy).toHaveBeenCalledTimes(1));
+      expect(sttStore.source).toBe('cloud');
+      await sttStore.cancelListening();
+    } finally {
+      deps.getCloudTarget = previousTarget;
+      deps.getServerUrl = previousUrl;
+      alertSpy.mockRestore();
+      deps.startCloudRecordingFn = previousRecorder;
+      deps.requestPermission = previousPermission;
+    }
+  });
+
   it('shows a mic button', async () => {
     const {getByTestId} = await renderChatInput();
     const mic = getByTestId('voice-input-mic');
-    expect(mic.props.accessibilityLabel).toBe(
-      l10n.en.voiceInput.micLabel,
-    );
+    expect(mic.props.accessibilityLabel).toBe(l10n.en.voiceInput.micLabel);
   });
 
   it('tap-to-talk transcribes into the input for editing, never auto-sent', async () => {
@@ -128,9 +169,7 @@ describe('ChatInput voice input', () => {
       };
     });
     await waitFor(() =>
-      expect(
-        getByText(l10n.en.voiceInput.errorPermissionDenied),
-      ).toBeTruthy(),
+      expect(getByText(l10n.en.voiceInput.errorPermissionDenied)).toBeTruthy(),
     );
     const dismiss = getByText(l10n.en.voiceInput.errorPermissionDenied);
     expect(dismiss).toBeTruthy();

@@ -38,10 +38,6 @@ import {
   refreshChatGPTTokens,
   refreshGrokTokens,
 } from '../api/providerConnect/oauth';
-import {
-  connectChatGPTOssLoopback,
-  refreshChatGPTOssTokens,
-} from '../api/providerConnect/ossLoopback';
 import type {GrokDeviceCode} from '../api/providerConnect/oauth';
 
 const KEYCHAIN_SERVICE_PREFIX = 'taskthread-provider-auth-';
@@ -119,7 +115,7 @@ class ProviderAuthStore {
     // ChatGPT is enabled by the commercial flag OR by the
     // sideload-only OSS loopback test flag; Grok has no OSS path.
     return provider === 'chatgpt'
-      ? chatgptPlanEnabled || chatgptOssLoopbackEnabled
+      ? chatgptPlanEnabled || (__PHONE_AGENT__ && chatgptOssLoopbackEnabled)
       : grokPlanEnabled;
   }
 
@@ -189,8 +185,9 @@ class ProviderAuthStore {
   async connectChatGPT(): Promise<void> {
     // Commercial flag first; otherwise the sideload-only OSS
     // loopback test; otherwise the existing unavailable behaviour.
-    const useOssLoopback = !chatgptPlanEnabled && chatgptOssLoopbackEnabled;
-    if (!chatgptPlanEnabled && !chatgptOssLoopbackEnabled) {
+    const useOssLoopback =
+      __PHONE_AGENT__ && !chatgptPlanEnabled && chatgptOssLoopbackEnabled;
+    if (!chatgptPlanEnabled && !useOssLoopback) {
       runInAction(() => {
         this.chatgpt = {
           status: 'unavailable',
@@ -209,15 +206,20 @@ class ProviderAuthStore {
       }
     });
     try {
-      const tokens = useOssLoopback
-        ? await connectChatGPTOssLoopback({
-            issuedClientId: this.chatgpt.issuedClientId,
-            extAgentHostId: this.chatgptHostId!,
-          })
-        : await connectChatGPT({
-            issuedClientId: this.chatgpt.issuedClientId,
-            extAgentHostId: this.chatgptHostId!,
-          });
+      // Keep the literal compile-time guard at the require boundary so Metro
+      // drops the OSS implementation and its native dependency from prod.
+      const tokens =
+        __PHONE_AGENT__ && useOssLoopback
+          ? await require('../api/providerConnect/ossLoopback').connectChatGPTOssLoopback(
+              {
+                issuedClientId: this.chatgpt.issuedClientId,
+                extAgentHostId: this.chatgptHostId!,
+              },
+            )
+          : await connectChatGPT({
+              issuedClientId: this.chatgpt.issuedClientId,
+              extAgentHostId: this.chatgptHostId!,
+            });
       await this.saveTokens('chatgpt', tokens);
       runInAction(() => {
         this.chatgpt = {
@@ -339,11 +341,13 @@ class ProviderAuthStore {
       const viaOssLoopback = bundle.viaOssLoopback === true;
       const refreshed =
         provider === 'chatgpt'
-          ? viaOssLoopback
-            ? await refreshChatGPTOssTokens({
-                refreshToken: bundle.refreshToken,
-                issuedClientId: this.chatgpt.issuedClientId ?? '',
-              })
+          ? __PHONE_AGENT__ && viaOssLoopback
+            ? await require('../api/providerConnect/ossLoopback').refreshChatGPTOssTokens(
+                {
+                  refreshToken: bundle.refreshToken,
+                  issuedClientId: this.chatgpt.issuedClientId ?? '',
+                },
+              )
             : await refreshChatGPTTokens({
                 refreshToken: bundle.refreshToken,
                 issuedClientId: this.chatgpt.issuedClientId ?? '',
@@ -358,8 +362,7 @@ class ProviderAuthStore {
         refreshToken: refreshed.refreshToken ?? bundle.refreshToken,
         idToken: refreshed.idToken ?? bundle.idToken,
         grantedScopes: refreshed.grantedScopes ?? bundle.grantedScopes,
-        viaOssLoopback:
-          refreshed.viaOssLoopback ?? bundle.viaOssLoopback,
+        viaOssLoopback: refreshed.viaOssLoopback ?? bundle.viaOssLoopback,
       };
       await this.saveTokens(provider, merged);
       runInAction(() => {
@@ -367,7 +370,8 @@ class ProviderAuthStore {
           ...this.stateFor(provider),
           status: 'connected',
           expiresAt: merged.expiresAt,
-          accountLabel: merged.accountLabel ?? this.stateFor(provider).accountLabel,
+          accountLabel:
+            merged.accountLabel ?? this.stateFor(provider).accountLabel,
           error: undefined,
           viaOssLoopback:
             merged.viaOssLoopback ?? this.stateFor(provider).viaOssLoopback,

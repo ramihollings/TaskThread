@@ -1,0 +1,38 @@
+#!/usr/bin/env node
+/** Package the source-controlled Thread artwork. Requires ImageMagick, not a network service. */
+const {spawnSync} = require('child_process');
+const path = require('path');
+const fs = require('fs');
+
+const root = path.resolve(__dirname, '..');
+const master = path.join(root, 'assets/brand/thread-icon-master.png');
+const foreground = path.join(root, 'assets/brand/thread-icon-foreground.png');
+function convert(args) {
+  const result = spawnSync('convert', args, {encoding: 'utf8'});
+  if (result.error || result.status !== 0) {
+    throw new Error(result.error?.message || result.stderr || 'ImageMagick conversion failed');
+  }
+}
+function resize(source, size, output) {
+  fs.mkdirSync(path.dirname(output), {recursive: true});
+  convert([source, '-resize', `${size}x${size}!`, output]);
+}
+if (!fs.existsSync(master) || !fs.existsSync(foreground)) {
+  throw new Error('Both Thread brand masters must exist before packaging icons.');
+}
+resize(master, 1024, path.join(root, 'src/assets/taskthread-logo.png'));
+resize(master, 512, path.join(root, 'fastlane/metadata/android/en-US/images/icon.png'));
+const res = path.join(root, 'android/app/src/main/res');
+for (const [density, scale] of Object.entries({mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4})) {
+  const dir = path.join(res, `mipmap-${density}`);
+  const size = 48 * scale;
+  resize(master, size, path.join(dir, 'ic_launcher.png'));
+  convert(['-size', `${size}x${size}`, 'xc:none', '-fill', 'white', '-draw',
+    `circle ${size / 2},${size / 2} ${size / 2},0`, '-write', 'mpr:round-mask', '+delete',
+    master, '-resize', `${size}x${size}!`, 'mpr:round-mask', '-alpha', 'off',
+    '-compose', 'CopyOpacity', '-composite', path.join(dir, 'ic_launcher_round.png')]);
+  resize(foreground, 108 * scale, path.join(dir, 'ic_launcher_foreground.png'));
+  convert([path.join(dir, 'ic_launcher_foreground.png'), '-channel', 'RGB', '-evaluate', 'set',
+    '100%', '+channel', path.join(dir, 'ic_launcher_monochrome.png')]);
+}
+console.log('Packaged Android launcher, adaptive/themed, in-app and Play icons from Thread masters.');

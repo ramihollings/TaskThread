@@ -5,7 +5,7 @@
  * hairline borders, champagne accent, alabaster/slate text, filament
  * dividers, champagne active states), the open letter-spacing label
  * styles, the shared fade/scale transition presets — and, just as
- * importantly, that the LIGHT token set is byte-for-byte unchanged.
+ * importantly, that light mode retains a legible warm-neutral hierarchy.
  */
 import {CardStyleInterpolators, TransitionSpecs} from '@react-navigation/stack';
 
@@ -34,12 +34,12 @@ describe('luminous dark tokens', () => {
     expect(darkColors.searchBarBackground).toBe('rgba(24, 28, 36, 0.75)');
   });
 
-  it('surface-container variants derive from the translucent surface', () => {
-    expect(darkColors.surfaceContainerHighest).toBe('rgba(24, 28, 36, 0.22)');
-    expect(darkColors.surfaceContainerHigh).toBe('rgba(24, 28, 36, 0.16)');
-    expect(darkColors.surfaceContainer).toBe('rgba(24, 28, 36, 0.12)');
-    expect(darkColors.surfaceContainerLow).toBe('rgba(24, 28, 36, 0.08)');
-    expect(darkColors.surfaceContainerLowest).toBe('rgba(24, 28, 36, 0.04)');
+  it('surface-container variants keep a stable opaque tonal hierarchy', () => {
+    expect(darkColors.surfaceContainerHighest).toBe('#303743');
+    expect(darkColors.surfaceContainerHigh).toBe('#252C36');
+    expect(darkColors.surfaceContainer).toBe('#1E242E');
+    expect(darkColors.surfaceContainerLow).toBe('#171D26');
+    expect(darkColors.surfaceContainerLowest).toBe('#121820');
   });
 
   it('hairline border is white at 10%', () => {
@@ -54,8 +54,8 @@ describe('luminous dark tokens', () => {
     expect(darkColors.text).toBe('#F4F4F6');
     expect(darkColors.onBackground).toBe('#F4F4F6');
     expect(darkColors.onSurface).toBe('#F4F4F6');
-    expect(darkColors.textSecondary).toBe('#8A94A6');
-    expect(darkColors.onSurfaceVariant).toBe('#8A94A6');
+    expect(darkColors.textSecondary).toBe('#B3BCC8');
+    expect(darkColors.onSurfaceVariant).toBe('#B3BCC8');
     // Primary and secondary text must remain distinguishable.
     expect(darkColors.text).not.toBe(darkColors.textSecondary);
   });
@@ -75,27 +75,27 @@ describe('luminous dark tokens', () => {
   });
 });
 
-describe('light tokens unchanged', () => {
-  it('pins the pre-existing light values', () => {
-    expect(lightColors.background).toBe('#ffffff');
-    expect(lightColors.surface).toBe('#F9FAFB');
-    expect(lightColors.primary).toBe('#333333');
-    expect(lightColors.onBackground).toBe('#111111');
-    expect(lightColors.onSurface).toBe('#333333');
-    expect(lightColors.text).toBe('#111111');
-    expect(lightColors.textSecondary).toBe('rgba(51, 51, 51, 0.5)');
-    expect(lightColors.onSurfaceVariant).toBe('#646466');
-    expect(lightColors.border).toBe('rgba(51, 51, 51, 0.05)');
+describe('warm light tokens', () => {
+  it('pins the coordinated light palette', () => {
+    expect(lightColors.background).toBe('#FAF8F4');
+    expect(lightColors.surface).toBe('#FFFDFA');
+    expect(lightColors.primary).toBe('#66502C');
+    expect(lightColors.onBackground).toBe('#1B2028');
+    expect(lightColors.onSurface).toBe('#262B33');
+    expect(lightColors.text).toBe('#1B2028');
+    expect(lightColors.textSecondary).toBe('rgba(38, 43, 51, 0.72)');
+    expect(lightColors.onSurfaceVariant).toBe('#5A626D');
+    expect(lightColors.border).toBe('rgba(38, 43, 51, 0.05)');
     expect(lightColors.mutedLight).toBe('#e5e3e1');
-    expect(lightColors.secondaryDefault).toBe('#f3f2f2');
-    expect(lightColors.menuBackground).toBe('#F9FAFB');
+    expect(lightColors.secondaryDefault).toBe('#F0EBE4');
+    expect(lightColors.menuBackground).toBe('#FFFDFA');
     expect(lightColors.authorBubbleBackground).toBe('#f2f2f2');
     expect(lightColors.searchBarBackground).toBe('rgba(118, 118, 128, 0.12)');
     expect(lightColors.accent.peach).toBe('#FCE7CF');
   });
 
   it('resolveTokens still returns the right binding per mode', () => {
-    expect(resolveTokens('light').colors.background).toBe('#ffffff');
+    expect(resolveTokens('light').colors.background).toBe('#FAF8F4');
     expect(resolveTokens('dark').colors.background).toBe('#0A0C10');
   });
 });
@@ -178,13 +178,13 @@ describe('built themes propagate the polish', () => {
     expect(darkTheme.colors.background).toBe('#0A0C10');
     expect(darkTheme.colors.surface).toBe('rgba(24, 28, 36, 0.75)');
     expect(darkTheme.colors.champagne).toBe('#FFE5B4');
-    expect(darkTheme.colors.textSecondary).toBe('#8A94A6');
+    expect(darkTheme.colors.textSecondary).toBe('#B3BCC8');
     expect(darkTheme.colors.activeBorder).toBe('rgba(255, 229, 180, 0.45)');
   });
 
   it('lightTheme is unaffected', () => {
-    expect(lightTheme.colors.background).toBe('#ffffff');
-    expect(lightTheme.colors.surface).toBe('#F9FAFB');
-    expect(lightTheme.colors.textSecondary).toBe('rgba(51, 51, 51, 0.5)');
+    expect(lightTheme.colors.background).toBe('#FAF8F4');
+    expect(lightTheme.colors.surface).toBe('#FFFDFA');
+    expect(lightTheme.colors.textSecondary).toBe('rgba(38, 43, 51, 0.72)');
   });
 });

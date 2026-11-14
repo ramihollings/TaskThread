@@ -21,7 +21,11 @@ import * as iapModule from 'react-native-iap';
 const iap = iapModule as unknown as Record<string, jest.Mock>;
 
 const addonProduct = {id: MCP_ADDON_SKU, displayPrice: '$9.99'};
-const addonPurchase = {productId: MCP_ADDON_SKU} as Purchase;
+const addonPurchase = {
+  productId: MCP_ADDON_SKU,
+  purchaseState: 'purchased',
+  id: 'mcp-1',
+} as Purchase;
 
 beforeEach(() => {
   jest.clearAllMocks();

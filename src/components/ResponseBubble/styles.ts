@@ -1,10 +1,11 @@
 import {StyleSheet, Platform} from 'react-native';
+import {Theme} from '../../utils/types';
 
-export const createStyles = () => {
+export const createStyles = (theme: Theme) => {
   // Colors
-  const bubbleBackground = 'rgba(0, 0, 0, 0.7)';
-  const bubbleBorderColor = 'rgba(255, 255, 255, 0.2)';
-  const shadowColor = '#000';
+  const bubbleBackground = theme.colors.surface;
+  const bubbleBorderColor = theme.colors.border;
+  const shadowColor = theme.colors.shadow;
 
   return StyleSheet.create({
     shadowContainer: {
@@ -31,7 +32,7 @@ export const createStyles = () => {
           // No need here, shadows come from parent container
         },
         android: {
-          elevation: 8,
+          elevation: 2,
         },
       }),
     },
@@ -86,7 +87,7 @@ export const createStyles = () => {
       width: 36,
       height: 4,
       borderRadius: 2,
-      backgroundColor: 'rgba(255, 255, 255, 0.5)',
+      backgroundColor: theme.colors.onSurfaceVariant,
     },
   });
 };
