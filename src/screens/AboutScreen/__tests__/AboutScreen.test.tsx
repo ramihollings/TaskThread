@@ -108,7 +108,6 @@ describe('AboutScreen', () => {
       const {queryByText, getByText} = render(<AboutScreen />);
 
       expect(queryByText('Become a Sponsor')).toBeNull();
-      expect(queryByText('or')).toBeNull();
       expect(getByText(l10n.en.about.githubButton)).toBeTruthy();
       expect(getByText(l10n.en.about.orBy)).toBeTruthy();
       expect(getByText(l10n.en.feedback.shareThoughtsButton)).toBeTruthy();

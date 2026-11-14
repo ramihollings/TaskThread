@@ -24,9 +24,7 @@ export const createStyles = (
       // as a champagne hairline, never a solid block. An unselected
       // recommended row keeps the surface bg + badge as its marker.
       borderWidth: theme.stroke.sm,
-      borderColor: selected
-        ? theme.colors.activeBorder
-        : theme.colors.border,
+      borderColor: selected ? theme.colors.activeBorder : theme.colors.border,
       backgroundColor:
         selected || recommended
           ? theme.colors.surface
@@ -63,12 +61,14 @@ export const createStyles = (
     },
     titleRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       gap: theme.spacing.s,
     },
     title: {
       ...theme.typography.titleS,
       color: theme.colors.onBackground,
+      flexShrink: 1,
     },
     subtitleRow: {
       flexDirection: 'row',
@@ -78,8 +78,10 @@ export const createStyles = (
     subtitle: {
       ...theme.typography.captionS,
       color: theme.colors.textSecondary,
+      flexShrink: 1,
     },
     badge: {
+      maxWidth: '100%',
       paddingHorizontal: theme.spacing.s,
       paddingVertical: theme.spacing.xxs,
       borderRadius: theme.radius.xs,

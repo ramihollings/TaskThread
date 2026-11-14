@@ -5,6 +5,7 @@ import type {Theme} from '../../../utils/types';
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     header: {
+      width: '100%',
       alignItems: 'center',
       gap: theme.spacing.sm,
       paddingHorizontal: theme.spacing.m,
@@ -13,7 +14,7 @@ export const createStyles = (theme: Theme) =>
       ...theme.typography.bodyS,
       color: theme.colors.textSecondary,
       textAlign: 'center',
-      width: 335,
+      width: '100%',
     },
     subtitle: {
       ...theme.typography.bodyS,
@@ -23,7 +24,7 @@ export const createStyles = (theme: Theme) =>
       marginBottom: theme.spacing.s,
     },
     options: {
-      width: 335,
+      width: '100%',
       alignSelf: 'center',
     },
   });

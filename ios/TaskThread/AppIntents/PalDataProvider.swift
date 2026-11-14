@@ -320,7 +320,7 @@ enum PalDataError: Error, LocalizedError {
         case .databaseOpenFailed:
             return "Failed to open Task Thread database"
         case .queryFailed:
-            return "Failed to query pals from database"
+            return "Failed to read Threads from the database"
         }
     }
 }

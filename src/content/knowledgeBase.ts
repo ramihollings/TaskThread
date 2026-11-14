@@ -25,10 +25,10 @@
  *   (src/services/billing/products.ts: MCP_ADDON_SKU).
  * - Pro gates: Routines / browser tools / Spaces refuse for free
  *   users (src/services/talents/RoutinesEngine.ts,
- *   BrowserEngines.ts, SpacesEngine.ts); 7-day free trial
- *   (src/services/billing/products.ts: PRO_TRIAL_DESCRIPTION).
+ *   BrowserEngines.ts, SpacesEngine.ts); prices and eligible trials
+ *   come from Google Play's configured offers.
  * - Startup diagnostic: src/services/startupDiagnostic.ts — shown on
- *   the loading screen and in Settings → About (AboutScreen.tsx).
+ *   the loading screen and in App Info (AboutScreen.tsx).
  *
  * Prices are deliberately NOT stated here: the app shows the price
  * from Google Play, and the suggested $9.99/mo / $79.99/yr figures
@@ -51,8 +51,8 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     category: 'Start here',
     title: 'Getting started with Task Thread',
     body: [
-      'Task Thread is a pocket AI that turns words into finished work. You type a message, and the app answers it — most of the time right on your phone, without sending anything anywhere.',
-      'To start, pick a Thread (or choose No Thread) and type your first message in the chat box. That is the whole setup. If the app asks you to download a model first, pick the recommended one — it is the balance of speed and quality for your phone — and wait for the download to finish.',
+      'Task Thread is a pocket AI workspace for turning ideas into useful work. Write, learn, plan, and explore with Threads, models, and tools you choose.',
+      'To start, pick a Thread (or choose No Thread) and choose a model. For on-device chat, download a compatible model and load it before sending your first message. The recommended model is a starting point; speed, quality, and memory use depend on your phone and the model you choose.',
       'A Thread is a personality with a job: Pip for everyday questions, Codie for code, Mentor for learning, Echo for roleplay, and Muse for writing. Each chat remembers its own Thread, so you can have a coding chat with Codie and a writing chat with Muse at the same time.',
       'You can also ask Task Thread to do things, not just answer questions: run one of the 100 Patterns (ready-made prompts for common jobs), record a Routine that repeats taps for you, or describe a tracker and get a pinned Space. Those are covered in their own articles below.',
     ].join('\n\n'),
@@ -63,7 +63,7 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     title: 'Threads: Pip, Codie, Mentor, Echo, and Muse',
     body: [
       'A Thread is the personality answering in a chat. The five built-in Threads are:',
-      'Pip — everyday. A friendly general-purpose Thread that runs entirely on your phone. Use it for questions, planning, and anything that does not fit the others.\nCodie — coding. A pocket pair-programmer who writes, debugs, and explains code with you. It answers with code first, then a short explanation.\nMentor — learning. A patient tutor who breaks big ideas into small, clear steps, one idea at a time, and checks your understanding with a question.\nEcho — roleplay. A roleplay companion who stays in character and brings every scene to life.\nMuse — writing. A creative writing partner for drafting, polishing, and finding the right words.',
+      'Pip — everyday. A friendly Thread for questions, planning, and finding a place to start.\nCodie — coding. A coding partner for writing, debugging, and explaining code.\nMentor — learning. A patient tutor for exploring ideas and learning step by step.\nEcho — roleplay. A creative companion for characters, scenes, and stories.\nMuse — writing. A writing partner for drafting, polishing, and finding the right words.',
       'No Thread means the chat has no personality attached — just the model, answering plainly. Pick it from the same place you pick a Thread: tap the Thread name in the chat header and choose "No Thread".',
       'Switching is per chat, not global. Tap the Thread name in the chat header to change the Thread for that chat only; your other chats keep theirs. The Thread you pick also decides which model the chat starts with, but you can change the model separately from the same menu.',
       'You can make your own Threads too. On the Threads screen, tap the + button to create one with your own name, description, and instructions. Custom Threads work the same way as the built-in five.',
@@ -75,9 +75,9 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     title: 'Models: on-device, cloud, and Auto mode',
     body: [
       'Task Thread can answer in two places. On-device means a small model (usually 1–4 billion parameters) downloaded to your phone answers without the internet. Cloud means a bigger model from a provider you connect answers over the internet.',
-      'Auto mode is the default. For each message, the app decides: light messages stay on-device, and harder ones go to the cloud. If no cloud provider is connected, everything stays on-device — the app never fails silently, it just answers locally.',
+      'Auto mode is the default. It can choose a connected cloud provider for a demanding request and use an on-device model for lighter messages. Without a cloud provider, it uses an available on-device model. A compatible model must be downloaded and loaded for local replies.',
       'You can also pick a model yourself. Turn Auto off in the chat header menu and choose a model directly. The Models screen is where you download, remove, and manage on-device models.',
-      'Cloud models need a provider key (BYOK — bring your own key). In Settings, under Connected accounts, add a key for OpenAI, Anthropic, xAI, Google Gemini, OpenRouter, or a custom server. Your key stays on your device; it is only sent to that provider when you ask it something. Sign-in with ChatGPT and Grok plan sign-in are not available yet — an API key is the way to use those providers today.',
+      'Cloud models need a provider key (BYOK — bring your own key). In Settings, under Connected accounts, add a key for OpenAI, Anthropic, xAI, Google Gemini, OpenRouter, or a custom server. Your key is stored on your device and sent to that provider to connect and make requests. Sign-in with ChatGPT and Grok plan sign-in are not available yet — an API key is the way to use those providers in the Play edition today.',
       'After each reply, a small line under the answer tells you where it came from. "Answered on-device" means the phone answered it. "Answered by cloud" means a cloud model answered it, and it names the provider and model. "No cloud connected — answered on-device" means the message wanted the cloud, but no provider is connected, so the phone answered it instead.',
     ].join('\n\n'),
   },
@@ -86,11 +86,11 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     category: 'Privacy',
     title: 'Privacy: what stays on your phone',
     body: [
-      'Task Thread is local-first. Your chats, your Threads, and your memories live on your device. On-device answers never leave the phone at all.',
-      'Something leaves the device only when you ask for it. A cloud reply sends that message to the provider you connected (for example OpenAI or Anthropic). A web search sends your query to your chosen search provider. Everything else stays put.',
-      'Composio connects your other apps — Calendar, GitHub, Slack, Notion, and more — so the app can act in them for you. Here is how your data flows: you paste your own Composio API key in Settings, and the app sends it only to Composio itself, as a header on requests to Composio\u2019s servers, where Composio runs the tool against the app you connected. There is no Task Thread server in the middle, and the app stores nothing about those tool calls on any server. Remove the key in Settings and the connection is gone.',
-      'MCP connects the app to MCP servers — tools hosted elsewhere that the app can call, such as GitHub, Notion, or Cloudflare. Here is how your data flows: when a reply needs an MCP tool, the app sends that tool call straight from your phone to the MCP server over an encrypted (HTTPS) connection. No Task Thread server sees it. Only servers you add yourself are ever contacted, and only over HTTPS — plain HTTP servers are not allowed.',
-      'Memory is on-device by default. The app quietly turns recent chats into durable notes (consolidation), and that runs on your phone unless you turn on cloud consolidation in Settings — an opt-in you have to switch on yourself. Turning memory off stops new notes from being made; notes already saved stay until you delete them from the Memories screen.',
+      'Your chats, Threads, and memories are saved on your device. An on-device model processes its replies there. Cloud models and connected tools can send content over the internet when you use them.',
+      'A cloud reply sends conversation content to the provider you connected, such as OpenAI or Anthropic. Web search sends your query to the selected search provider. Reading a page may send its URL and content to that provider or the default reader service, r.jina.ai. Model downloads and other connected features also make network requests. Each external service has its own data policies.',
+      'Composio connects your other apps — Calendar, GitHub, Slack, Notion, and more — so the app can act in them for you. You paste your own Composio API key in Settings. The app sends it to Composio as a request header, along with the tool request, and Composio runs the tool against the app you connected. There is no Task Thread server in the middle. Remove the key in Settings to stop new Composio requests from the app.',
+      'MCP connects the app to tools hosted on servers such as GitHub, Notion, or Cloudflare. When a reply needs an MCP tool, the app sends the tool call from your phone to a server you added over an encrypted (HTTPS) connection. There is no Task Thread server in the middle. Plain HTTP MCP servers are not allowed.',
+      'Memory notes are stored on your device. Using them in cloud chat and letting the cloud tidy them are separate settings, both off by default. Turn off "Tidy up memories when idle" to stop automatic consolidation. Saved notes remain until you delete them from the Memories screen.',
     ].join('\n\n'),
   },
   {
@@ -99,7 +99,7 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     title: 'Pro: what is free and what is Pro',
     body: [
       'The free version includes chatting with Threads, on-device models, cloud models through your own provider keys, memory, and 15 of the 100 Patterns.',
-      'Task Thread Pro unlocks the rest: all 100 Patterns, Routines, browser tools, and Spaces. Pro is a subscription — monthly or yearly — and the price shown in the app is the price that applies (see pricing in the app). New subscriptions start with a 7-day free trial, and you can cancel anytime in Google Play.',
+      'Task Thread Pro unlocks the rest: all 100 Patterns, Routines, browser tools, and Spaces. Pro is a monthly or yearly subscription in the Play edition. See pricing in the app: Google Play supplies the price and any eligible trial offer before purchase. You can manage or cancel your subscription in Google Play.',
       'The MCP add-on is separate from Pro. It is a one-time purchase, not a subscription, and any user — free or Pro — can buy it once and keep it. See the MCP article for what it does.',
       'You can check whether you are Pro in Settings, at the top of the screen. If a feature says it needs Pro, tapping it will show you the upgrade screen.',
     ].join('\n\n'),
@@ -142,10 +142,10 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     category: 'Troubleshooting',
     title: 'Troubleshooting: crashes, memory, downloads, cloud replies',
     body: [
-      'App will not start or crashes: First, try closing the app fully and opening it again. If it crashes during startup, the loading screen shows a line like "Last launch reached: chat-mounted" — that is the startup diagnostic, and it tells you (and anyone helping you) how far the app got before it stopped. The same information is in Settings → About, which shows both this launch and the previous launch. If you report a crash, send those two lines plus your app version from the About screen — that is what turns a crash into something fixable.',
+      'App will not start or crashes: First, try closing the app fully and opening it again. If it crashes during startup, the loading screen shows a line like "Last launch reached: chat-mounted" — that is the startup diagnostic, and it tells you how far the app got before it stopped. App Info in the menu shows both this launch and the previous launch. If you report a crash, include those two lines and the app version shown there.',
       'Memory is not working: Check Settings → Memory. Memory consolidation needs to be on for the app to turn chats into durable notes. If it is on and nothing is being remembered, check the Memories screen to see what was saved, and make sure you are not expecting cloud consolidation — that is a separate switch, off by default, and it only helps if a cloud provider is connected.',
       'Model download is stuck: Downloads need Wi-Fi (or mobile data you allow) and free storage — models are roughly 1–3 GB each. Open the Models screen to see the download\u2019s progress; you can stop it there and start it again. If a download keeps failing, check you have enough free space, then try again on a stable connection. The download banner at the top of the screen takes you straight to the Models screen.',
-      'Cloud replies are failing: If replies say "No cloud connected", no provider is connected — add a key in Settings under Connected accounts. If a provider is connected but replies fail, open Settings and check the key is still valid (providers reject expired or revoked keys), and check your internet connection. The error message shown with the failed reply is the provider\u2019s own message — it usually says what is wrong. While the cloud is unavailable, the app keeps answering on-device, so you are never left without replies.',
+      'Cloud replies are failing: If replies say "No cloud connected", add a provider key in Settings under Connected accounts. If a provider is connected but replies fail, check that the key is still valid and that your internet connection works. The error message may explain the cause. To continue on-device, select a compatible local model that is downloaded and loaded.',
       'Something else looks wrong: Note exactly what you tapped and what you saw, then check this help screen\u2019s article for that feature. If the app shows an error message, the message itself is the most useful thing to keep — it usually names the cause.',
     ].join('\n\n'),
   },

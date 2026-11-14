@@ -1,4 +1,4 @@
-import React, {useState, useContext} from 'react';
+import React, {useState, useContext, useMemo} from 'react';
 import {View, ScrollView, TouchableOpacity, Alert, Linking} from 'react-native';
 
 import DeviceInfo from 'react-native-device-info';
@@ -13,7 +13,10 @@ import {publicLegal, publishedLegalUrl} from '../../config/publicLegal';
 import {CopyIcon, GithubIcon, ChevronRightIcon} from '../../assets/icons';
 
 import {Sheet, TextInput} from '../../components';
-import {ThreadAvatar} from '../../components/ThreadAvatar';
+import {
+  DEFAULT_THREAD_AVATAR_CONFIG,
+  ThreadAvatar,
+} from '../../components/ThreadAvatar';
 import {useTheme} from '../../hooks';
 import {createStyles} from './styles';
 import {L10nContext} from '../../utils';
@@ -37,6 +40,13 @@ export const AboutScreen: React.FC = () => {
   const styles = createStyles(theme, insets);
   const l10n = useContext(L10nContext);
   const [showFeedback, setShowFeedback] = useState(false);
+  const avatarConfig = useMemo(
+    () => ({
+      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      baseColor: theme.colors.champagne,
+    }),
+    [theme.colors.champagne],
+  );
 
   const [appInfo, setAppInfo] = React.useState({
     version: '',
@@ -129,11 +139,18 @@ export const AboutScreen: React.FC = () => {
         <View style={styles.card}>
           <View style={styles.header}>
             <View style={styles.headerContent}>
-              <ThreadAvatar size={72} testID="about-thread-avatar" />
+              <ThreadAvatar
+                size={128}
+                config={avatarConfig}
+                paused
+                testID="about-thread-avatar"
+              />
               <Text variant="titleLarge" style={styles.title}>
                 Task Thread
               </Text>
-              <Text variant="bodyMedium" style={styles.description}>
+              <Text
+                variant="bodyMedium"
+                style={[styles.description, styles.heroDescription]}>
                 {l10n.about.description}
               </Text>
               <View style={styles.versionContainer}>

@@ -273,7 +273,9 @@ describe('useOnboardingHandlers', () => {
       const [palId, patch] = (palStore.updatePal as jest.Mock).mock.calls[0];
       expect(palId).toBe('mentor-id');
       expect(patch.defaultModel?.id).toBe(mentorBestId);
-      expect(modelStore.checkSpaceAndDownload).toHaveBeenCalledWith(mentorBestId);
+      expect(modelStore.checkSpaceAndDownload).toHaveBeenCalledWith(
+        mentorBestId,
+      );
     });
 
     it('checkSpaceAndDownload rejection (cancel mid-download) is swallowed; finish resolves cleanly', async () => {

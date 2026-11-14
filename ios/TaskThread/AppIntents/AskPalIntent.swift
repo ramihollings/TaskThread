@@ -10,21 +10,21 @@ import AppIntents
 
 @available(iOS 16.0, *)
 struct AskPalIntent: AppIntent {
-    static var title: LocalizedStringResource = "Ask Pal"
-    static var description = IntentDescription("Ask a question to a specific Pal and get an AI response")
-    
+    static var title: LocalizedStringResource = "Ask Thread"
+    static var description = IntentDescription("Ask a Thread a question using its on-device model")
+
     static var openAppWhenRun: Bool = false // Run in background
-    
-    @Parameter(title: "Pal", description: "The Pal to ask")
+
+    @Parameter(title: "Thread", description: "The Thread to ask")
     var pal: PalEntity
-    
+
     @Parameter(title: "Message", description: "Your question or message")
     var message: String
-    
+
     static var parameterSummary: some ParameterSummary {
         Summary("Ask \(\.$pal) \(\.$message)")
     }
-    
+
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         // Validate inputs
@@ -105,11 +105,11 @@ enum AskPalError: Error, LocalizedError {
     case emptyMessage
     case noModelAvailable
     case inferenceFailed(String)
-    
+
     var errorDescription: String? {
         switch self {
         case .emptyMessage:
-            return "Please provide a message to send to the Pal"
+            return "Please provide a message to send to the Thread"
         case .noModelAvailable:
             return "No AI model is available. Please download a model in the Task Thread app first."
         case .inferenceFailed(let details):

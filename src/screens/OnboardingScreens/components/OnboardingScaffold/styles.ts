@@ -2,30 +2,43 @@ import {I18nManager, StyleSheet} from 'react-native';
 
 import type {Theme} from '../../../../utils/types';
 
-export const createStyles = (theme: Theme) =>
+export const createStyles = (theme: Theme, compact: boolean) =>
   StyleSheet.create({
     root: {
       flex: 1,
-      // Figma `Color/Background/Muted` (#fafafa) is the canvas. Our
-      // closest token is `surface` (#F9FAFB). The previous binding to
-      // `surfaceVariant` (#e4e4e6) was too dark and caused the muted
-      // stepper dots (#e5e3e1) to blend into the background.
       backgroundColor: theme.colors.background,
     },
-    body: {
+    main: {
       flex: 1,
-      paddingHorizontal: theme.spacing.sm,
-      paddingVertical: theme.spacing.m,
+      // Top chrome is an overlay outside this safe-area view. Reserve
+      // its full band so scrolled text never passes under Skip/Stepper.
+      paddingTop: 64,
+    },
+    scroll: {flex: 1},
+    scrollContent: {flexGrow: 1},
+    body: {
+      flexGrow: 1,
+      paddingHorizontal: theme.spacing.m,
+      paddingVertical: compact ? theme.spacing.sm : theme.spacing.ml,
       position: 'relative',
     },
     bodyCentered: {
       alignItems: 'center',
       justifyContent: 'center',
-      gap: theme.spacing.xl,
+      gap: compact ? theme.spacing.sm : theme.spacing.ml,
     },
     bodyTop: {
       alignItems: 'center',
-      paddingTop: theme.spacing.xxl,
+      justifyContent: 'flex-start',
+    },
+    illustration: {
+      flexShrink: 0,
+      alignItems: 'center',
+    },
+    content: {
+      width: '100%',
+      maxWidth: 440,
+      alignItems: 'center',
       gap: theme.spacing.ml,
     },
     topLeftSlot: {
@@ -37,5 +50,6 @@ export const createStyles = (theme: Theme) =>
     },
     bottom: {
       paddingHorizontal: 0,
+      paddingBottom: theme.spacing.s,
     },
   });

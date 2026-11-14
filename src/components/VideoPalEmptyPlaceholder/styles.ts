@@ -8,26 +8,29 @@ export const createStyles = ({theme}: {theme: Theme}) =>
       // The FlatList already handles centering with justifyContent: 'center'
       alignItems: 'center',
       paddingHorizontal: 24,
-      paddingTop: 20,
-      gap: 16,
+      paddingTop: 24,
+      gap: 24,
       minHeight: 400, // Ensure minimum height for proper centering
     },
     content: {
       alignItems: 'center',
-      gap: 6,
-      maxWidth: '100%',
+      gap: 12,
+      width: '100%',
+      maxWidth: 400,
     },
     title: {
       color: theme.colors.onSurface,
       textAlign: 'center',
       marginBottom: 2,
-      ...theme.fonts.titleLarge,
+      ...theme.typography.headlineH1,
+      fontSize: 28,
+      lineHeight: 36,
     },
     subtitle: {
-      color: theme.colors.primary,
+      color: theme.colors.textSecondary,
       textAlign: 'center',
       marginBottom: 6,
-      ...theme.fonts.titleSmall,
+      ...theme.typography.bodyM,
     },
     description: {
       color: theme.colors.onSurfaceVariant,
@@ -36,22 +39,29 @@ export const createStyles = ({theme}: {theme: Theme}) =>
       ...theme.fonts.bodyMedium,
     },
     experimentalNotice: {
-      backgroundColor: theme.colors.errorContainer,
-      borderRadius: 6,
-      paddingHorizontal: 12,
-      paddingVertical: 6,
-      marginBottom: 12,
+      backgroundColor: theme.colors.surfaceContainerHighest,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: theme.colors.dividerChampagne,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      marginBottom: 4,
       maxWidth: '100%',
     },
     experimentalText: {
-      color: theme.colors.onErrorContainer,
+      color: theme.colors.textSecondary,
       textAlign: 'center',
       ...theme.fonts.bodySmall,
     },
     instructionsContainer: {
       alignItems: 'flex-start',
-      gap: 3,
-      maxWidth: '100%',
+      gap: 8,
+      width: '100%',
+      backgroundColor: theme.colors.surface,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: theme.colors.dividerChampagne,
+      padding: 20,
     },
     instructionsTitle: {
       color: theme.colors.onSurface,
@@ -61,11 +71,5 @@ export const createStyles = ({theme}: {theme: Theme}) =>
     instructionStep: {
       color: theme.colors.onSurfaceVariant,
       ...theme.fonts.bodySmall,
-    },
-
-    logo: {
-      width: 96,
-      height: 96,
-      borderRadius: 24,
     },
   });

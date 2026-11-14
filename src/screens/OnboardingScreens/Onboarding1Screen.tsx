@@ -1,13 +1,13 @@
 import React from 'react';
 import {observer} from 'mobx-react';
 
-import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {OnboardingScaffold} from './components/OnboardingScaffold';
 import {OnboardingBottomBar} from './components/OnboardingBottomBar';
 import {OnboardingContent} from './components/OnboardingContent';
 import {ItalicAccentTitle} from './components/ItalicAccentTitle';
 import {HighlightText} from './components/HighlightText';
 import {useOnboardingHandlers} from './useOnboardingHandlers';
+import {ThreadIllustration} from './illustrations/ThreadIllustration';
 
 export const Onboarding1Screen: React.FC = observer(() => {
   const {l10n, next} = useOnboardingHandlers(1);
@@ -16,7 +16,10 @@ export const Onboarding1Screen: React.FC = observer(() => {
     <OnboardingScaffold
       step={1}
       illustration={
-        <ThreadAvatar size={112} testID="onboarding-1-thread-avatar" />
+        <ThreadIllustration
+          scene="welcome"
+          avatarTestID="onboarding-1-thread-avatar"
+        />
       }
       content={
         <OnboardingContent

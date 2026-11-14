@@ -39,13 +39,8 @@ export const createStyles = (theme: Theme, elevated: boolean) =>
       justifyContent: 'center',
     },
     primaryBtn: {
-      // Figma I888:33571: dark pill, radius ml=16, height 48,
-      // padding m/sm, gap xs. We approximate the Figma vertical
-      // gradient (from #2a2928 to #0e0d0c) with a solid
-      // `colors.primary` (#181715 light) since RN doesn't ship a
-      // gradient primitive in our DS layer.
       flex: 1,
-      height: 48,
+      minHeight: 48,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -64,6 +59,8 @@ export const createStyles = (theme: Theme, elevated: boolean) =>
     primaryLabel: {
       ...theme.typography.titleS,
       color: theme.colors.background,
+      textAlign: 'center',
+      flexShrink: 1,
     },
     primaryLabelDisabled: {
       color: theme.colors.onSurfaceVariant,

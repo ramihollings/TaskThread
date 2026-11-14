@@ -1,0 +1,23 @@
+{
+  "version": "thread-filament-v1",
+  "versionedOn": "2026-11-14",
+  "sourceApplicationCommit": "c4442d34c9705f5151969ae5ffc2e95565236948",
+  "provenance": "Generated derivatives of the owner-supplied champagne-filament knot references; original uploads remain in the conversation.",
+  "masters": [
+    {
+      "filename": "thread-icon-master.png",
+      "currentSource": "assets/brand/thread-icon-master.png",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "bf05ed55662f1c23676146e7f3b05f5b46e2b36bb7530ce48696794dcaba6cab"
+    },
+    {
+      "filename": "thread-icon-foreground.png",
+      "currentSource": "assets/brand/thread-icon-foreground.png",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "10b0e0d2127228e833ff86181f2d29304e0fef3078f6b134cf9198f501073be5"
+    }
+  ],
+  "packager": "scripts/generate-thread-icons.js"
+}

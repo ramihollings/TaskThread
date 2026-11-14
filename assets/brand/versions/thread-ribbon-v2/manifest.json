@@ -1,0 +1,24 @@
+{
+  "version": "thread-ribbon-v2",
+  "versionedOn": "2026-11-14",
+  "sourceApplicationBaseCommit": "fc4fc12cdac9c53dd58eb9c9c7a6701baafd0c89",
+  "provenance": "AI-generated refinement of the versioned thread-filament-v1 master, following the owner-supplied champagne-knot direction. Transparent foreground generated separately for adaptive-mask spacing. v1 remains archived.",
+  "masters": [
+    {
+      "filename": "thread-icon-master.png",
+      "currentSource": "assets/brand/thread-icon-master.png",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "31b20cabe1bfb6cf657f76e4834122d244dc77e7850f65821adecd44567e279f"
+    },
+    {
+      "filename": "thread-icon-foreground.png",
+      "currentSource": "assets/brand/thread-icon-foreground.png",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "35f04eb02c707ec065e593f33678bb9715de83dd763fd03604e6305bd3986ab2"
+    }
+  ],
+  "packager": "scripts/generate-thread-icons.js",
+  "adaptiveForeground": "Visible ribbon alpha above 50 percent fits inside the central 60 percent of the square; faint glow may extend beyond it."
+}

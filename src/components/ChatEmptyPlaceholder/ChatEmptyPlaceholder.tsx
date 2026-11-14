@@ -1,5 +1,5 @@
 import React, {useContext, useEffect, useState} from 'react';
-import {View} from 'react-native';
+import {View, useWindowDimensions} from 'react-native';
 import {Button, Text} from 'react-native-paper';
 import {observer} from 'mobx-react';
 import Animated from 'react-native-reanimated';
@@ -31,6 +31,7 @@ export const ChatEmptyPlaceholder = observer(
     const navigation = useNavigation<NavigationProp<any>>();
     const l10n = useContext(L10nContext);
     const styles = createStyles({theme});
+    const {height} = useWindowDimensions();
     const {aiState} = useThreadAvatarState();
     const [avatarConfig, setAvatarConfig] = useState<ThreadAvatarConfig>(
       DEFAULT_THREAD_AVATAR_CONFIG,
@@ -110,13 +111,13 @@ export const ChatEmptyPlaceholder = observer(
     }
     return (
       <View
-        style={[styles.container, {marginBottom: bottomComponentHeight + 100}]}>
+        style={[styles.container, {marginBottom: bottomComponentHeight + 24}]}>
         {/* Smooth mount/reposition (UI-polish spec Part 2 §3): the avatar
             fades in and springs to place instead of popping when the
             empty state appears or gives way to chat. */}
         <Animated.View entering={fadeInEntering} layout={springLayout}>
           <ThreadAvatar
-            size={112}
+            size={height < 700 ? 128 : 168}
             config={avatarConfig}
             aiState={aiState}
             onPress={() => setAvatarSheetVisible(true)}
@@ -129,7 +130,7 @@ export const ChatEmptyPlaceholder = observer(
           onChange={setAvatarConfig}
           onClose={() => setAvatarSheetVisible(false)}
         />
-        <View>
+        <View style={styles.content}>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.description}>{description}</Text>
         </View>

@@ -6,7 +6,7 @@ import {OnboardingBottomBar} from './components/OnboardingBottomBar';
 import {OnboardingContent} from './components/OnboardingContent';
 import {ItalicAccentTitle} from './components/ItalicAccentTitle';
 import {HighlightText} from './components/HighlightText';
-import {PhoneWithPals} from './illustrations/PhoneWithPals';
+import {ThreadIllustration} from './illustrations/ThreadIllustration';
 import {useOnboardingHandlers} from './useOnboardingHandlers';
 
 export const Onboarding2Screen: React.FC = observer(() => {
@@ -15,7 +15,7 @@ export const Onboarding2Screen: React.FC = observer(() => {
   return (
     <OnboardingScaffold
       step={2}
-      illustration={<PhoneWithPals width={85} />}
+      illustration={<ThreadIllustration scene="personal" />}
       content={
         <OnboardingContent
           eyebrow={t.screen2.eyebrow}

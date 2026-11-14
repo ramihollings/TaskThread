@@ -91,13 +91,12 @@ export const Onboarding6Screen: React.FC = observer(() => {
           .replace('{{size}}', sizeLabel)
       : t.screen6.cta.replace('{{name}}', pal.name);
   const subtitle = t.screen6.subtitleTemplate.replace('{{name}}', pal.name);
-  // The matched Thread's avatar: the Thread knot tinted with the Thread's
-  // own light colour stop (Pip's near-white, Codie's sky, Mentor's gold,
-  // Echo's lilac, Muse's rose). One avatar on screen, so the per-message
-  // performance concern does not apply here.
   const avatarConfig = useMemo(
-    () => ({...DEFAULT_THREAD_AVATAR_CONFIG, baseColor: pal.color[1]}),
-    [pal],
+    () => ({
+      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      baseColor: theme.dark ? theme.colors.champagne : theme.colors.primary,
+    }),
+    [theme.dark, theme.colors.champagne, theme.colors.primary],
   );
   return (
     <OnboardingScaffold
@@ -106,7 +105,7 @@ export const Onboarding6Screen: React.FC = observer(() => {
       content={
         <>
           <View style={styles.header}>
-            <ThreadAvatar size={66} aiState="IDLE" config={avatarConfig} />
+            <ThreadAvatar size={66} config={avatarConfig} paused />
             <ItalicAccentTitle title={pal.name} align="center" />
             <Text style={styles.palBody}>{palBody}</Text>
           </View>
