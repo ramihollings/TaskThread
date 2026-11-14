@@ -127,6 +127,7 @@ jobs:
           GRADLE_TEST_EXECUTABLE="$PWD/android/gradlew" node scripts/test-android-variant-isolation.js
           ./android/gradlew -p android help --no-daemon --max-workers=2
           GRADLE_TEST_EXECUTABLE="$PWD/android/gradlew" node scripts/test-android-bundle-variants.js
+          GRADLE_TEST_EXECUTABLE="$PWD/android/gradlew" node scripts/test-android-bundle-assets.js
 
       - name: Setup ccache
         uses: ./.github/actions/setup-ccache

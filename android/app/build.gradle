@@ -324,5 +324,29 @@ gradle.projectsEvaluated {
         task.nodeExecutableAndArgs.finalizeValue()
         task.inputs.file(file("../../babel.config.js"))
         task.inputs.file(file("../../scripts/android-variant-node.js"))
+        // The RN plugin tracks JS/TS only. Artwork and wording edits must also
+        // invalidate the bundle, even when no component source changed.
+        task.inputs.files(fileTree("../../src/assets"))
+            .withPropertyName("threadStaticAssets")
+            .withPathSensitivity(org.gradle.api.tasks.PathSensitivity.RELATIVE)
+        task.inputs.files(fileTree("../../src") { include("**/*.json") })
+            .withPropertyName("threadJsonContent")
+            .withPathSensitivity(org.gradle.api.tasks.PathSensitivity.RELATIVE)
+        task.inputs.file(file("../../metro.config.js"))
+        task.inputs.file(file("../../.svgrrc"))
+        task.inputs.property("threadBundleAssetSchemaVersion", 1)
+        // Metro copies current assets without removing retired ones. Clear only
+        // this variant's generated bundle outputs when its bundle actually runs.
+        // Check BOTH paths before deletion, preserving sibling and native caches.
+        task.doFirst("clearThreadBundleOutputs") {
+            def expectedResources = layout.buildDirectory.dir("generated/res/react/${variant}").get().asFile.canonicalFile
+            def expectedBundle = layout.buildDirectory.dir("generated/assets/react/${variant}").get().asFile.canonicalFile
+            def actualResources = task.resourcesDir.get().asFile.canonicalFile
+            def actualBundle = task.jsBundleDir.get().asFile.canonicalFile
+            if (actualResources != expectedResources || actualBundle != expectedBundle) {
+                throw new GradleException("Refusing to clear unexpected React Native bundle output for ${variant}")
+            }
+            project.delete(actualResources, actualBundle)
+        }
     }
 }

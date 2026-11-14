@@ -29,7 +29,10 @@ The per-variant Node arguments are configured after React Native finishes regist
 ```sh
 ./android/gradlew -p android help --no-daemon
 GRADLE_TEST_EXECUTABLE="$PWD/android/gradlew" node scripts/test-android-bundle-variants.js
+GRADLE_TEST_EXECUTABLE="$PWD/android/gradlew" node scripts/test-android-bundle-assets.js
 ```
+
+The bundle also tracks static artwork, fonts, JSON content and Metro/SVG configuration. When a variant's bundle runs, its own generated resources and bundle directory are cleared before Metro copies the current assets. This prevents removed artwork from surviving an incremental build. Canonical-path guards protect unrelated outputs, sibling variants and native caches. Up-to-date bundles retain their outputs. The asset regression checks this behavior against all six real plugin tasks in an isolated temporary build directory.
 
 A lightweight offline Gradle regression compiles synthetic prod and sideload Java sources through the actual isolation configuration and checks the cached-task conflict gate:
 
