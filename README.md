@@ -152,7 +152,7 @@ If you enjoy finding just the right model setup, there are plenty of knobs to tu
 - Tune temperature, token limits, top-k/top-p/min-p sampling, repetition penalties, Mirostat, seed and other supported generation settings.
 - Explore compatible Flash Attention, KV-cache settings, speculative draft models, mmap/mlock, auto-offload and Android repacking options.
 - Run **local-model benchmarks** with Fast, Default or custom settings; compare speed, duration, memory and device details.
-- Keep or delete benchmark history, with optional result submission and leaderboard access.
+- Keep or delete benchmark history and open the linked community leaderboard.
 
 Advanced controls vary by model and device. Start with the defaults, then experiment.
 
@@ -195,14 +195,16 @@ Provider credentials use OS credential storage in supported integrations, and au
 
 ## Get Task Thread
 
-Choose an Android edition from the [current release page](https://github.com/ramihollings/TaskThread/releases/tag/v1.17.3-test.20261114):
+Choose an Android edition from the [current release page](https://github.com/ramihollings/TaskThread/releases/tag/v1.17.3-test.20261114-brand2):
 
-- [**Play edition APK**](https://github.com/ramihollings/TaskThread/blob/v1.17.3-test.20261114/test-builds/v1.17.3-test.20261114/TaskThread-1.17.3-play-debug.apk)
-- [**Sideload edition APK**](https://github.com/ramihollings/TaskThread/blob/v1.17.3-test.20261114/test-builds/v1.17.3-test.20261114/TaskThread-1.17.3-sideload-debug.apk)
+- [**Play edition APK**](https://github.com/ramihollings/TaskThread/blob/v1.17.3-test.20261114-brand2/test-builds/v1.17.3-test.20261114-brand2/TaskThread-1.17.3-build2-play-debug.apk)
+- [**Sideload edition APK**](https://github.com/ramihollings/TaskThread/blob/v1.17.3-test.20261114-brand2/test-builds/v1.17.3-test.20261114-brand2/TaskThread-1.17.3-build2-sideload-debug.apk)
 
 Open the file and choose **Download raw file**. The full APKs are stored with Git LFS; sign into GitHub with repository access if needed.
 
-**Current downloads are debug-signed Android test builds, version 1.17.3 / code 1.** They support Android 7+ (API 24), arm64-v8a and x86_64. Use a test device and preserve existing app data if an installed version has a different signing identity. [Install notes, checksums and the testing guide](docs/testing-handoff.md) accompany the builds. Google Play release preparation continues in the [submission documentation](docs/play-submission-requirements.md).
+**Visual refresh build 2** includes the new ribbon icon, filament welcome scenes, polished chat/video/App Info screens and updated English copy. On an existing installation, choose **App Info → Show intro again** to replay the welcome tour.
+
+**Current downloads are debug-signed Android test builds, version 1.17.3 / code 2.** They support Android 7+ (API 24), arm64-v8a and x86_64. Use a test device and preserve existing app data if an installed version has a different signing identity. [Install notes, checksums and the testing guide](docs/testing-handoff.md) accompany the builds. Google Play release preparation continues in the [submission documentation](docs/play-submission-requirements.md).
 
 ## For builders
 

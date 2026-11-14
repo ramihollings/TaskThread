@@ -2,6 +2,23 @@
 
 This change preserves the full app and the separate Google Play / sideload editions. You will perform the hands-on testing after implementation. Automated results and remaining build prerequisites are recorded below so source changes are not mistaken for a verified store release.
 
+## Current download: visual refresh build 2
+
+Use the [build-2 release](https://github.com/ramihollings/TaskThread/releases/tag/v1.17.3-test.20261114-brand2), version **1.17.3 / Android code 2**, artwork **thread-ribbon-v2**. Open an APK file and choose **Download raw file**; sign into GitHub with repository access. On an existing installation, replay **App Info → Show intro again**. The source for these APKs is [`caadeb0`](https://github.com/ramihollings/TaskThread/commit/caadeb033ecb921fb6570b5f03e941fe92c61858).
+
+| Edition                                                                                                                                                                               |       Bytes | SHA-256                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------: | ------------------------------------------------------------------ |
+| [Play edition](https://github.com/ramihollings/TaskThread/blob/v1.17.3-test.20261114-brand2/test-builds/v1.17.3-test.20261114-brand2/TaskThread-1.17.3-build2-play-debug.apk)         | 386,673,449 | `02ed94ca3b6d2baff26b438c2625d2d73a6b031923c1617a17a4225aef34cc4f` |
+| [Sideload edition](https://github.com/ramihollings/TaskThread/blob/v1.17.3-test.20261114-brand2/test-builds/v1.17.3-test.20261114-brand2/TaskThread-1.17.3-build2-sideload-debug.apk) | 367,105,437 | `ead046f18acc8adfd0e61910d8a700d7b5ea08b2f1e130c79d7b95478d8b36d4` |
+
+The final source build passed in **4m 37s** with warm native caches. Both APKs passed signatures, identity, required native payload/exports, ZIP/ELF/RELRO checks, DEX/Hermes edition boundaries, all 20 current launcher PNGs and absence of retired onboarding images/SVG paths. Each has 81 Android native libraries. Packaged bytecode matches the current generated bundles. The same debug certificate is retained. Both APKs were downloaded back from GitHub into a fresh LFS cache; full byte counts and SHA-256 hashes matched these outputs. [Detailed reports and provenance](https://github.com/ramihollings/TaskThread/tree/v1.17.3-test.20261114-brand2/test-builds/v1.17.3-test.20261114-brand2) accompany the downloads.
+
+The first refresh candidate was rejected because React Native retained removed PNGs in its incremental asset outputs. The final build fixes that cleanup and tracks asset/JSON/configuration changes as bundle inputs. Real-plugin regressions passed for all six variants, including isolated cleanup, sibling/native-cache preservation and unexpected-path rejection. No full native-cache purge was needed.
+
+TypeScript, localization, formatter and scoped ESLint checks pass (existing lint warnings remain). The final About/onboarding/chat run passed 40 tests and four snapshots; related avatar/chat checks and the copy/help regression checks also passed. Independent reviews covered artwork, copy, layout and the packaging fix. These are debug artifacts, with no device execution, 16 KB runtime or store-acceptance claim.
+
+To reproduce this test version, use the source-build command below with `APP_RELEASE_VERSION_CODE=2` exported before Gradle. The initial code-1 build and its earlier evidence remain recorded below for comparison.
+
 ## What changed
 
 - Shared light/dark tokens now carry the Thread palette across navigation, screens and controls: obsidian/charcoal, champagne, alabaster and warm neutral light surfaces. Composer, menus, sheets and response panels use the same hierarchy. Semantic error/success colors remain distinct.

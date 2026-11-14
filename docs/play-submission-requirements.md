@@ -21,6 +21,12 @@ The [User Data policy](https://support.google.com/googleplay/android-developer/a
 
 The draft identifies Mr.Technology and `editor@mr.technology`. Publish the reviewed [HTML policy](legal/privacy-policy.html) on the future `mr.technology` site, configure its actual URL in `src/config/publicLegal.ts`, and verify the signed app and listing links. Complete Data Safety, content rating and the actual account's testing requirements using the final app and configured services. No Task Thread account-signup flow was found; do not invent an account-deletion claim for third-party provider accounts.
 
+## Listing assets and product claims
+
+Capture new store screenshots from the refreshed application on a device. The former white/blue screenshots are preserved under `doc/screenshots/store-legacy/` and removed from the active upload directory. Generated artwork is not a substitute for application screenshots.
+
+Benchmark uploads currently use a server-free no-op in `src/api/benchmark.ts`; the UI can mark a result as submitted without transmitting it. Before public release, implement an acknowledged receiver or make that action explicitly local. Local benchmarking/history and the external community leaderboard remain available; do not advertise working result uploads yet.
+
 ## Native compatibility and signed artifacts
 
 Android's current [16 KB page-size guidance](https://developer.android.com/guide/practices/page-sizes#google-play-compatibility-requirement), updated 2026-11-04, states that API 35+ apps on Google Play must support 16 KB pages on 64-bit devices. The page currently names **2027-02-01** as the date after which noncompliant app updates cannot be released. Recheck the live guidance and Play Console at submission.
