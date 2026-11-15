@@ -20,10 +20,10 @@ describe('avatar', () => {
     expect(getByTestId('AvatarContainer')).toBeDefined();
   });
 
-  it('should render background with a first letter', () => {
+  it('uses the personal Thread identity for a named assistant', () => {
     expect.assertions(1);
     const authorWithName = {...user, firstName: 'John'};
-    const {getByText} = render(
+    const {getByTestId} = render(
       <Avatar
         author={authorWithName}
         currentUserIsAuthor={false}
@@ -32,13 +32,13 @@ describe('avatar', () => {
         theme={lightTheme}
       />,
     );
-    expect(getByText(authorWithName.firstName[0])).toBeDefined();
+    expect(getByTestId('assistant-message-avatar')).toBeDefined();
   });
 
-  it('should render image background', () => {
+  it('does not restore legacy Pal photographs from saved message authors', () => {
     expect.assertions(2);
     const imageUrl = 'https://avatars.githubusercontent.com/u/14123304?v=4';
-    const {getByTestId} = render(
+    const {getByTestId, queryByTestId} = render(
       <Avatar
         author={{
           ...user,
@@ -50,8 +50,7 @@ describe('avatar', () => {
         theme={lightTheme}
       />,
     );
-    const image = getByTestId('avatar-image');
-    expect(image).toBeDefined();
-    expect(image.props.source).toHaveProperty('uri', imageUrl);
+    expect(queryByTestId('avatar-image')).toBeNull();
+    expect(getByTestId('assistant-message-avatar')).toBeDefined();
   });
 });

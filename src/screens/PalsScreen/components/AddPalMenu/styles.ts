@@ -1,24 +1,6 @@
 import {StyleSheet} from 'react-native';
 import {Theme} from '../../../../utils/types';
-
-export const createStyles = (theme: Theme) =>
+export const createStyles = (_theme: Theme) =>
   StyleSheet.create({
-    addButton: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: 8,
-      paddingHorizontal: 4,
-      borderRadius: 12,
-    },
-    iconContainer: {
-      marginBottom: 4,
-      padding: 4,
-    },
-    actionLabel: {
-      fontSize: 11,
-      fontWeight: '500',
-      color: theme.colors.textSecondary,
-      textAlign: 'center',
-    },
+    addButton: {alignSelf: 'flex-start', borderRadius: 16},
   });

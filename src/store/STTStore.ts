@@ -45,8 +45,13 @@ import type {CloudTarget} from '../services/router/types';
 // isEmulator. In production the barrel is already evaluated by the time
 // this store is imported, so the indirection costs nothing.
 import {modelStore, serverStore} from '.';
+import {
+  microphoneOwnership,
+  type MicrophoneOwnership,
+} from '../services/meetings/microphoneOwnership';
 
 export interface STTStoreDeps {
+  microphone?: MicrophoneOwnership;
   engine: WhisperEngine;
   /** Undefined → cloudStt resolves the real recorder lazily. */
   cloudRecorder?: CloudRecorder;
@@ -106,6 +111,11 @@ export class STTStore {
   private initialized = false;
   private downloadGeneration = 0;
   private captureCloudChoice: CloudVoiceChoice | null = null;
+  private captureGeneration = 0;
+  private releaseMicrophone: (() => void) | null = null;
+  private pendingTranscription: Promise<string> | null = null;
+  private pendingCaptureStart: Promise<unknown> | null = null;
+  private pendingCancellation: Promise<void> | null = null;
 
   constructor(deps: STTStoreDeps = defaultDeps()) {
     this.deps = deps;
@@ -140,6 +150,7 @@ export class STTStore {
 
   get isBusy(): boolean {
     return (
+      this.pendingCancellation !== null ||
       this.state === 'requesting-permission' ||
       this.state === 'downloading-model' ||
       this.state === 'listening' ||
@@ -188,6 +199,18 @@ export class STTStore {
       this.error = null;
     });
     try {
+      const installed = await this.deps.engine.isModelInstalled();
+      if (generation !== this.downloadGeneration) {
+        return false;
+      }
+      if (installed) {
+        runInAction(() => {
+          this.modelState = 'ready';
+          this.modelProgress = 1;
+          this.state = 'idle';
+        });
+        return true;
+      }
       await this.deps.engine.downloadModel(progress => {
         if (generation !== this.downloadGeneration) {
           return;
@@ -197,7 +220,6 @@ export class STTStore {
         });
       });
       if (generation !== this.downloadGeneration) {
-        await this.deps.engine.deleteModel();
         return false;
       }
       runInAction(() => {
@@ -225,6 +247,8 @@ export class STTStore {
   /** Cancel an in-flight model download; the partial file is deleted. */
   cancelModelDownload(): void {
     this.downloadGeneration++;
+    this.captureGeneration++;
+    this.deps.engine.cancelModelDownload();
     if (this.state === 'downloading-model') {
       this.state = 'idle';
       this.modelState = 'not-installed';
@@ -245,11 +269,17 @@ export class STTStore {
     if (this.isBusy) {
       return;
     }
+    const generation = ++this.captureGeneration;
     runInAction(() => {
       this.state = 'requesting-permission';
+      this.source = null;
+      this.captureCloudChoice = null;
       this.error = null;
     });
     const permission = await this.deps.requestPermission(rationale);
+    if (generation !== this.captureGeneration) {
+      return;
+    }
     if (permission !== 'granted') {
       runInAction(() => {
         this.state = 'error';
@@ -269,6 +299,9 @@ export class STTStore {
       if (!(await this.ensureModelDownload())) {
         return;
       }
+    }
+    if (generation !== this.captureGeneration) {
+      return;
     }
     const resolution = resolveSttSource({
       preference: this.sourcePreference,
@@ -309,21 +342,50 @@ export class STTStore {
       return;
     }
     this.captureCloudChoice = source === 'cloud' ? {...choice!} : null;
+    let releaseMicrophone: (() => void) | null = null;
     try {
-      if (source === 'on-device') {
-        await this.deps.engine.startCapture(() => {
-          void this.stopListening();
-        });
-      } else {
-        await this.deps.startCloudRecordingFn({
-          recorder: this.deps.cloudRecorder,
-        });
+      runInAction(() => {
+        this.state = 'requesting-permission';
+      });
+      releaseMicrophone = (this.deps.microphone ?? microphoneOwnership).acquire(
+        'dictation',
+      );
+      this.releaseMicrophone = releaseMicrophone;
+      this.source = source;
+      const starting =
+        source === 'on-device'
+          ? this.deps.engine.startCapture(() => {
+              this.stopListening();
+            })
+          : this.deps.startCloudRecordingFn({
+              recorder: this.deps.cloudRecorder,
+            });
+      this.pendingCaptureStart = starting;
+      try {
+        await starting;
+      } finally {
+        if (this.pendingCaptureStart === starting) {
+          this.pendingCaptureStart = null;
+        }
+      }
+      if (generation !== this.captureGeneration) {
+        // cancelListening owns cleanup and keeps the lease until startup/stop settle.
+        return;
       }
       runInAction(() => {
         this.source = source;
         this.state = 'listening';
       });
     } catch (err) {
+      if (!this.pendingCancellation) {
+        releaseMicrophone?.();
+        if (this.releaseMicrophone === releaseMicrophone) {
+          this.releaseMicrophone = null;
+        }
+      }
+      if (generation !== this.captureGeneration) {
+        return;
+      }
       const message = err instanceof Error ? err.message : String(err);
       runInAction(() => {
         this.state = 'error';
@@ -342,17 +404,21 @@ export class STTStore {
       return;
     }
     const source = this.source;
+    const generation = this.captureGeneration;
+    const releaseMicrophone = this.releaseMicrophone;
     runInAction(() => {
       this.state = 'transcribing';
     });
     try {
       let text: string;
       if (source === 'on-device') {
-        text = await this.deps.engine.stopAndTranscribe();
+        this.pendingTranscription = this.deps.engine.stopAndTranscribe();
+        text = await this.pendingTranscription;
       } else {
-        const fileUri = await this.deps.stopCloudRecordingFn({
+        this.pendingTranscription = this.deps.stopCloudRecordingFn({
           recorder: this.deps.cloudRecorder,
         });
+        const fileUri = await this.pendingTranscription;
         const choice = this.captureCloudChoice;
         const current = this.cloudVoiceChoice;
         if (
@@ -368,10 +434,17 @@ export class STTStore {
         }
         const serverUrl = choice.serverUrl;
         const apiKey = await this.deps.getApiKey(choice.serverId);
-        text = await this.deps.transcribeCloud(fileUri, {
+        if (generation !== this.captureGeneration) {
+          return;
+        }
+        this.pendingTranscription = this.deps.transcribeCloud(fileUri, {
           serverUrl,
           apiKey,
         });
+        text = await this.pendingTranscription;
+      }
+      if (generation !== this.captureGeneration) {
+        return;
       }
       if (!text.trim()) {
         runInAction(() => {
@@ -389,6 +462,9 @@ export class STTStore {
         this.state = 'idle';
       });
     } catch (err) {
+      if (generation !== this.captureGeneration) {
+        return;
+      }
       const message = err instanceof Error ? err.message : String(err);
       runInAction(() => {
         this.state = 'error';
@@ -397,30 +473,74 @@ export class STTStore {
           message,
         );
       });
+    } finally {
+      // Cancellation may still be unwinding native state after the result settles.
+      if (!this.pendingCancellation) {
+        releaseMicrophone?.();
+        if (this.releaseMicrophone === releaseMicrophone) {
+          this.releaseMicrophone = null;
+        }
+      }
+      this.pendingTranscription = null;
     }
   }
 
-  /** Stop capture and throw the audio away. Never throws. */
-  async cancelListening(): Promise<void> {
-    if (this.state !== 'listening' || !this.source) {
-      return;
+  /** Stop only the dictation that owns this store's microphone lease. */
+  cancelListening(): Promise<void> {
+    if (this.pendingCancellation) {
+      return this.pendingCancellation;
     }
-    const source = this.source;
-    try {
-      if (source === 'on-device') {
-        await this.deps.engine.cancelCapture();
-      } else {
-        await this.deps.stopCloudRecordingFn({
-          recorder: this.deps.cloudRecorder,
+    if (this.state === 'downloading-model') {
+      this.cancelModelDownload();
+      return Promise.resolve();
+    }
+    if (!this.isBusy) {
+      return Promise.resolve();
+    }
+    this.captureGeneration++;
+    const releaseMicrophone = this.releaseMicrophone;
+    // `source` also describes the previous finished dictation; it is not ownership.
+    const source = releaseMicrophone ? this.source : null;
+    const alreadyStoppedCloudCapture =
+      source === 'cloud' && this.state === 'transcribing';
+    const starting = this.pendingCaptureStart;
+    const transcription = this.pendingTranscription;
+    const cancellation = (async () => {
+      try {
+        if (releaseMicrophone && this.releaseMicrophone === releaseMicrophone) {
+          if (source === 'on-device') {
+            // Whisper can cancel initialization itself; signal it before awaiting startup.
+            await this.deps.engine.cancelCapture();
+          } else if (source === 'cloud' && !alreadyStoppedCloudCapture) {
+            // The cloud recorder cannot stop a session that has not finished starting.
+            await starting?.catch(() => {});
+            await this.deps.stopCloudRecordingFn({
+              recorder: this.deps.cloudRecorder,
+            });
+          }
+        }
+        await starting?.catch(() => {});
+        await transcription?.catch(() => {});
+      } catch (err) {
+        console.warn('[STTStore] cancelListening failed:', err);
+      } finally {
+        runInAction(() => {
+          this.state = 'idle';
+        });
+        releaseMicrophone?.();
+        if (this.releaseMicrophone === releaseMicrophone) {
+          this.releaseMicrophone = null;
+        }
+      }
+    })();
+    this.pendingCancellation = cancellation;
+    return cancellation.finally(() => {
+      if (this.pendingCancellation === cancellation) {
+        runInAction(() => {
+          this.pendingCancellation = null;
         });
       }
-    } catch (err) {
-      console.warn('[STTStore] cancelListening failed:', err);
-    } finally {
-      runInAction(() => {
-        this.state = 'idle';
-      });
-    }
+    });
   }
 }
 

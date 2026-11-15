@@ -16,7 +16,12 @@ export const WHISPER_MODEL_FILENAME = 'ggml-tiny.en.bin';
 
 /** Official whisper.cpp model host. The file is ~75 MB. */
 export const WHISPER_MODEL_URL =
-  'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin';
+  'https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en.bin';
+
+/** Verified against this revision's Hugging Face LFS size and SHA-256. */
+export const WHISPER_MODEL_BYTES = 77_704_715;
+export const WHISPER_MODEL_SHA256 =
+  '921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f';
 
 /** Approximate model size in bytes, shown in download UI. */
 export const WHISPER_MODEL_ESTIMATED_BYTES = 75_000_000;

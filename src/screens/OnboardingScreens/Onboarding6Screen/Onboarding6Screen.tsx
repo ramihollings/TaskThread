@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo} from 'react';
+import React, {useEffect} from 'react';
 import {Text, View} from 'react-native';
 import {observer} from 'mobx-react';
 
@@ -14,7 +14,7 @@ import {ItalicAccentTitle} from '../components/ItalicAccentTitle';
 import {DeviceInfoChip} from '../components/DeviceInfoChip';
 import {ModelRadioGroup, type ModelOption} from '../components/ModelRadioGroup';
 import {
-  DEFAULT_THREAD_AVATAR_CONFIG,
+  useThreadAvatarConfig,
   ThreadAvatar,
 } from '../../../components/ThreadAvatar';
 import {useOnboardingHandlers} from '../useOnboardingHandlers';
@@ -91,13 +91,7 @@ export const Onboarding6Screen: React.FC = observer(() => {
           .replace('{{size}}', sizeLabel)
       : t.screen6.cta.replace('{{name}}', pal.name);
   const subtitle = t.screen6.subtitleTemplate.replace('{{name}}', pal.name);
-  const avatarConfig = useMemo(
-    () => ({
-      ...DEFAULT_THREAD_AVATAR_CONFIG,
-      baseColor: theme.dark ? theme.colors.champagne : theme.colors.primary,
-    }),
-    [theme.dark, theme.colors.champagne, theme.colors.primary],
-  );
+  const {config: avatarConfig} = useThreadAvatarConfig();
   return (
     <OnboardingScaffold
       step={6}
@@ -105,7 +99,7 @@ export const Onboarding6Screen: React.FC = observer(() => {
       content={
         <>
           <View style={styles.header}>
-            <ThreadAvatar size={66} config={avatarConfig} paused />
+            <ThreadAvatar size={96} config={avatarConfig} paused />
             <ItalicAccentTitle title={pal.name} align="center" />
             <Text style={styles.palBody}>{palBody}</Text>
           </View>

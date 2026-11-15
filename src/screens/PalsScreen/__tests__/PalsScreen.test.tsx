@@ -1,45 +1,17 @@
 import React from 'react';
-import {act, fireEvent, waitFor} from '@testing-library/react-native';
+import {fireEvent, waitFor} from '@testing-library/react-native';
 
 import {render} from '../../../../jest/test-utils';
 
 import {PalsScreen} from '../PalsScreen';
-import {PalGridRow} from '../components';
 
 import {palStore} from '../../../store';
 import {createPal} from '../../../../jest/fixtures/pals';
-
-// Mirrors the real hook: the width change re-renders from inside the component,
-// which is what rotation does. A parent re-render cannot, since observer() memoises.
-let mockWindow = {width: 750, height: 1334, scale: 2, fontScale: 1};
-const mockWindowListeners = new Set<() => void>();
-
-const setWindowWidth = (width: number) => {
-  mockWindow = {...mockWindow, width};
-  mockWindowListeners.forEach(listener => listener());
-};
-
-jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => {
-  const {useSyncExternalStore} = require('react');
-
-  const subscribe = (listener: () => void) => {
-    mockWindowListeners.add(listener);
-    return () => mockWindowListeners.delete(listener);
-  };
-
-  const useMockWindowDimensions = () =>
-    useSyncExternalStore(subscribe, () => mockWindow);
-
-  return {__esModule: true, default: useMockWindowDimensions};
-});
 
 describe('PalsScreen', () => {
   beforeEach(() => {
     // Reset all mocks before each test
     jest.clearAllMocks();
-
-    // Nothing is mounted yet, so assign straight through without notifying.
-    mockWindow = {width: 750, height: 1334, scale: 2, fontScale: 1};
 
     // Reset palStore state
     palStore.pals = [];
@@ -51,8 +23,6 @@ describe('PalsScreen', () => {
       withSafeArea: true,
       withBottomSheetProvider: true,
     });
-    // Basic render test - the component should mount successfully
-    expect(true).toBe(true); // Placeholder assertion
   });
 
   describe('Filter Functionality', () => {
@@ -217,25 +187,41 @@ describe('PalsScreen', () => {
     });
   });
 
-  describe('Bottom Action Bar', () => {
-    it('should toggle search when search button is pressed', async () => {
-      const {getByTestId, queryByTestId} = render(<PalsScreen />, {
+  describe('Search', () => {
+    beforeEach(() => {
+      palStore.pals = [
+        createPal({id: 'writing', name: 'Writing coach', source: 'local'}),
+        createPal({
+          id: 'video',
+          name: 'Video helper',
+          source: 'local',
+          capabilities: {video: true},
+        }),
+      ];
+    });
+    const renderScreen = () =>
+      render(<PalsScreen />, {
         withNavigation: true,
         withSafeArea: true,
         withBottomSheetProvider: true,
       });
-
-      // Search should not be expanded initially
-      expect(queryByTestId('expandable-search')).toBeNull();
-
-      // Press search button
-      const searchButton = getByTestId('bottom-action-search');
-      fireEvent.press(searchButton);
-
-      // Search should expand
-      await waitFor(() => {
-        expect(getByTestId('expandable-search')).toBeTruthy();
-      });
+    it('shows an honest empty result for a search with no matches', () => {
+      const {getByTestId, getByText, queryByText} = renderScreen();
+      fireEvent.changeText(getByTestId('search-input'), 'no matching mode');
+      expect(getByText('No matching modes')).toBeTruthy();
+      expect(queryByText('Writing coach')).toBeNull();
+      expect(queryByText('Video helper')).toBeNull();
+    });
+    it('intersects search with the selected capability filter and restores modes when cleared', () => {
+      const {getByTestId, getByText, queryByText} = renderScreen();
+      fireEvent.changeText(getByTestId('search-input'), 'Writing');
+      expect(getByText('Writing coach')).toBeTruthy();
+      fireEvent.press(getByText('Video'));
+      expect(queryByText('Writing coach')).toBeNull();
+      expect(queryByText('Video helper')).toBeNull();
+      fireEvent.changeText(getByTestId('search-input'), '');
+      expect(getByText('Video helper')).toBeTruthy();
+      expect(queryByText('Writing coach')).toBeNull();
     });
   });
 
@@ -254,45 +240,6 @@ describe('PalsScreen', () => {
       await waitFor(() => {
         expect(getByText('Test Pal')).toBeTruthy();
       });
-    });
-  });
-
-  describe('Grid Layout', () => {
-    const fiveLocalPals = ['g1', 'g2', 'g3', 'g4', 'g5'].map(id =>
-      createPal({id, name: `Grid Pal ${id}`, source: 'local'}),
-    );
-
-    const renderScreen = () =>
-      render(<PalsScreen />, {
-        withNavigation: true,
-        withSafeArea: true,
-        withBottomSheetProvider: true,
-      });
-
-    afterEach(() => {
-      act(() => {
-        setWindowWidth(750);
-      });
-    });
-
-    it('reflows the flat list on a width change without remounting it', () => {
-      palStore.pals = fiveLocalPals;
-      setWindowWidth(360);
-
-      const {getByTestId, UNSAFE_getAllByType} = renderScreen();
-      const firstRowSize = () =>
-        UNSAFE_getAllByType(PalGridRow)[0].props.row.items.length;
-
-      const flatList = getByTestId('pals-flat-list');
-      expect(flatList.props.numColumns).toBeUndefined();
-      expect(firstRowSize()).toBe(2);
-
-      act(() => {
-        setWindowWidth(800);
-      });
-
-      expect(getByTestId('pals-flat-list')).toBe(flatList);
-      expect(firstRowSize()).toBe(4);
     });
   });
 });

@@ -7,16 +7,19 @@ export const createStyles = (theme: Theme) =>
       backgroundColor: theme.colors.surface,
       borderRadius: 16,
       borderWidth: 1,
-      borderColor: theme.colors.surfaceVariant,
+      borderColor: theme.colors.dividerChampagne,
     },
     resultHeader: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 12,
       justifyContent: 'space-between',
       alignItems: 'flex-start',
       marginBottom: 16,
     },
     headerLeft: {
       flex: 1,
+      minWidth: 160,
       marginRight: 16,
     },
     modelName: {
@@ -59,16 +62,19 @@ export const createStyles = (theme: Theme) =>
     },
     resultRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 12,
       justifyContent: 'space-between',
       alignItems: 'stretch',
       marginBottom: 16,
     },
     resultItem: {
       flex: 1,
+      minWidth: 120,
       paddingHorizontal: 8,
     },
     resultValue: {
-      fontSize: 16,
+      fontSize: 24,
       color: theme.colors.onSurface,
       fontWeight: '500',
       marginBottom: 2,
@@ -94,6 +100,8 @@ export const createStyles = (theme: Theme) =>
     },
     footer: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 12,
       justifyContent: 'space-between',
       alignItems: 'center',
       paddingTop: 12,

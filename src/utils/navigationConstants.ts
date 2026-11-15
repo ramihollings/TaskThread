@@ -1,5 +1,11 @@
 // Navigation route names
 export const ROUTES = {
+  // Personal workspace destinations; existing feature routes remain stable.
+  THREAD: 'Thread',
+  CAPTURE: 'Capture',
+  WORKSPACE: 'Workspace',
+  LIBRARY: 'Library',
+
   // Main app routes
   CHAT: 'Chat',
   MODELS: 'Models',

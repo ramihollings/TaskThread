@@ -8,6 +8,13 @@ export const createStyles = (theme: Theme, insets: EdgeInsets) =>
       flex: 1,
       backgroundColor: theme.colors.background,
     },
+    identityRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 24,
+    },
+    identityCopy: {flex: 1, minWidth: 180, gap: 12},
     container: {
       flexGrow: 1,
       padding: theme.spacing.default,
@@ -63,6 +70,8 @@ export const createStyles = (theme: Theme, insets: EdgeInsets) =>
     },
     versionButton: {
       flexDirection: 'row',
+      alignSelf: 'flex-start',
+      flexWrap: 'wrap',
       alignItems: 'center',
       backgroundColor: theme.colors.surfaceContainerHigh,
       paddingHorizontal: theme.spacing.default,

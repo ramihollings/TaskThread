@@ -1,12 +1,7 @@
 import {StyleSheet} from 'react-native';
-
-// Plain object (not via StyleSheet.create) because react-syntax-highlighter's
-// customStyle is merged with Object.assign — a numeric StyleSheet id won't
-// flatten the upstream white PreTag fallback. See MarkdownView for the why.
 export const codeHighlighterPreOverride = {
   backgroundColor: 'transparent',
 } as const;
-
 export const createStyles = (colors: {
   background: string;
   border: string;
@@ -16,100 +11,92 @@ export const createStyles = (colors: {
 }) =>
   StyleSheet.create({
     container: {
-      // alignSelf: 'stretch' makes the bubble fill the cross-axis of its
-      // parent (horizontal width in the default column-flex chat row).
-      // Without it, the auto-width parent + percentage-width WebView
-      // (`collapsedWebView: { width: '100%' }`) hits the classic flexbox
-      // "0% of nothing" race: on first layout pass the container shrink-
-      // wraps to intrinsic content, the WebView's 100% resolves to that
-      // small value, and only a later layout pass (e.g., when the model
-      // emits a follow-up text bubble below) gives container a definite
-      // width that lets WebView re-measure.
       alignSelf: 'stretch',
-      marginVertical: 8,
-      marginHorizontal: 12,
-      borderRadius: 12,
+      marginVertical: 10,
+      marginHorizontal: 8,
+      borderRadius: 24,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: colors.border,
       backgroundColor: colors.background,
       overflow: 'hidden',
     },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 12,
-      paddingVertical: 6,
-      backgroundColor: colors.headerBg,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
+    header: {padding: 16, gap: 10, backgroundColor: colors.background},
+    identity: {flexDirection: 'row', alignItems: 'center', gap: 10},
+    eyebrow: {
+      fontSize: 10,
+      lineHeight: 16,
+      letterSpacing: 1,
+      color: colors.text,
+      flexShrink: 1,
     },
     headerTitle: {
-      fontSize: 12,
-      fontWeight: '600',
+      fontSize: 20,
+      lineHeight: 28,
+      fontWeight: '500',
       color: colors.text,
-      flex: 1,
     },
-    headerButton: {
-      paddingHorizontal: 6,
-      paddingVertical: 2,
+    toolbar: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 6,
+      padding: 10,
+      backgroundColor: colors.headerBg,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+    },
+    toolbarButton: {
+      flexGrow: 1,
+      flexBasis: 80,
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 7,
+      paddingHorizontal: 8,
+      paddingVertical: 10,
+      borderRadius: 14,
+    },
+    toolbarLabel: {
+      fontSize: 12,
+      lineHeight: 18,
+      color: colors.text,
+      flexShrink: 1,
     },
     collapsedWebView: {
-      height: 250,
+      height: 260,
       width: '100%',
       backgroundColor: colors.background,
     },
-    codeSurface: {
-      backgroundColor: '#141922',
-    },
-    codeInnerScroll: {
-      backgroundColor: '#141922',
-    },
-    codeContent: {
-      padding: 12,
-      minWidth: '100%',
-      flexGrow: 1,
-    },
+    codeSurface: {backgroundColor: '#141922'},
+    codeInnerScroll: {backgroundColor: '#141922'},
+    codeContent: {padding: 16, minWidth: '100%', flexGrow: 1},
     codeText: {
       fontFamily: 'Menlo',
-      fontSize: 11,
-      lineHeight: 16,
-      // Default color for any token the highlighter doesn't colorize;
-      // atomOneDark lays its own per-token colors on top.
+      fontSize: 12,
+      lineHeight: 19,
       color: '#D5D8DE',
     },
-    modalRoot: {
-      flex: 1,
-      backgroundColor: colors.modalOverlay,
-    },
+    modalRoot: {flex: 1, backgroundColor: colors.modalOverlay},
     modalHeader: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      backgroundColor: colors.headerBg,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
+      padding: 20,
+      gap: 12,
     },
+    modalHeading: {flex: 1, gap: 8},
     modalTitle: {
-      fontSize: 16,
-      fontWeight: '600',
+      fontSize: 24,
+      lineHeight: 32,
+      fontWeight: '500',
       color: colors.text,
-      flex: 1,
-    },
-    closeButton: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: colors.text,
-      paddingHorizontal: 8,
-      paddingVertical: 4,
     },
     modalHeaderButton: {
-      marginRight: 8,
+      height: 48,
+      width: 48,
+      borderRadius: 18,
+      backgroundColor: colors.headerBg,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-    modalWebView: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
+    modalWebView: {flex: 1, backgroundColor: colors.background},
   });

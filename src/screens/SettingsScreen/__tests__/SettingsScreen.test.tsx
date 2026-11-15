@@ -17,8 +17,26 @@ import {l10n} from '../../../locales';
 
 jest.useFakeTimers();
 
-const render = (ui: React.ReactElement, options: any = {}) =>
-  baseRender(ui, {withBottomSheetProvider: true, ...options});
+const render = (ui: React.ReactElement, options: any = {}) => {
+  const result = baseRender(ui, {withBottomSheetProvider: true, ...options});
+  // Behavioral tuning tests enter the redesigned folded groups first.
+  [
+    'Model startup',
+    'Memory',
+    'Model loading',
+    'App',
+    'Internet search',
+    'API settings',
+  ].forEach(title => {
+    const group = result.queryByTestId(
+      `settings-group-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+    );
+    if (group) {
+      fireEvent.press(group);
+    }
+  });
+  return result;
+};
 
 describe('SettingsScreen', () => {
   beforeEach(() => {
@@ -32,6 +50,78 @@ describe('SettingsScreen', () => {
     // Clean up any remaining timers
     jest.runOnlyPendingTimers();
     jest.useRealTimers();
+  });
+
+  it('starts with folded preferences and opens matching settings through search', () => {
+    const screen = baseRender(<SettingsScreen />, {
+      withSafeArea: true,
+      withNavigation: true,
+      withBottomSheetProvider: true,
+    });
+    expect(screen.queryByTestId('context-size-input')).toBeNull();
+    fireEvent.changeText(screen.getByTestId('settings-search'), 'context');
+    expect(screen.getByTestId('context-size-input')).toBeTruthy();
+    expect(screen.queryByTestId('settings-group-app')).toBeNull();
+    fireEvent.changeText(screen.getByTestId('settings-search'), '');
+    expect(screen.queryByTestId('context-size-input')).toBeNull();
+    fireEvent.press(screen.getByTestId('settings-group-model-startup'));
+    expect(screen.getByTestId('context-size-input')).toBeTruthy();
+  });
+
+  it('preserves a connection draft across folding and search while hiding inactive controls', () => {
+    const screen = baseRender(<SettingsScreen />, {
+      withSafeArea: true,
+      withNavigation: true,
+      withBottomSheetProvider: true,
+    });
+    expect(
+      screen.queryByTestId('provider-key-custom', {
+        includeHiddenElements: true,
+      }),
+    ).toBeNull();
+    fireEvent.press(screen.getByTestId('settings-group-connected-accounts'));
+    fireEvent.changeText(
+      screen.getByTestId('provider-key-custom'),
+      'draft-api-key',
+    );
+    fireEvent.changeText(
+      screen.getByTestId('provider-url-custom'),
+      'https://localhost.example/v1',
+    );
+    fireEvent.press(screen.getByTestId('settings-group-connected-accounts'));
+    expect(screen.queryByTestId('provider-key-custom')).toBeNull();
+    expect(
+      screen.getByTestId('provider-key-custom', {includeHiddenElements: true})
+        .props.value,
+    ).toBe('draft-api-key');
+    const hidden = screen.getByTestId('settings-content-connected-accounts', {
+      includeHiddenElements: true,
+    });
+    expect(hidden.props.accessibilityElementsHidden).toBe(true);
+    expect(hidden.props.importantForAccessibility).toBe('no-hide-descendants');
+    fireEvent.press(screen.getByTestId('settings-group-connected-accounts'));
+    expect(screen.getByTestId('provider-key-custom').props.value).toBe(
+      'draft-api-key',
+    );
+    fireEvent.changeText(screen.getByTestId('settings-search'), 'context');
+    expect(screen.queryByTestId('provider-key-custom')).toBeNull();
+    fireEvent.changeText(screen.getByTestId('settings-search'), 'connections');
+    expect(screen.getByTestId('provider-key-custom').props.value).toBe(
+      'draft-api-key',
+    );
+    expect(screen.getByTestId('provider-url-custom').props.value).toBe(
+      'https://localhost.example/v1',
+    );
+  });
+
+  it('opens the shared avatar studio from the personal summary', () => {
+    const screen = baseRender(<SettingsScreen />, {
+      withSafeArea: true,
+      withNavigation: true,
+      withBottomSheetProvider: true,
+    });
+    fireEvent.press(screen.getByTestId('settings-avatar-studio'));
+    expect(screen.getByTestId('thread-customization-content')).toBeTruthy();
   });
 
   it.each(['HTP*', 'HTP99'])(
@@ -134,6 +224,7 @@ describe('SettingsScreen', () => {
     const contextSizeInput = getByDisplayValue('2048');
 
     fireEvent.changeText(contextSizeInput, '512');
+    fireEvent.press(getByText('Model startup'));
     fireEvent.press(getByText('Model startup'));
 
     await waitFor(() => {

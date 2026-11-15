@@ -7,8 +7,7 @@ export const createStyles = (theme: Theme, insets: EdgeInsets) =>
     container: {
       flex: 1,
       backgroundColor: theme.colors.background,
-      padding: theme.spacing.default,
-      paddingBottom: theme.spacing.default + insets.bottom,
+      paddingBottom: insets.bottom,
     },
     stubBox: {
       flex: 1,
@@ -21,6 +20,13 @@ export const createStyles = (theme: Theme, insets: EdgeInsets) =>
       textAlign: 'center',
       color: theme.colors.onSurfaceVariant,
     },
+    agentSummary: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 16,
+    },
+    summaryText: {flex: 1, minWidth: 160, color: theme.colors.textSecondary},
     inputRow: {
       marginBottom: theme.spacing.default,
     },
@@ -29,14 +35,16 @@ export const createStyles = (theme: Theme, insets: EdgeInsets) =>
     },
     buttonRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: theme.spacing.default,
       marginBottom: theme.spacing.default,
     },
     button: {
       flex: 1,
+      minWidth: 100,
     },
     logScroll: {
-      flex: 1,
+      height: 280,
       backgroundColor: theme.colors.surface,
       borderRadius: theme.borders.default,
       borderWidth: 1,
@@ -52,6 +60,7 @@ export const createStyles = (theme: Theme, insets: EdgeInsets) =>
       color: theme.colors.onSurface,
     },
     questionCard: {
+      gap: 8,
       backgroundColor: theme.colors.surfaceVariant,
       borderRadius: theme.borders.default,
       borderWidth: 1,
@@ -69,6 +78,7 @@ export const createStyles = (theme: Theme, insets: EdgeInsets) =>
     },
     questionButtonRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: theme.spacing.default,
     },
     questionOptions: {

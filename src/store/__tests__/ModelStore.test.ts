@@ -30,6 +30,8 @@ import {
 import * as RNFS from '@dr.pogodin/react-native-fs';
 
 import {modelStore, uiStore, serverStore} from '..';
+import {inferenceOwnership} from '../../services/inferenceOwnership';
+import {chatSessionRepository} from '../../repositories/ChatSessionRepository';
 import {LOOKIE_DEFAULT_MODEL} from '../builtinPalModels';
 import {classify} from '../../services/deviceRules/classify';
 import {getVisionModelSizeBreakdown} from '../../utils/multimodalHelpers';
@@ -208,6 +210,127 @@ describe('ModelStore', () => {
         expect(modelStore.contextInitParams).toEqual(saved);
       },
     );
+
+    it.each(['success', 'failure'])(
+      'awaits tracked native %s before offloading and rejects captured follow-ups',
+      async outcome => {
+        let resolve!: (value: any) => void;
+        let reject!: (error: Error) => void;
+        const nativeCompletion = new Promise<any>((res, rej) => {
+          resolve = res;
+          reject = rej;
+        });
+        const context = {
+          completion: jest.fn(() => nativeCompletion),
+          stopCompletion: jest.fn().mockResolvedValue(undefined),
+          release: jest.fn().mockResolvedValue(undefined),
+          isMultimodalEnabled: jest.fn().mockResolvedValue(false),
+        };
+        nativeInit.mockResolvedValueOnce(context);
+        await modelStore.initContext(basicModel);
+        const engine = modelStore.engine!;
+        const completion = engine.completion({messages: []});
+        const handledCompletion = completion.catch(error => error);
+        expect((modelStore as any).activeCompletionPromise).toBe(
+          nativeCompletion,
+        );
+        const release = modelStore.releaseContext();
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(context.stopCompletion).toHaveBeenCalled();
+        expect(context.release).not.toHaveBeenCalled();
+        await expect(engine.completion({messages: []})).rejects.toThrow(
+          'model was unloaded',
+        );
+        expect(context.completion).toHaveBeenCalledTimes(1);
+        if (outcome === 'success') {
+          resolve({text: 'done', content: 'done'});
+        } else {
+          reject(new Error('native failed'));
+        }
+        await handledCompletion;
+        await release;
+        expect(context.release).toHaveBeenCalledTimes(1);
+        expect((modelStore as any).activeCompletionPromise).toBeNull();
+        expect(modelStore.context).toBeUndefined();
+      },
+    );
+
+    it('blocks vision frames while another task holds the model without changing its flags', async () => {
+      await modelStore.initContext(basicModel);
+      runInAction(() => {
+        modelStore.isMultimodalActive = true;
+      });
+      const lease = inferenceOwnership.acquire('meeting-summary', () => false);
+      modelStore.setInferencing(true);
+      const onError = jest.fn();
+      const context = modelStore.context!;
+      const completion = jest.fn();
+      context.completion = completion;
+      try {
+        await modelStore.startImageCompletion({
+          prompt: 'frame',
+          image_path: 'image.jpg',
+          onError,
+        });
+        expect(onError).toHaveBeenCalledWith(
+          expect.objectContaining({
+            message: expect.stringContaining('already running'),
+          }),
+        );
+        expect(completion).not.toHaveBeenCalled();
+        expect(modelStore.inferencing).toBe(true);
+      } finally {
+        lease.release(() => modelStore.setInferencing(false));
+      }
+    });
+
+    it('rejects a model change during vision settings preparation and releases its lease', async () => {
+      await modelStore.initContext(basicModel);
+      runInAction(() => {
+        modelStore.isMultimodalActive = true;
+      });
+      let resolve!: (value: any) => void;
+      const settings = new Promise<any>(res => {
+        resolve = res;
+      });
+      const settingsSpy = jest
+        .spyOn(chatSessionRepository, 'getGlobalCompletionSettings')
+        .mockReturnValueOnce(settings);
+      const context = modelStore.context!;
+      const completion = jest.fn();
+      context.completion = completion;
+      const onError = jest.fn();
+      const run = modelStore.startImageCompletion({
+        prompt: 'frame',
+        image_path: 'image.jpg',
+        onError,
+      });
+      expect(inferenceOwnership.currentOwner).toBe('vision');
+      await modelStore.releaseContext();
+      resolve({});
+      await run;
+      expect(completion).not.toHaveBeenCalled();
+      expect(onError).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: expect.stringContaining('model changed'),
+        }),
+      );
+      expect(inferenceOwnership.currentOwner).toBeNull();
+      expect(modelStore.inferencing).toBe(false);
+      settingsSpy.mockRestore();
+    });
+
+    it('does not clear a newer active completion when an older one settles', () => {
+      const previous = Promise.resolve('previous');
+      const current = Promise.resolve('current');
+      modelStore.registerCompletionPromise(previous);
+      modelStore.registerCompletionPromise(current);
+      modelStore.clearCompletionPromise(previous);
+      expect((modelStore as any).activeCompletionPromise).toBe(current);
+      modelStore.clearCompletionPromise(current);
+      expect((modelStore as any).activeCompletionPromise).toBeNull();
+    });
 
     it('selects only the first of six discovered sessions', async () => {
       discover.mockResolvedValue(

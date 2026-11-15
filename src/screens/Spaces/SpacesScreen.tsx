@@ -25,13 +25,14 @@ import {Alert, FlatList, View} from 'react-native';
 import {
   ActivityIndicator,
   Button,
-  Card,
   IconButton,
   Text,
   TextInput,
 } from 'react-native-paper';
 import {observer} from 'mobx-react-lite';
-import {useFocusEffect} from '@react-navigation/native';
+import {useFocusEffect, useNavigation} from '@react-navigation/native';
+import {ROUTES} from '../../utils/navigationConstants';
+import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {WebView} from 'react-native-webview';
 
@@ -58,6 +59,7 @@ import {createSpacesStyles} from './styles';
 
 export const SpacesScreen: React.FC = observer(() => {
   const theme = useTheme();
+  const navigation = useNavigation<any>();
   const styles = createSpacesStyles(theme);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [paywallVisible, setPaywallVisible] = useState(false);
@@ -138,24 +140,32 @@ export const SpacesScreen: React.FC = observer(() => {
 
   if (!isPro) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <Animated.View entering={fadeInEntering} style={styles.empty}>
-          <ThreadAvatar size={72} aiState="IDLE" />
-          <Text variant="titleMedium">
-            Spaces are a Task Thread Pro feature
-          </Text>
-          <Text variant="bodyMedium" style={styles.emptySub}>
-            Describe a tracker, planner, or board in chat — for example “track
-            my workouts” — and Task Thread builds it as a screen you can pin
-            here. It refreshes from your connected apps while the app is open.
-          </Text>
-          <Button
-            mode="contained"
-            style={{marginTop: 16}}
-            onPress={() => setPaywallVisible(true)}>
-            Go Pro
-          </Button>
-        </Animated.View>
+      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+        <ThreadPage
+          title="Spaces"
+          eyebrow="Workspace"
+          description="Useful screens shaped around your life.">
+          <ThreadSection title="A home for ongoing work">
+            <Animated.View entering={fadeInEntering} style={styles.empty}>
+              <ThreadAvatar size={104} aiState="IDLE" paused />
+              <Text variant="titleMedium">
+                Spaces are a Task Thread Pro feature
+              </Text>
+              <Text variant="bodyMedium" style={styles.emptySub}>
+                Describe a tracker, planner, or board in chat — for example
+                “track my workouts” — and Task Thread builds it as a screen you
+                can pin here. It refreshes from your connected apps while the
+                app is open.
+              </Text>
+              <Button
+                mode="contained"
+                style={{marginTop: 16}}
+                onPress={() => setPaywallVisible(true)}>
+                Go Pro
+              </Button>
+            </Animated.View>
+          </ThreadSection>
+        </ThreadPage>
         <ProPaywallSheet
           isVisible={paywallVisible}
           onClose={() => setPaywallVisible(false)}
@@ -166,10 +176,16 @@ export const SpacesScreen: React.FC = observer(() => {
 
   if (!spaceStore.loaded) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.loading}>
-          <ActivityIndicator color={theme.colors.champagne} />
-        </View>
+      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+        <ThreadPage
+          title="Spaces"
+          eyebrow="Workspace"
+          description="Loading your trackers, planners, and boards…"
+          scroll={false}>
+          <View style={styles.loading}>
+            <ActivityIndicator color={theme.colors.champagne} />
+          </View>
+        </ThreadPage>
       </SafeAreaView>
     );
   }
@@ -177,89 +193,96 @@ export const SpacesScreen: React.FC = observer(() => {
   if (selected) {
     const html = buildSpaceHtml(selected);
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.container}>
-          <View style={styles.detailActions}>
-            <Button mode="text" onPress={() => setSelectedId(null)}>
-              ← All Spaces
-            </Button>
-            <Button
-              mode="outlined"
-              loading={refreshingId === selected.id}
-              onPress={() => void refreshNow(selected.id)}>
-              Refresh now
-            </Button>
-            <Button
-              mode="outlined"
-              onPress={() => {
-                setDraftName(selected.name);
-                setRenaming(true);
-              }}>
-              Rename
-            </Button>
-            <Button
-              mode="outlined"
-              onPress={() =>
-                void spaceStore.setPinned(selected.id, !selected.pinned)
-              }>
-              {selected.pinned ? 'Unpin' : 'Pin'}
-            </Button>
-            <Button
-              mode="outlined"
-              textColor={theme.colors.error}
-              onPress={() => confirmDelete(selected)}>
-              Delete
-            </Button>
-          </View>
-          {renaming && (
-            <View style={styles.editor}>
-              <TextInput
-                label="Space name"
-                value={draftName}
-                onChangeText={setDraftName}
-                maxLength={48}
-              />
-              <View style={styles.editorActions}>
-                <Button
-                  mode="contained"
-                  onPress={() => {
-                    void spaceStore
-                      .rename(selected.id, draftName)
-                      .then(() => setRenaming(false));
-                  }}>
-                  Save name
-                </Button>
-                <Button mode="text" onPress={() => setRenaming(false)}>
-                  Cancel
-                </Button>
-              </View>
-            </View>
-          )}
-          <Text variant="labelMedium" style={styles.intervalLabel}>
-            Refresh: {refreshLabel(selected.refreshMinutes)} · while the app is
-            open
-          </Text>
-          <View style={styles.intervalRow}>
-            {REFRESH_INTERVALS_MINUTES.map(minutes => (
-              <Button
-                key={minutes}
-                mode={
-                  selected.refreshMinutes === minutes ? 'contained' : 'outlined'
-                }
-                compact
-                onPress={() =>
-                  void spaceStore.setRefreshMinutes(selected.id, minutes)
-                }>
-                {minutes === 0
-                  ? 'Manual'
-                  : minutes < 60
-                    ? `${minutes}m`
-                    : minutes === 1440
-                      ? 'Daily'
-                      : `${minutes / 60}h`}
+      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+        <ThreadPage
+          title={selected.name}
+          eyebrow={`Workspace / ${KIND_LABELS[selected.kind]}`}
+          description={selected.description}>
+          <ThreadSection title="Manage this Space">
+            <View style={styles.detailActions}>
+              <Button mode="text" onPress={() => setSelectedId(null)}>
+                ← All Spaces
               </Button>
-            ))}
-          </View>
+              <Button
+                mode="outlined"
+                loading={refreshingId === selected.id}
+                onPress={() => void refreshNow(selected.id)}>
+                Refresh now
+              </Button>
+              <Button
+                mode="outlined"
+                onPress={() => {
+                  setDraftName(selected.name);
+                  setRenaming(true);
+                }}>
+                Rename
+              </Button>
+              <Button
+                mode="outlined"
+                onPress={() =>
+                  void spaceStore.setPinned(selected.id, !selected.pinned)
+                }>
+                {selected.pinned ? 'Unpin' : 'Pin'}
+              </Button>
+              <Button
+                mode="outlined"
+                textColor={theme.colors.error}
+                onPress={() => confirmDelete(selected)}>
+                Delete
+              </Button>
+            </View>
+            {renaming && (
+              <View style={styles.editor}>
+                <TextInput
+                  label="Space name"
+                  value={draftName}
+                  onChangeText={setDraftName}
+                  maxLength={48}
+                />
+                <View style={styles.editorActions}>
+                  <Button
+                    mode="contained"
+                    onPress={() => {
+                      void spaceStore
+                        .rename(selected.id, draftName)
+                        .then(() => setRenaming(false));
+                    }}>
+                    Save name
+                  </Button>
+                  <Button mode="text" onPress={() => setRenaming(false)}>
+                    Cancel
+                  </Button>
+                </View>
+              </View>
+            )}
+            <Text variant="labelMedium" style={styles.intervalLabel}>
+              Refresh: {refreshLabel(selected.refreshMinutes)} · while the app
+              is open
+            </Text>
+            <View style={styles.intervalRow}>
+              {REFRESH_INTERVALS_MINUTES.map(minutes => (
+                <Button
+                  key={minutes}
+                  mode={
+                    selected.refreshMinutes === minutes
+                      ? 'contained'
+                      : 'outlined'
+                  }
+                  compact
+                  onPress={() =>
+                    void spaceStore.setRefreshMinutes(selected.id, minutes)
+                  }>
+                  {minutes === 0
+                    ? 'Manual'
+                    : minutes < 60
+                      ? `${minutes}m`
+                      : minutes === 1440
+                        ? 'Daily'
+                        : `${minutes / 60}h`}
+                </Button>
+              ))}
+            </View>
+          </ThreadSection>
           <WebView
             testID="space-webview"
             style={styles.webview}
@@ -274,94 +297,112 @@ export const SpacesScreen: React.FC = observer(() => {
             allowUniversalAccessFromFileURLs={false}
             setSupportMultipleWindows={false}
           />
-          <View style={styles.editor}>
-            <TextInput
-              label="Add an item on this device"
-              value={draftItem}
-              onChangeText={setDraftItem}
-              maxLength={200}
-            />
-            <View style={styles.editorActions}>
-              <Button
-                mode="outlined"
-                disabled={!draftItem.trim()}
-                onPress={() => {
-                  void spaceStore
-                    .addRow(selected.id, {title: draftItem.trim()})
-                    .then(() => setDraftItem(''));
-                }}>
-                Add item
-              </Button>
+          <ThreadSection title="Add to your Space">
+            <View style={styles.editor}>
+              <TextInput
+                label="Add an item on this device"
+                value={draftItem}
+                onChangeText={setDraftItem}
+                maxLength={200}
+              />
+              <View style={styles.editorActions}>
+                <Button
+                  mode="outlined"
+                  disabled={!draftItem.trim()}
+                  onPress={() => {
+                    void spaceStore
+                      .addRow(selected.id, {title: draftItem.trim()})
+                      .then(() => setDraftItem(''));
+                  }}>
+                  Add item
+                </Button>
+              </View>
+              <Text variant="bodySmall" style={styles.meta}>
+                {selected.source.connected
+                  ? `Refreshes from ${selected.source.label}.`
+                  : selected.source.enrichmentNote}
+              </Text>
             </View>
-            <Text variant="bodySmall" style={styles.meta}>
-              {selected.source.connected
-                ? `Refreshes from ${selected.source.label}.`
-                : selected.source.enrichmentNote}
-            </Text>
-          </View>
-        </View>
+          </ThreadSection>
+        </ThreadPage>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
-        <Text variant="bodyMedium" style={styles.intro}>
-          Spaces are screens you describe in chat — a tracker, a planner, or a
-          board — pinned here. They refresh from your connected apps while the
-          app is open, never in the background when it is closed.
-        </Text>
-        {spaces.length === 0 ? (
-          <Animated.View entering={fadeInEntering} style={styles.empty}>
-            <ThreadAvatar size={72} aiState="IDLE" />
-            <Text variant="titleMedium">No Spaces yet</Text>
-            <Text variant="bodyMedium" style={styles.emptySub}>
-              In chat, try “track my workouts”, “plan next week’s meals”, or “a
-              board for the house move”.
+    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+      <ThreadPage
+        title="Spaces"
+        eyebrow="Workspace"
+        description="Trackers, planners, and boards you build in conversation. Refreshes run only while the app is open."
+        scroll={false}
+        action={
+          <Button
+            mode="contained-tonal"
+            icon="plus"
+            onPress={() => navigation.navigate(ROUTES.CHAT)}>
+            Create in chat
+          </Button>
+        }>
+        <FlatList
+          data={spaces}
+          keyExtractor={item => item.id}
+          contentContainerStyle={styles.listContent}
+          ListHeaderComponent={
+            <Text style={styles.meta}>
+              {spaces.length} Spaces ·{' '}
+              {spaces.filter(space => space.pinned).length} pinned
             </Text>
-          </Animated.View>
-        ) : (
-          <FlatList
-            data={spaces}
-            keyExtractor={item => item.id}
-            contentContainerStyle={styles.listContent}
-            renderItem={({item}) => (
-              <Card style={styles.card} onPress={() => setSelectedId(item.id)}>
-                <Card.Title
-                  title={item.name}
-                  subtitle={`${KIND_LABELS[item.kind]} · ${item.source.label}`}
-                  right={props => (
-                    <IconButton
-                      {...props}
-                      icon={item.pinned ? 'pin' : 'pin-outline'}
-                      onPress={() =>
-                        void spaceStore.setPinned(item.id, !item.pinned)
-                      }
-                    />
-                  )}
+          }
+          ListEmptyComponent={
+            <Animated.View entering={fadeInEntering} style={styles.empty}>
+              <ThreadAvatar size={104} aiState="IDLE" paused />
+              <Text variant="titleLarge">No Spaces yet</Text>
+              <Text variant="bodyMedium" style={styles.emptySub}>
+                In chat, try “track my workouts”, “plan next week’s meals”, or
+                “a board for the house move”.
+              </Text>
+            </Animated.View>
+          }
+          renderItem={({item}) => (
+            <ThreadSection>
+              <View style={styles.cardHeading}>
+                <View style={styles.cardCopy}>
+                  <Text style={styles.kindLabel}>
+                    {KIND_LABELS[item.kind]} · {item.source.label}
+                  </Text>
+                  <Text
+                    variant="titleLarge"
+                    onPress={() => setSelectedId(item.id)}
+                    accessibilityRole="button">
+                    {item.name}
+                  </Text>
+                </View>
+                <IconButton
+                  icon={item.pinned ? 'pin' : 'pin-outline'}
+                  accessibilityLabel={
+                    item.pinned ? `Unpin ${item.name}` : `Pin ${item.name}`
+                  }
+                  onPress={() =>
+                    void spaceStore.setPinned(item.id, !item.pinned)
+                  }
                 />
-                <Card.Content>
-                  <Text variant="bodyMedium" numberOfLines={2}>
-                    {item.description}
-                  </Text>
-                  <Text variant="bodySmall" style={styles.meta}>
-                    {refreshLabel(item.refreshMinutes)} ·{' '}
-                    {item.lastRefreshedAt
-                      ? `last refreshed ${new Date(
-                          item.lastRefreshedAt,
-                        ).toLocaleDateString()}`
-                      : 'not refreshed yet'}
-                    {item.source.connected
-                      ? ''
-                      : ` · ${item.source.label} not connected`}
-                  </Text>
-                </Card.Content>
-              </Card>
-            )}
-          />
-        )}
-      </View>
+              </View>
+              <Text variant="bodyMedium" numberOfLines={3}>
+                {item.description}
+              </Text>
+              <Text variant="bodySmall" style={styles.meta}>
+                {item.source.connected
+                  ? `${refreshLabel(item.refreshMinutes)} · ${item.lastRefreshedAt ? `last refreshed ${new Date(item.lastRefreshedAt).toLocaleDateString()}` : 'not refreshed yet'}`
+                  : `${item.source.label} not connected · local items available`}
+              </Text>
+              <Button mode="outlined" onPress={() => setSelectedId(item.id)}>
+                Open Space
+              </Button>
+            </ThreadSection>
+          )}
+        />
+      </ThreadPage>
     </SafeAreaView>
   );
 });

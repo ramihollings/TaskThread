@@ -13,12 +13,16 @@ export const createStyles = ({
 }) =>
   StyleSheet.create({
     container: {
-      height: headerHeight,
+      minHeight: headerHeight + 20,
       paddingTop: insets.top,
+      paddingBottom: 12,
+      paddingHorizontal: 8,
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
       gap: 10,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: theme.colors.dividerChampagne,
     },
     leftSection: {
       flexDirection: 'row',

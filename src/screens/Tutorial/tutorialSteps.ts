@@ -26,12 +26,7 @@ import {getKnowledgeArticle} from '../../content/knowledgeBase';
 export interface TutorialStepDef {
   /** Key into `l10n.onboarding.tutorial.steps` for title/body. */
   id:
-    | 'first-message'
-    | 'threads'
-    | 'patterns'
-    | 'indicator'
-    | 'memory'
-    | 'help';
+    'first-message' | 'threads' | 'patterns' | 'indicator' | 'memory' | 'help';
   /** Knowledge-base article id this step is about. */
   articleId: string;
 }

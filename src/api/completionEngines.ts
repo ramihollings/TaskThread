@@ -8,14 +8,38 @@ import {
   CompletionStreamData,
 } from '../utils/completionTypes';
 
+export interface LocalCompletionLifecycle {
+  register(promise: Promise<unknown>): void;
+  clear(promise: Promise<unknown>): void;
+}
+
 export class LocalCompletionEngine implements CompletionEngine {
-  constructor(private context: LlamaContext) {}
+  private retired = false;
+
+  constructor(
+    private context: LlamaContext,
+    private lifecycle?: LocalCompletionLifecycle,
+  ) {}
+
+  get isRetired(): boolean {
+    return this.retired;
+  }
+
+  /** Prevent captured agent engines from starting follow-ups during context release. */
+  retire(): void {
+    this.retired = true;
+  }
 
   async completion(
     params: ApiCompletionParams,
     callback?: (data: CompletionStreamData) => void,
   ): Promise<CompletionResult> {
-    const result = await this.context.completion(
+    if (this.retired) {
+      throw new Error(
+        'The model was unloaded. Load a model before continuing.',
+      );
+    }
+    const completion = this.context.completion(
       params,
       callback
         ? data => {
@@ -29,6 +53,13 @@ export class LocalCompletionEngine implements CompletionEngine {
           }
         : undefined,
     );
+    this.lifecycle?.register(completion);
+    let result;
+    try {
+      result = await completion;
+    } finally {
+      this.lifecycle?.clear(completion);
+    }
     return {
       text: result.text,
       content: result.content,
@@ -50,7 +81,9 @@ export class LocalCompletionEngine implements CompletionEngine {
   }
 
   async stopCompletion(): Promise<void> {
-    await this.context.stopCompletion();
+    if (!this.retired) {
+      await this.context.stopCompletion();
+    }
   }
 }
 

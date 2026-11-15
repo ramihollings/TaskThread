@@ -5,7 +5,6 @@ import {
   Platform,
   TouchableWithoutFeedback,
   Keyboard,
-  ScrollView,
   TextInput as RNTextInput,
   Alert,
   Linking,
@@ -24,7 +23,6 @@ import {
 import {
   Switch,
   Text,
-  Card,
   Button,
   Icon,
   List,
@@ -53,6 +51,13 @@ import {
 } from '../../components';
 
 import {useTheme} from '../../hooks';
+import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
+import {
+  ThreadAvatar,
+  ThreadCustomizationSheet,
+  useThreadAvatarConfig,
+} from '../../components/ThreadAvatar';
+import {SettingsGroup} from './SettingsGroup';
 
 import {createStyles} from './styles';
 import {CacheTypeMenuRow, useMenuAnchor} from './CacheTypeMenuRow';
@@ -99,6 +104,9 @@ export const SettingsScreen: React.FC = observer(() => {
   const styles = createStyles(theme);
   const isFocused = useIsFocused();
   const navigation = useNavigation<NavigationProp<any>>();
+  const [query, setQuery] = useState('');
+  const [showAvatarStudio, setShowAvatarStudio] = useState(false);
+  const avatar = useThreadAvatarConfig();
   const [contextSize, setContextSize] = useState(
     modelStore.contextInitParams.n_ctx.toString(),
   );
@@ -372,1242 +380,1291 @@ export const SettingsScreen: React.FC = observer(() => {
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
       <TouchableWithoutFeedback onPress={handleOutsidePress} accessible={false}>
-        <ScrollView
-          contentContainerStyle={styles.container}
-          keyboardShouldPersistTaps="handled">
-          {/* Task Thread Pro subscription */}
-          <Card elevation={0} style={styles.card} testID="pro-card">
-            <Card.Title title={l10n.settings.proTitle} />
-            <Card.Content>
-              <View style={styles.settingItemContainer}>
-                <View style={styles.switchContainer}>
-                  <View style={styles.textContainer}>
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {patternStore.isPro
-                        ? l10n.settings.proActive
-                        : l10n.settings.proInactive}
-                    </Text>
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {l10n.settings.proDescription}
-                    </Text>
-                  </View>
-                  <Button
-                    testID="pro-manage-button"
-                    mode={patternStore.isPro ? 'outlined' : 'contained'}
-                    onPress={() => {
-                      if (patternStore.isPro) {
-                        openSubscriptionManagement().catch(error =>
-                          Alert.alert(l10n.settings.proManage, String(error)),
-                        );
-                      } else {
-                        setShowPaywall(true);
-                      }
-                    }}
-                    style={styles.menuButton}>
-                    {patternStore.isPro
-                      ? l10n.settings.proManage
-                      : l10n.settings.proGoPro}
-                  </Button>
-                </View>
-              </View>
-            </Card.Content>
-          </Card>
-
-          {/* Help & knowledge base (in-app, searchable, no internet) */}
-          <Card elevation={0} style={styles.card}>
-            <Card.Content>
-              <TouchableOpacity
-                testID="help-knowledge-base-row"
-                onPress={() =>
-                  navigation.navigate(ROUTES.KNOWLEDGE_BASE as never)
-                }
-                accessibilityRole="button">
-                <View style={styles.switchContainer}>
-                  <View style={styles.textContainer}>
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      Help & knowledge base
-                    </Text>
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      How Threads, models, Pro, and fixing problems work.
-                    </Text>
-                  </View>
-                  <ChevronRightIcon
-                    width={20}
-                    height={20}
-                    stroke={theme.colors.onSurface}
-                  />
-                </View>
-              </TouchableOpacity>
-            </Card.Content>
-          </Card>
-
-          {/* Connected accounts (Provider Connect) */}
-          <ConnectedAccountsSection />
-
-          {/* Composio: connect other apps (BYOK) */}
-          <ComposioSection />
-
-          {/* MCP servers (one-time add-on, not Pro-gated) */}
-          <McpSection />
-
-          {/* Memory: durable notes, on-device consolidation */}
-          <MemorySection />
-
-          {/* Model Initialization Settings */}
-          <Card elevation={0} style={styles.card}>
-            <Card.Title title={l10n.settings.modelInitializationSettings} />
-            <Card.Content>
-              {/* Device Selection */}
-
-              <View style={styles.settingItemContainer}>
-                {/* Show full UI when multiple device options available */}
-                {deviceOptions.length > 1 ? (
-                  <>
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {Platform.OS === 'ios'
-                        ? l10n.settings.deviceSelectionIOS
-                        : l10n.settings.deviceSelection}
-                    </Text>
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {Platform.OS === 'ios'
-                        ? l10n.settings.deviceSelectionIOSDescription
-                        : l10n.settings.deviceSelectionAndroidDescription}
-                    </Text>
-                    <SegmentedButtons
-                      value={getCurrentDeviceId()}
-                      onValueChange={deviceId => {
-                        const option = deviceOptions.find(
-                          opt => opt.id === deviceId,
-                        );
-                        if (option) {
-                          handleDeviceSelect(option);
-                        }
-                      }}
-                      density="medium"
-                      buttons={deviceOptions.map(option => ({
-                        value: option.id,
-                        label: option.label,
-                        labelStyle: {
-                          fontSize: 10,
-                        },
-                        testID: `device-option-${option.id}`,
-                      }))}
-                      style={styles.segmentedButtons}
-                    />
-
-                    {/* GPU Layers Slider */}
-                    <InputSlider
-                      testID="gpu-layers-slider"
-                      value={modelStore.contextInitParams.n_gpu_layers}
-                      onValueChange={value =>
-                        modelStore.setNGPULayers(Math.round(value))
-                      }
-                      min={0}
-                      max={99}
-                      step={1}
-                    />
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {t(l10n.settings.layersOnGPU, {
-                        gpuLayers:
-                          modelStore.contextInitParams.n_gpu_layers.toString(),
-                      })}
-                    </Text>
-                  </>
-                ) : (
-                  /* Simplified UI when only CPU available */
-                  <>
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {l10n.settings.deviceSelection}
-                    </Text>
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {l10n.settings.cpuOnlyNoAccelerators}
-                    </Text>
-                  </>
-                )}
-
-                {/* OpenCL quantization note for Android */}
-                {Platform.OS === 'android' &&
-                  gpuSupported &&
-                  (modelStore.contextInitParams.n_gpu_layers ?? 0) > 0 && (
-                    <View>
-                      <Text variant="labelSmall" style={styles.textDescription}>
-                        {l10n.settings.openCLQuantizationNote}
-                      </Text>
-                      <TouchableOpacity
-                        onPress={() => Linking.openURL(OPENCL_DOCS_URL)}
-                        style={styles.linkContainer}>
-                        <Text
-                          variant="labelSmall"
-                          style={[
-                            styles.textDescription,
-                            {color: theme.colors.primary},
-                          ]}>
-                          {l10n.settings.openCLDocsLink}
-                        </Text>
-                        <LinkExternalIcon
-                          width={12}
-                          height={12}
-                          stroke={theme.colors.primary}
-                          style={styles.linkIcon}
-                        />
-                      </TouchableOpacity>
-                    </View>
-                  )}
-              </View>
-              <Divider />
-
-              {/* Context Size */}
-              <View style={styles.settingItemContainer}>
-                <Text variant="titleMedium" style={styles.textLabel}>
-                  {l10n.settings.contextSize}
-                </Text>
-                <TextInput
-                  ref={inputRef}
-                  testID="context-size-input"
-                  style={[
-                    styles.textInput,
-                    !isValidInput && styles.invalidInput,
-                  ]}
-                  keyboardType="numeric"
-                  value={contextSize}
-                  onChangeText={handleContextSizeChange}
-                  placeholder={t(l10n.settings.contextSizePlaceholder, {
-                    minContextSize: modelStore.MIN_CONTEXT_SIZE.toString(),
-                  })}
-                />
-                {!isValidInput && (
-                  <Text style={styles.errorText}>
-                    {t(l10n.settings.invalidContextSizeError, {
-                      minContextSize: modelStore.MIN_CONTEXT_SIZE.toString(),
-                    })}
-                  </Text>
-                )}
-                <Text variant="labelSmall" style={styles.textDescription}>
-                  {l10n.settings.modelReloadNotice}
+        <ThreadPage
+          title="Settings"
+          eyebrow="Your Thread"
+          description="Make this workspace feel like you. Manage connections, preferences, and the details behind your models.">
+          <ThreadSection>
+            <View style={styles.personalSummary}>
+              <ThreadAvatar size={88} paused />
+              <View style={styles.personalCopy}>
+                <Text variant="titleLarge">Your personal Thread</Text>
+                <Text style={styles.textDescription}>
+                  {patternStore.isPro ? 'Task Thread Pro' : 'Task Thread'} ·
+                  preferences saved on this device
                 </Text>
               </View>
-
-              {/* Advanced Settings */}
-              <List.Accordion
-                testID="advanced-settings-accordion"
-                title={l10n.settings.advancedSettings}
-                titleStyle={styles.accordionTitle}
-                style={styles.advancedAccordion}
-                expanded={showAdvancedSettings}
-                onPress={() => setShowAdvancedSettings(!showAdvancedSettings)}>
-                <View style={styles.advancedSettingsContent}>
-                  {/* Batch Size Slider */}
-                  <View style={styles.settingItemContainer}>
-                    <InputSlider
-                      testID="batch-size-slider"
-                      label={l10n.settings.batchSize}
-                      value={modelStore.contextInitParams.n_batch}
-                      onValueChange={value =>
-                        modelStore.setNBatch(Math.round(value))
-                      }
-                      min={1}
-                      max={4096}
-                      step={1}
-                    />
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {t(l10n.settings.batchSizeDescription, {
-                        batchSize:
-                          modelStore.contextInitParams.n_batch.toString(),
-                        effectiveBatch:
-                          modelStore.contextInitParams.n_batch >
-                          modelStore.contextInitParams.n_ctx
-                            ? ` (${l10n.settings.effectiveLabel}: ${modelStore.contextInitParams.n_ctx})`
-                            : '',
-                      })}
-                    </Text>
-                  </View>
-                  <Divider />
-
-                  {/* Physical Batch Size Slider */}
-                  <View style={styles.settingItemContainer}>
-                    <InputSlider
-                      testID="ubatch-size-slider"
-                      label={l10n.settings.physicalBatchSize}
-                      value={modelStore.contextInitParams.n_ubatch}
-                      onValueChange={value =>
-                        modelStore.setNUBatch(Math.round(value))
-                      }
-                      min={1}
-                      max={4096}
-                      step={1}
-                    />
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {t(l10n.settings.physicalBatchSizeDescription, {
-                        physicalBatchSize:
-                          modelStore.contextInitParams.n_ubatch.toString(),
-                        effectivePhysicalBatch:
-                          modelStore.contextInitParams.n_ubatch >
-                          Math.min(
-                            modelStore.contextInitParams.n_batch,
-                            modelStore.contextInitParams.n_ctx,
-                          )
-                            ? ` (${l10n.settings.effectiveLabel}: ${Math.min(
-                                modelStore.contextInitParams.n_batch,
-                                modelStore.contextInitParams.n_ctx,
-                              )})`
-                            : '',
-                      })}
-                    </Text>
-                  </View>
-                  <Divider />
-
-                  {/* Thread Count Slider */}
-                  <View style={styles.settingItemContainer}>
-                    <InputSlider
-                      testID="thread-count-slider"
-                      label={l10n.settings.cpuThreads}
-                      value={modelStore.contextInitParams.n_threads}
-                      onValueChange={value =>
-                        modelStore.setNThreads(Math.round(value))
-                      }
-                      min={1}
-                      max={modelStore.max_threads}
-                      step={1}
-                    />
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {t(l10n.settings.cpuThreadsDescription, {
-                        threads:
-                          modelStore.contextInitParams.n_threads.toString(),
-                        maxThreads: modelStore.max_threads.toString(),
-                      })}
-                    </Text>
-                  </View>
-                  <Divider />
-
-                  {/* Image Max Tokens Slider */}
-                  <View style={styles.settingItemContainer}>
-                    <InputSlider
-                      testID="image-max-tokens-slider"
-                      label={l10n.settings.imageMaxTokens}
-                      value={
-                        modelStore.contextInitParams.image_max_tokens ?? 512
-                      }
-                      onValueChange={value =>
-                        modelStore.setImageMaxTokens(Math.round(value))
-                      }
-                      min={256}
-                      max={4096}
-                      step={1}
-                    />
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {t(l10n.settings.imageMaxTokensDescription, {
-                        tokens: (
-                          modelStore.contextInitParams.image_max_tokens ?? 512
-                        ).toString(),
-                        effectiveTokens:
-                          (modelStore.contextInitParams.image_max_tokens ??
-                            512) > modelStore.contextInitParams.n_ctx
-                            ? ` (${l10n.settings.effectiveLabel}: ${modelStore.contextInitParams.n_ctx})`
-                            : '',
-                      })}
-                    </Text>
-                  </View>
-                  <Divider />
-
-                  {/* Flash Attention Type */}
-                  <View style={styles.settingItemContainer}>
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {l10n.settings.flashAttention}
-                    </Text>
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {Platform.OS === 'ios'
-                        ? l10n.settings.flashAttentionIOSDescription
-                        : l10n.settings.flashAttentionAndroidDescription}
-                    </Text>
-                    <SegmentedButtons
-                      value={
-                        modelStore.contextInitParams.flash_attn_type ??
-                        (Platform.OS === 'ios' ? 'auto' : 'off')
-                      }
-                      onValueChange={value =>
-                        modelStore.setFlashAttnType(
-                          value as 'auto' | 'on' | 'off',
-                        )
-                      }
-                      density="high"
-                      buttons={(() => {
-                        const currentDeviceId = getCurrentDeviceId();
-                        const currentDevice = deviceOptions.find(
-                          opt => opt.id === currentDeviceId,
-                        );
-                        const validTypes =
-                          currentDevice?.valid_flash_attn_types || [
-                            'auto',
-                            'on',
-                            'off',
-                          ];
-
-                        return [
-                          {
-                            value: 'auto',
-                            label: l10n.settings.flashAttentionAuto,
-                            disabled: !validTypes.includes('auto'),
-                          },
-                          {
-                            value: 'on',
-                            label: l10n.settings.flashAttentionOn,
-                            disabled: !validTypes.includes('on'),
-                          },
-                          {
-                            value: 'off',
-                            label: l10n.settings.flashAttentionOff,
-                            disabled: !validTypes.includes('off'),
-                          },
-                        ];
-                      })()}
-                      style={styles.segmentedButtons}
-                    />
-                  </View>
-                  <Divider />
-
-                  <CacheTypeMenuRow
-                    menu={keyCacheMenu}
-                    styles={styles}
-                    testID="key-cache-type-button"
-                    label={l10n.settings.keyCacheType}
-                    description={
-                      flashAttnOff
-                        ? l10n.settings.keyCacheTypeDisabledDescription
-                        : l10n.settings.keyCacheTypeDescription
-                    }
-                    value={modelStore.contextInitParams.cache_type_k}
-                    valueLabel={getCacheTypeLabel(
-                      modelStore.contextInitParams.cache_type_k,
-                      false,
-                    )}
-                    options={cacheTypeKOptions}
-                    disabled={flashAttnOff}
-                    onSelect={value => modelStore.setCacheTypeK(value)}
-                  />
-                  <Divider />
-
-                  <CacheTypeMenuRow
-                    menu={valueCacheMenu}
-                    styles={styles}
-                    testID="value-cache-type-button"
-                    label={l10n.settings.valueCacheType}
-                    description={
-                      flashAttnOff
-                        ? l10n.settings.valueCacheTypeDisabledDescription
-                        : l10n.settings.valueCacheTypeDescription
-                    }
-                    value={modelStore.contextInitParams.cache_type_v}
-                    valueLabel={getCacheTypeLabel(
-                      modelStore.contextInitParams.cache_type_v,
-                      true,
-                    )}
-                    options={cacheTypeVOptions}
-                    disabled={flashAttnOff}
-                    onSelect={value => modelStore.setCacheTypeV(value)}
-                  />
-                  <Divider />
-
-                  {/* Speculative Decoding (draft model) */}
-                  <View style={styles.settingItemContainer}>
-                    <View style={styles.switchContainer}>
-                      <View style={styles.textContainer}>
-                        <Text variant="titleMedium" style={styles.textLabel}>
-                          {l10n.settings.speculativeDecoding}
-                        </Text>
-                        <Text
-                          variant="labelSmall"
-                          style={styles.textDescription}>
-                          {l10n.settings.speculativeDecodingDescription}
-                        </Text>
-                      </View>
-                      <Switch
-                        testID="speculative-decoding-switch"
-                        value={speculativeEnabled}
-                        accessibilityLabel={l10n.settings.speculativeDecoding}
-                        accessibilityHint={
-                          l10n.settings.speculativeDecodingDescription
-                        }
-                        onValueChange={value =>
-                          modelStore.setSpeculativeEnabled(value)
-                        }
-                      />
-                    </View>
-                    {showSpeculativeNoEffectNote && (
-                      <Text
-                        variant="labelSmall"
-                        style={styles.textDescription}
-                        testID="speculative-no-effect-note">
-                        {l10n.settings.speculativeNotMTPCapable}
-                      </Text>
-                    )}
-                  </View>
-
-                  {speculativeEnabled && (
-                    <>
-                      <Divider />
-
-                      {/* Draft Model Picker: full-row control — model names
-                          are too long to share a row with the title. */}
-                      <View style={styles.settingItemContainer}>
-                        <Text variant="titleMedium" style={styles.textLabel}>
-                          {l10n.settings.speculativeDraftModel}
-                        </Text>
-                        <Text
-                          variant="labelSmall"
-                          style={styles.textDescription}>
-                          {l10n.settings.speculativeDraftModelDescription}
-                        </Text>
-                        <View style={styles.fullRowControl}>
-                          <View>
-                            <Button
-                              ref={draftModelButtonRef}
-                              mode="outlined"
-                              onPress={handleDraftModelPress}
-                              style={styles.menuButton}
-                              contentStyle={styles.buttonContent}
-                              testID="speculative-draft-model-picker"
-                              accessibilityLabel={`${
-                                l10n.settings.speculativeDraftModel
-                              }, ${
-                                selectedDraftModel?.name ??
-                                l10n.settings.speculativeDraftModelNone
-                              }`}
-                              accessibilityHint={
-                                l10n.settings.speculativeDraftModelDescription
-                              }
-                              icon={({size, color}) => (
-                                <Icon
-                                  source="chevron-down"
-                                  size={size}
-                                  color={color}
-                                />
-                              )}>
-                              {selectedDraftModel?.name ??
-                                l10n.settings.speculativeDraftModelNone}
-                            </Button>
-                            <Menu
-                              visible={showDraftModelMenu}
-                              onDismiss={() => setShowDraftModelMenu(false)}
-                              anchor={draftModelAnchor}
-                              selectable>
-                              <Menu.Item
-                                style={styles.menu}
-                                label={l10n.settings.speculativeDraftModelNone}
-                                selected={!selectedDraftModel}
-                                onPress={() => {
-                                  modelStore.setSelectedDraftModel(undefined);
-                                  setShowDraftModelMenu(false);
-                                }}
-                              />
-                              {eligibleDraftModels.map(model => (
-                                <Menu.Item
-                                  key={model.id}
-                                  style={styles.menu}
-                                  label={model.name}
-                                  selected={model.id === selectedDraftModel?.id}
-                                  onPress={() => {
-                                    modelStore.setSelectedDraftModel(model.id);
-                                    setShowDraftModelMenu(false);
-                                  }}
-                                />
-                              ))}
-                            </Menu>
-                          </View>
-                        </View>
-                        {draftPickIgnoredNote !== undefined && (
-                          <Text
-                            variant="labelSmall"
-                            style={styles.textDescription}
-                            testID="speculative-draft-model-ignored-note">
-                            {draftPickIgnoredNote}
-                          </Text>
-                        )}
-                      </View>
-                      <Divider />
-
-                      {/* Draft GPU Layers Slider */}
-                      <View style={styles.settingItemContainer}>
-                        <Text variant="titleMedium" style={styles.textLabel}>
-                          {l10n.settings.speculativeDraftNGpuLayers}
-                        </Text>
-                        <Text
-                          variant="labelSmall"
-                          style={styles.textDescription}>
-                          {l10n.settings.speculativeDraftNGpuLayersDescription}
-                        </Text>
-                        <InputSlider
-                          testID="speculative-draft-gpu-layers-slider"
-                          accessibilityLabel={
-                            l10n.settings.speculativeDraftNGpuLayers
-                          }
-                          value={
-                            modelStore.contextInitParams
-                              .spec_draft_n_gpu_layers ?? 99
-                          }
-                          onValueChange={value =>
-                            modelStore.setSpecDraftNGpuLayers(Math.round(value))
-                          }
-                          min={0}
-                          max={99}
-                          step={1}
-                        />
-                      </View>
-                      <Divider />
-
-                      <CacheTypeMenuRow
-                        menu={draftKeyCacheMenu}
-                        styles={styles}
-                        testID="speculative-draft-key-cache-button"
-                        label={l10n.settings.speculativeDraftKeyCacheType}
-                        description={
-                          draftMode === 'off'
-                            ? l10n.settings
-                                .speculativeDraftCacheTypeInactiveDescription
-                            : undefined
-                        }
-                        value={
-                          modelStore.contextInitParams.spec_draft_cache_type_k
-                        }
-                        valueLabel={getDraftCacheTypeLabel(
-                          modelStore.contextInitParams.spec_draft_cache_type_k,
-                          false,
-                        )}
-                        options={draftCacheTypeKOptions}
-                        disabled={draftMode === 'off'}
-                        onSelect={value =>
-                          modelStore.setSpecDraftCacheTypeK(value)
-                        }
-                      />
-                      <Divider />
-
-                      <CacheTypeMenuRow
-                        menu={draftValueCacheMenu}
-                        styles={styles}
-                        testID="speculative-draft-value-cache-button"
-                        label={l10n.settings.speculativeDraftValueCacheType}
-                        description={
-                          draftMode === 'off'
-                            ? l10n.settings
-                                .speculativeDraftCacheTypeInactiveDescription
-                            : undefined
-                        }
-                        value={
-                          modelStore.contextInitParams.spec_draft_cache_type_v
-                        }
-                        valueLabel={getDraftCacheTypeLabel(
-                          modelStore.contextInitParams.spec_draft_cache_type_v,
-                          true,
-                        )}
-                        options={draftCacheTypeVOptions}
-                        disabled={draftMode === 'off'}
-                        onSelect={value =>
-                          modelStore.setSpecDraftCacheTypeV(value)
-                        }
-                      />
-                    </>
-                  )}
-                </View>
-              </List.Accordion>
-            </Card.Content>
-          </Card>
-
-          {/* Memory Settings */}
-          <Card elevation={0} style={styles.card}>
-            <Card.Title title={l10n.settings.memorySettings} />
-            <Card.Content>
-              <View style={styles.settingItemContainer}>
-                {/* Use Memory Lock */}
-                <View style={styles.switchContainer}>
-                  <View style={styles.textContainer}>
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {l10n.settings.useMlock}
-                    </Text>
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {l10n.settings.useMlockDescription}
-                    </Text>
-                  </View>
-                  <Switch
-                    testID="use-mlock-switch"
-                    value={modelStore.contextInitParams.use_mlock}
-                    onValueChange={value => modelStore.setUseMlock(value)}
-                  />
-                </View>
-              </View>
-              <Divider />
-
-              {/* Memory Mapping */}
-              <View style={styles.settingItemContainer}>
-                <View style={styles.switchContainer}>
-                  <View style={styles.textContainer}>
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {l10n.settings.useMmap}
-                    </Text>
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {l10n.settings.useMmapDescription}
-                    </Text>
-                  </View>
-                  <Switch
-                    testID="use-mmap-switch"
-                    value={
-                      modelStore.contextInitParams.use_mmap !== 'false' &&
-                      modelStore.contextInitParams.use_mmap !== 'smart'
-                    }
-                    onValueChange={value =>
-                      modelStore.setUseMmap(value ? 'true' : 'false')
-                    }
-                  />
-                </View>
-              </View>
-              <Divider />
-
-              {/* Enable Weight Repacking (Android only) */}
-              {Platform.OS === 'android' && (
-                <View style={styles.settingItemContainer}>
-                  <View style={styles.switchContainer}>
-                    <View style={styles.textContainer}>
-                      <Text variant="titleMedium" style={styles.textLabel}>
-                        {l10n.settings.weightRepacking}
-                      </Text>
-                      <Text variant="labelSmall" style={styles.textDescription}>
-                        {l10n.settings.weightRepackingDescription}
-                      </Text>
-                    </View>
-                    <Switch
-                      testID="weight-repacking-switch"
-                      value={
-                        !(modelStore.contextInitParams.no_extra_bufts ?? false)
-                      }
-                      onValueChange={value =>
-                        modelStore.setNoExtraBufts(!value)
-                      }
-                    />
-                  </View>
-                </View>
-              )}
-              {Platform.OS === 'android' && <Divider />}
-
-              <Text variant="labelSmall" style={styles.textDescription}>
-                {l10n.settings.modelReloadNotice}
+              <Button
+                testID="settings-avatar-studio"
+                mode="contained-tonal"
+                onPress={() => setShowAvatarStudio(true)}>
+                Personalize avatar
+              </Button>
+            </View>
+            {avatar.error ? (
+              <Text accessibilityRole="alert" style={styles.errorText}>
+                {avatar.error}
               </Text>
-            </Card.Content>
-          </Card>
-
-          {/* Model Loading Settings */}
-          <Card elevation={0} style={styles.card}>
-            <Card.Title title={l10n.settings.modelLoadingSettings} />
-            <Card.Content>
-              <View style={styles.settingItemContainer}>
-                {/* Auto Offload/Load */}
-                <View style={styles.switchContainer}>
-                  <View style={styles.textContainer}>
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {l10n.settings.autoOffloadLoad}
-                    </Text>
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {l10n.settings.autoOffloadLoadDescription}
-                    </Text>
-                  </View>
-                  <Switch
-                    testID="auto-offload-load-switch"
-                    value={modelStore.useAutoRelease}
-                    onValueChange={value =>
-                      modelStore.updateUseAutoRelease(value)
-                    }
-                  />
-                </View>
-                <Divider />
-
-                {/* Auto Navigate to Chat */}
-                <View style={styles.switchContainer}>
-                  <View style={styles.textContainer}>
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {l10n.settings.autoNavigateToChat}
-                    </Text>
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {l10n.settings.autoNavigateToChatDescription}
-                    </Text>
-                  </View>
-                  <Switch
-                    testID="auto-navigate-to-chat-switch"
-                    value={uiStore.autoNavigatetoChat}
-                    onValueChange={value =>
-                      uiStore.setAutoNavigateToChat(value)
-                    }
-                  />
-                </View>
-              </View>
-            </Card.Content>
-          </Card>
-
-          {/* UI Settings */}
-          <Card elevation={0} style={styles.card}>
-            <Card.Title title={l10n.settings.appSettings} />
-            <Card.Content>
-              <View style={styles.settingItemContainer}>
-                {/* Language Selection */}
-                <View style={styles.switchContainer}>
-                  <View style={styles.textContainer}>
-                    <View style={styles.labelWithIconContainer}>
-                      <GlobeIcon
-                        width={20}
-                        height={20}
-                        style={styles.settingIcon}
-                        stroke={theme.colors.onSurface}
-                      />
-                      <Text variant="titleMedium" style={styles.textLabel}>
-                        {l10n.settings.language}
-                      </Text>
-                    </View>
-                  </View>
-                  <LanguageSelector />
-                </View>
-                <Divider />
-
-                {/* Dark Mode */}
-                <View style={styles.switchContainer}>
-                  <View style={styles.textContainer}>
-                    <View style={styles.labelWithIconContainer}>
-                      <MoonIcon
-                        width={20}
-                        height={20}
-                        style={styles.settingIcon}
-                        stroke={theme.colors.onSurface}
-                      />
-                      <Text variant="titleMedium" style={styles.textLabel}>
-                        {l10n.settings.darkMode}
-                      </Text>
-                    </View>
-                  </View>
-                  <Switch
-                    testID="dark-mode-switch"
-                    value={uiStore.colorScheme === 'dark'}
-                    onValueChange={value =>
-                      uiStore.setColorScheme(value ? 'dark' : 'light')
-                    }
-                  />
-                </View>
-                <Divider />
-
-                {/* Text-to-speech availability toggle */}
-                <View style={styles.switchContainer}>
-                  <View style={styles.textContainer}>
-                    <View style={styles.labelWithIconContainer}>
-                      <VolumeOnIcon
-                        width={20}
-                        height={20}
-                        style={styles.settingIcon}
-                        stroke={theme.colors.onSurface}
-                      />
-                      <Text variant="titleMedium" style={styles.textLabel}>
-                        {l10n.settings.ttsAvailability}
-                      </Text>
-                    </View>
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {l10n.settings.ttsAvailabilityDescription}
-                    </Text>
-                    {!ttsStore.deviceMeetsMemory && (
-                      <Text variant="labelSmall" style={styles.textDescription}>
-                        {l10n.settings.ttsAvailabilityLowMemoryWarning}
-                      </Text>
-                    )}
-                  </View>
-                  <Switch
-                    testID="tts-availability-switch"
-                    value={
-                      ttsStore.userTTSOverride ?? ttsStore.deviceMeetsMemory
-                    }
-                    onValueChange={value => ttsStore.setUserTTSOverride(value)}
-                  />
-                </View>
-
-                {/* Display Memory Usage (iOS only) */}
-                {Platform.OS === 'ios' && (
-                  <>
-                    <Divider />
-                    <View style={styles.switchContainer}>
-                      <View style={styles.textContainer}>
-                        <View style={styles.labelWithIconContainer}>
-                          <CpuChipIcon
-                            width={20}
-                            height={20}
-                            style={styles.settingIcon}
-                            stroke={theme.colors.onSurface}
-                          />
-                          <Text variant="titleMedium" style={styles.textLabel}>
-                            {l10n.settings.displayMemoryUsage}
-                          </Text>
-                        </View>
-                        <Text
-                          variant="labelSmall"
-                          style={styles.textDescription}>
-                          {l10n.settings.displayMemoryUsageDescription}
-                        </Text>
-                      </View>
-                      <Switch
-                        testID="display-memory-usage-switch"
-                        value={uiStore.displayMemUsage}
-                        onValueChange={value =>
-                          uiStore.setDisplayMemUsage(value)
-                        }
-                      />
-                    </View>
-                  </>
-                )}
-              </View>
-            </Card.Content>
-          </Card>
-
-          {/* Internet Search */}
-          <Card elevation={0} style={styles.card} testID="internet-search-card">
-            <Card.Title title={l10n.settings.internetSearch.title} />
-            <Card.Content>
-              <View style={styles.settingItemContainer}>
-                <Text variant="labelSmall" style={styles.textDescription}>
-                  {l10n.settings.internetSearch.description}
-                </Text>
-
-                {/* First-enable consent gate / revoke affordance */}
-                {!searchHasConsent ? (
-                  <View
-                    testID="internet-search-consent"
-                    style={styles.consentContainer}>
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {l10n.settings.internetSearch.consentTitle}
-                    </Text>
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {l10n.settings.internetSearch.consentDescription}
-                    </Text>
-                    <Button
-                      testID="internet-search-consent-accept"
-                      mode="contained"
-                      onPress={() => searchProviderStore.setConsent(true)}
-                      style={styles.consentButton}>
-                      {l10n.settings.internetSearch.consentAccept}
-                    </Button>
-                  </View>
-                ) : (
-                  <View
-                    testID="internet-search-consent-given"
-                    style={styles.consentContainer}>
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {l10n.settings.internetSearch.consentGivenTitle}
-                    </Text>
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {l10n.settings.internetSearch.consentGivenDescription}
-                    </Text>
-                    <Button
-                      testID="internet-search-consent-revoke"
-                      mode="outlined"
-                      onPress={() => searchProviderStore.setConsent(false)}
-                      style={styles.consentButton}>
-                      {l10n.settings.internetSearch.consentRevoke}
-                    </Button>
-                  </View>
-                )}
-
-                {/* Provider picker */}
-                <Divider style={styles.divider} />
-                <View style={styles.switchContainer}>
-                  <View style={styles.textContainer}>
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {l10n.settings.internetSearch.providerLabel}
-                    </Text>
-                  </View>
-                  <View style={styles.menuContainer}>
-                    <Button
-                      ref={searchProviderButtonRef}
-                      testID="search-provider-selector-button"
-                      mode="outlined"
-                      onPress={handleSearchProviderPress}
-                      style={styles.menuButton}
-                      contentStyle={styles.buttonContent}
-                      icon={({size, color}) => (
-                        <Icon source="chevron-down" size={size} color={color} />
-                      )}>
-                      {activeSearchProvider?.label ?? activeSearchProviderId}
-                    </Button>
-                    <Menu
-                      visible={showSearchProviderMenu}
-                      onDismiss={() => setShowSearchProviderMenu(false)}
-                      anchor={searchProviderAnchor}
-                      selectable>
-                      {searchProviderStore.providers.map(provider => (
-                        <Menu.Item
-                          key={provider.id}
-                          testID={`search-provider-option-${provider.id}`}
-                          disabled={!provider.selectable}
-                          style={styles.menu}
-                          label={
-                            provider.selectable
-                              ? provider.label
-                              : `${provider.label} (${l10n.settings.internetSearch.providerGated})`
-                          }
-                          selected={provider.id === activeSearchProviderId}
-                          onPress={() => {
-                            searchProviderStore.setActiveProvider(
-                              provider.id as SearchProviderId,
-                            );
-                            setShowSearchProviderMenu(false);
-                          }}
-                        />
-                      ))}
-                    </Menu>
-                  </View>
-                </View>
-
-                {/* Per-provider BYOK key entry */}
-                <Divider style={styles.divider} />
-                <View style={styles.switchContainer}>
-                  <View style={styles.textContainer}>
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {l10n.settings.internetSearch.keyLabel}
-                    </Text>
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {searchProviderStore.hasKey(activeSearchProviderId)
-                        ? t(l10n.settings.internetSearch.keyIsSet, {
-                            provider:
-                              activeSearchProvider?.label ??
-                              activeSearchProviderId,
-                          })
-                        : t(l10n.settings.internetSearch.keyNotSet, {
-                            provider:
-                              activeSearchProvider?.label ??
-                              activeSearchProviderId,
-                          })}
-                    </Text>
-                    {!searchHasConsent && (
-                      <Text variant="labelSmall" style={styles.textDescription}>
-                        {l10n.settings.internetSearch.consentRequired}
-                      </Text>
-                    )}
-                  </View>
-                  <Button
-                    testID="search-provider-key-button"
-                    mode="outlined"
-                    disabled={!searchHasConsent}
-                    onPress={() => setShowSearchKeySheet(true)}
-                    style={styles.menuButton}>
-                    {searchProviderStore.hasKey(activeSearchProviderId)
-                      ? l10n.settings.internetSearch.updateKeyButton
-                      : l10n.settings.internetSearch.setKeyButton}
-                  </Button>
-                </View>
-
-                {/* Result-count control */}
-                <Divider style={styles.divider} />
+            ) : null}
+          </ThreadSection>
+          <TextInput
+            testID="settings-search"
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search settings, models, connections…"
+            accessibilityLabel="Search settings"
+          />
+          {/* Task Thread Pro subscription */}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title={l10n.settings.proTitle}
+            keywords="subscription pro billing"
+            testID="pro-card">
+            <View style={styles.settingItemContainer}>
+              <View style={styles.switchContainer}>
                 <View style={styles.textContainer}>
                   <Text variant="titleMedium" style={styles.textLabel}>
-                    {l10n.settings.internetSearch.resultCountLabel}
+                    {patternStore.isPro
+                      ? l10n.settings.proActive
+                      : l10n.settings.proInactive}
                   </Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {l10n.settings.proDescription}
+                  </Text>
+                </View>
+                <Button
+                  testID="pro-manage-button"
+                  mode={patternStore.isPro ? 'outlined' : 'contained'}
+                  onPress={() => {
+                    if (patternStore.isPro) {
+                      openSubscriptionManagement().catch(error =>
+                        Alert.alert(l10n.settings.proManage, String(error)),
+                      );
+                    } else {
+                      setShowPaywall(true);
+                    }
+                  }}
+                  style={styles.menuButton}>
+                  {patternStore.isPro
+                    ? l10n.settings.proManage
+                    : l10n.settings.proGoPro}
+                </Button>
+              </View>
+            </View>
+          </SettingsGroup>
+
+          {/* Help & knowledge base (in-app, searchable, no internet) */}
+          <ThreadSection>
+            <TouchableOpacity
+              testID="help-knowledge-base-row"
+              onPress={() =>
+                navigation.navigate(ROUTES.KNOWLEDGE_BASE as never)
+              }
+              accessibilityRole="button">
+              <View style={styles.switchContainer}>
+                <View style={styles.textContainer}>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    Help & knowledge base
+                  </Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    How Threads, models, Pro, and fixing problems work.
+                  </Text>
+                </View>
+                <ChevronRightIcon
+                  width={20}
+                  height={20}
+                  stroke={theme.colors.onSurface}
+                />
+              </View>
+            </TouchableOpacity>
+          </ThreadSection>
+
+          {/* Connected accounts (Provider Connect) */}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title="Connected accounts"
+            keywords="connections cloud providers openai anthropic gemini grok chatgpt api keys">
+            <ConnectedAccountsSection embedded />
+          </SettingsGroup>
+
+          {/* Composio: connect other apps (BYOK) */}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title="Connected apps"
+            keywords="connections composio tools apps oauth key">
+            <ComposioSection embedded />
+          </SettingsGroup>
+
+          {/* MCP servers (one-time add-on, not Pro-gated) */}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title="MCP servers"
+            keywords="connections mcp tools addon">
+            <McpSection embedded />
+          </SettingsGroup>
+
+          {/* Memory: durable notes, on-device consolidation */}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title="Assistant memory"
+            keywords="memories memory consolidation privacy">
+            <MemorySection embedded />
+          </SettingsGroup>
+
+          {/* Model Initialization Settings */}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title={l10n.settings.modelInitializationSettings}
+            keywords="model startup context gpu flash attention cache device threads speculative">
+            {/* Device Selection */}
+
+            <View style={styles.settingItemContainer}>
+              {/* Show full UI when multiple device options available */}
+              {deviceOptions.length > 1 ? (
+                <>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    {Platform.OS === 'ios'
+                      ? l10n.settings.deviceSelectionIOS
+                      : l10n.settings.deviceSelection}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {Platform.OS === 'ios'
+                      ? l10n.settings.deviceSelectionIOSDescription
+                      : l10n.settings.deviceSelectionAndroidDescription}
+                  </Text>
+                  <SegmentedButtons
+                    value={getCurrentDeviceId()}
+                    onValueChange={deviceId => {
+                      const option = deviceOptions.find(
+                        opt => opt.id === deviceId,
+                      );
+                      if (option) {
+                        handleDeviceSelect(option);
+                      }
+                    }}
+                    density="medium"
+                    buttons={deviceOptions.map(option => ({
+                      value: option.id,
+                      label: option.label,
+                      labelStyle: {
+                        fontSize: 10,
+                      },
+                      testID: `device-option-${option.id}`,
+                    }))}
+                    style={styles.segmentedButtons}
+                  />
+
+                  {/* GPU Layers Slider */}
                   <InputSlider
-                    testID="search-result-count-slider"
-                    accessibilityLabel={
-                      l10n.settings.internetSearch.resultCountLabel
-                    }
-                    value={searchProviderStore.resultCount}
+                    testID="gpu-layers-slider"
+                    value={modelStore.contextInitParams.n_gpu_layers}
                     onValueChange={value =>
-                      searchProviderStore.setResultCount(Math.round(value))
+                      modelStore.setNGPULayers(Math.round(value))
                     }
-                    min={1}
-                    max={8}
+                    min={0}
+                    max={99}
                     step={1}
                   />
                   <Text variant="labelSmall" style={styles.textDescription}>
-                    {l10n.settings.internetSearch.resultCountDescription}
+                    {t(l10n.settings.layersOnGPU, {
+                      gpuLayers:
+                        modelStore.contextInitParams.n_gpu_layers.toString(),
+                    })}
+                  </Text>
+                </>
+              ) : (
+                /* Simplified UI when only CPU available */
+                <>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    {l10n.settings.deviceSelection}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {l10n.settings.cpuOnlyNoAccelerators}
+                  </Text>
+                </>
+              )}
+
+              {/* OpenCL quantization note for Android */}
+              {Platform.OS === 'android' &&
+                gpuSupported &&
+                (modelStore.contextInitParams.n_gpu_layers ?? 0) > 0 && (
+                  <View>
+                    <Text variant="labelSmall" style={styles.textDescription}>
+                      {l10n.settings.openCLQuantizationNote}
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => Linking.openURL(OPENCL_DOCS_URL)}
+                      style={styles.linkContainer}>
+                      <Text
+                        variant="labelSmall"
+                        style={[
+                          styles.textDescription,
+                          {color: theme.colors.primary},
+                        ]}>
+                        {l10n.settings.openCLDocsLink}
+                      </Text>
+                      <LinkExternalIcon
+                        width={12}
+                        height={12}
+                        stroke={theme.colors.primary}
+                        style={styles.linkIcon}
+                      />
+                    </TouchableOpacity>
+                  </View>
+                )}
+            </View>
+            <Divider />
+
+            {/* Context Size */}
+            <View style={styles.settingItemContainer}>
+              <Text variant="titleMedium" style={styles.textLabel}>
+                {l10n.settings.contextSize}
+              </Text>
+              <TextInput
+                ref={inputRef}
+                testID="context-size-input"
+                style={[styles.textInput, !isValidInput && styles.invalidInput]}
+                keyboardType="numeric"
+                value={contextSize}
+                onChangeText={handleContextSizeChange}
+                placeholder={t(l10n.settings.contextSizePlaceholder, {
+                  minContextSize: modelStore.MIN_CONTEXT_SIZE.toString(),
+                })}
+              />
+              {!isValidInput && (
+                <Text style={styles.errorText}>
+                  {t(l10n.settings.invalidContextSizeError, {
+                    minContextSize: modelStore.MIN_CONTEXT_SIZE.toString(),
+                  })}
+                </Text>
+              )}
+              <Text variant="labelSmall" style={styles.textDescription}>
+                {l10n.settings.modelReloadNotice}
+              </Text>
+            </View>
+
+            {/* Advanced Settings */}
+            <List.Accordion
+              testID="advanced-settings-accordion"
+              title={l10n.settings.advancedSettings}
+              titleStyle={styles.accordionTitle}
+              style={styles.advancedAccordion}
+              expanded={showAdvancedSettings}
+              onPress={() => setShowAdvancedSettings(!showAdvancedSettings)}>
+              <View style={styles.advancedSettingsContent}>
+                {/* Batch Size Slider */}
+                <View style={styles.settingItemContainer}>
+                  <InputSlider
+                    testID="batch-size-slider"
+                    label={l10n.settings.batchSize}
+                    value={modelStore.contextInitParams.n_batch}
+                    onValueChange={value =>
+                      modelStore.setNBatch(Math.round(value))
+                    }
+                    min={1}
+                    max={4096}
+                    step={1}
+                  />
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {t(l10n.settings.batchSizeDescription, {
+                      batchSize:
+                        modelStore.contextInitParams.n_batch.toString(),
+                      effectiveBatch:
+                        modelStore.contextInitParams.n_batch >
+                        modelStore.contextInitParams.n_ctx
+                          ? ` (${l10n.settings.effectiveLabel}: ${modelStore.contextInitParams.n_ctx})`
+                          : '',
+                    })}
                   </Text>
                 </View>
-              </View>
-            </Card.Content>
-          </Card>
+                <Divider />
 
-          {/* API Settings */}
-          <Card elevation={0} style={styles.card}>
-            <Card.Title title={l10n.settings.apiSettingsTitle} />
-            <Card.Content>
-              <View style={styles.settingItemContainer}>
-                {/* Hugging Face Token */}
-                <View style={styles.switchContainer}>
-                  <View style={styles.textContainer}>
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {l10n.settings.huggingFaceTokenLabel}
-                    </Text>
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {hfStore.isTokenPresent
-                        ? l10n.settings.tokenIsSetDescription
-                        : l10n.settings.setTokenDescription}
-                    </Text>
-                  </View>
-                  <Button
-                    mode="outlined"
-                    onPress={() => setShowHfTokenDialog(true)}
-                    style={styles.menuButton}>
-                    {hfStore.isTokenPresent
-                      ? l10n.common.update
-                      : l10n.settings.setTokenButton}
-                  </Button>
+                {/* Physical Batch Size Slider */}
+                <View style={styles.settingItemContainer}>
+                  <InputSlider
+                    testID="ubatch-size-slider"
+                    label={l10n.settings.physicalBatchSize}
+                    value={modelStore.contextInitParams.n_ubatch}
+                    onValueChange={value =>
+                      modelStore.setNUBatch(Math.round(value))
+                    }
+                    min={1}
+                    max={4096}
+                    step={1}
+                  />
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {t(l10n.settings.physicalBatchSizeDescription, {
+                      physicalBatchSize:
+                        modelStore.contextInitParams.n_ubatch.toString(),
+                      effectivePhysicalBatch:
+                        modelStore.contextInitParams.n_ubatch >
+                        Math.min(
+                          modelStore.contextInitParams.n_batch,
+                          modelStore.contextInitParams.n_ctx,
+                        )
+                          ? ` (${l10n.settings.effectiveLabel}: ${Math.min(
+                              modelStore.contextInitParams.n_batch,
+                              modelStore.contextInitParams.n_ctx,
+                            )})`
+                          : '',
+                    })}
+                  </Text>
                 </View>
+                <Divider />
 
-                {/* Use HF Token Switch */}
-                <Divider style={styles.divider} />
-                <View style={styles.switchContainer}>
-                  <View style={styles.textContainer}>
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {l10n.settings.useHfTokenLabel}
-                    </Text>
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {l10n.settings.useHfTokenDescription}
-                    </Text>
-                  </View>
-                  <Switch
-                    testID="use-hf-token-switch"
-                    value={hfStore.useHfToken}
-                    disabled={!hfStore.isTokenPresent}
-                    onValueChange={value => hfStore.setUseHfToken(value)}
+                {/* Thread Count Slider */}
+                <View style={styles.settingItemContainer}>
+                  <InputSlider
+                    testID="thread-count-slider"
+                    label={l10n.settings.cpuThreads}
+                    value={modelStore.contextInitParams.n_threads}
+                    onValueChange={value =>
+                      modelStore.setNThreads(Math.round(value))
+                    }
+                    min={1}
+                    max={modelStore.max_threads}
+                    step={1}
+                  />
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {t(l10n.settings.cpuThreadsDescription, {
+                      threads:
+                        modelStore.contextInitParams.n_threads.toString(),
+                      maxThreads: modelStore.max_threads.toString(),
+                    })}
+                  </Text>
+                </View>
+                <Divider />
+
+                {/* Image Max Tokens Slider */}
+                <View style={styles.settingItemContainer}>
+                  <InputSlider
+                    testID="image-max-tokens-slider"
+                    label={l10n.settings.imageMaxTokens}
+                    value={modelStore.contextInitParams.image_max_tokens ?? 512}
+                    onValueChange={value =>
+                      modelStore.setImageMaxTokens(Math.round(value))
+                    }
+                    min={256}
+                    max={4096}
+                    step={1}
+                  />
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {t(l10n.settings.imageMaxTokensDescription, {
+                      tokens: (
+                        modelStore.contextInitParams.image_max_tokens ?? 512
+                      ).toString(),
+                      effectiveTokens:
+                        (modelStore.contextInitParams.image_max_tokens ?? 512) >
+                        modelStore.contextInitParams.n_ctx
+                          ? ` (${l10n.settings.effectiveLabel}: ${modelStore.contextInitParams.n_ctx})`
+                          : '',
+                    })}
+                  </Text>
+                </View>
+                <Divider />
+
+                {/* Flash Attention Type */}
+                <View style={styles.settingItemContainer}>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    {l10n.settings.flashAttention}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {Platform.OS === 'ios'
+                      ? l10n.settings.flashAttentionIOSDescription
+                      : l10n.settings.flashAttentionAndroidDescription}
+                  </Text>
+                  <SegmentedButtons
+                    value={
+                      modelStore.contextInitParams.flash_attn_type ??
+                      (Platform.OS === 'ios' ? 'auto' : 'off')
+                    }
+                    onValueChange={value =>
+                      modelStore.setFlashAttnType(
+                        value as 'auto' | 'on' | 'off',
+                      )
+                    }
+                    density="high"
+                    buttons={(() => {
+                      const currentDeviceId = getCurrentDeviceId();
+                      const currentDevice = deviceOptions.find(
+                        opt => opt.id === currentDeviceId,
+                      );
+                      const validTypes =
+                        currentDevice?.valid_flash_attn_types || [
+                          'auto',
+                          'on',
+                          'off',
+                        ];
+
+                      return [
+                        {
+                          value: 'auto',
+                          label: l10n.settings.flashAttentionAuto,
+                          disabled: !validTypes.includes('auto'),
+                        },
+                        {
+                          value: 'on',
+                          label: l10n.settings.flashAttentionOn,
+                          disabled: !validTypes.includes('on'),
+                        },
+                        {
+                          value: 'off',
+                          label: l10n.settings.flashAttentionOff,
+                          disabled: !validTypes.includes('off'),
+                        },
+                      ];
+                    })()}
+                    style={styles.segmentedButtons}
                   />
                 </View>
-              </View>
-            </Card.Content>
-          </Card>
+                <Divider />
 
-          {/* Cache & Storage Settings - iOS only (for Shortcuts) */}
-          {Platform.OS === 'ios' && (
-            <Card elevation={0} style={styles.card}>
-              <Card.Title title={l10n.settings.cacheStorageTitle} />
-              <Card.Content>
+                <CacheTypeMenuRow
+                  menu={keyCacheMenu}
+                  styles={styles}
+                  testID="key-cache-type-button"
+                  label={l10n.settings.keyCacheType}
+                  description={
+                    flashAttnOff
+                      ? l10n.settings.keyCacheTypeDisabledDescription
+                      : l10n.settings.keyCacheTypeDescription
+                  }
+                  value={modelStore.contextInitParams.cache_type_k}
+                  valueLabel={getCacheTypeLabel(
+                    modelStore.contextInitParams.cache_type_k,
+                    false,
+                  )}
+                  options={cacheTypeKOptions}
+                  disabled={flashAttnOff}
+                  onSelect={value => modelStore.setCacheTypeK(value)}
+                />
+                <Divider />
+
+                <CacheTypeMenuRow
+                  menu={valueCacheMenu}
+                  styles={styles}
+                  testID="value-cache-type-button"
+                  label={l10n.settings.valueCacheType}
+                  description={
+                    flashAttnOff
+                      ? l10n.settings.valueCacheTypeDisabledDescription
+                      : l10n.settings.valueCacheTypeDescription
+                  }
+                  value={modelStore.contextInitParams.cache_type_v}
+                  valueLabel={getCacheTypeLabel(
+                    modelStore.contextInitParams.cache_type_v,
+                    true,
+                  )}
+                  options={cacheTypeVOptions}
+                  disabled={flashAttnOff}
+                  onSelect={value => modelStore.setCacheTypeV(value)}
+                />
+                <Divider />
+
+                {/* Speculative Decoding (draft model) */}
                 <View style={styles.settingItemContainer}>
-                  {/* Clear Shortcuts Caches */}
                   <View style={styles.switchContainer}>
                     <View style={styles.textContainer}>
                       <Text variant="titleMedium" style={styles.textLabel}>
-                        {l10n.settings.clearPalCaches}
+                        {l10n.settings.speculativeDecoding}
                       </Text>
                       <Text variant="labelSmall" style={styles.textDescription}>
-                        {l10n.settings.clearPalCachesDescription}
+                        {l10n.settings.speculativeDecodingDescription}
                       </Text>
                     </View>
-                    <Button
-                      mode="outlined"
-                      onPress={async () => {
-                        try {
-                          const cacheInfo = await getSessionCacheInfo();
-
-                          if (cacheInfo.fileCount === 0) {
-                            Alert.alert(
-                              l10n.settings.clearPalCaches,
-                              l10n.settings.noCachesToClear,
-                            );
-                            return;
-                          }
-
-                          const formattedSize = formatBytes(
-                            cacheInfo.totalSizeBytes,
-                          );
-                          const confirmMessage = t(
-                            l10n.settings.clearCachesConfirmMessage,
-                            {
-                              fileCount: cacheInfo.fileCount.toString(),
-                              size: formattedSize,
-                            },
-                          );
-
-                          Alert.alert(
-                            l10n.settings.clearCachesConfirmTitle,
-                            confirmMessage,
-                            [
-                              {
-                                text: l10n.common.cancel,
-                                style: 'cancel',
-                              },
-                              {
-                                text: l10n.settings.clearCachesButton,
-                                style: 'destructive',
-                                onPress: async () => {
-                                  try {
-                                    const deletedCount =
-                                      await clearAllSessionCaches();
-                                    const successMessage = t(
-                                      l10n.settings.clearCachesSuccess,
-                                      {count: deletedCount.toString()},
-                                    );
-                                    Alert.alert(
-                                      l10n.settings.clearPalCaches,
-                                      successMessage,
-                                    );
-                                  } catch (error) {
-                                    console.error(
-                                      'Failed to clear caches:',
-                                      error,
-                                    );
-                                    Alert.alert(
-                                      l10n.settings.clearPalCaches,
-                                      l10n.settings.clearCachesError,
-                                    );
-                                  }
-                                },
-                              },
-                            ],
-                          );
-                        } catch (error) {
-                          console.error('Failed to get cache info:', error);
-                          Alert.alert(
-                            l10n.settings.clearPalCaches,
-                            l10n.settings.clearCachesError,
-                          );
-                        }
-                      }}
-                      style={styles.menuButton}>
-                      {l10n.settings.clearCachesButton}
-                    </Button>
+                    <Switch
+                      testID="speculative-decoding-switch"
+                      value={speculativeEnabled}
+                      accessibilityLabel={l10n.settings.speculativeDecoding}
+                      accessibilityHint={
+                        l10n.settings.speculativeDecodingDescription
+                      }
+                      onValueChange={value =>
+                        modelStore.setSpeculativeEnabled(value)
+                      }
+                    />
                   </View>
+                  {showSpeculativeNoEffectNote && (
+                    <Text
+                      variant="labelSmall"
+                      style={styles.textDescription}
+                      testID="speculative-no-effect-note">
+                      {l10n.settings.speculativeNotMTPCapable}
+                    </Text>
+                  )}
                 </View>
-              </Card.Content>
-            </Card>
-          )}
 
-          {/* Export Options */}
-          <Card elevation={0} style={styles.card}>
-            <Card.Title title={l10n.settings.exportOptions} />
-            <Card.Content>
+                {speculativeEnabled && (
+                  <>
+                    <Divider />
+
+                    {/* Draft Model Picker: full-row control — model names
+                          are too long to share a row with the title. */}
+                    <View style={styles.settingItemContainer}>
+                      <Text variant="titleMedium" style={styles.textLabel}>
+                        {l10n.settings.speculativeDraftModel}
+                      </Text>
+                      <Text variant="labelSmall" style={styles.textDescription}>
+                        {l10n.settings.speculativeDraftModelDescription}
+                      </Text>
+                      <View style={styles.fullRowControl}>
+                        <View>
+                          <Button
+                            ref={draftModelButtonRef}
+                            mode="outlined"
+                            onPress={handleDraftModelPress}
+                            style={styles.menuButton}
+                            contentStyle={styles.buttonContent}
+                            testID="speculative-draft-model-picker"
+                            accessibilityLabel={`${
+                              l10n.settings.speculativeDraftModel
+                            }, ${
+                              selectedDraftModel?.name ??
+                              l10n.settings.speculativeDraftModelNone
+                            }`}
+                            accessibilityHint={
+                              l10n.settings.speculativeDraftModelDescription
+                            }
+                            icon={({size, color}) => (
+                              <Icon
+                                source="chevron-down"
+                                size={size}
+                                color={color}
+                              />
+                            )}>
+                            {selectedDraftModel?.name ??
+                              l10n.settings.speculativeDraftModelNone}
+                          </Button>
+                          <Menu
+                            visible={showDraftModelMenu}
+                            onDismiss={() => setShowDraftModelMenu(false)}
+                            anchor={draftModelAnchor}
+                            selectable>
+                            <Menu.Item
+                              style={styles.menu}
+                              label={l10n.settings.speculativeDraftModelNone}
+                              selected={!selectedDraftModel}
+                              onPress={() => {
+                                modelStore.setSelectedDraftModel(undefined);
+                                setShowDraftModelMenu(false);
+                              }}
+                            />
+                            {eligibleDraftModels.map(model => (
+                              <Menu.Item
+                                key={model.id}
+                                style={styles.menu}
+                                label={model.name}
+                                selected={model.id === selectedDraftModel?.id}
+                                onPress={() => {
+                                  modelStore.setSelectedDraftModel(model.id);
+                                  setShowDraftModelMenu(false);
+                                }}
+                              />
+                            ))}
+                          </Menu>
+                        </View>
+                      </View>
+                      {draftPickIgnoredNote !== undefined && (
+                        <Text
+                          variant="labelSmall"
+                          style={styles.textDescription}
+                          testID="speculative-draft-model-ignored-note">
+                          {draftPickIgnoredNote}
+                        </Text>
+                      )}
+                    </View>
+                    <Divider />
+
+                    {/* Draft GPU Layers Slider */}
+                    <View style={styles.settingItemContainer}>
+                      <Text variant="titleMedium" style={styles.textLabel}>
+                        {l10n.settings.speculativeDraftNGpuLayers}
+                      </Text>
+                      <Text variant="labelSmall" style={styles.textDescription}>
+                        {l10n.settings.speculativeDraftNGpuLayersDescription}
+                      </Text>
+                      <InputSlider
+                        testID="speculative-draft-gpu-layers-slider"
+                        accessibilityLabel={
+                          l10n.settings.speculativeDraftNGpuLayers
+                        }
+                        value={
+                          modelStore.contextInitParams
+                            .spec_draft_n_gpu_layers ?? 99
+                        }
+                        onValueChange={value =>
+                          modelStore.setSpecDraftNGpuLayers(Math.round(value))
+                        }
+                        min={0}
+                        max={99}
+                        step={1}
+                      />
+                    </View>
+                    <Divider />
+
+                    <CacheTypeMenuRow
+                      menu={draftKeyCacheMenu}
+                      styles={styles}
+                      testID="speculative-draft-key-cache-button"
+                      label={l10n.settings.speculativeDraftKeyCacheType}
+                      description={
+                        draftMode === 'off'
+                          ? l10n.settings
+                              .speculativeDraftCacheTypeInactiveDescription
+                          : undefined
+                      }
+                      value={
+                        modelStore.contextInitParams.spec_draft_cache_type_k
+                      }
+                      valueLabel={getDraftCacheTypeLabel(
+                        modelStore.contextInitParams.spec_draft_cache_type_k,
+                        false,
+                      )}
+                      options={draftCacheTypeKOptions}
+                      disabled={draftMode === 'off'}
+                      onSelect={value =>
+                        modelStore.setSpecDraftCacheTypeK(value)
+                      }
+                    />
+                    <Divider />
+
+                    <CacheTypeMenuRow
+                      menu={draftValueCacheMenu}
+                      styles={styles}
+                      testID="speculative-draft-value-cache-button"
+                      label={l10n.settings.speculativeDraftValueCacheType}
+                      description={
+                        draftMode === 'off'
+                          ? l10n.settings
+                              .speculativeDraftCacheTypeInactiveDescription
+                          : undefined
+                      }
+                      value={
+                        modelStore.contextInitParams.spec_draft_cache_type_v
+                      }
+                      valueLabel={getDraftCacheTypeLabel(
+                        modelStore.contextInitParams.spec_draft_cache_type_v,
+                        true,
+                      )}
+                      options={draftCacheTypeVOptions}
+                      disabled={draftMode === 'off'}
+                      onSelect={value =>
+                        modelStore.setSpecDraftCacheTypeV(value)
+                      }
+                    />
+                  </>
+                )}
+              </View>
+            </List.Accordion>
+          </SettingsGroup>
+
+          {/* Memory Settings */}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title={l10n.settings.memorySettings}
+            keywords="memory mmap mlock cache">
+            <View style={styles.settingItemContainer}>
+              {/* Use Memory Lock */}
+              <View style={styles.switchContainer}>
+                <View style={styles.textContainer}>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    {l10n.settings.useMlock}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {l10n.settings.useMlockDescription}
+                  </Text>
+                </View>
+                <Switch
+                  testID="use-mlock-switch"
+                  value={modelStore.contextInitParams.use_mlock}
+                  onValueChange={value => modelStore.setUseMlock(value)}
+                />
+              </View>
+            </View>
+            <Divider />
+
+            {/* Memory Mapping */}
+            <View style={styles.settingItemContainer}>
+              <View style={styles.switchContainer}>
+                <View style={styles.textContainer}>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    {l10n.settings.useMmap}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {l10n.settings.useMmapDescription}
+                  </Text>
+                </View>
+                <Switch
+                  testID="use-mmap-switch"
+                  value={
+                    modelStore.contextInitParams.use_mmap !== 'false' &&
+                    modelStore.contextInitParams.use_mmap !== 'smart'
+                  }
+                  onValueChange={value =>
+                    modelStore.setUseMmap(value ? 'true' : 'false')
+                  }
+                />
+              </View>
+            </View>
+            <Divider />
+
+            {/* Enable Weight Repacking (Android only) */}
+            {Platform.OS === 'android' && (
               <View style={styles.settingItemContainer}>
-                {/* Legacy Export */}
                 <View style={styles.switchContainer}>
                   <View style={styles.textContainer}>
-                    <View style={styles.labelWithIconContainer}>
-                      <ShareIcon
-                        width={20}
-                        height={20}
-                        style={styles.settingIcon}
-                        stroke={theme.colors.onSurface}
-                      />
-                      <Text variant="titleMedium" style={styles.textLabel}>
-                        {l10n.settings.exportLegacyChats}
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      {l10n.settings.weightRepacking}
+                    </Text>
+                    <Text variant="labelSmall" style={styles.textDescription}>
+                      {l10n.settings.weightRepackingDescription}
+                    </Text>
+                  </View>
+                  <Switch
+                    testID="weight-repacking-switch"
+                    value={
+                      !(modelStore.contextInitParams.no_extra_bufts ?? false)
+                    }
+                    onValueChange={value => modelStore.setNoExtraBufts(!value)}
+                  />
+                </View>
+              </View>
+            )}
+            {Platform.OS === 'android' && <Divider />}
+
+            <Text variant="labelSmall" style={styles.textDescription}>
+              {l10n.settings.modelReloadNotice}
+            </Text>
+          </SettingsGroup>
+
+          {/* Model Loading Settings */}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title={l10n.settings.modelLoadingSettings}
+            keywords="model loading offload auto">
+            <View style={styles.settingItemContainer}>
+              {/* Auto Offload/Load */}
+              <View style={styles.switchContainer}>
+                <View style={styles.textContainer}>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    {l10n.settings.autoOffloadLoad}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {l10n.settings.autoOffloadLoadDescription}
+                  </Text>
+                </View>
+                <Switch
+                  testID="auto-offload-load-switch"
+                  value={modelStore.useAutoRelease}
+                  onValueChange={value =>
+                    modelStore.updateUseAutoRelease(value)
+                  }
+                />
+              </View>
+              <Divider />
+
+              {/* Auto Navigate to Chat */}
+              <View style={styles.switchContainer}>
+                <View style={styles.textContainer}>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    {l10n.settings.autoNavigateToChat}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {l10n.settings.autoNavigateToChatDescription}
+                  </Text>
+                </View>
+                <Switch
+                  testID="auto-navigate-to-chat-switch"
+                  value={uiStore.autoNavigatetoChat}
+                  onValueChange={value => uiStore.setAutoNavigateToChat(value)}
+                />
+              </View>
+            </View>
+          </SettingsGroup>
+
+          {/* UI Settings */}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title={l10n.settings.appSettings}
+            keywords="app appearance dark language voice speech tts navigate">
+            <View style={styles.settingItemContainer}>
+              {/* Language Selection */}
+              <View style={styles.switchContainer}>
+                <View style={styles.textContainer}>
+                  <View style={styles.labelWithIconContainer}>
+                    <GlobeIcon
+                      width={20}
+                      height={20}
+                      style={styles.settingIcon}
+                      stroke={theme.colors.onSurface}
+                    />
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      {l10n.settings.language}
+                    </Text>
+                  </View>
+                </View>
+                <LanguageSelector />
+              </View>
+              <Divider />
+
+              {/* Dark Mode */}
+              <View style={styles.switchContainer}>
+                <View style={styles.textContainer}>
+                  <View style={styles.labelWithIconContainer}>
+                    <MoonIcon
+                      width={20}
+                      height={20}
+                      style={styles.settingIcon}
+                      stroke={theme.colors.onSurface}
+                    />
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      {l10n.settings.darkMode}
+                    </Text>
+                  </View>
+                </View>
+                <Switch
+                  testID="dark-mode-switch"
+                  value={uiStore.colorScheme === 'dark'}
+                  onValueChange={value =>
+                    uiStore.setColorScheme(value ? 'dark' : 'light')
+                  }
+                />
+              </View>
+              <Divider />
+
+              {/* Text-to-speech availability toggle */}
+              <View style={styles.switchContainer}>
+                <View style={styles.textContainer}>
+                  <View style={styles.labelWithIconContainer}>
+                    <VolumeOnIcon
+                      width={20}
+                      height={20}
+                      style={styles.settingIcon}
+                      stroke={theme.colors.onSurface}
+                    />
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      {l10n.settings.ttsAvailability}
+                    </Text>
+                  </View>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {l10n.settings.ttsAvailabilityDescription}
+                  </Text>
+                  {!ttsStore.deviceMeetsMemory && (
+                    <Text variant="labelSmall" style={styles.textDescription}>
+                      {l10n.settings.ttsAvailabilityLowMemoryWarning}
+                    </Text>
+                  )}
+                </View>
+                <Switch
+                  testID="tts-availability-switch"
+                  value={ttsStore.userTTSOverride ?? ttsStore.deviceMeetsMemory}
+                  onValueChange={value => ttsStore.setUserTTSOverride(value)}
+                />
+              </View>
+
+              {/* Display Memory Usage (iOS only) */}
+              {Platform.OS === 'ios' && (
+                <>
+                  <Divider />
+                  <View style={styles.switchContainer}>
+                    <View style={styles.textContainer}>
+                      <View style={styles.labelWithIconContainer}>
+                        <CpuChipIcon
+                          width={20}
+                          height={20}
+                          style={styles.settingIcon}
+                          stroke={theme.colors.onSurface}
+                        />
+                        <Text variant="titleMedium" style={styles.textLabel}>
+                          {l10n.settings.displayMemoryUsage}
+                        </Text>
+                      </View>
+                      <Text variant="labelSmall" style={styles.textDescription}>
+                        {l10n.settings.displayMemoryUsageDescription}
                       </Text>
                     </View>
+                    <Switch
+                      testID="display-memory-usage-switch"
+                      value={uiStore.displayMemUsage}
+                      onValueChange={value => uiStore.setDisplayMemUsage(value)}
+                    />
+                  </View>
+                </>
+              )}
+            </View>
+          </SettingsGroup>
+
+          {/* Internet Search */}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title={l10n.settings.internetSearch.title}
+            keywords="internet search provider brave tavily serper consent result count"
+            testID="internet-search-card">
+            <View style={styles.settingItemContainer}>
+              <Text variant="labelSmall" style={styles.textDescription}>
+                {l10n.settings.internetSearch.description}
+              </Text>
+
+              {/* First-enable consent gate / revoke affordance */}
+              {!searchHasConsent ? (
+                <View
+                  testID="internet-search-consent"
+                  style={styles.consentContainer}>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    {l10n.settings.internetSearch.consentTitle}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {l10n.settings.internetSearch.consentDescription}
+                  </Text>
+                  <Button
+                    testID="internet-search-consent-accept"
+                    mode="contained"
+                    onPress={() => searchProviderStore.setConsent(true)}
+                    style={styles.consentButton}>
+                    {l10n.settings.internetSearch.consentAccept}
+                  </Button>
+                </View>
+              ) : (
+                <View
+                  testID="internet-search-consent-given"
+                  style={styles.consentContainer}>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    {l10n.settings.internetSearch.consentGivenTitle}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {l10n.settings.internetSearch.consentGivenDescription}
+                  </Text>
+                  <Button
+                    testID="internet-search-consent-revoke"
+                    mode="outlined"
+                    onPress={() => searchProviderStore.setConsent(false)}
+                    style={styles.consentButton}>
+                    {l10n.settings.internetSearch.consentRevoke}
+                  </Button>
+                </View>
+              )}
+
+              {/* Provider picker */}
+              <Divider style={styles.divider} />
+              <View style={styles.switchContainer}>
+                <View style={styles.textContainer}>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    {l10n.settings.internetSearch.providerLabel}
+                  </Text>
+                </View>
+                <View style={styles.menuContainer}>
+                  <Button
+                    ref={searchProviderButtonRef}
+                    testID="search-provider-selector-button"
+                    mode="outlined"
+                    onPress={handleSearchProviderPress}
+                    style={styles.menuButton}
+                    contentStyle={styles.buttonContent}
+                    icon={({size, color}) => (
+                      <Icon source="chevron-down" size={size} color={color} />
+                    )}>
+                    {activeSearchProvider?.label ?? activeSearchProviderId}
+                  </Button>
+                  <Menu
+                    visible={showSearchProviderMenu}
+                    onDismiss={() => setShowSearchProviderMenu(false)}
+                    anchor={searchProviderAnchor}
+                    selectable>
+                    {searchProviderStore.providers.map(provider => (
+                      <Menu.Item
+                        key={provider.id}
+                        testID={`search-provider-option-${provider.id}`}
+                        disabled={!provider.selectable}
+                        style={styles.menu}
+                        label={
+                          provider.selectable
+                            ? provider.label
+                            : `${provider.label} (${l10n.settings.internetSearch.providerGated})`
+                        }
+                        selected={provider.id === activeSearchProviderId}
+                        onPress={() => {
+                          searchProviderStore.setActiveProvider(
+                            provider.id as SearchProviderId,
+                          );
+                          setShowSearchProviderMenu(false);
+                        }}
+                      />
+                    ))}
+                  </Menu>
+                </View>
+              </View>
+
+              {/* Per-provider BYOK key entry */}
+              <Divider style={styles.divider} />
+              <View style={styles.switchContainer}>
+                <View style={styles.textContainer}>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    {l10n.settings.internetSearch.keyLabel}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {searchProviderStore.hasKey(activeSearchProviderId)
+                      ? t(l10n.settings.internetSearch.keyIsSet, {
+                          provider:
+                            activeSearchProvider?.label ??
+                            activeSearchProviderId,
+                        })
+                      : t(l10n.settings.internetSearch.keyNotSet, {
+                          provider:
+                            activeSearchProvider?.label ??
+                            activeSearchProviderId,
+                        })}
+                  </Text>
+                  {!searchHasConsent && (
                     <Text variant="labelSmall" style={styles.textDescription}>
-                      {l10n.settings.exportLegacyChatsDescription}
+                      {l10n.settings.internetSearch.consentRequired}
+                    </Text>
+                  )}
+                </View>
+                <Button
+                  testID="search-provider-key-button"
+                  mode="outlined"
+                  disabled={!searchHasConsent}
+                  onPress={() => setShowSearchKeySheet(true)}
+                  style={styles.menuButton}>
+                  {searchProviderStore.hasKey(activeSearchProviderId)
+                    ? l10n.settings.internetSearch.updateKeyButton
+                    : l10n.settings.internetSearch.setKeyButton}
+                </Button>
+              </View>
+
+              {/* Result-count control */}
+              <Divider style={styles.divider} />
+              <View style={styles.textContainer}>
+                <Text variant="titleMedium" style={styles.textLabel}>
+                  {l10n.settings.internetSearch.resultCountLabel}
+                </Text>
+                <InputSlider
+                  testID="search-result-count-slider"
+                  accessibilityLabel={
+                    l10n.settings.internetSearch.resultCountLabel
+                  }
+                  value={searchProviderStore.resultCount}
+                  onValueChange={value =>
+                    searchProviderStore.setResultCount(Math.round(value))
+                  }
+                  min={1}
+                  max={8}
+                  step={1}
+                />
+                <Text variant="labelSmall" style={styles.textDescription}>
+                  {l10n.settings.internetSearch.resultCountDescription}
+                </Text>
+              </View>
+            </View>
+          </SettingsGroup>
+
+          {/* API Settings */}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title={l10n.settings.apiSettingsTitle}
+            keywords="api hugging face token">
+            <View style={styles.settingItemContainer}>
+              {/* Hugging Face Token */}
+              <View style={styles.switchContainer}>
+                <View style={styles.textContainer}>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    {l10n.settings.huggingFaceTokenLabel}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {hfStore.isTokenPresent
+                      ? l10n.settings.tokenIsSetDescription
+                      : l10n.settings.setTokenDescription}
+                  </Text>
+                </View>
+                <Button
+                  mode="outlined"
+                  onPress={() => setShowHfTokenDialog(true)}
+                  style={styles.menuButton}>
+                  {hfStore.isTokenPresent
+                    ? l10n.common.update
+                    : l10n.settings.setTokenButton}
+                </Button>
+              </View>
+
+              {/* Use HF Token Switch */}
+              <Divider style={styles.divider} />
+              <View style={styles.switchContainer}>
+                <View style={styles.textContainer}>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    {l10n.settings.useHfTokenLabel}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {l10n.settings.useHfTokenDescription}
+                  </Text>
+                </View>
+                <Switch
+                  testID="use-hf-token-switch"
+                  value={hfStore.useHfToken}
+                  disabled={!hfStore.isTokenPresent}
+                  onValueChange={value => hfStore.setUseHfToken(value)}
+                />
+              </View>
+            </View>
+          </SettingsGroup>
+
+          {/* Cache & Storage Settings - iOS only (for Shortcuts) */}
+          {Platform.OS === 'ios' && (
+            <SettingsGroup
+              onToggle={handleOutsidePress}
+              query={query}
+              title={l10n.settings.cacheStorageTitle}
+              keywords="cache storage shortcuts">
+              <View style={styles.settingItemContainer}>
+                {/* Clear Shortcuts Caches */}
+                <View style={styles.switchContainer}>
+                  <View style={styles.textContainer}>
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      {l10n.settings.clearPalCaches}
+                    </Text>
+                    <Text variant="labelSmall" style={styles.textDescription}>
+                      {l10n.settings.clearPalCachesDescription}
                     </Text>
                   </View>
                   <Button
                     mode="outlined"
                     onPress={async () => {
                       try {
-                        await exportLegacyChatSessions();
-                      } catch {
+                        const cacheInfo = await getSessionCacheInfo();
+
+                        if (cacheInfo.fileCount === 0) {
+                          Alert.alert(
+                            l10n.settings.clearPalCaches,
+                            l10n.settings.noCachesToClear,
+                          );
+                          return;
+                        }
+
+                        const formattedSize = formatBytes(
+                          cacheInfo.totalSizeBytes,
+                        );
+                        const confirmMessage = t(
+                          l10n.settings.clearCachesConfirmMessage,
+                          {
+                            fileCount: cacheInfo.fileCount.toString(),
+                            size: formattedSize,
+                          },
+                        );
+
                         Alert.alert(
-                          'Export Error',
-                          'Failed to export legacy chat sessions. The file may not exist.',
+                          l10n.settings.clearCachesConfirmTitle,
+                          confirmMessage,
+                          [
+                            {
+                              text: l10n.common.cancel,
+                              style: 'cancel',
+                            },
+                            {
+                              text: l10n.settings.clearCachesButton,
+                              style: 'destructive',
+                              onPress: async () => {
+                                try {
+                                  const deletedCount =
+                                    await clearAllSessionCaches();
+                                  const successMessage = t(
+                                    l10n.settings.clearCachesSuccess,
+                                    {count: deletedCount.toString()},
+                                  );
+                                  Alert.alert(
+                                    l10n.settings.clearPalCaches,
+                                    successMessage,
+                                  );
+                                } catch (error) {
+                                  console.error(
+                                    'Failed to clear caches:',
+                                    error,
+                                  );
+                                  Alert.alert(
+                                    l10n.settings.clearPalCaches,
+                                    l10n.settings.clearCachesError,
+                                  );
+                                }
+                              },
+                            },
+                          ],
+                        );
+                      } catch (error) {
+                        console.error('Failed to get cache info:', error);
+                        Alert.alert(
+                          l10n.settings.clearPalCaches,
+                          l10n.settings.clearCachesError,
                         );
                       }
                     }}
                     style={styles.menuButton}>
-                    {l10n.settings.exportButton}
+                    {l10n.settings.clearCachesButton}
                   </Button>
                 </View>
               </View>
-            </Card.Content>
-          </Card>
-        </ScrollView>
+            </SettingsGroup>
+          )}
+
+          {/* Export Options */}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title={l10n.settings.exportOptions}
+            keywords="export data legacy chats">
+            <View style={styles.settingItemContainer}>
+              {/* Legacy Export */}
+              <View style={styles.switchContainer}>
+                <View style={styles.textContainer}>
+                  <View style={styles.labelWithIconContainer}>
+                    <ShareIcon
+                      width={20}
+                      height={20}
+                      style={styles.settingIcon}
+                      stroke={theme.colors.onSurface}
+                    />
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      {l10n.settings.exportLegacyChats}
+                    </Text>
+                  </View>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {l10n.settings.exportLegacyChatsDescription}
+                  </Text>
+                </View>
+                <Button
+                  mode="outlined"
+                  onPress={async () => {
+                    try {
+                      await exportLegacyChatSessions();
+                    } catch {
+                      Alert.alert(
+                        'Export Error',
+                        'Failed to export legacy chat sessions. The file may not exist.',
+                      );
+                    }
+                  }}
+                  style={styles.menuButton}>
+                  {l10n.settings.exportButton}
+                </Button>
+              </View>
+            </View>
+          </SettingsGroup>
+        </ThreadPage>
       </TouchableWithoutFeedback>
+      <ThreadCustomizationSheet
+        visible={showAvatarStudio}
+        config={avatar.config}
+        onChange={next => void avatar.updateConfig(next)}
+        onClose={() => setShowAvatarStudio(false)}
+      />
       <HFTokenSheet
         isVisible={showHfTokenDialog}
         onDismiss={() => setShowHfTokenDialog(false)}

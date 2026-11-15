@@ -516,7 +516,8 @@ describe('PalSheet', () => {
         new Error('Save failed'),
       );
 
-      const {getByText, getByTestId} = renderPalSheet(createBasicPal());
+      const {getByText, getByTestId, queryByText, rerender} =
+        renderPalSheet(createBasicPal());
 
       const nameInput = getByTestId('form-field-name');
       fireEvent.changeText(nameInput, 'Test Pal');
@@ -530,6 +531,15 @@ describe('PalSheet', () => {
         );
       });
 
+      expect(getByText('Save failed')).toBeTruthy();
+      expect(mockOnClose).not.toHaveBeenCalled();
+      rerender(
+        <L10nContext.Provider value={l10n.en}>
+          <PalSheet isVisible onClose={mockOnClose} pal={createExistingPal()} />
+        </L10nContext.Provider>,
+      );
+      expect(queryByText('Save failed')).toBeNull();
+      expect(getByTestId('form-field-name').props.value).toBe('Test Pal');
       consoleErrorSpy.mockRestore();
     });
 

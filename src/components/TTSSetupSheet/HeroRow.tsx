@@ -1,6 +1,6 @@
-import React, {useContext, useMemo, useState} from 'react';
+import React, {useContext, useEffect, useMemo, useState} from 'react';
 import {View} from 'react-native';
-import {IconButton, SegmentedButtons, Text} from 'react-native-paper';
+import {Button, Text} from 'react-native-paper';
 import {observer} from 'mobx-react';
 
 import type {SupertonicLanguage} from '@pocketpalai/react-native-speech';
@@ -15,7 +15,7 @@ import {ttsStore} from '../../store';
 import {L10nContext} from '../../utils';
 
 import {createStyles} from './styles';
-import {VoiceAvatar, getEngineAccent, getEngineTint} from './VoiceAvatar';
+import {VoiceAvatar} from './VoiceAvatar';
 
 const engineChipKey = {
   kitten: 'engineChipKitten',
@@ -24,15 +24,7 @@ const engineChipKey = {
   system: 'engineChipSystem',
 } as const satisfies Record<EngineId, string>;
 
-// `showSelectedCheck=false` + per-button `minWidth:0` lets the row shrink
-// to fit small screens. Without these RNP forces ~60pt per button, which
-// overflows on iPhone SE width with 6 cells.
-const STEPS_BUTTONS = [1, 2, 3, 5, 10, 20].map(v => ({
-  value: String(v),
-  label: String(v),
-  style: {minWidth: 0},
-  labelStyle: {marginHorizontal: 0, marginVertical: 4},
-}));
+const QUALITY_STEPS = [1, 2, 3, 5, 10, 20];
 
 /**
  * Compact "current voice" strip used as the header of the unified Voices
@@ -46,6 +38,7 @@ export const HeroRow: React.FC = observer(() => {
   const l10n = useContext(L10nContext);
   const styles = createStyles(theme);
   const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
 
   // "Auto" (na) first, then the 31 languages sorted by display name. An
   // out-of-union persisted code isn't listed; the trigger then shows the
@@ -62,24 +55,30 @@ export const HeroRow: React.FC = observer(() => {
   }, [l10n]);
 
   const current = ttsStore.currentVoice;
+  useEffect(() => setPreviewError(null), [current?.id, current?.engine]);
   if (!current) {
     return null;
   }
 
-  const accent = getEngineAccent(current.engine);
-  const tint = getEngineTint(current.engine, 0.1);
-  const border = getEngineTint(current.engine, 0.18);
-
   const isPreviewing = ttsStore.isPreviewingVoice(current);
 
   const handlePreviewToggle = () => {
+    setPreviewError(null);
     if (isPreviewing) {
       ttsStore.stop().catch(err => {
-        console.warn('[HeroRow] stop failed:', err);
+        setPreviewError(
+          err instanceof Error
+            ? err.message
+            : 'Voice playback could not stop. Try again.',
+        );
       });
     } else {
       ttsStore.preview(current).catch(err => {
-        console.warn('[HeroRow] preview failed:', err);
+        setPreviewError(
+          err instanceof Error
+            ? err.message
+            : 'Voice preview could not start. Try again.',
+        );
       });
     }
   };
@@ -102,12 +101,15 @@ export const HeroRow: React.FC = observer(() => {
   ].filter(Boolean);
 
   return (
-    <View
-      style={[styles.heroRow, {backgroundColor: tint, borderColor: border}]}
-      testID="tts-hero-row">
+    <View style={styles.heroRow} testID="tts-hero-row">
+      <Text style={styles.heroEyebrow}>THE VOICE OF YOUR THREAD</Text>
       <View style={styles.heroRowBody}>
         <View style={styles.heroAvatarWrap}>
-          <VoiceAvatar voice={current} size={48} />
+          <VoiceAvatar
+            voice={current}
+            size={76}
+            active={isPreviewing && ttsStore.isSetupSheetOpen}
+          />
         </View>
         <View style={styles.heroRowMain}>
           <Text style={styles.heroRowName} testID="tts-hero-voice-name">
@@ -115,11 +117,9 @@ export const HeroRow: React.FC = observer(() => {
           </Text>
           <Text style={styles.heroSubtitle}>{subtitleParts.join('  ·  ')}</Text>
         </View>
-        <IconButton
+        <Button
           icon={isPreviewing ? 'stop' : 'play'}
-          size={20}
-          iconColor={accent}
-          containerColor={theme.colors.surface}
+          mode="contained-tonal"
           onPress={handlePreviewToggle}
           accessibilityLabel={
             isPreviewing
@@ -128,33 +128,48 @@ export const HeroRow: React.FC = observer(() => {
           }
           testID="tts-hero-preview-button"
           style={styles.heroPreviewButton}
-        />
+          contentStyle={styles.minimumControl}>
+          {isPreviewing
+            ? l10n.voiceAndSpeech.stopPreviewButton
+            : l10n.voiceAndSpeech.previewButton}
+        </Button>
       </View>
+      {previewError ? (
+        <Text
+          accessible
+          accessibilityRole="alert"
+          style={styles.engineGroupErrorText}>
+          {previewError}
+        </Text>
+      ) : null}
       {showSupertonicQuality ? (
         <View style={styles.heroQualityBlock}>
           <Text style={styles.heroQualityLabel}>
             {l10n.voiceAndSpeech.supertonicStepsLabel}
           </Text>
-          <SegmentedButtons
-            density="high"
-            value={String(ttsStore.supertonicSteps)}
-            onValueChange={value =>
-              ttsStore.setSupertonicSteps(Number(value) as SupertonicSteps)
-            }
-            // Tint the selected pill with the engine accent so the control
-            // matches the Supertonic brand instead of RNP's default
-            // secondaryContainer color.
-            theme={{
-              colors: {
-                secondaryContainer: accent,
-                onSecondaryContainer: '#FFFFFF',
-              },
-            }}
-            buttons={STEPS_BUTTONS.map(b => ({
-              ...b,
-              showSelectedCheck: false,
-            }))}
-          />
+          <View style={styles.qualityChoices} accessibilityRole="radiogroup">
+            {QUALITY_STEPS.map(steps => (
+              <Button
+                key={steps}
+                mode={
+                  ttsStore.supertonicSteps === steps
+                    ? 'contained-tonal'
+                    : 'outlined'
+                }
+                accessibilityRole="radio"
+                accessibilityLabel={`${steps} quality steps`}
+                accessibilityState={{
+                  checked: ttsStore.supertonicSteps === steps,
+                }}
+                onPress={() =>
+                  ttsStore.setSupertonicSteps(steps as SupertonicSteps)
+                }
+                style={styles.qualityChoice}
+                contentStyle={styles.minimumControl}>
+                {steps}
+              </Button>
+            ))}
+          </View>
           <View style={styles.heroLanguageWrap}>
             <Text style={styles.heroQualityLabel}>
               {l10n.voiceAndSpeech.supertonicLanguageLabel}
@@ -165,7 +180,7 @@ export const HeroRow: React.FC = observer(() => {
               accessibilityLabel={l10n.voiceAndSpeech.supertonicLanguageLabel}
               onPress={() => setLanguageSheetOpen(true)}
               style={styles.heroLanguageTrigger}>
-              <Text style={styles.heroLanguageTriggerLabel} numberOfLines={1}>
+              <Text style={styles.heroLanguageTriggerLabel}>
                 {languageTriggerLabel}
               </Text>
               <ChevronDownIcon

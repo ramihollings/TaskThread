@@ -21,11 +21,7 @@ export const PalGridRow: React.FC<PalGridRowProps> = ({
   <View style={styles.row}>
     {row.items.map(item => (
       <View key={item.id} style={[styles.cell, {width: cardWidth}]}>
-        <SquarePalCard
-          pal={item}
-          onPress={() => onPalPress(item)}
-          isLocal
-        />
+        <SquarePalCard pal={item} onPress={() => onPalPress(item)} isLocal />
       </View>
     ))}
   </View>

@@ -1,13 +1,13 @@
 import React from 'react';
 import {Text} from 'react-native';
-import {runInAction} from 'mobx';
+import {observable, runInAction} from 'mobx';
 
 import {NavigationContainer} from '@react-navigation/native';
 import {
   createDrawerNavigator,
   DrawerContentComponentProps,
 } from '@react-navigation/drawer';
-import {render, fireEvent, waitFor} from '@testing-library/react-native';
+import {act, render, fireEvent, waitFor} from '@testing-library/react-native';
 
 import {SidebarContent} from '../SidebarContent';
 
@@ -236,5 +236,56 @@ describe('SidebarContent Component', () => {
       });
       expect(chatSessionStore.toggleSessionSelection).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('history during chat preparation', () => {
+  const preparing = observable.box(false);
+  let original: PropertyDescriptor | undefined;
+  beforeEach(() => {
+    jest.clearAllMocks();
+    original = Object.getOwnPropertyDescriptor(chatSessionStore, 'isPreparing');
+    Object.defineProperty(chatSessionStore, 'isPreparing', {
+      configurable: true,
+      get: () => preparing.get(),
+    });
+    runInAction(() => {
+      chatSessionStore.isSelectionMode = false;
+    });
+  });
+  afterEach(() => {
+    act(() => runInAction(() => preparing.set(false)));
+    if (original) {
+      Object.defineProperty(chatSessionStore, 'isPreparing', original);
+    } else {
+      delete (chatSessionStore as any).isPreparing;
+    }
+    (chatSessionStore as any).isGenerating = false;
+  });
+  it('disables reset and switching reactively while leaving conversation actions available', async () => {
+    const view = render(<TestNavigator />);
+    act(() => runInAction(() => preparing.set(true)));
+    expect(view.getByTestId('history-new-chat')).toBeDisabled();
+    expect(view.getByTestId('history-chat-preparing')).toHaveTextContent(
+      /preparing/i,
+    );
+    expect(view.getByTestId('session-actions-session-1')).toBeEnabled();
+    fireEvent.press(view.getByTestId('history-new-chat'));
+    fireEvent.press(view.getByText('Session 1'));
+    expect(chatSessionStore.resetActiveSession).not.toHaveBeenCalled();
+    expect(chatSessionStore.setActiveSession).not.toHaveBeenCalled();
+    act(() =>
+      runInAction(() => {
+        preparing.set(false);
+        (chatSessionStore as any).isGenerating = true;
+      }),
+    );
+    expect(view.getByTestId('history-new-chat')).toBeEnabled();
+    fireEvent.press(view.getByText('Session 1'));
+    await waitFor(() =>
+      expect(chatSessionStore.setActiveSession).toHaveBeenCalledWith(
+        'session-1',
+      ),
+    );
   });
 });

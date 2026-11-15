@@ -10,7 +10,7 @@ import {View, TextInput as RNTextInput} from 'react-native';
 
 import {z} from 'zod';
 import {observer} from 'mobx-react-lite';
-import {Button} from 'react-native-paper';
+import {Button, Text, HelperText} from 'react-native-paper';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {useForm, FormProvider, Controller} from 'react-hook-form';
 
@@ -19,11 +19,12 @@ import {useTheme} from '../../hooks';
 import {createStyles} from './styles';
 import {FormField} from './FormField';
 import type {PalFormData} from './types';
-import {ColorSection} from './ColorSection';
 import {TalentSection} from './TalentSection';
 import {ModelSelector} from './ModelSelector';
 import {GreetingSection} from './GreetingSection';
 import {SectionDivider} from './SectionDivider';
+import {ThreadSection} from '../ThreadScaffold';
+import {ThreadAvatar, useThreadAvatarConfig} from '../ThreadAvatar';
 import {ModelNotAvailable} from './ModelNotAvailable';
 import {SystemPromptSection} from './SystemPromptSection';
 import {DynamicParameterForm} from '../DynamicParameters';
@@ -64,6 +65,8 @@ export const PalSheet: React.FC<PalSheetProps> = observer(
   ({isVisible, onClose, pal}) => {
     const theme = useTheme();
     const styles = createStyles(theme);
+    const {config} = useThreadAvatarConfig();
+    const [saveError, setSaveError] = useState<string | null>(null);
     const l10n = useContext(L10nContext);
 
     // Internal state for generation settings sheet
@@ -172,6 +175,7 @@ export const PalSheet: React.FC<PalSheetProps> = observer(
     }, [pal, methods]);
 
     const resetForm = useCallback(() => {
+      setSaveError(null);
       const formData: PalFormData = {
         name: pal.name || '',
         description: pal.description || '',
@@ -195,6 +199,12 @@ export const PalSheet: React.FC<PalSheetProps> = observer(
     useEffect(() => {
       resetForm();
     }, [resetForm]);
+
+    useEffect(() => {
+      if (isVisible) {
+        setSaveError(null);
+      }
+    }, [isVisible]);
 
     const handleClose = () => {
       resetForm();
@@ -221,8 +231,8 @@ export const PalSheet: React.FC<PalSheetProps> = observer(
         }
         return Boolean(
           formState.generatingPrompt &&
-            formState.promptGenerationModel &&
-            result,
+          formState.promptGenerationModel &&
+          result,
         );
       }
       return result;
@@ -234,6 +244,7 @@ export const PalSheet: React.FC<PalSheetProps> = observer(
       }
 
       setIsSaving(true);
+      setSaveError(null);
       try {
         // Extract dynamic parameters from form data
         const parameters: Record<string, any> = {};
@@ -311,9 +322,11 @@ export const PalSheet: React.FC<PalSheetProps> = observer(
         handleClose();
       } catch (error) {
         console.error('Error saving pal:', error);
-        // TODO: Show error message to user
-        // For now, we'll just log the error and not close the sheet
-        // so the user can try again
+        setSaveError(
+          error instanceof Error
+            ? error.message
+            : 'Unable to save this mode. Please try again.',
+        );
       } finally {
         setIsSaving(false);
       }
@@ -349,83 +362,106 @@ export const PalSheet: React.FC<PalSheetProps> = observer(
               bottomOffset={16}
               contentContainerStyle={styles.scrollviewContainer}>
               <View style={styles.form}>
-                <FormField
-                  ref={ref => {
-                    inputRefs.current.name = ref;
-                  }}
-                  name="name"
-                  label={
-                    l10n.components.assistantPalSheet?.palName || 'Thread Name'
-                  }
-                  placeholder={
-                    l10n.components.assistantPalSheet?.palNamePlaceholder ||
-                    'Enter thread name'
-                  }
-                  required
-                  onSubmitEditing={() => inputRefs.current.description?.focus()}
-                />
+                <View style={styles.identityPreview}>
+                  <ThreadAvatar size={84} config={config} paused />
+                  <View style={styles.identityCopy}>
+                    <Text variant="titleMedium">
+                      Your Thread, with a purpose
+                    </Text>
+                    <Text style={styles.sublabel}>
+                      Instructions shape this mode. Your personal avatar is
+                      shared across your workspace.
+                    </Text>
+                  </View>
+                </View>
+                <ThreadSection title="Name & purpose">
+                  <FormField
+                    ref={ref => {
+                      inputRefs.current.name = ref;
+                    }}
+                    name="name"
+                    label={
+                      l10n.components.assistantPalSheet?.palName ||
+                      'Thread Name'
+                    }
+                    placeholder={
+                      l10n.components.assistantPalSheet?.palNamePlaceholder ||
+                      'Enter thread name'
+                    }
+                    required
+                    onSubmitEditing={() =>
+                      inputRefs.current.description?.focus()
+                    }
+                  />
 
-                <FormField
-                  ref={ref => {
-                    inputRefs.current.description = ref;
-                  }}
-                  name="description"
-                  label={l10n.components.palSheet.description}
-                  placeholder={l10n.components.palSheet.descriptionPlaceholder}
-                  multiline
-                  onSubmitEditing={() =>
-                    inputRefs.current.defaultModel?.focus()
-                  }
-                />
+                  <FormField
+                    ref={ref => {
+                      inputRefs.current.description = ref;
+                    }}
+                    name="description"
+                    label={l10n.components.palSheet.description}
+                    placeholder={
+                      l10n.components.palSheet.descriptionPlaceholder
+                    }
+                    multiline
+                    onSubmitEditing={() =>
+                      inputRefs.current.defaultModel?.focus()
+                    }
+                  />
+                </ThreadSection>
+                <ThreadSection title="Model & context">
+                  <Controller
+                    name="defaultModel"
+                    control={methods.control}
+                    render={({
+                      field: {onChange, value},
+                      fieldState: {error},
+                    }) => (
+                      <ModelSelector
+                        value={value}
+                        onChange={onChange}
+                        label={
+                          l10n.components.assistantPalSheet?.defaultModel ||
+                          'Default Model'
+                        }
+                        placeholder={
+                          l10n.components.assistantPalSheet
+                            ?.defaultModelPlaceholder || 'Select model'
+                        }
+                        error={!!error}
+                        helperText={error?.message}
+                        testID="pal-default-model-selector"
+                      />
+                    )}
+                  />
 
-                <Controller
-                  name="defaultModel"
-                  control={methods.control}
-                  render={({field: {onChange, value}, fieldState: {error}}) => (
-                    <ModelSelector
-                      value={value}
-                      onChange={onChange}
-                      label={
-                        l10n.components.assistantPalSheet?.defaultModel ||
-                        'Default Model'
-                      }
-                      placeholder={
-                        l10n.components.assistantPalSheet
-                          ?.defaultModelPlaceholder || 'Select model'
-                      }
-                      error={!!error}
-                      helperText={error?.message}
-                      testID="pal-default-model-selector"
-                    />
+                  <ModelNotAvailable
+                    model={pal.defaultModel}
+                    currentlySelectedModel={currentDefaultModel}
+                    closeSheet={handleClose}
+                  />
+
+                  {showParametersSection && (
+                    <>
+                      <SectionDivider
+                        label={l10n.components.palSheet.parameters}
+                      />
+                      <DynamicParameterForm schema={activeSchema} />
+                    </>
                   )}
-                />
+                </ThreadSection>
+                <ThreadSection title="How this mode works">
+                  <SystemPromptSection
+                    validateFields={validateDynamicFields}
+                    closeSheet={handleClose}
+                    parameterSchema={activeSchema}
+                  />
 
-                <ModelNotAvailable
-                  model={pal.defaultModel}
-                  currentlySelectedModel={currentDefaultModel}
-                  closeSheet={handleClose}
-                />
-
-                {showParametersSection && (
-                  <>
-                    <SectionDivider
-                      label={l10n.components.palSheet.parameters}
-                    />
-                    <DynamicParameterForm schema={activeSchema} />
-                  </>
-                )}
-
-                <SystemPromptSection
-                  validateFields={validateDynamicFields}
-                  closeSheet={handleClose}
-                  parameterSchema={activeSchema}
-                />
-
-                <GreetingSection />
-
-                <ColorSection />
-
-                <TalentSection />
+                  <GreetingSection />
+                </ThreadSection>
+                <ThreadSection title="Tools & capabilities">
+                  <TalentSection />
+                </ThreadSection>
 
                 {/* Generation Settings Section - only for existing local pals */}
                 {pal.id && (
@@ -442,6 +478,11 @@ export const PalSheet: React.FC<PalSheetProps> = observer(
                       </Button>
                     </View>
                   </>
+                )}
+                {saveError && (
+                  <HelperText type="error" visible>
+                    {saveError}
+                  </HelperText>
                 )}
               </View>
             </Sheet.ScrollView>

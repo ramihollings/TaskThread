@@ -10,6 +10,15 @@ export const createRoutinesListStyles = (theme: Theme) =>
     container: {
       flex: 1,
     },
+    listHeader: {gap: 18},
+    createActions: {flexDirection: 'row', flexWrap: 'wrap', gap: 12},
+    cardHeading: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 8,
+    },
+    cardCopy: {flex: 1, minWidth: 160, gap: 8},
     proBanner: {
       paddingHorizontal: 16,
       paddingTop: 12,
@@ -27,10 +36,10 @@ export const createRoutinesListStyles = (theme: Theme) =>
       justifyContent: 'center',
     },
     empty: {
-      flex: 1,
       alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 32,
+      paddingVertical: 32,
+      gap: 12,
+      paddingHorizontal: 24,
     },
     emptySub: {
       opacity: 0.7,
@@ -38,12 +47,13 @@ export const createRoutinesListStyles = (theme: Theme) =>
       marginTop: 8,
     },
     listContent: {
-      paddingVertical: 8,
-      paddingBottom: 96,
+      paddingHorizontal: 20,
+      paddingBottom: 32,
+      gap: 16,
+      flexGrow: 1,
     },
     card: {
-      marginHorizontal: 16,
-      marginVertical: 8,
+      marginVertical: 0,
     },
     cardHeaderActions: {
       flexDirection: 'row',
@@ -83,8 +93,10 @@ export const createRoutineEditStyles = (theme: Theme) =>
       marginBottom: 4,
     },
     stepRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      gap: 8,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: theme.colors.divider,
+      paddingVertical: 12,
     },
     stepTitle: {
       flex: 1,
@@ -135,7 +147,16 @@ export const createRecordRoutineStyles = (theme: Theme) =>
       alignItems: 'center',
       gap: 12,
     },
+    avatarStage: {alignItems: 'center', paddingBottom: 12},
+    recordedStep: {
+      gap: 6,
+      paddingVertical: 12,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: theme.colors.divider,
+    },
     warningsCard: {
+      padding: 16,
+      borderRadius: 16,
       backgroundColor: theme.colors.errorContainer,
     },
     warningsContent: {
@@ -143,10 +164,12 @@ export const createRecordRoutineStyles = (theme: Theme) =>
     },
     buttonRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: 8,
     },
     buttonFlex: {
       flex: 1,
+      minWidth: 120,
     },
   });
 

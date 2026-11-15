@@ -1,4 +1,4 @@
-import React, {useContext, useEffect, useState} from 'react';
+import React, {useContext, useState} from 'react';
 import {View, useWindowDimensions} from 'react-native';
 import {Button, Text} from 'react-native-paper';
 import {observer} from 'mobx-react';
@@ -12,43 +12,32 @@ import {useNavigation} from '@react-navigation/native';
 import {NavigationProp} from '@react-navigation/native';
 import {L10nContext} from '../../utils';
 import {
-  DEFAULT_THREAD_AVATAR_CONFIG,
   ThreadAvatar,
   ThreadCustomizationSheet,
-  loadThreadAvatarConfig,
   useThreadAvatarState,
-  type ThreadAvatarConfig,
+  useThreadAvatarConfig,
 } from '../ThreadAvatar';
 
 interface ChatEmptyPlaceholderProps {
   onSelectModel: () => void;
   bottomComponentHeight: number;
+  hasGreeting?: boolean;
 }
 
 export const ChatEmptyPlaceholder = observer(
-  ({onSelectModel, bottomComponentHeight}: ChatEmptyPlaceholderProps) => {
+  ({
+    onSelectModel,
+    bottomComponentHeight,
+    hasGreeting = false,
+  }: ChatEmptyPlaceholderProps) => {
     const theme = useTheme();
     const navigation = useNavigation<NavigationProp<any>>();
     const l10n = useContext(L10nContext);
     const styles = createStyles({theme});
     const {height} = useWindowDimensions();
     const {aiState} = useThreadAvatarState();
-    const [avatarConfig, setAvatarConfig] = useState<ThreadAvatarConfig>(
-      DEFAULT_THREAD_AVATAR_CONFIG,
-    );
+    const {config: avatarConfig, updateConfig} = useThreadAvatarConfig();
     const [avatarSheetVisible, setAvatarSheetVisible] = useState(false);
-
-    useEffect(() => {
-      let mounted = true;
-      void loadThreadAvatarConfig().then(loaded => {
-        if (mounted) {
-          setAvatarConfig(loaded);
-        }
-      });
-      return () => {
-        mounted = false;
-      };
-    }, []);
 
     const hasAvailableModels = modelStore.availableModels.length > 0;
     const hasActiveModel = modelStore.activeModelId !== undefined;
@@ -84,6 +73,15 @@ export const ChatEmptyPlaceholder = observer(
         };
       }
 
+      if (hasActiveModel) {
+        return {
+          title: l10n.components.chatEmptyPlaceholder.readyTitle,
+          description: l10n.components.chatEmptyPlaceholder.readyDescription,
+          buttonText: null,
+          onPress: () => {},
+        };
+      }
+
       if (!hasAvailableModels) {
         return {
           title: l10n.components.chatEmptyPlaceholder.noModelsTitle,
@@ -106,7 +104,7 @@ export const ChatEmptyPlaceholder = observer(
 
     const {title, description, buttonText, onPress} = getContent();
 
-    if (hasActiveModel) {
+    if (hasActiveModel && hasGreeting) {
       return <View />;
     }
     return (
@@ -117,7 +115,7 @@ export const ChatEmptyPlaceholder = observer(
             empty state appears or gives way to chat. */}
         <Animated.View entering={fadeInEntering} layout={springLayout}>
           <ThreadAvatar
-            size={height < 700 ? 128 : 168}
+            size={height < 700 ? 144 : 200}
             config={avatarConfig}
             aiState={aiState}
             onPress={() => setAvatarSheetVisible(true)}
@@ -127,7 +125,7 @@ export const ChatEmptyPlaceholder = observer(
         <ThreadCustomizationSheet
           visible={avatarSheetVisible}
           config={avatarConfig}
-          onChange={setAvatarConfig}
+          onChange={updateConfig}
           onClose={() => setAvatarSheetVisible(false)}
         />
         <View style={styles.content}>

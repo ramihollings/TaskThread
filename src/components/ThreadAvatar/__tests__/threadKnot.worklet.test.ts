@@ -1,11 +1,10 @@
 /**
  * Regression test for the ThreadAvatar worklet crash (diagnosis rank 1).
  *
- * The avatar's `useAnimatedProps` worklet calls `generateStrandPath` and
- * `getPatternDashOffset`, and `generateStrandPath` calls three more
- * helpers. All five must carry a `'worklet'` directive so the production
+ * The frame callback integrates motion and animated path props advance
+ * dash flow. Both helpers must carry a 'worklet' directive so the production
  * Babel transform (the Metro/release transform, envName: production)
- * marks them with `__workletHash`. Before the fix, the four helpers had
+ * marks them with `__workletHash`. In the earlier renderer, helpers had
  * no hash: the worklets plugin passed them into the worklet `__closure`
  * as plain functions, and react-native-worklets replaced such calls with
  * a stub throwing "[Worklets] Tried to synchronously call a non-worklet
@@ -27,13 +26,7 @@ const THREAD_KNOT = path.join(
 );
 
 /** Every function a worklet calls, directly or transitively. */
-const WORKLET_FUNCTIONS = [
-  'getStateParams',
-  'getEffectiveAmplitude',
-  'getDynamicChaos',
-  'getPatternDashOffset',
-  'generateStrandPath',
-];
+const WORKLET_FUNCTIONS = ['getPatternDashOffset', 'advanceThreadMotion'];
 
 describe('threadKnot worklet marking', () => {
   it('marks every helper a worklet calls with __workletHash in the production transform', () => {

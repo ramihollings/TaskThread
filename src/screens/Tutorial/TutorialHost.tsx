@@ -1,9 +1,10 @@
 import React, {useContext, useState} from 'react';
-import {Modal, Pressable, Text, View} from 'react-native';
+import {Modal, Pressable, ScrollView, Text, View} from 'react-native';
 import {observer} from 'mobx-react';
 import {useNavigation} from '@react-navigation/native';
 
 import {useTheme} from '../../hooks';
+import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {L10nContext} from '../../utils';
 import {ROUTES} from '../../utils/navigationConstants';
 import {tutorialStore} from './tutorialStore';
@@ -27,8 +28,8 @@ import {createStyles} from './styles';
  * - Help link: the last step navigates to the hidden Knowledge Base
  *   drawer screen with the 'getting-started' article open:
  *   navigation.navigate(ROUTES.KNOWLEDGE_BASE, {articleId}).
- * - No layout/navigation changes: one bottom-anchored card in a Modal
- *   over the existing chat; nothing else on screen moves.
+ * - A scrollable guided card keeps the avatar, copy, progress, and both
+ *   actions reachable on small screens and with large text.
  */
 export const TutorialHost: React.FC = observer(() => {
   const navigation = useNavigation<any>();
@@ -75,40 +76,45 @@ export const TutorialHost: React.FC = observer(() => {
       onRequestClose={dismiss}
       testID="tutorial-modal">
       <View style={styles.backdrop}>
-        <View style={styles.card} testID="tutorial-card">
-          <View style={styles.eyebrowRow}>
-            <Text style={styles.eyebrow}>{t.eyebrow}</Text>
-            <Text style={styles.stepOf}>{stepOf}</Text>
+        <ScrollView contentContainerStyle={styles.tutorialScroll}>
+          <View style={styles.card} testID="tutorial-card">
+            <View style={styles.avatarStage}>
+              <ThreadAvatar size={112} paused />
+            </View>
+            <View style={styles.eyebrowRow}>
+              <Text style={styles.eyebrow}>{t.eyebrow}</Text>
+              <Text style={styles.stepOf}>{stepOf}</Text>
+            </View>
+            <Text style={styles.title}>{copy.title}</Text>
+            <Text style={styles.body}>{copy.body}</Text>
+            <View style={styles.dots}>
+              {TUTORIAL_STEPS.map((s, i) => (
+                <View
+                  key={s.id}
+                  style={[styles.dot, i === stepIndex && styles.dotActive]}
+                />
+              ))}
+            </View>
+            <Pressable
+              testID={isLast ? 'tutorial-open-help' : 'tutorial-next'}
+              accessibilityRole="button"
+              accessibilityLabel={isLast ? t.openHelp : t.next}
+              onPress={handlePrimary}
+              style={styles.primaryButton}>
+              <Text style={styles.primaryButtonText}>
+                {isLast ? t.openHelp : t.next}
+              </Text>
+            </Pressable>
+            <Pressable
+              testID="tutorial-skip"
+              accessibilityRole="button"
+              accessibilityLabel={t.skip}
+              onPress={dismiss}
+              style={styles.skipButton}>
+              <Text style={styles.skipButtonText}>{t.skip}</Text>
+            </Pressable>
           </View>
-          <Text style={styles.title}>{copy.title}</Text>
-          <Text style={styles.body}>{copy.body}</Text>
-          <View style={styles.dots}>
-            {TUTORIAL_STEPS.map((s, i) => (
-              <View
-                key={s.id}
-                style={[styles.dot, i === stepIndex && styles.dotActive]}
-              />
-            ))}
-          </View>
-          <Pressable
-            testID={isLast ? 'tutorial-open-help' : 'tutorial-next'}
-            accessibilityRole="button"
-            accessibilityLabel={isLast ? t.openHelp : t.next}
-            onPress={handlePrimary}
-            style={styles.primaryButton}>
-            <Text style={styles.primaryButtonText}>
-              {isLast ? t.openHelp : t.next}
-            </Text>
-          </Pressable>
-          <Pressable
-            testID="tutorial-skip"
-            accessibilityRole="button"
-            accessibilityLabel={t.skip}
-            onPress={dismiss}
-            style={styles.skipButton}>
-            <Text style={styles.skipButtonText}>{t.skip}</Text>
-          </Pressable>
-        </View>
+        </ScrollView>
       </View>
     </Modal>
   );

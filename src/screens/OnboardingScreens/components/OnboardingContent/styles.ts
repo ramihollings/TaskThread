@@ -7,11 +7,11 @@ export const createStyles = (theme: Theme) =>
     root: {
       width: '100%',
       alignItems: 'center',
-      gap: theme.spacing.s,
+      gap: 16,
     },
     eyebrow: {
       ...theme.typography.sectionLabel,
-      color: theme.colors.textSecondary,
+      color: theme.colors.champagne,
       textAlign: 'center',
     },
     bodyWrap: {

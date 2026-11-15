@@ -24,7 +24,7 @@ export const TTSSetupSheet: React.FC = observer(() => {
       isVisible={isVisible}
       onClose={() => ttsStore.closeSetupSheet()}
       title={l10n.voiceAndSpeech.voicesTitle}
-      snapPoints={['75%']}>
+      snapPoints={['88%']}>
       <VoicePickerView />
     </Sheet>
   );

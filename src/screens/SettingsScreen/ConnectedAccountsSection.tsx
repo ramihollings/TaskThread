@@ -17,7 +17,7 @@ import React, {useEffect, useState} from 'react';
 import {View, Linking} from 'react-native';
 
 import {observer} from 'mobx-react-lite';
-import {Button, Card, Text, TextInput} from 'react-native-paper';
+import {Button, Text, TextInput} from 'react-native-paper';
 
 import {useTheme} from '../../hooks';
 import {createStyles} from './styles';
@@ -62,8 +62,8 @@ const PLAN_CARDS: Array<{
   },
 ];
 
-const PlanAccountCard: React.FC<{card: (typeof PLAN_CARDS)[number]}> =
-  observer(({card}) => {
+const PlanAccountCard: React.FC<{card: (typeof PLAN_CARDS)[number]}> = observer(
+  ({card}) => {
     const theme = useTheme();
     const styles = createStyles(theme);
     const state = providerAuthStore.stateFor(card.id);
@@ -121,18 +121,16 @@ const PlanAccountCard: React.FC<{card: (typeof PLAN_CARDS)[number]}> =
             )}
             {isOssTest && (
               <Text variant="labelSmall" style={styles.textDescription}>
-                Sideload-only test: sign in with your own Plus or Pro
-                account to try ChatGPT plan use. This is a test of a
-                sign-in method, not the finished feature — you can
-                disconnect any time.
+                Sideload-only test: sign in with your own Plus or Pro account to
+                try ChatGPT plan use. This is a test of a sign-in method, not
+                the finished feature — you can disconnect any time.
               </Text>
             )}
-            {state.status === 'connecting' &&
-              state.pendingUserCode && (
-                <Text variant="labelSmall" style={styles.textDescription}>
-                  Enter this code to finish signing in: {state.pendingUserCode}
-                </Text>
-              )}
+            {state.status === 'connecting' && state.pendingUserCode && (
+              <Text variant="labelSmall" style={styles.textDescription}>
+                Enter this code to finish signing in: {state.pendingUserCode}
+              </Text>
+            )}
             {state.status === 'error' && state.error && (
               <Text variant="labelSmall" style={styles.errorText}>
                 {state.error}
@@ -146,21 +144,19 @@ const PlanAccountCard: React.FC<{card: (typeof PLAN_CARDS)[number]}> =
               onPress={() => providerAuthStore.connect(card.id)}>
               {card.id === 'chatgpt' ? 'Continue with ChatGPT' : 'Connect Grok'}
             </Button>
-            {state.status === 'connecting' &&
-              state.pendingVerificationUrl && (
-                <Button
-                  mode="text"
-                  onPress={() =>
-                    Linking.openURL(state.pendingVerificationUrl!)
-                  }>
-                  Open the sign-in page
-                </Button>
-              )}
+            {state.status === 'connecting' && state.pendingVerificationUrl && (
+              <Button
+                mode="text"
+                onPress={() => Linking.openURL(state.pendingVerificationUrl!)}>
+                Open the sign-in page
+              </Button>
+            )}
           </>
         )}
       </View>
     );
-  });
+  },
+);
 
 const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
   ({preset}) => {
@@ -170,9 +166,9 @@ const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
     const [customUrl, setCustomUrl] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | undefined>(undefined);
-    const [connectedCount, setConnectedCount] = useState<
-      number | undefined
-    >(undefined);
+    const [connectedCount, setConnectedCount] = useState<number | undefined>(
+      undefined,
+    );
 
     const server = findProviderServer(preset);
     const discoveredCount = server
@@ -216,7 +212,7 @@ const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
           <>
             <Text variant="labelSmall" style={styles.textDescription}>
               Connected
-              {` — ${(discoveredCount ?? connectedCount ?? 0)} models available`}
+              {` — ${discoveredCount ?? connectedCount ?? 0} models available`}
             </Text>
             <Button
               mode="outlined"
@@ -287,27 +283,27 @@ const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
   },
 );
 
-export const ConnectedAccountsSection: React.FC = observer(() => {
-  const theme = useTheme();
-  const styles = createStyles(theme);
-  return (
-    <Card
-      elevation={0}
-      style={styles.card}
-      testID="connected-accounts-card">
-      <Card.Title title="Connected accounts" />
-      <Card.Content>
-        <Text variant="labelSmall" style={styles.textDescription}>
-          Connect a provider to use its models in Task Thread. Keys and
-          sign-ins stay on this device.
-        </Text>
-        {PLAN_CARDS.map(card => (
-          <PlanAccountCard key={card.id} card={card} />
-        ))}
-        {API_KEY_PROVIDERS.map(preset => (
-          <ApiKeyCard key={preset.id} preset={preset} />
-        ))}
-      </Card.Content>
-    </Card>
-  );
-});
+export const ConnectedAccountsSection: React.FC<{embedded?: boolean}> =
+  observer(({embedded = false}) => {
+    const theme = useTheme();
+    const styles = createStyles(theme);
+    return (
+      <View testID="connected-accounts-card">
+        <View style={styles.connectionContent}>
+          {!embedded ? (
+            <Text variant="titleMedium">{'Connected accounts'}</Text>
+          ) : null}
+          <Text variant="labelSmall" style={styles.textDescription}>
+            Connect a provider to use its models in Task Thread. Keys and
+            sign-ins stay on this device.
+          </Text>
+          {PLAN_CARDS.map(card => (
+            <PlanAccountCard key={card.id} card={card} />
+          ))}
+          {API_KEY_PROVIDERS.map(preset => (
+            <ApiKeyCard key={preset.id} preset={preset} />
+          ))}
+        </View>
+      </View>
+    );
+  });

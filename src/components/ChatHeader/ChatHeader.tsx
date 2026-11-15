@@ -38,7 +38,7 @@ export const ChatHeader: React.FC = observer(() => {
   return (
     <View testID="header-view" style={[styles.container, headerStyle]}>
       <View style={styles.leftSection}>
-        <HeaderLeft />
+        <HeaderLeft compact />
         <ChatHeaderTitle />
       </View>
       <HeaderRight />

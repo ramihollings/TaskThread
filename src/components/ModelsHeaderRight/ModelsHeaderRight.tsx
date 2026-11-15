@@ -66,6 +66,7 @@ export const ModelsHeaderRight = observer(() => {
         anchor={
           <IconButton
             icon="tune-vertical"
+            accessibilityLabel="Filter and manage model inventory"
             size={24}
             style={styles.iconButton}
             onPress={() => setMenuVisible(true)}

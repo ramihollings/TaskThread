@@ -1,9 +1,9 @@
-import React, {useContext, useMemo} from 'react';
-import {View, TouchableOpacity, Image, Alert} from 'react-native';
+import React, {useContext} from 'react';
+import {View, TouchableOpacity, Alert} from 'react-native';
 
 import {observer} from 'mobx-react-lite';
 import {useNavigation} from '@react-navigation/native';
-import {Text, Card, Chip, IconButton} from 'react-native-paper';
+import {Text, Card, Chip, IconButton, Button} from 'react-native-paper';
 
 import {
   StarIcon,
@@ -15,8 +15,8 @@ import {
 
 import {useTheme} from '../../../../hooks';
 import {
-  DEFAULT_THREAD_AVATAR_CONFIG,
   ThreadAvatar,
+  useThreadAvatarConfig,
 } from '../../../../components/ThreadAvatar';
 
 import {createStyles} from './styles';
@@ -29,7 +29,6 @@ import {L10nContext} from '../../../../utils';
 import {t} from '../../../../locales';
 import {exportPal} from '../../../../utils/exportUtils';
 import {ROUTES} from '../../../../utils/navigationConstants';
-import {getFullThumbnailUri} from '../../../../utils/imageUtils';
 import {hasVideoCapability} from '../../../../utils/pal-capabilities';
 
 interface SquarePalCardProps {
@@ -109,38 +108,23 @@ const getDisplayContent = (pal: Pal): string => {
   return 'AI Assistant';
 };
 
-const PalThumbnail: React.FC<{
+const ModeIdentity: React.FC<{
   pal: Pal;
   onChatPress: () => void;
 }> = ({pal, onChatPress}) => {
   const theme = useTheme();
   const styles = createStyles(theme);
 
-  // Get thumbnail image URL - convert relative paths to full URIs for Image component
-  const thumbnailUrl = pal.thumbnail_url
-    ? getFullThumbnailUri(pal.thumbnail_url)
-    : undefined;
-
-  // The Thread's avatar: the Thread knot tinted with the Thread's own
-  // light colour stop. A custom thumbnail image still wins when one
-  // exists; the knot replaces only the old initial-letter fallback.
-  // A handful of cards are on screen at once, so the per-message
-  // performance concern does not apply here.
-  const palColors = pal.color;
-  const baseColor =
-    Array.isArray(palColors) && palColors.length >= 2
-      ? palColors[1]
-      : theme.colors.champagne;
-  const avatarConfig = useMemo(
-    () => ({...DEFAULT_THREAD_AVATAR_CONFIG, baseColor}),
-    [baseColor],
-  );
+  // Stored thumbnails remain compatible with imports/exports; workspace identity is shared.
+  const {config} = useThreadAvatarConfig();
 
   // Get chat navigation icon (combines type + chat functionality)
   const getChatNavigationIcon = () => {
     // Use capability-based detection for video pals
     if (hasVideoCapability(pal)) {
-      return <CameraIcon stroke={theme.colors.primary} width={18} height={18} />;
+      return (
+        <CameraIcon stroke={theme.colors.primary} width={18} height={18} />
+      );
     }
 
     // Default to chat icon for all other pals
@@ -149,23 +133,19 @@ const PalThumbnail: React.FC<{
 
   return (
     <View style={styles.thumbnail}>
-      {thumbnailUrl ? (
-        <Image
-          source={{uri: thumbnailUrl}}
-          style={styles.thumbnailImage}
-          resizeMode="cover"
-        />
-      ) : (
-        <ThreadAvatar
-          size={56}
-          aiState="IDLE"
-          config={avatarConfig}
-          testID={`thread-avatar-${pal.id}`}
-        />
-      )}
+      <ThreadAvatar
+        size={64}
+        aiState="IDLE"
+        config={config}
+        paused
+        testID={`thread-avatar-${pal.id}`}
+      />
 
       {/* Chat Navigation Button */}
-      <TouchableOpacity style={styles.chatButton} onPress={onChatPress}>
+      <TouchableOpacity
+        accessibilityLabel={`Start chat with ${pal.name}`}
+        style={styles.chatButton}
+        onPress={onChatPress}>
         {getChatNavigationIcon()}
       </TouchableOpacity>
     </View>
@@ -259,9 +239,11 @@ export const SquarePalCard: React.FC<SquarePalCardProps> = observer(
         await exportPal(pal.id);
       } catch (error) {
         console.error('Error sharing pal:', error);
-        Alert.alert('Share Error', 'Failed to share thread. Please try again.', [
-          {text: 'OK'},
-        ]);
+        Alert.alert(
+          'Share Error',
+          'Failed to share thread. Please try again.',
+          [{text: 'OK'}],
+        );
       }
     };
 
@@ -272,19 +254,20 @@ export const SquarePalCard: React.FC<SquarePalCardProps> = observer(
           style={styles.container}
           onPress={onPress}
           activeOpacity={0.7}>
-          <Card elevation={0} style={styles.card} contentStyle={styles.cardInner}>
+          <Card
+            elevation={0}
+            style={styles.card}
+            contentStyle={styles.cardInner}>
             <View style={styles.cardContent}>
               {/* Thumbnail */}
-              <PalThumbnail pal={pal} onChatPress={handleStartChat} />
+              <ModeIdentity pal={pal} onChatPress={handleStartChat} />
 
               {/* Content */}
               <View style={styles.content}>
                 {/* Header with name and actions */}
                 <View style={styles.header}>
                   <View style={styles.nameSection}>
-                    <Text style={styles.palName} numberOfLines={1}>
-                      {pal.name}
-                    </Text>
+                    <Text style={styles.palName}>{pal.name}</Text>
                   </View>
 
                   {/* Action buttons */}
@@ -300,6 +283,7 @@ export const SquarePalCard: React.FC<SquarePalCardProps> = observer(
                           />
                         )}
                         size={20}
+                        accessibilityLabel={`Share ${pal.name}`}
                         style={styles.actionButton}
                         onPress={handleShare}
                       />
@@ -316,6 +300,7 @@ export const SquarePalCard: React.FC<SquarePalCardProps> = observer(
                           />
                         )}
                         size={20}
+                        accessibilityLabel={`Delete ${pal.name}`}
                         style={styles.actionButton}
                         onPress={handleDelete}
                       />
@@ -329,9 +314,7 @@ export const SquarePalCard: React.FC<SquarePalCardProps> = observer(
                   {(() => {
                     const displayContent = getDisplayContent(pal);
                     return displayContent ? (
-                      <Text
-                        style={styles.description}
-                        numberOfLines={shouldShowModelWarning ? 1 : 2}>
+                      <Text style={styles.description} numberOfLines={3}>
                         {displayContent}
                       </Text>
                     ) : null;
@@ -346,7 +329,7 @@ export const SquarePalCard: React.FC<SquarePalCardProps> = observer(
                         size={14}
                         style={styles.warningIcon}
                       />
-                      <Text style={styles.warningText} numberOfLines={1}>
+                      <Text style={styles.warningText}>
                         {
                           l10n.components.modelNotAvailable
                             .modelNotDownloadedShort
@@ -356,6 +339,11 @@ export const SquarePalCard: React.FC<SquarePalCardProps> = observer(
                   )}
                 </View>
 
+                <Text style={styles.modelLabel}>
+                  {pal.defaultModel?.name
+                    ? `Preferred model · ${pal.defaultModel.name}`
+                    : 'Uses your selected model'}
+                </Text>
                 {/* Footer with rating and tags */}
                 <View style={styles.footer}>
                   <View style={styles.leftFooter}>
@@ -400,6 +388,17 @@ export const SquarePalCard: React.FC<SquarePalCardProps> = observer(
             </View>
           </Card>
         </TouchableOpacity>
+        <View style={styles.modeActions}>
+          <Button mode="text" onPress={onPress}>
+            Edit mode
+          </Button>
+          <Button
+            mode="contained-tonal"
+            onPress={handleStartChat}
+            accessibilityLabel={`Open ${pal.name}`}>
+            {hasVideoCapability(pal) ? 'Open video' : 'Start conversation'}
+          </Button>
+        </View>
       </View>
     );
   },

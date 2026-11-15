@@ -5,11 +5,13 @@ import {Theme} from '../../../../../utils/types';
 export const createStyles = (theme: Theme, isProjectionModel) =>
   StyleSheet.create({
     fileCardContainer: {
-      marginVertical: 6,
+      marginVertical: 8,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
       backgroundColor: isProjectionModel
         ? theme.colors.tertiaryContainer
         : theme.colors.surfaceVariant,
-      borderRadius: 12,
+      borderRadius: 22,
       overflow: 'hidden', // Important for gradient containment
       position: 'relative', // For absolute positioning of gradient
     },
@@ -22,7 +24,24 @@ export const createStyles = (theme: Theme, isProjectionModel) =>
       borderRadius: 8,
     },
     fileContent: {
-      padding: 12,
+      padding: 18,
+      gap: 14,
+    },
+    fileReadiness: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 8,
+    },
+    fileKind: {
+      ...theme.fonts.labelSmall,
+      color: theme.colors.primary,
+      letterSpacing: 1,
+    },
+    fileStatus: {
+      ...theme.fonts.labelMedium,
+      color: theme.colors.textSecondary,
+      marginLeft: 'auto',
     },
     header: {
       flexDirection: 'row',
@@ -71,7 +90,11 @@ export const createStyles = (theme: Theme, isProjectionModel) =>
     fileActions: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: -4,
+      justifyContent: 'flex-end',
+      gap: 8,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.border,
+      paddingTop: 8,
     },
     downloadSpeed: {
       //fontSize: 13,
@@ -106,9 +129,7 @@ export const createStyles = (theme: Theme, isProjectionModel) =>
       marginTop: 8,
     },
     progressBar: {
-      height: 2,
-      backgroundColor: theme.colors.primary,
-      opacity: 0.2,
+      height: 4,
       borderRadius: 1,
       overflow: 'hidden',
     },

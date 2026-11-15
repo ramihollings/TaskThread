@@ -30,6 +30,10 @@ import {ProjectionModelSelector, MemoryRequirement} from '../../../components';
 import {useTheme, useMemoryCheck, useStorageCheck} from '../../../hooks';
 
 import {createStyles} from './styles';
+import {
+  ThreadAvatar,
+  useThreadAvatarConfig,
+} from '../../../components/ThreadAvatar';
 
 import {uiStore, modelStore, serverStore} from '../../../store';
 import {t} from '../../../locales';
@@ -85,6 +89,7 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
     const l10n = React.useContext(L10nContext);
     const theme = useTheme();
     const styles = createStyles(theme);
+    const {config} = useThreadAvatarConfig();
 
     const navigation = useNavigation<ChatScreenNavigationProp>();
 
@@ -686,28 +691,36 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
     return (
       <>
         <Card elevation={0} style={styles.card} testID={`model-card-${cardId}`}>
-          {/* Compact Header */}
           <View style={styles.compactHeader}>
+            <View style={styles.readinessStrip}>
+              {getStatusDot()}
+              <Text style={styles.readinessLabel}>
+                {isActiveModel
+                  ? 'IN USE'
+                  : isDownloading
+                    ? 'DOWNLOADING'
+                    : isRemoteModel
+                      ? 'REMOTE PROVIDER'
+                      : isDownloaded
+                        ? 'ON DEVICE · READY TO LOAD'
+                        : 'AVAILABLE TO DOWNLOAD'}
+              </Text>
+              <View
+                style={styles.modelTypeIcon}
+                {...(isRemoteModel && {
+                  accessible: true,
+                  accessibilityLabel: `${l10n.models.modelCard.labels.vision}: ${visionLabel}`,
+                  testID: `model-card-vision-${cardId}`,
+                })}>
+                {getModelTypeIcon()}
+              </View>
+            </View>
             <View style={styles.headerContent}>
+              <ThreadAvatar size={46} config={config} paused />
               <View style={styles.headerLeft}>
-                <View
-                  style={styles.modelTypeIcon}
-                  {...(isRemoteModel && {
-                    accessible: true,
-                    accessibilityLabel: `${l10n.models.modelCard.labels.vision}: ${visionLabel}`,
-                    testID: `model-card-vision-${cardId}`,
-                  })}>
-                  {getModelTypeIcon()}
-                </View>
-                <Text
-                  variant="titleSmall"
-                  style={styles.compactModelName}
-                  numberOfLines={1}
-                  ellipsizeMode="middle">
+                <Text variant="titleMedium" style={styles.compactModelName}>
                   {model.name}
                 </Text>
-              </View>
-              <View style={styles.headerRight}>
                 {isRemoteModel ? (
                   <TouchableOpacity
                     testID="server-link"
@@ -719,7 +732,7 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                     style={styles.serverLink}>
                     <Icon
                       source="cloud-outline"
-                      size={12}
+                      size={14}
                       color={theme.colors.primary}
                     />
                     <Text style={styles.serverLinkText}>
@@ -729,16 +742,20 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                 ) : (
                   <View style={styles.sizeInfo}>
                     <CpuChipIcon
-                      width={10}
-                      height={10}
+                      width={14}
+                      height={14}
                       stroke={theme.colors.onSurfaceVariant}
                     />
                     <Text style={styles.sizeInfoText}>
                       {getModelSizeString(model, isActiveModel, l10n)}
                     </Text>
+                    <Text style={styles.sizeInfoText}>
+                      {model.origin === ModelOrigin.LOCAL
+                        ? 'Imported file'
+                        : model.author || 'Local inference'}
+                    </Text>
                   </View>
                 )}
-                {getStatusDot()}
               </View>
             </View>
           </View>
@@ -819,6 +836,7 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
 
             {isExpanded && (
               <View style={styles.detailsContent}>
+                <Text variant="titleSmall">Capabilities & advanced setup</Text>
                 {/* Full Model Name */}
                 <View style={styles.fullModelNameContainer}>
                   <Text style={styles.fullModelNameLabel}>

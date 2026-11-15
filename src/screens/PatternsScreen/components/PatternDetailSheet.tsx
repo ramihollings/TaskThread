@@ -11,6 +11,7 @@ import {
 } from '@react-native-documents/picker';
 
 import {useTheme} from '../../../hooks';
+import {ThreadSection} from '../../../components/ThreadScaffold';
 import {Sheet} from '../../../components';
 import {ProPaywallSheet} from '../../../components';
 import {L10nContext} from '../../../utils';
@@ -174,101 +175,104 @@ export const PatternDetailSheet: React.FC<PatternDetailSheetProps> = observer(
           title={pattern.name}
           displayFullHeight>
           <Sheet.ScrollView contentContainerStyle={styles.sheetContent}>
-            <Text variant="bodyMedium" style={styles.sheetDescription}>
-              {pattern.description}
-            </Text>
-
-            <View style={styles.metaRow}>
-              <Chip compact style={styles.categoryChip}>
-                {pattern.category}
-              </Chip>
-              <Chip
-                compact
-                style={pattern.isFree ? styles.freeChip : styles.proChip}>
-                {pattern.isFree ? tp.freeBadge : tp.proBadge}
-              </Chip>
-              {pattern.suggestedTalents.map(talent => (
-                <Chip key={talent} compact style={styles.talentChip}>
-                  {TALENT_LABELS[talent] ?? talent}
-                </Chip>
-              ))}
-            </View>
-
-            <View style={styles.engineRow}>
-              <View style={styles.engineInfo}>
-                <Text variant="labelSmall" style={styles.engineLabel}>
-                  {tp.detailSheet.engineLabel}
-                </Text>
-                <Text variant="bodyMedium" numberOfLines={1}>
-                  {activeModelName ?? tp.detailSheet.noModelSelected}
-                </Text>
-              </View>
-              <Button
-                mode="text"
-                compact
-                onPress={() => {
-                  handleClose();
-                  navigation.navigate(ROUTES.MODELS);
-                }}>
-                {tp.detailSheet.changeModel}
-              </Button>
-            </View>
-            <HelperText type="info" visible>
-              {tp.detailSheet.resultHint}
-            </HelperText>
-
-            <View style={styles.inputLabelRow}>
-              <Text variant="labelLarge" style={styles.inputLabel}>
-                {tp.detailSheet.inputLabel}
+            <ThreadSection title="The task">
+              <Text variant="bodyMedium" style={styles.sheetDescription}>
+                {pattern.description}
               </Text>
-              <Button
-                mode="text"
-                compact
-                icon="paperclip"
-                onPress={handleAttach}
-                disabled={attachBusy || isRunning}
-                loading={attachBusy}
-                testID="pattern-attach-button">
-                {tp.detailSheet.attachButton}
-              </Button>
-            </View>
-            {attachment ? (
-              <View style={styles.attachmentRow}>
-                <Chip
-                  icon="file-document-outline"
-                  onClose={handleRemoveAttachment}
-                  testID="pattern-attachment-chip">
-                  {attachment.filename}
-                </Chip>
-              </View>
-            ) : null}
-            {attachment?.truncated ? (
-              <HelperText type="info" visible>
-                {t(tp.detailSheet.attachedTruncatedNote, {
-                  count: MAX_ATTACHMENT_CHARS,
-                })}
-              </HelperText>
-            ) : null}
-            {attachError ? (
-              <HelperText type="error" visible>
-                {attachError}
-              </HelperText>
-            ) : null}
-            <Sheet.TextInput
-              multiline
-              numberOfLines={6}
-              value={inputText}
-              onChangeText={setInputText}
-              placeholder={tp.detailSheet.inputPlaceholder}
-              placeholderTextColor={theme.colors.onSurfaceVariant}
-              style={styles.sheetInput}
-              textAlignVertical="top"
-              testID="pattern-input"
-            />
-            <HelperText type="info" visible>
-              {tp.detailSheet.attachHint}
-            </HelperText>
 
+              <View style={styles.metaRow}>
+                <Chip compact style={styles.categoryChip}>
+                  {pattern.category}
+                </Chip>
+                <Chip
+                  compact
+                  style={pattern.isFree ? styles.freeChip : styles.proChip}>
+                  {pattern.isFree ? tp.freeBadge : tp.proBadge}
+                </Chip>
+                {pattern.suggestedTalents.map(talent => (
+                  <Chip key={talent} compact style={styles.talentChip}>
+                    {TALENT_LABELS[talent] ?? talent}
+                  </Chip>
+                ))}
+              </View>
+            </ThreadSection>
+            <ThreadSection title="Run with your model">
+              <View style={styles.engineRow}>
+                <View style={styles.engineInfo}>
+                  <Text variant="labelSmall" style={styles.engineLabel}>
+                    {tp.detailSheet.engineLabel}
+                  </Text>
+                  <Text variant="bodyMedium" numberOfLines={1}>
+                    {activeModelName ?? tp.detailSheet.noModelSelected}
+                  </Text>
+                </View>
+                <Button
+                  mode="text"
+                  compact
+                  onPress={() => {
+                    handleClose();
+                    navigation.navigate(ROUTES.MODELS);
+                  }}>
+                  {tp.detailSheet.changeModel}
+                </Button>
+              </View>
+              <HelperText type="info" visible>
+                {tp.detailSheet.resultHint}
+              </HelperText>
+            </ThreadSection>
+            <ThreadSection title="Your source material">
+              <View style={styles.inputLabelRow}>
+                <Text variant="labelLarge" style={styles.inputLabel}>
+                  {tp.detailSheet.inputLabel}
+                </Text>
+                <Button
+                  mode="text"
+                  compact
+                  icon="paperclip"
+                  onPress={handleAttach}
+                  disabled={attachBusy || isRunning}
+                  loading={attachBusy}
+                  testID="pattern-attach-button">
+                  {tp.detailSheet.attachButton}
+                </Button>
+              </View>
+              {attachment ? (
+                <View style={styles.attachmentRow}>
+                  <Chip
+                    icon="file-document-outline"
+                    onClose={handleRemoveAttachment}
+                    testID="pattern-attachment-chip">
+                    {attachment.filename}
+                  </Chip>
+                </View>
+              ) : null}
+              {attachment?.truncated ? (
+                <HelperText type="info" visible>
+                  {t(tp.detailSheet.attachedTruncatedNote, {
+                    count: MAX_ATTACHMENT_CHARS,
+                  })}
+                </HelperText>
+              ) : null}
+              {attachError ? (
+                <HelperText type="error" visible>
+                  {attachError}
+                </HelperText>
+              ) : null}
+              <Sheet.TextInput
+                multiline
+                numberOfLines={6}
+                value={inputText}
+                onChangeText={setInputText}
+                placeholder={tp.detailSheet.inputPlaceholder}
+                placeholderTextColor={theme.colors.onSurfaceVariant}
+                style={styles.sheetInput}
+                textAlignVertical="top"
+                testID="pattern-input"
+              />
+              <HelperText type="info" visible>
+                {tp.detailSheet.attachHint}
+              </HelperText>
+            </ThreadSection>
             {error ? (
               <HelperText type="error" visible>
                 {error}

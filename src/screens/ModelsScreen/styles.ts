@@ -3,34 +3,27 @@ import {Theme} from '../../utils/types';
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    safeArea: {
-      flex: 1,
-    },
-    container: {
-      flex: 1,
-      padding: 2,
-      backgroundColor: theme.colors.background,
-    },
-    listContainer: {
-      paddingBottom: 150,
-    },
-    header: {
-      paddingVertical: 12,
-      paddingHorizontal: 16,
+    container: {paddingHorizontal: 20},
+    listContainer: {paddingBottom: 40},
+    inventoryHeader: {gap: 20, marginBottom: 16},
+    readinessRow: {
       flexDirection: 'row',
-      justifyContent: 'flex-end',
+      flexWrap: 'wrap',
       alignItems: 'center',
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.divider,
+      gap: 18,
     },
-    filterContainer: {
+    readinessCopy: {flex: 1, minWidth: 180, gap: 8},
+    supporting: {color: theme.colors.textSecondary, lineHeight: 22},
+    eyebrow: {color: theme.colors.primary, letterSpacing: 1.2},
+    inventoryStats: {
       flexDirection: 'row',
-      padding: 4,
-      gap: 1,
-      justifyContent: 'flex-end',
+      flexWrap: 'wrap',
+      gap: 16,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.border,
+      paddingTop: 16,
     },
-    filterIcon: {
-      borderRadius: 8,
-      marginHorizontal: 2,
-    },
+    stat: {flex: 1, minWidth: 90, gap: 4},
+    sourceActions: {flexDirection: 'row', flexWrap: 'wrap', gap: 12},
+    inventoryTitle: {paddingHorizontal: 4},
   });

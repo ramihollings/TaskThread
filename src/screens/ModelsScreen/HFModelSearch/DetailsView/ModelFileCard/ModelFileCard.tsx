@@ -1,8 +1,7 @@
 import React, {FC, useState, useContext, useMemo} from 'react';
-import {Alert, View, StyleSheet, Pressable} from 'react-native';
+import {Alert, View, Pressable} from 'react-native';
 import {computed} from 'mobx';
 import {observer} from 'mobx-react';
-import LinearGradient from 'react-native-linear-gradient';
 import {
   IconButton,
   Text,
@@ -10,6 +9,7 @@ import {
   Snackbar,
   Portal,
   Chip,
+  ProgressBar,
 } from 'react-native-paper';
 
 import {useTheme, useMemoryCheck} from '../../../../../hooks';
@@ -62,7 +62,6 @@ export const ModelFileCard: FC<ModelFileCardProps> = observer(
       () => createStyles(theme, isProjection),
       [theme, isProjection],
     );
-    const HF_YELLOW = '#FFD21E';
 
     // Check if we have all the necessary data, as some are fetched async, like size.
     const isModelInfoReady = Boolean(
@@ -274,24 +273,33 @@ export const ModelFileCard: FC<ModelFileCardProps> = observer(
       <View
         style={styles.fileCardContainer}
         testID={`model-file-card-${modelFile.rfilename}`}>
-        <LinearGradient
-          colors={[theme.dark ? HF_YELLOW + '90' : HF_YELLOW, 'transparent']}
-          locations={[1, 1]}
-          start={{x: 0, y: 0}}
-          end={{x: 1, y: 0}}
-          style={[
-            StyleSheet.absoluteFill,
-            {width: `${downloadProgress}%`},
-            styles.gradientBackground,
-          ]}
-        />
+        {isDownloading && (
+          <ProgressBar
+            progress={downloadProgress / 100}
+            color={theme.colors.primary}
+            style={styles.progressBar}
+          />
+        )}
         <View style={styles.fileContent}>
+          <View style={styles.fileReadiness}>
+            <Text style={styles.fileKind}>
+              {isProjection ? 'VISION COMPONENT' : 'LOCAL MODEL FILE'}
+            </Text>
+            <Text style={styles.fileStatus}>
+              {isDownloaded
+                ? 'On device'
+                : isDownloading
+                  ? `${Math.round(downloadProgress)}% downloaded`
+                  : isBookmarked
+                    ? 'Saved in library'
+                    : 'Ready to add'}
+            </Text>
+          </View>
           <View style={styles.header}>
             <View style={styles.fileInfo}>
               <Text
                 variant="titleSmall"
-                numberOfLines={1}
-                ellipsizeMode="middle"
+                numberOfLines={3}
                 style={styles.fileName}
                 testID={`model-file-name-${modelFile.rfilename}`}>
                 {modelFile.rfilename}
@@ -368,53 +376,60 @@ export const ModelFileCard: FC<ModelFileCardProps> = observer(
                 </Text>
               )}
             </View>
-            <View style={styles.fileActions}>
+          </View>
+          <View style={styles.fileActions}>
+            <IconButton
+              accessibilityLabel={
+                isBookmarked ? 'Remove saved model' : 'Save model to library'
+              }
+              testID="bookmark-button"
+              icon={isBookmarked ? 'bookmark' : 'bookmark-outline'}
+              onPress={toggleBookmark}
+              size={20}
+              animated
+            />
+            {isDownloading ? (
               <IconButton
-                testID="bookmark-button"
-                icon={isBookmarked ? 'bookmark' : 'bookmark-outline'}
-                onPress={toggleBookmark}
+                testID="cancel-button"
+                icon="close"
+                onPress={handleCancel}
                 size={20}
                 animated
               />
-              {isDownloading ? (
-                <IconButton
-                  testID="cancel-button"
-                  icon="close"
-                  onPress={handleCancel}
-                  size={20}
-                  animated
-                />
-              ) : (
-                <Tooltip
-                  enterTouchDelay={50}
-                  title={
-                    isModelInfoReady && !modelFile.canFitInStorage
-                      ? l10n.models.modelFile.warnings.storage.message
-                      : ''
-                  }>
-                  <View>
-                    <IconButton
-                      testID="download-button"
-                      accessibilityLabel="Download model"
-                      icon={downloadIcon}
-                      onPress={
-                        isDownloaded
-                          ? handleDelete
-                          : isDownloading
-                            ? handleCancel
-                            : handleDownload
-                      }
-                      size={20}
-                      animated
-                      disabled={
-                        !isModelInfoReady ||
-                        (!isDownloaded && !modelFile.canFitInStorage)
-                      }
-                    />
-                  </View>
-                </Tooltip>
-              )}
-            </View>
+            ) : (
+              <Tooltip
+                enterTouchDelay={50}
+                title={
+                  isModelInfoReady && !modelFile.canFitInStorage
+                    ? l10n.models.modelFile.warnings.storage.message
+                    : ''
+                }>
+                <View>
+                  <IconButton
+                    testID="download-button"
+                    accessibilityLabel={
+                      isDownloaded
+                        ? 'Delete downloaded model'
+                        : 'Download model'
+                    }
+                    icon={downloadIcon}
+                    onPress={
+                      isDownloaded
+                        ? handleDelete
+                        : isDownloading
+                          ? handleCancel
+                          : handleDownload
+                    }
+                    size={20}
+                    animated
+                    disabled={
+                      !isModelInfoReady ||
+                      (!isDownloaded && !modelFile.canFitInStorage)
+                    }
+                  />
+                </View>
+              </Tooltip>
+            )}
           </View>
         </View>
         <Portal>
@@ -441,13 +456,15 @@ export const ModelFileCard: FC<ModelFileCardProps> = observer(
         </Portal>
 
         {/* Vision Download Options Sheet */}
-        <VisionDownloadSheet
-          isVisible={showVisionSheet}
-          onClose={() => setShowVisionSheet(false)}
-          hfModel={hfModel}
-          modelFile={modelFile}
-          convertedModel={convertedModel}
-        />
+        {showVisionSheet && (
+          <VisionDownloadSheet
+            isVisible={showVisionSheet}
+            onClose={() => setShowVisionSheet(false)}
+            hfModel={hfModel}
+            modelFile={modelFile}
+            convertedModel={convertedModel}
+          />
+        )}
       </View>
     );
   },

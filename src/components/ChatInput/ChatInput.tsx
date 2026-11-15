@@ -35,7 +35,13 @@ import {MessageType} from '../../utils/types';
 import {L10nContext, UserContext} from '../../utils';
 import {t} from '../../locales';
 
-import {SendButton, StopButton, Menu, VoiceChip, DownloadProgressCard} from '..';
+import {
+  SendButton,
+  StopButton,
+  Menu,
+  VoiceChip,
+  DownloadProgressCard,
+} from '..';
 
 export interface ChatInputTopLevelProps {
   /** Whether the AI is currently streaming tokens */
@@ -194,8 +200,7 @@ export const ChatInput = observer(
       getCurrentText: () => valueRef.current,
     });
     const isMicDisabled =
-      voice.state === 'requesting-permission' ||
-      voice.state === 'transcribing';
+      voice.state === 'requesting-permission' || voice.state === 'transcribing';
     const handleMicPress = () => {
       if (voice.state === 'downloading-model') {
         voice.cancel();
@@ -380,8 +385,8 @@ export const ChatInput = observer(
       outputRange: ['0deg', '180deg'],
     });
 
-    const onSurfaceColor = currentActivePal?.color?.[0] || theme.colors.text;
-    const onSurfaceColorVariant = onSurfaceColor + '55'; // for disabled state or placeholder text
+    const onSurfaceColor = theme.colors.onSurface;
+    const onSurfaceColorVariant = theme.colors.onSurfaceVariant; // for disabled state or placeholder text
     // // Plus button state
     const isPlusButtonEnabled = !isStreaming && isVisionEnabled;
     const plusColor = isPlusButtonEnabled
@@ -615,7 +620,7 @@ export const ChatInput = observer(
                         color: onSurfaceColor,
                       },
                     ]}>
-                    Pal:{' '}
+                    Thread:{' '}
                     <Text
                       style={[
                         styles.palNameValueCompact,

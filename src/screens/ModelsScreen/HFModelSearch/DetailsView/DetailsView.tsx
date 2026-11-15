@@ -65,81 +65,83 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
 
   return (
     <View style={styles.content}>
-      <View style={styles.header}>
-        <View style={styles.authorRow}>
-          <Text variant="headlineSmall" style={styles.modelAuthor}>
-            {hfModel.author}
-          </Text>
-          {isVision && (
-            <ModelTypeTag
-              type="vision"
-              label={l10n.models?.vision || 'Vision'}
-              size="medium"
-            />
-          )}
-          {isMTP && (
-            <Chip
-              icon="rocket-launch-outline"
-              compact
-              style={styles.stat}
-              textStyle={styles.statText}
-              mode="outlined"
-              testID="mtp-capability-badge">
-              {l10n.models.modelCapabilities.mtp}
-            </Chip>
-          )}
-        </View>
-        <View style={styles.titleContainer}>
-          <Tooltip title={hfModel.id}>
-            <Text
-              ellipsizeMode="middle"
-              numberOfLines={1}
-              variant="headlineSmall"
-              style={styles.modelTitle}>
-              {extractHFModelTitle(hfModel.id)}
-            </Text>
-          </Tooltip>
-        </View>
-        <View style={styles.modelStats}>
-          <Chip
-            icon="clock"
-            compact
-            style={styles.stat}
-            textStyle={styles.statText}
-            mode="outlined">
-            {timeAgo(hfModel.lastModified, l10n, 'long')}
-          </Chip>
-          <Chip
-            icon="download"
-            compact
-            style={styles.stat}
-            textStyle={styles.statText}
-            mode="outlined">
-            {formatNumber(hfModel.downloads, 0)}
-          </Chip>
-          <Chip
-            icon="heart"
-            compact
-            style={styles.stat}
-            textStyle={styles.statText}
-            mode="outlined">
-            {formatNumber(hfModel.likes, 0)}
-          </Chip>
-          {hfModel.trendingScore > 20 && (
-            <Chip
-              icon="trending-up"
-              style={styles.stat}
-              compact
-              mode="outlined">
-              🔥
-            </Chip>
-          )}
-        </View>
-        <Text variant="titleLarge" style={styles.sectionTitle}>
-          {l10n.models.details.title}
-        </Text>
-      </View>
       <BottomSheetFlatList
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <View style={styles.authorRow}>
+              <Text variant="headlineSmall" style={styles.modelAuthor}>
+                {hfModel.author}
+              </Text>
+              {isVision && (
+                <ModelTypeTag
+                  type="vision"
+                  label={l10n.models?.vision || 'Vision'}
+                  size="medium"
+                />
+              )}
+              {isMTP && (
+                <Chip
+                  icon="rocket-launch-outline"
+                  compact
+                  style={styles.stat}
+                  textStyle={styles.statText}
+                  mode="outlined"
+                  testID="mtp-capability-badge">
+                  {l10n.models.modelCapabilities.mtp}
+                </Chip>
+              )}
+            </View>
+            <View style={styles.titleContainer}>
+              <Tooltip title={hfModel.id}>
+                <Text
+                  ellipsizeMode="middle"
+                  numberOfLines={3}
+                  variant="headlineSmall"
+                  style={styles.modelTitle}>
+                  {extractHFModelTitle(hfModel.id)}
+                </Text>
+              </Tooltip>
+            </View>
+            <View style={styles.modelStats}>
+              <Chip
+                icon="clock"
+                compact
+                style={styles.stat}
+                textStyle={styles.statText}
+                mode="outlined">
+                {timeAgo(hfModel.lastModified, l10n, 'long')}
+              </Chip>
+              <Chip
+                icon="download"
+                compact
+                style={styles.stat}
+                textStyle={styles.statText}
+                mode="outlined">
+                {formatNumber(hfModel.downloads, 0)}
+              </Chip>
+              <Chip
+                icon="heart"
+                compact
+                style={styles.stat}
+                textStyle={styles.statText}
+                mode="outlined">
+                {formatNumber(hfModel.likes, 0)}
+              </Chip>
+              {hfModel.trendingScore > 20 && (
+                <Chip
+                  icon="trending-up"
+                  style={styles.stat}
+                  compact
+                  mode="outlined">
+                  🔥
+                </Chip>
+              )}
+            </View>
+            <Text variant="titleLarge" style={styles.sectionTitle}>
+              {l10n.models.details.title}
+            </Text>
+          </View>
+        }
         data={llmFiles}
         keyExtractor={(item: ModelFile) => item.rfilename}
         renderItem={renderItem}

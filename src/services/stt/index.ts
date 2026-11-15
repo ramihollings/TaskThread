@@ -2,12 +2,13 @@ export * from './types';
 export * from './constants';
 export {resolveSttSource} from './selectSource';
 export type {SttSourceResolution, ResolveSttSourceInput} from './selectSource';
-export {
-  checkMicPermission,
-  requestMicPermission,
-} from './permissions';
+export {checkMicPermission, requestMicPermission} from './permissions';
 export type {MicPermissionResult, MicPermissionRationale} from './permissions';
-export {WhisperEngine, whisperEngine, pcmChunksToFloat32} from './whisperEngine';
+export {
+  WhisperEngine,
+  whisperEngine,
+  pcmChunksToFloat32,
+} from './whisperEngine';
 export type {WhisperEngineDeps, WhisperEngineFs} from './whisperEngine';
 export {
   startCloudRecording,

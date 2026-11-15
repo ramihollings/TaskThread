@@ -7,11 +7,16 @@ import 'react-native-get-random-values';
 import {observer} from 'mobx-react-lite';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import {pick, types} from '@react-native-documents/picker';
-import {Portal, Snackbar} from 'react-native-paper';
+import {Portal, Snackbar, Text, Button} from 'react-native-paper';
 
 import {useTheme} from '../../hooks';
 
-import {FABGroup} from './FABGroup';
+import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
+import {
+  ThreadAvatar,
+  useThreadAvatarConfig,
+} from '../../components/ThreadAvatar';
+import {ModelsHeaderRight} from '../../components/ModelsHeaderRight';
 import {ModelCard} from './ModelCard';
 import {createStyles} from './styles';
 import {HFModelSearch} from './HFModelSearch';
@@ -55,6 +60,7 @@ export const ModelsScreen: React.FC = observer(() => {
 
   const theme = useTheme();
   const styles = createStyles(theme);
+  const {config} = useThreadAvatarConfig();
 
   const filters = uiStore.pageStates.modelsScreen.filters;
   const expandedGroups = uiStore.pageStates.modelsScreen.expandedGroups;
@@ -278,7 +284,7 @@ export const ModelsScreen: React.FC = observer(() => {
       result = result.filter(model => model.isDownloaded);
     }
     if (!filters.includes('grouped')) {
-      result = result.sort((a, b) => {
+      result = [...result].sort((a, b) => {
         if (a.isDownloaded && !b.isDownloaded) {
           return -1;
         }
@@ -309,10 +315,12 @@ export const ModelsScreen: React.FC = observer(() => {
     if (!filters.includes('grouped')) {
       return {
         [UIStore.GROUP_KEYS.READY_TO_USE]: filteredAndSortedModels.filter(
-          model => model.isDownloaded,
+          model => model.isDownloaded || model.origin === ModelOrigin.REMOTE,
         ),
         [UIStore.GROUP_KEYS.AVAILABLE_TO_DOWNLOAD]:
-          filteredAndSortedModels.filter(model => !model.isDownloaded),
+          filteredAndSortedModels.filter(
+            model => !model.isDownloaded && model.origin !== ModelOrigin.REMOTE,
+          ),
       };
     }
 
@@ -360,6 +368,7 @@ export const ModelsScreen: React.FC = observer(() => {
         description={description}
         onPress={() => toggleGroup(group.type)}>
         <FlatList
+          scrollEnabled={false}
           data={group.items}
           keyExtractor={subItem => subItem.id}
           renderItem={({item: subItem}) => (
@@ -383,7 +392,14 @@ export const ModelsScreen: React.FC = observer(() => {
     .filter(group => group.items.length > 0);
 
   return (
-    <View style={styles.container} testID="models-screen">
+    <ThreadPage
+      title="Models"
+      eyebrow="Your library"
+      description="Choose what powers your Thread. Keep local models ready, or connect your own provider."
+      action={<ModelsHeaderRight />}
+      scroll={false}
+      style={styles.container}
+      testID="models-screen">
       {/* Show Error Snackbar only if no dialog is visible */}
       {!isShowingErrorDialog && activeError && (
         <ErrorSnackbar
@@ -395,6 +411,109 @@ export const ModelsScreen: React.FC = observer(() => {
       )}
 
       <FlatList
+        ListHeaderComponent={
+          <View style={styles.inventoryHeader}>
+            <ThreadSection>
+              <View style={styles.readinessRow}>
+                <ThreadAvatar size={80} config={config} paused />
+                <View style={styles.readinessCopy}>
+                  <Text variant="labelMedium" style={styles.eyebrow}>
+                    POWERING YOUR THREAD
+                  </Text>
+                  <Text variant="titleLarge">
+                    {modelStore.activeModel?.name || 'Choose a model to begin'}
+                  </Text>
+                  <Text style={styles.supporting}>
+                    {modelStore.isContextLoading
+                      ? 'Getting your model ready…'
+                      : !modelStore.engine
+                        ? 'Selected, but not loaded. Load this model to start a conversation.'
+                        : modelStore.activeModel?.origin === ModelOrigin.REMOTE
+                          ? `Connected through ${modelStore.activeModel.serverName || 'your provider'}`
+                          : 'Loaded on this device'}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.inventoryStats}>
+                <View style={styles.stat}>
+                  <Text variant="headlineSmall">
+                    {
+                      models.filter(
+                        model =>
+                          model.isDownloaded &&
+                          model.origin !== ModelOrigin.REMOTE,
+                      ).length
+                    }
+                  </Text>
+                  <Text style={styles.supporting}>On device</Text>
+                </View>
+                <View style={styles.stat}>
+                  <Text variant="headlineSmall">
+                    {
+                      models.filter(
+                        model => model.origin === ModelOrigin.REMOTE,
+                      ).length
+                    }
+                  </Text>
+                  <Text style={styles.supporting}>Remote models</Text>
+                </View>
+                <View style={styles.stat}>
+                  <Text variant="headlineSmall">
+                    {serverStore.servers.length}
+                  </Text>
+                  <Text style={styles.supporting}>Providers</Text>
+                </View>
+              </View>
+            </ThreadSection>
+            <ThreadSection
+              title="Add to your library"
+              description="Find a model, import a file, or use a connected server.">
+              <View style={styles.sourceActions} testID="model-source-actions">
+                <Button
+                  mode="contained-tonal"
+                  icon="magnify"
+                  testID="hf-fab"
+                  onPress={() => setHFSearchVisible(true)}>
+                  Discover models
+                </Button>
+                <Button
+                  mode="outlined"
+                  icon="file-plus-outline"
+                  testID="local-fab"
+                  onPress={handleAddLocalModel}
+                  disabled={isCopyingModel}>
+                  Import local file
+                </Button>
+                <Button
+                  mode="outlined"
+                  icon="cloud-outline"
+                  testID="remote-fab"
+                  onPress={handleAddRemoteModel}>
+                  Connect provider
+                </Button>
+                {serverStore.servers.length > 0 && (
+                  <Button
+                    mode="text"
+                    testID="manage-servers-button"
+                    onPress={handleManageServers}>
+                    Manage providers
+                  </Button>
+                )}
+              </View>
+            </ThreadSection>
+            <Text variant="titleMedium" style={styles.inventoryTitle}>
+              Your inventory
+            </Text>
+          </View>
+        }
+        ListEmptyComponent={
+          <ThreadSection title="Your library is ready for a model">
+            <Text style={styles.supporting}>
+              Discover a model or import a local file above. Check the filters
+              if you already have models.
+            </Text>
+          </ThreadSection>
+        }
         testID="flat-list"
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
@@ -442,13 +561,6 @@ export const ModelsScreen: React.FC = observer(() => {
         duration={86400000}>
         {l10n.models.fileManagement.copyingModel}
       </Snackbar>
-      <FABGroup
-        onAddHFModel={() => setHFSearchVisible(true)}
-        onAddLocalModel={handleAddLocalModel}
-        onAddRemoteModel={handleAddRemoteModel}
-        onManageServers={handleManageServers}
-        hasServers={serverStore.servers.length > 0}
-      />
       <ModelSettingsSheet
         isVisible={settingsVisible}
         onClose={handleCloseSettings}
@@ -471,6 +583,6 @@ export const ModelsScreen: React.FC = observer(() => {
         }}
         serverId={selectedServerId}
       />
-    </View>
+    </ThreadPage>
   );
 });

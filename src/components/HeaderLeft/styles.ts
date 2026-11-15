@@ -1,11 +1,18 @@
 import {StyleSheet} from 'react-native';
 
 export const styles = StyleSheet.create({
+  row: {flexDirection: 'row', alignItems: 'center'},
   menuIcon: {
-    // Minimum 44pt touch target for iOS accessibility guidelines
-    height: 44,
+    height: 48,
+    width: 48,
+    marginHorizontal: 4,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  backIcon: {
+    height: 48,
     width: 44,
-    marginHorizontal: 11,
+    marginLeft: 8,
     justifyContent: 'center',
     alignItems: 'center',
   },

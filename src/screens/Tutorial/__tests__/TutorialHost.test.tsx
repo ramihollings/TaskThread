@@ -59,7 +59,7 @@ describe('TutorialHost', () => {
   it('Next advances through the steps', () => {
     const {getByTestId, getByText} = render(<TutorialHost />);
     fireEvent.press(getByTestId('tutorial-next'));
-    expect(getByText('Switch Threads')).toBeTruthy();
+    expect(getByText('One Thread, many ways to think')).toBeTruthy();
     expect(getByText('Step 2 of 6')).toBeTruthy();
   });
 

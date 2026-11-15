@@ -1,0 +1,91 @@
+{
+  "version": "thread-avatar-v3",
+  "versionedOn": "2026-11-15",
+  "sourceApplicationBaseCommit": "0bcf39133b7e8cbc4442ef23bda2b04bd9ab2d37",
+  "provenance": "Static studies of the procedural SVG renderer, following the owner-supplied champagne filament reference. Exported using buildThreadGeometry, getStrandStroke, shadeThreadColor and the current ThreadAvatar gradients/surface styles. These are renderer artwork studies, not app screenshots. No native frame-rate claim. Launcher artwork versions, masters and current.json are unchanged.",
+  "motion": "The app animates precomputed geometry with continuous UI-thread transforms and dash flow; these files show the identity pose.",
+  "sources": [
+    {
+      "filename": "src/components/ThreadAvatar/threadKnot.ts",
+      "sha256": "f6b34844a97e4ac8d170dc281a3fea78408a055aee0e4636da5cfa30acf13404"
+    },
+    {
+      "filename": "src/components/ThreadAvatar/ThreadAvatar.tsx",
+      "sha256": "7c012c9a458f7b0fbfdcaa3e5bb8b45e40620ae02025c61b14cf2e5b9f129293"
+    }
+  ],
+  "studies": [
+    {
+      "filename": "filament.svg",
+      "kind": "static-renderer-study",
+      "width": 800,
+      "height": 800,
+      "viewBox": [0, 0, 200, 200],
+      "config": {
+        "density": 16,
+        "pattern": "SOLID",
+        "dimension": "GLOWING_FIBERS",
+        "motionChaos": 0.12,
+        "geometryPreset": {
+          "p": 5,
+          "q": 6
+        },
+        "baseColor": "#FFE5B4",
+        "material": "LUMINOUS",
+        "motionSpeed": 0.7,
+        "glow": 0.45,
+        "strandWidth": 0.8,
+        "depth": 0.7
+      },
+      "sha256": "2b7e341b81b3bc849e63f3b31b014fe0b69c027a2fc02b590090402ec781df2f"
+    },
+    {
+      "filename": "ribbon.svg",
+      "kind": "static-renderer-study",
+      "width": 800,
+      "height": 800,
+      "viewBox": [0, 0, 200, 200],
+      "config": {
+        "density": 6,
+        "pattern": "SOLID",
+        "dimension": "ORIGAMI_RIBBON",
+        "motionChaos": 0.12,
+        "geometryPreset": {
+          "p": 5,
+          "q": 6
+        },
+        "baseColor": "#FFE5B4",
+        "material": "BRUSHED",
+        "motionSpeed": 0.7,
+        "glow": 0.12,
+        "strandWidth": 1.1,
+        "depth": 0.9
+      },
+      "sha256": "56deb415229e016fadce27b2974f14b3c574bb3770b707b1bfb46bb7eb0676b3"
+    },
+    {
+      "filename": "signal.svg",
+      "kind": "static-renderer-study",
+      "width": 800,
+      "height": 800,
+      "viewBox": [0, 0, 200, 200],
+      "config": {
+        "density": 12,
+        "pattern": "DATA_STREAM",
+        "dimension": "GLOWING_FIBERS",
+        "motionChaos": 0.3,
+        "geometryPreset": {
+          "p": 5,
+          "q": 6
+        },
+        "baseColor": "#B7DDF2",
+        "material": "LUMINOUS",
+        "motionSpeed": 1.1,
+        "glow": 0.45,
+        "strandWidth": 0.8,
+        "depth": 0.7
+      },
+      "sha256": "cbe880694acdad21adbb6747b8404065933afdf170de39774564c4bfa2312979"
+    }
+  ]
+}

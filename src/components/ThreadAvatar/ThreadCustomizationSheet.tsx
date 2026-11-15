@@ -1,32 +1,29 @@
-/**
- * <ThreadCustomizationSheet /> — bottom sheet for tweaking the Thread
- * avatar's non-color physical parameters (spec Part 1).
- *
- * Sliders (via the app's existing InputSlider) for density and motion,
- * segmented pills for pattern / dimension / geometry. Every change is
- * applied live through `onChange` and persisted to AsyncStorage here,
- * so the choice survives restart even if the parent never saves.
- * Additive only: it never touches theme tokens or other screens.
- */
 import * as React from 'react';
-import {StyleSheet, View} from 'react-native';
+import {
+  StyleSheet,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import {Button, Text} from 'react-native-paper';
 import {useTheme} from '../../hooks';
-
 import {InputSlider} from '../InputSlider';
 import {Sheet} from '../Sheet';
 import {ThreadAvatar} from './ThreadAvatar';
-
+import {
+  threadAvatarPreferences,
+  useThreadAvatarConfig,
+} from './avatarPreferences';
 import {
   DEFAULT_THREAD_AVATAR_CONFIG,
   DENSITY_MAX,
   DENSITY_MIN,
   GEOMETRY_PRESETS,
+  THREAD_PALETTES,
+  THREAD_STYLE_PRESETS,
   clampThreadAvatarConfig,
-  saveThreadAvatarConfig,
+  type ThreadAiState,
   type ThreadAvatarConfig,
-  type ThreadDimension,
-  type ThreadPattern,
 } from './threadKnot';
 
 export interface ThreadCustomizationSheetProps {
@@ -35,88 +32,209 @@ export interface ThreadCustomizationSheetProps {
   onChange: (config: ThreadAvatarConfig) => void;
   onClose: () => void;
 }
-
-const ChoiceButtons = ({
+const Choices = ({
   value,
-  onValueChange,
-  buttons,
+  options,
+  onChange,
 }: {
   value: string;
-  onValueChange: (value: string) => void;
-  buttons: Array<{value: string; label: string}>;
+  options: Array<{value: string; label: string}>;
+  onChange: (value: string) => void;
 }) => (
-  <View style={{gap: 6}}>
-    {buttons.map(option => (
+  <View style={styles.choices}>
+    {options.map(option => (
       <Button
         key={option.value}
         mode={value === option.value ? 'contained-tonal' : 'outlined'}
         accessibilityLabel={option.label}
         accessibilityState={{selected: value === option.value}}
+        style={styles.choice}
         contentStyle={{minHeight: 48}}
-        onPress={() => onValueChange(option.value)}>
+        onPress={() => onChange(option.value)}>
         {option.label}
       </Button>
     ))}
   </View>
 );
-
-const PATTERN_OPTIONS: Array<{value: ThreadPattern; label: string}> = [
-  {value: 'SOLID', label: 'Solid'},
-  {value: 'DASHED', label: 'Dashed'},
-  {value: 'DATA_STREAM', label: 'Data stream'},
-  {value: 'BRAIDED', label: 'Braided'},
-];
-
-const DIMENSION_OPTIONS: Array<{value: ThreadDimension; label: string}> = [
-  {value: 'GLOWING_FIBERS', label: 'Glowing fibers'},
-  {value: 'ORIGAMI_RIBBON', label: 'Origami ribbon'},
+const states: Array<{value: ThreadAiState; label: string}> = [
+  {value: 'IDLE', label: 'Idle'},
+  {value: 'LISTENING', label: 'Listening'},
+  {value: 'THINKING', label: 'Thinking'},
+  {value: 'SPEAKING', label: 'Speaking'},
 ];
 
 export const ThreadCustomizationSheet: React.FC<
   ThreadCustomizationSheetProps
-> = ({visible, config, onChange, onClose}) => {
+> = ({visible, config: configProp, onChange, onClose}) => {
   const theme = useTheme();
-  const update = React.useCallback(
-    (patch: Partial<ThreadAvatarConfig>) => {
-      const next = clampThreadAvatarConfig({...config, ...patch});
+  const {width} = useWindowDimensions();
+  const {updateConfig, resetConfig, saving, error} = useThreadAvatarConfig();
+  const config = clampThreadAvatarConfig(configProp);
+  const [previewState, setPreviewState] = React.useState<ThreadAiState>('IDLE');
+  const update = (patch: Partial<ThreadAvatarConfig>) => {
+    const next = clampThreadAvatarConfig({...config, ...patch});
+    updateConfig(patch);
+    if (onChange !== updateConfig) {
       onChange(next);
-      void saveThreadAvatarConfig(next);
-    },
-    [config, onChange],
+    }
+  };
+  const close = () => {
+    void threadAvatarPreferences.flush();
+    onClose();
+  };
+  const reset = () => {
+    resetConfig();
+    if (onChange !== updateConfig) {
+      onChange({...DEFAULT_THREAD_AVATAR_CONFIG});
+    }
+  };
+  const section = (title: string, description?: string) => (
+    <View style={styles.sectionHeading}>
+      <Text variant="titleMedium">{title}</Text>
+      {description ? (
+        <Text
+          variant="bodySmall"
+          style={{color: theme.colors.onSurfaceVariant}}>
+          {description}
+        </Text>
+      ) : null}
+    </View>
   );
-
-  const reset = React.useCallback(() => {
-    const next = {...DEFAULT_THREAD_AVATAR_CONFIG};
-    onChange(next);
-    void saveThreadAvatarConfig(next);
-  }, [onChange]);
-
+  const slider = (
+    id: string,
+    label: string,
+    value: number,
+    min: number,
+    max: number,
+    key: 'motionChaos' | 'motionSpeed' | 'glow' | 'strandWidth' | 'depth',
+    description: string,
+  ) => (
+    <InputSlider
+      testID={id}
+      label={label}
+      accessibilityLabel={label}
+      description={description}
+      value={value}
+      min={min}
+      max={max}
+      step={0.05}
+      precision={2}
+      showInput={false}
+      debounceMs={0}
+      onValueChange={next => update({[key]: next})}
+    />
+  );
   return (
-    <Sheet isVisible={visible} onClose={onClose} title="Avatar">
+    <Sheet isVisible={visible} onClose={close} title="Your Thread">
       <Sheet.ScrollView
         testID="thread-customization-content"
         contentContainerStyle={styles.content}>
         <View testID="thread-customization-preview" style={styles.previewStage}>
+          <Text style={styles.eyebrow}>A LITTLE MORE YOU</Text>
           <ThreadAvatar
             testID="thread-customization-preview-avatar"
-            size={112}
+            size={Math.min(224, width - 64)}
             config={config}
+            aiState={previewState}
             paused={!visible}
           />
           <Text style={styles.previewCaption}>
-            {config.dimension === 'ORIGAMI_RIBBON'
-              ? 'Origami Ribbon'
-              : 'Glowing Fibers'}{' '}
-            · {config.geometryPreset.p}:{config.geometryPreset.q} ·{' '}
-            {config.density} strands
+            {config.density}{' '}
+            {config.dimension === 'ORIGAMI_RIBBON' ? 'ribbons' : 'filaments'} ·{' '}
+            {config.material.toLowerCase()}
           </Text>
         </View>
-        <View style={styles.divider} />
+        <Choices
+          value={previewState}
+          options={states}
+          onChange={value => setPreviewState(value as ThreadAiState)}
+        />
+        {section(
+          'Find your starting point',
+          'Choose a look, then make every detail yours.',
+        )}
+        <View style={styles.presets}>
+          {THREAD_STYLE_PRESETS.map(preset => (
+            <TouchableOpacity
+              key={preset.id}
+              testID={`thread-style-${preset.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={preset.label}
+              onPress={() => update(preset.config)}
+              style={[
+                styles.preset,
+                {
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.outlineVariant,
+                },
+              ]}>
+              <Text variant="titleSmall">{preset.label}</Text>
+              <Text
+                variant="bodySmall"
+                style={{color: theme.colors.onSurfaceVariant}}>
+                {preset.description}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        {section('Palette')}
+        <View style={styles.choices}>
+          {THREAD_PALETTES.map(palette => (
+            <TouchableOpacity
+              key={palette.color}
+              accessibilityRole="button"
+              accessibilityLabel={palette.label}
+              accessibilityState={{
+                selected: config.baseColor === palette.color,
+              }}
+              onPress={() => update({baseColor: palette.color})}
+              style={[
+                styles.palette,
+                {
+                  borderColor:
+                    config.baseColor === palette.color
+                      ? theme.colors.primary
+                      : theme.colors.outlineVariant,
+                },
+              ]}>
+              <View style={[styles.swatch, {backgroundColor: palette.color}]} />
+              <Text variant="labelSmall">{palette.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        {section(
+          'Material',
+          'Luminous light, brushed highlights or a softer satin finish.',
+        )}
+        <Choices
+          value={config.material}
+          options={[
+            {value: 'LUMINOUS', label: 'Luminous'},
+            {value: 'BRUSHED', label: 'Brushed'},
+            {value: 'SATIN', label: 'Satin'},
+          ]}
+          onChange={material =>
+            update({material: material as ThreadAvatarConfig['material']})
+          }
+        />
+        {section('Construction')}
+        <View testID="thread-dimension-segmented">
+          <Choices
+            value={config.dimension}
+            options={[
+              {value: 'GLOWING_FIBERS', label: 'Glowing fibers'},
+              {value: 'ORIGAMI_RIBBON', label: 'Origami ribbon'},
+            ]}
+            onChange={dimension =>
+              update({dimension: dimension as ThreadAvatarConfig['dimension']})
+            }
+          />
+        </View>
         <InputSlider
           testID="thread-density-slider"
           label="Density"
           accessibilityLabel="Density"
-          description="Number of interwoven strands"
+          description="The number of strands in your weave"
           value={config.density}
           min={DENSITY_MIN}
           max={DENSITY_MAX}
@@ -124,75 +242,112 @@ export const ThreadCustomizationSheet: React.FC<
           precision={0}
           showInput={false}
           debounceMs={0}
-          onValueChange={value => update({density: value})}
+          onValueChange={density => update({density})}
         />
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Pattern
-        </Text>
+        {slider(
+          'thread-width-slider',
+          'Strand weight',
+          config.strandWidth,
+          0.4,
+          2,
+          'strandWidth',
+          'From fine threads to a fuller presence',
+        )}
+        {section('Weave')}
         <View testID="thread-pattern-segmented">
-          <ChoiceButtons
+          <Choices
             value={config.pattern}
-            onValueChange={value => update({pattern: value as ThreadPattern})}
-            buttons={PATTERN_OPTIONS.map(o => ({
-              value: o.value,
-              label: o.label,
-            }))}
-          />
-        </View>
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Dimension
-        </Text>
-        <View testID="thread-dimension-segmented">
-          <ChoiceButtons
-            value={config.dimension}
-            onValueChange={value =>
-              update({dimension: value as ThreadDimension})
+            options={[
+              {value: 'SOLID', label: 'Solid'},
+              {value: 'DASHED', label: 'Dashed'},
+              {value: 'DATA_STREAM', label: 'Data stream'},
+              {value: 'BRAIDED', label: 'Braided'},
+            ]}
+            onChange={pattern =>
+              update({pattern: pattern as ThreadAvatarConfig['pattern']})
             }
-            buttons={DIMENSION_OPTIONS.map(o => ({
-              value: o.value,
-              label: o.label,
-            }))}
           />
         </View>
-        <InputSlider
-          testID="thread-motion-slider"
-          label="Motion"
-          accessibilityLabel="Motion"
-          description="How loosely the strands flow"
-          value={config.motionChaos}
-          min={0}
-          max={1}
-          step={0.01}
-          precision={2}
-          showInput={false}
-          debounceMs={0}
-          onValueChange={value => update({motionChaos: value})}
-        />
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Geometry
-        </Text>
+        {section('Shape')}
         <View testID="thread-geometry-segmented">
-          <ChoiceButtons
+          <Choices
             value={`${config.geometryPreset.p}:${config.geometryPreset.q}`}
-            onValueChange={value => {
-              const preset = GEOMETRY_PRESETS.find(
-                p => `${p.p}:${p.q}` === value,
-              );
-              if (preset) {
-                update({geometryPreset: {p: preset.p, q: preset.q}});
-              }
-            }}
-            buttons={GEOMETRY_PRESETS.map(p => ({
-              value: `${p.p}:${p.q}`,
-              label: p.label,
+            options={GEOMETRY_PRESETS.map(preset => ({
+              value: `${preset.p}:${preset.q}`,
+              label: preset.label,
             }))}
+            onChange={value => {
+              const [p, q] = value.split(':').map(Number);
+              update({geometryPreset: {p, q}});
+            }}
           />
         </View>
-        <View style={styles.divider} />
+        {slider(
+          'thread-depth-slider',
+          'Sculpture depth',
+          config.depth,
+          0,
+          1,
+          'depth',
+          'An open weave or a more dimensional knot',
+        )}
+        {slider(
+          'thread-glow-slider',
+          'Halo',
+          config.glow,
+          0,
+          1,
+          'glow',
+          'A restrained pool of light around the strands',
+        )}
+        {section(
+          'Movement',
+          'Speed and energy are independent. Set speed to zero for stillness.',
+        )}
+        {slider(
+          'thread-speed-slider',
+          'Movement speed',
+          config.motionSpeed,
+          0,
+          2,
+          'motionSpeed',
+          'How slowly or quickly your Thread turns and flows',
+        )}
+        {slider(
+          'thread-motion-slider',
+          'Movement energy',
+          config.motionChaos,
+          0,
+          1,
+          'motionChaos',
+          'How much the shape breathes as it moves',
+        )}
+        <View
+          testID="thread-avatar-save-status"
+          accessibilityLiveRegion="polite"
+          style={styles.saveStatus}>
+          <Text
+            variant="bodySmall"
+            style={{
+              color: error ? theme.colors.error : theme.colors.onSurfaceVariant,
+            }}>
+            {error ??
+              (saving
+                ? 'Saving appearance…'
+                : 'Your appearance follows you across the app.')}
+          </Text>
+          {error ? (
+            <Button
+              onPress={() => {
+                void threadAvatarPreferences.flush();
+              }}>
+              Try again
+            </Button>
+          ) : null}
+        </View>
         <Button
           testID="thread-reset-button"
           mode="text"
-          textColor={theme.colors.primary}
           contentStyle={{minHeight: 48}}
           onPress={reset}>
           Reset to defaults
@@ -201,36 +356,46 @@ export const ThreadCustomizationSheet: React.FC<
     </Sheet>
   );
 };
-
 const styles = StyleSheet.create({
-  content: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    gap: 10,
-  },
+  content: {paddingHorizontal: 20, paddingBottom: 28, gap: 20},
   previewStage: {
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 16,
-    borderRadius: 16,
+    paddingTop: 20,
+    paddingBottom: 18,
+    borderRadius: 24,
     backgroundColor: '#0A0C10',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 229, 180, 0.22)',
-    gap: 8,
+    borderColor: 'rgba(255,229,180,0.2)',
   },
+  eyebrow: {color: '#B7A58B', fontSize: 10, letterSpacing: 2.2},
   previewCaption: {
+    color: '#B7A58B',
     fontSize: 11,
-    letterSpacing: 1.0,
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
-    color: '#8A94A6',
   },
-  sectionTitle: {
-    marginTop: 4,
-    letterSpacing: 0.6,
+  choices: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
+  choice: {flexGrow: 1, minWidth: 100},
+  sectionHeading: {gap: 5, marginTop: 6},
+  presets: {gap: 10},
+  preset: {
+    padding: 16,
+    minHeight: 76,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: 5,
   },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(255, 229, 180, 0.12)',
-    marginVertical: 4,
+  palette: {
+    minWidth: 82,
+    minHeight: 70,
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderRadius: 16,
+    gap: 6,
+    padding: 8,
   },
+  swatch: {width: 24, height: 24, borderRadius: 12},
+  saveStatus: {gap: 8},
 });

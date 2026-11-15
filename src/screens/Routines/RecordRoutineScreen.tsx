@@ -10,12 +10,11 @@
  * routine can run.
  */
 import React, {useCallback, useState} from 'react';
-import {View, ScrollView, Alert} from 'react-native';
+import {View, Alert} from 'react-native';
 import {
   Text,
   Button,
   TextInput,
-  Card,
   ActivityIndicator,
   HelperText,
 } from 'react-native-paper';
@@ -23,6 +22,8 @@ import {useNavigation} from '@react-navigation/native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 
 import {useTheme} from '../../hooks';
+import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
+import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {
   automationBridge,
   AutomationUnavailableError,
@@ -159,18 +160,31 @@ export const RecordRoutineScreen: React.FC = () => {
     ) ?? false;
 
   return (
-    <SafeAreaView
-      style={styles.safeArea}
-      edges={['top', 'bottom', 'left', 'right']}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Text variant="headlineSmall">Record a routine</Text>
+    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+      <ThreadPage
+        title="Record a routine"
+        eyebrow="Workspace / Routines"
+        description={
+          phase === 'idle'
+            ? 'Show your Thread a task, then review every captured action.'
+            : phase === 'recording'
+              ? 'Recording your actions. Return here when the task is complete.'
+              : 'Review the sequence before saving.'
+        }>
+        <View style={styles.avatarStage}>
+          <ThreadAvatar
+            size={104}
+            paused
+            aiState={phase === 'recording' ? 'LISTENING' : 'IDLE'}
+          />
+        </View>
 
         {phase === 'idle' && (
-          <>
+          <ThreadSection title="1 · Perform the task">
             <Text variant="bodyMedium" style={styles.body}>
-              Task Thread will watch what you do and turn it into replayable steps.
-              Switch to the app you want to automate and perform the task once,
-              exactly as you want it repeated.
+              Task Thread will watch what you do and turn it into replayable
+              steps. Switch to the app you want to automate and perform the task
+              once, exactly as you want it repeated.
             </Text>
             <Text variant="bodyMedium" style={styles.body}>
               Passwords and typed text are never recorded — text fields are
@@ -184,11 +198,11 @@ export const RecordRoutineScreen: React.FC = () => {
               icon="record">
               Start recording
             </Button>
-          </>
+          </ThreadSection>
         )}
 
         {phase === 'recording' && (
-          <>
+          <ThreadSection title="2 · Return to review">
             <View style={styles.recordingRow}>
               <ActivityIndicator size="small" />
               <Text variant="titleMedium">Recording…</Text>
@@ -205,24 +219,24 @@ export const RecordRoutineScreen: React.FC = () => {
               icon="stop">
               Stop & review
             </Button>
-          </>
+          </ThreadSection>
         )}
 
         {phase === 'recorded' && conversion && (
-          <>
+          <ThreadSection title="3 · Review and save">
             <Text variant="titleMedium">
               Captured {conversion.steps.length} step(s)
             </Text>
             {conversion.warnings.length > 0 && (
-              <Card style={styles.warningsCard}>
-                <Card.Content style={styles.warningsContent}>
+              <View style={styles.warningsCard}>
+                <View style={styles.warningsContent}>
                   {conversion.warnings.map((w, i) => (
                     <Text key={i} variant="bodySmall">
                       • {w}
                     </Text>
                   ))}
-                </Card.Content>
-              </Card>
+                </View>
+              </View>
             )}
             {hasPlaceholders && (
               <HelperText type="info" visible>
@@ -231,13 +245,10 @@ export const RecordRoutineScreen: React.FC = () => {
               </HelperText>
             )}
             {conversion.steps.map((step, i) => (
-              <Card key={i}>
-                <Card.Title
-                  title={`${i + 1}. ${describeRecordedStep(step)}`}
-                  titleVariant="bodyMedium"
-                  titleNumberOfLines={3}
-                />
-              </Card>
+              <View key={i} style={styles.recordedStep}>
+                <Text variant="labelSmall">STEP {i + 1}</Text>
+                <Text variant="bodyMedium">{describeRecordedStep(step)}</Text>
+              </View>
             ))}
             <TextInput
               label="Routine name"
@@ -265,9 +276,9 @@ export const RecordRoutineScreen: React.FC = () => {
                 Save routine
               </Button>
             </View>
-          </>
+          </ThreadSection>
         )}
-      </ScrollView>
+      </ThreadPage>
     </SafeAreaView>
   );
 };

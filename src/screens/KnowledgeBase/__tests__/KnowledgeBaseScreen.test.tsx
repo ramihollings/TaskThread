@@ -11,13 +11,19 @@ describe('KnowledgeBaseScreen', () => {
     const {getByText} = render(<KnowledgeBaseScreen />);
     expect(getByText('How Task Thread works')).toBeTruthy();
     expect(getByText('Getting started with Task Thread')).toBeTruthy();
-    expect(getByText('Threads: Pip, Codie, Mentor, Echo, and Muse')).toBeTruthy();
+    expect(
+      getByText('Threads: Pip, Codie, Mentor, Echo, and Muse'),
+    ).toBeTruthy();
     expect(getByText('Models: on-device, cloud, and Auto mode')).toBeTruthy();
     expect(getByText('Privacy: what stays on your phone')).toBeTruthy();
     expect(getByText('Pro: what is free and what is Pro')).toBeTruthy();
     expect(getByText('Routines: record once, replay anytime')).toBeTruthy();
-    expect(getByText('Spaces: trackers and planners you describe')).toBeTruthy();
-    expect(getByText('MCP add-on: connect tools from other servers')).toBeTruthy();
+    expect(
+      getByText('Spaces: trackers and planners you describe'),
+    ).toBeTruthy();
+    expect(
+      getByText('MCP add-on: connect tools from other servers'),
+    ).toBeTruthy();
     expect(
       getByText('Troubleshooting: crashes, memory, downloads, cloud replies'),
     ).toBeTruthy();
@@ -29,9 +35,7 @@ describe('KnowledgeBaseScreen', () => {
     expect(
       queryByText('Troubleshooting: crashes, memory, downloads, cloud replies'),
     ).toBeTruthy();
-    expect(
-      queryByText('Getting started with Task Thread'),
-    ).toBeNull();
+    expect(queryByText('Getting started with Task Thread')).toBeNull();
   });
 
   it('shows an empty state when nothing matches', () => {

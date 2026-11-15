@@ -4,10 +4,12 @@ import {Theme} from '../../utils/types';
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     scrollviewContainer: {
-      paddingBottom: 16,
+      padding: 20,
+      gap: 20,
     },
     actionsContainer: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       justifyContent: 'space-between',
       width: '100%',
       alignItems: 'center',

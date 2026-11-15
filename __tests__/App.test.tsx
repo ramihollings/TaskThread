@@ -2,7 +2,7 @@
  * @format
  */
 
-import 'react-native';
+import {Keyboard} from 'react-native';
 import React from 'react';
 import App from '../App';
 jest.useFakeTimers(); // Mock all timers
@@ -17,6 +17,14 @@ import {act, render} from '@testing-library/react-native';
 // (true) after each test so other suites are unaffected.
 
 const {__setHydrated} = require('mobx-persist-store');
+
+beforeEach(() => {
+  jest
+    .spyOn(Keyboard, 'addListener')
+    .mockReturnValue({remove: jest.fn()} as unknown as ReturnType<
+      typeof Keyboard.addListener
+    >);
+});
 
 afterEach(() => {
   __setHydrated(true);

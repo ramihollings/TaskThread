@@ -1,35 +1,25 @@
 import {StyleSheet} from 'react-native';
-
 import {Theme} from '../../utils/types';
-
-import {H_PADDING} from './palGridLayout';
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-    },
-    listWrap: {
-      flex: 1,
-    },
-    listContainer: {
-      paddingHorizontal: H_PADDING,
-      paddingTop: 16,
-      paddingBottom: 100, // Extra space for bottom action bar
-    },
-    emptyState: {
-      flex: 1,
+    container: {paddingHorizontal: 20},
+    listContainer: {paddingBottom: 36, gap: 14},
+    listHeader: {gap: 16, marginBottom: 4},
+    identityRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: 64,
-      paddingHorizontal: 32,
+      gap: 18,
     },
+    identityCopy: {flex: 1, minWidth: 180, gap: 8},
+    supporting: {color: theme.colors.textSecondary, lineHeight: 22},
+    search: {backgroundColor: theme.colors.surfaceVariant, borderRadius: 18},
+    resultCount: {color: theme.colors.textSecondary, paddingHorizontal: 4},
+    emptyState: {padding: 28, gap: 12, alignItems: 'center'},
     emptyStateText: {
-      fontSize: 16,
       color: theme.colors.textSecondary,
       textAlign: 'center',
-      marginTop: 16,
-      lineHeight: 24,
+      lineHeight: 22,
     },
   });

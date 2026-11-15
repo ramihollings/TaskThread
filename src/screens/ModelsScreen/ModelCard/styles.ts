@@ -6,9 +6,9 @@ export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     card: {
       borderRadius: 24, // Updated to match rounded-3xl (24px)
-      margin: 6,
+      marginBottom: 16,
       //overflow: 'hidden',
-      backgroundColor: theme.colors.background,
+      backgroundColor: theme.colors.surface,
       borderColor: theme.colors.border,
       borderWidth: 1,
     },
@@ -52,26 +52,38 @@ export const createStyles = (theme: Theme) =>
       flexWrap: 'wrap',
     },
     visionToggleContainer: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.surfaceVariant,
       borderRadius: 16,
       padding: 12,
       gap: 8,
     },
     compactHeader: {
       paddingHorizontal: 18,
-      paddingVertical: 12,
+      paddingVertical: 18,
+      gap: 14,
+    },
+    readinessStrip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 8,
+    },
+    readinessLabel: {
+      ...theme.fonts.labelSmall,
+      flex: 1,
+      color: theme.colors.primary,
+      letterSpacing: 0.8,
     },
     headerContent: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
+      gap: 14,
     },
     headerLeft: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       flex: 1,
       minWidth: 0,
-      gap: 10,
+      gap: 8,
     },
     headerRight: {
       flexDirection: 'row',
@@ -82,15 +94,13 @@ export const createStyles = (theme: Theme) =>
       flexShrink: 0,
     },
     compactModelName: {
-      //fontSize: 16,
-      //fontWeight: '600',
       color: theme.colors.onSurface,
-      flex: 1,
     },
     sizeInfo: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
-      marginRight: 8,
+      gap: 4,
     },
     sizeInfoText: {
       fontSize: 12,
@@ -119,7 +129,7 @@ export const createStyles = (theme: Theme) =>
       gap: 12,
     },
     descriptionContainer: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.surfaceVariant,
       borderRadius: 16, // rounded-2xl
       padding: 12,
     },
@@ -134,11 +144,11 @@ export const createStyles = (theme: Theme) =>
       gap: 10,
     },
     technicalDetailCard: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.surfaceVariant,
       borderRadius: 16, // rounded-2xl
       padding: 10,
       flex: 1,
-      minWidth: '45%', // Approximate 2-column grid
+      minWidth: 150,
     },
     technicalDetailLabel: {
       fontSize: 12,
@@ -156,7 +166,7 @@ export const createStyles = (theme: Theme) =>
       justifyContent: 'space-between',
       paddingVertical: 12,
       paddingHorizontal: 12,
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.surfaceVariant,
       borderRadius: 16, // rounded-2xl
       borderWidth: 2,
       borderColor: theme.colors.border,
@@ -177,6 +187,7 @@ export const createStyles = (theme: Theme) =>
     },
     actionButtonsRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       gap: 8, // gap-2 equivalent
     },
@@ -184,7 +195,7 @@ export const createStyles = (theme: Theme) =>
       flex: 1,
       borderRadius: 16, // rounded-2xl
       borderWidth: 1,
-      height: 40,
+      minHeight: 44,
     },
     draftOnlyHint: {
       fontSize: 12,
@@ -222,7 +233,7 @@ export const createStyles = (theme: Theme) =>
       fontStyle: 'italic',
     },
     projectionModelsContainer: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.surfaceVariant,
       borderRadius: 16,
       padding: 12,
     },
@@ -242,7 +253,7 @@ export const createStyles = (theme: Theme) =>
       marginHorizontal: 20,
     },
     fullModelNameContainer: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.surfaceVariant,
       borderRadius: 16,
       padding: 12,
     },

@@ -3,6 +3,18 @@ import {Theme} from '../../../../utils/types';
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
+    resultCard: {
+      padding: 18,
+      borderRadius: 22,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+      backgroundColor: theme.colors.surface,
+      marginBottom: 14,
+      gap: 12,
+    },
+    resultHeading: {flexDirection: 'row', alignItems: 'center', gap: 14},
+    resultCopy: {flex: 1},
+    openResult: {color: theme.colors.primary, ...theme.fonts.labelMedium},
     contentContainer: {
       flex: 1,
       justifyContent: 'space-between',
@@ -34,6 +46,7 @@ export const createStyles = (theme: Theme) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
+      flexWrap: 'wrap',
     },
     statItem: {
       flexDirection: 'row',

@@ -38,6 +38,7 @@ const mockAssistant = {
 beforeEach(() => {
   // Reset jest mocks' call counts without removing spies
   jest.clearAllMocks();
+  modelStore.setInferencing(false);
 
   // Reset mock stores to a known baseline between tests
   palStore.pals = [] as any;
@@ -318,25 +319,30 @@ describe('useChatSession', () => {
     expect(modelStore.context?.stopCompletion).not.toHaveBeenCalled();
   });
 
-  it('handleStopPress sets isStopping immediately so the UI can gate sends', async () => {
-    // Simulate a real in-flight chat: inferencing is true and the
-    // engine has been wired (mock above). The stop press should:
-    //   - flip isStopping to true (UI feedback + send-button gate)
-    //   - leave inferencing alone (cleared later by the runner exit)
-    // The cleanup of isStopping happens in the for-await loop, so it
-    // is exercised in `should set inferencing correctly during send`.
-    modelStore.setInferencing(true);
+  it('handleStopPress sets isStopping immediately for the owned run', async () => {
+    let resolveCompletion!: (value: any) => void;
+    const pending = new Promise(resolve => {
+      resolveCompletion = resolve;
+    });
+    modelStore.context!.completion = jest.fn(() => pending) as any;
     const {result} = renderHook(() =>
       useChatSession({current: null}, textMessage.author, mockAssistant),
+    );
+    const send = result.current.handleSendPress(textMessage);
+    await waitFor(() =>
+      expect(modelStore.engine!.completion).toHaveBeenCalled(),
     );
 
     await result.current.handleStopPress();
 
     expect(chatSessionStore.setIsStopping).toHaveBeenCalledWith(true);
-    // inferencing flag is NOT cleared by handleStopPress anymore — the
-    // runner's for-await cleanup is the single owner of that.
-    const calls = (chatSessionStore.setIsGenerating as jest.Mock).mock.calls;
-    expect(calls.find(c => c[0] === false)).toBeUndefined();
+    expect(modelStore.inferencing).toBe(true);
+    expect(chatSessionStore.setIsGenerating).not.toHaveBeenCalledWith(false);
+    resolveCompletion({text: 'cancelled', content: 'cancelled'});
+    await act(async () => {
+      await send;
+    });
+    expect(modelStore.inferencing).toBe(false);
   });
 
   it('should set inferencing correctly during send', async () => {

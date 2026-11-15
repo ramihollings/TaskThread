@@ -99,7 +99,10 @@ describe('SpacesScreen', () => {
     const alertSpy = jest
       .spyOn(Alert, 'alert')
       .mockImplementation((...args: any[]) => {
-        const buttons = args[2] as Array<{style?: string; onPress?: () => void}>;
+        const buttons = args[2] as Array<{
+          style?: string;
+          onPress?: () => void;
+        }>;
         buttons?.find(b => b.style === 'destructive')?.onPress?.();
       });
     patternStore.setIsPro(true);

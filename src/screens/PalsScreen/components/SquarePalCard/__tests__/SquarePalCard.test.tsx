@@ -89,7 +89,9 @@ describe('SquarePalCard', () => {
     });
 
     it('renders the first tag label and the overflow count for three tags', () => {
-      const pal = createLocalPal({tags: ['productivity', 'assistant', 'writing']});
+      const pal = createLocalPal({
+        tags: ['productivity', 'assistant', 'writing'],
+      });
       const {getByText} = render(
         <SquarePalCard pal={pal} onPress={mockOnPress} isLocal={true} />,
       );
@@ -98,16 +100,18 @@ describe('SquarePalCard', () => {
       expect(getByText('+2')).toBeTruthy();
     });
 
-    it('renders thumbnail image when available', () => {
+    it('uses the shared Thread identity for an existing record with a legacy thumbnail', () => {
       const pal = createLocalPal({
         thumbnail_url: 'https://example.com/thumb.jpg',
       });
-      const {UNSAFE_getByType} = render(
-        <SquarePalCard pal={pal} onPress={mockOnPress} isLocal={true} />,
+      const {getByTestId, UNSAFE_queryAllByType} = render(
+        <SquarePalCard pal={pal} onPress={mockOnPress} isLocal />,
       );
-
-      const images = UNSAFE_getByType(require('react-native').Image);
-      expect(images).toBeTruthy();
+      expect(getByTestId(`thread-avatar-${pal.id}`)).toBeTruthy();
+      expect(UNSAFE_queryAllByType(require('react-native').Image)).toHaveLength(
+        0,
+      );
+      expect(pal.thumbnail_url).toBe('https://example.com/thumb.jpg');
     });
 
     it('renders the Thread avatar when no thumbnail available', () => {
@@ -226,7 +230,7 @@ describe('SquarePalCard', () => {
       expect(getByText('Model not downloaded')).toBeTruthy();
     });
 
-    it('limits the description to one line while the warning shows', () => {
+    it('keeps the mode purpose visible alongside its model warning', () => {
       const pal = createLocalPal({
         defaultModel: {...downloadedModel, id: 'unavailable-model'},
       });
@@ -236,7 +240,7 @@ describe('SquarePalCard', () => {
         <SquarePalCard pal={pal} onPress={mockOnPress} isLocal={true} />,
       );
 
-      expect(getByText('A helpful test assistant').props.numberOfLines).toBe(1);
+      expect(getByText('A helpful test assistant')).toBeTruthy();
       expect(getByText('Model not downloaded')).toBeTruthy();
     });
 
@@ -263,7 +267,6 @@ describe('SquarePalCard', () => {
 
       const displayedText = getByText(longDescription);
       expect(displayedText.props.children).toBe(longDescription);
-      expect(displayedText.props.numberOfLines).toBe(2);
     });
 
     it('renders a 1200-character description in full, with nothing appended', () => {
@@ -276,7 +279,6 @@ describe('SquarePalCard', () => {
 
       const displayedText = getByText(description);
       expect(displayedText.props.children).toBe(description);
-      expect(displayedText.props.numberOfLines).toBe(2);
       expect(displayedText.props.children).not.toMatch(/(\.\.\.|\u2026)$/);
     });
 
@@ -290,7 +292,6 @@ describe('SquarePalCard', () => {
 
       const displayedText = getByText(systemPrompt);
       expect(displayedText.props.children).toBe(systemPrompt);
-      expect(displayedText.props.numberOfLines).toBe(2);
       expect(displayedText.props.children).not.toMatch(/(\.\.\.|\u2026)$/);
     });
 

@@ -925,6 +925,9 @@ export const ChatView = observer(
             <GreetingBubble text={activePal.greeting.text} />
           ) : null}
           <ChatEmptyPlaceholder
+            hasGreeting={Boolean(
+              activePal?.greeting?.text && modelStore.activeModelId,
+            )}
             bottomComponentHeight={bottomComponentHeight}
             onSelectModel={() => setIsPickerVisible(true)}
           />
@@ -1090,15 +1093,8 @@ export const ChatView = observer(
     }, []);
 
     // ============ COMPUTED VALUES ============
-    // Luminous refresh: in dark mode the chat canvas is obsidian, not
-    // the active Pal's pastel hex (pastels wash out on dark) and not a
-    // translucent surface over the navigator. Light mode keeps the
-    // Pal-tinted canvas exactly as before.
-    const inputBackgroundColor = theme.dark
-      ? theme.colors.background
-      : activePal?.color?.[1]
-        ? activePal.color?.[1]
-        : theme.colors.surface;
+    // One personal Thread canvas across every assistant and both themes.
+    const inputBackgroundColor = theme.colors.background;
 
     // Soft cap: warn the user before the 5th HTML preview in this session.
     // Memory pressure on budget Android becomes a hazard above 5 WebViews;

@@ -66,7 +66,9 @@ describe('McpSection', () => {
     ]) {
       expect(getByTestId(`mcp-curated-${name}`)).toBeTruthy();
     }
-    expect(getByText(/not on Task Thread’s list of official servers/)).toBeTruthy();
+    expect(
+      getByText(/not on Task Thread’s list of official servers/),
+    ).toBeTruthy();
     expect(getByTestId('mcp-custom-url-input')).toBeTruthy();
     expect(getByTestId('mcp-add-custom')).toBeTruthy();
     expect(queryByTestId('mcp-buy-addon')).toBeNull();

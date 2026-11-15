@@ -38,7 +38,7 @@ describe('ModelsScreen', () => {
   it('renders correctly', async () => {
     const {getByTestId} = render(<ModelsScreen />);
     expect(getByTestId('flat-list')).toBeTruthy();
-    expect(getByTestId('fab-group')).toBeTruthy();
+    expect(getByTestId('model-source-actions')).toBeTruthy();
   });
 
   it('refreshes models on pull-to-refresh', async () => {
@@ -53,12 +53,8 @@ describe('ModelsScreen', () => {
     expect(modelStore.refreshDownloadStatuses).toHaveBeenCalled();
   });
 
-  it('opens HF model search when the HF FAB is pressed', async () => {
+  it('opens HF model search when the Discover models is pressed', async () => {
     const {getByTestId} = render(<ModelsScreen />);
-
-    // Open the FAB group
-    const fabGroup = getByTestId('fab-group');
-    fireEvent.press(fabGroup);
 
     // Wait for the FAB group to open and its children to be accessible
     await waitFor(() => {
@@ -78,7 +74,7 @@ describe('ModelsScreen', () => {
     });
   });
 
-  it('adds a local model when the plus FAB is pressed', async () => {
+  it('adds a local model when the Import local file is pressed', async () => {
     (pick as jest.Mock).mockResolvedValue([
       {
         uri: '/mock/file/path',
@@ -95,10 +91,6 @@ describe('ModelsScreen', () => {
     });
 
     const {getByTestId} = render(<ModelsScreen />);
-
-    // Open the FAB group
-    const fabGroup = getByTestId('fab-group');
-    fireEvent.press(fabGroup);
 
     // Wait for the FAB group to open and its children to be accessible
     await waitFor(() => {
@@ -142,10 +134,6 @@ describe('ModelsScreen', () => {
 
     const {getByTestId} = render(<ModelsScreen />);
 
-    // Open the FAB group
-    const fabGroup = getByTestId('fab-group');
-    fireEvent.press(fabGroup);
-
     // Wait for the FAB group to open and its children to be accessible
     await waitFor(() => {
       const localFab = getByTestId('local-fab', {includeHiddenElements: true});
@@ -187,9 +175,6 @@ describe('ModelsScreen', () => {
     });
 
     const {getByTestId} = render(<ModelsScreen />);
-    // Open the FAB group
-    const fabGroup = getByTestId('fab-group');
-    fireEvent.press(fabGroup);
 
     // Wait for the FAB group to open and its children to be accessible
     await waitFor(() => {
@@ -235,10 +220,6 @@ describe('ModelsScreen', () => {
     });
 
     const {getByTestId} = render(<ModelsScreen />);
-
-    // Open the FAB group
-    const fabGroup = getByTestId('fab-group');
-    fireEvent.press(fabGroup);
 
     // Wait for the FAB group to open and its children to be accessible
     await waitFor(() => {
@@ -287,8 +268,6 @@ describe('ModelsScreen', () => {
     const {getByTestId} = render(<ModelsScreen />);
 
     // Open FAB, press local
-    const fabGroup = getByTestId('fab-group');
-    fireEvent.press(fabGroup);
     await waitFor(() => {
       expect(
         getByTestId('local-fab', {includeHiddenElements: true}),
@@ -324,8 +303,6 @@ describe('ModelsScreen', () => {
 
     const {getByTestId} = render(<ModelsScreen />);
 
-    const fabGroup = getByTestId('fab-group');
-    fireEvent.press(fabGroup);
     await waitFor(() => {
       expect(
         getByTestId('local-fab', {includeHiddenElements: true}),
@@ -357,9 +334,6 @@ describe('ModelsScreen', () => {
 
     const {getByTestId} = render(<ModelsScreen />);
 
-    // Open FAB and press local to start the first copy
-    const fabGroup = getByTestId('fab-group');
-    fireEvent.press(fabGroup);
     await waitFor(() => {
       expect(
         getByTestId('local-fab', {includeHiddenElements: true}),
@@ -378,7 +352,6 @@ describe('ModelsScreen', () => {
     (pick as jest.Mock).mockClear();
 
     // Try to press local FAB again while copy is in progress
-    fireEvent.press(fabGroup);
     await waitFor(() => {
       expect(
         getByTestId('local-fab', {includeHiddenElements: true}),

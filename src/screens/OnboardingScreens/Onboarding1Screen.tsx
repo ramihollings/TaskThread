@@ -1,4 +1,10 @@
-import React from 'react';
+import React, {useState} from 'react';
+import {View} from 'react-native';
+import {Button} from 'react-native-paper';
+import {
+  ThreadCustomizationSheet,
+  useThreadAvatarConfig,
+} from '../../components/ThreadAvatar';
 import {observer} from 'mobx-react';
 
 import {OnboardingScaffold} from './components/OnboardingScaffold';
@@ -12,14 +18,27 @@ import {ThreadIllustration} from './illustrations/ThreadIllustration';
 export const Onboarding1Screen: React.FC = observer(() => {
   const {l10n, next} = useOnboardingHandlers(1);
   const t = l10n.onboarding;
+  const [personalizing, setPersonalizing] = useState(false);
+  const {config, updateConfig} = useThreadAvatarConfig();
   return (
     <OnboardingScaffold
       step={1}
       illustration={
-        <ThreadIllustration
-          scene="welcome"
-          avatarTestID="onboarding-1-thread-avatar"
-        />
+        <View style={{alignItems: 'center', gap: 12}}>
+          <ThreadIllustration
+            scene="welcome"
+            avatarTestID="onboarding-1-thread-avatar"
+          />
+          <Button mode="outlined" onPress={() => setPersonalizing(true)}>
+            Shape your Thread
+          </Button>
+          <ThreadCustomizationSheet
+            visible={personalizing}
+            config={config}
+            onChange={updateConfig}
+            onClose={() => setPersonalizing(false)}
+          />
+        </View>
       }
       content={
         <OnboardingContent

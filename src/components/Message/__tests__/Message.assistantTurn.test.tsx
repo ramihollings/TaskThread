@@ -1,5 +1,4 @@
 import * as React from 'react';
-import {Text} from 'react-native';
 
 import {observable, runInAction} from 'mobx';
 
@@ -285,7 +284,7 @@ describe('Message — AssistantTurn renderer', () => {
       [{content: 'A'}, {content: 'B'}, {content: 'C'}],
       {author: {id: 'assistant-id', firstName: 'Pal'}},
     );
-    const {queryAllByTestId, UNSAFE_root} = render(
+    const {queryAllByTestId} = render(
       <Message
         message={message}
         messageWidth={440}
@@ -300,15 +299,8 @@ describe('Message — AssistantTurn renderer', () => {
     // The Avatar component wraps in a single AvatarContainer when shown.
     const containers = queryAllByTestId('AvatarContainer');
     expect(containers).toHaveLength(1);
-    // No avatar duplication across the N step-blocks: only one initials
-    // label even when there are 3 visual blocks in the row.
-    const initials = UNSAFE_root.findAll(
-      (n: any) =>
-        n.type === Text &&
-        typeof n.props.children === 'string' &&
-        n.props.children === 'P',
-    );
-    expect(initials).toHaveLength(1);
+    // One personal Thread identity spans all three assistant step blocks.
+    expect(queryAllByTestId('assistant-message-avatar')).toHaveLength(1);
   });
 
   it('#3 (TalentSurface fixtures) receives step.toolCalls / step.toolOutcomes (not metadata fields) for AssistantTurn', () => {

@@ -5,7 +5,8 @@
  * (the rename worker owns the locale files). English only for now;
  * the module is the single source the screen renders and searches.
  *
- * Every fact below is grounded in the code at HEAD e019c87:
+ * Facts below are grounded in these implementations:
+ * - Capture: src/services/meetings/ and src/store/MeetingStore.ts.
  * - Threads + descriptions: src/store/onboarding/onboardingPals.ts
  *   ("No Thread" option: src/components/ChatPalModelPickerSheet/).
  * - Patterns: src/assets/patterns.json — 100 patterns, 15 free.
@@ -46,6 +47,18 @@ export interface KnowledgeArticle {
 }
 
 export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
+  {
+    id: 'meeting-capture',
+    category: 'Capture',
+    title: 'Meetings: record, import, and find next steps',
+    body: [
+      'Open Capture to record a meeting or import WAV, MP3, M4A or AAC audio. English Whisper tiny.en transcribes it on your device after a one-time download of about 78 MB. Imported audio is decoded with your device codecs, so support depends on the device.',
+      'Keep Task Thread open while recording. Leaving the foreground stops recording and retains its audio for later transcription; background and locked-screen recording are not available. Recording and import are limited to 60 minutes, with a 256 MiB import limit. Audio is written in three-minute WAV pieces rather than held for an entire meeting in memory.',
+      'Review the transcript, correct any mistakes, and choose Save to workspace. Capture history holds up to 100 records. Retained audio can be transcribed again after an error. Completed pieces from an interrupted recording can be recovered, but an unfinished piece may be lost. Unsaved text edits can be lost when the app closes.',
+      'Summary & action items uses the model currently selected in Library. Audio stays on your phone. If the model is remote, you must explicitly share the transcript text with the named model/provider. The app processes bounded sections and combines their notes; review names, decisions and deadlines before relying on the result. Speakers are not automatically identified.',
+      'Save to Memory and Open text in chat are separate choices and use the summary when present, otherwise the transcript. Opening chat saves a local text copy without sending a request. Delete a capture to remove its owned audio and text; delete separate Memory notes or chats through their own controls. Storage and deletion errors are shown so you can retry.',
+    ].join('\n\n'),
+  },
   {
     id: 'getting-started',
     category: 'Start here',

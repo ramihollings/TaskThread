@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A91001162E92FFC900935976 /* AudioNormalizerModule.mm in Sources */ = {isa = PBXBuildFile; fileRef = A91001152E92FFC900935976 /* AudioNormalizerModule.mm */; };
+		A91001182E92FFC900935976 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A91001172E92FFC900935976 /* AVFoundation.framework */; };
 		07332F05959E4DB0A6228E3F /* JetBrainsMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FF9D2CC3DF0F4073AB223CC1 /* JetBrainsMono-Regular.ttf */; };
 		12AF82A15E3F4E718F83B5CB /* Fraunces-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5CA7744EABD04174A8E4568B /* Fraunces-Italic.ttf */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
@@ -58,6 +60,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		A91001152E92FFC900935976 /* AudioNormalizerModule.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; name = AudioNormalizerModule.mm; path = TaskThread/AudioNormalizerModule.mm; sourceTree = "<group>"; };
+		A91001172E92FFC900935976 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 		13B07F961A680F5B00A75B9A /* TaskThread.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TaskThread.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = TaskThread/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = TaskThread/Info.plist; sourceTree = "<group>"; };
@@ -111,6 +115,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D2383657A264CC8550057BF7 /* Pods_Sage.framework in Frameworks */,
+				A91001182E92FFC900935976 /* AVFoundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -160,6 +165,7 @@
 				A8B4FFD12EA5731700CD3B4C /* PalEntity.swift */,
 				A8B4FFD22EA5731700CD3B4C /* TaskThreadShortcuts.swift */,
 				A81001152E92FFC900935976 /* HardwareInfoModule.mm */,
+				A91001152E92FFC900935976 /* AudioNormalizerModule.mm */,
 				A810010E2E92E09600935976 /* KeepAwakeModule.mm */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
@@ -175,6 +181,7 @@
 			isa = PBXGroup;
 			children = (
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
+				A91001172E92FFC900935976 /* AVFoundation.framework */,
 				4DFBC07983ED2DF7BDC06A78 /* Pods_Sage.framework */,
 				2976BD78FB093478AA202FEA /* Pods_Sage_TaskThreadTests.framework */,
 			);
@@ -501,6 +508,7 @@
 			files = (
 				A81001102E92E09600935976 /* KeepAwakeModule.mm in Sources */,
 				A81001162E92FFC900935976 /* HardwareInfoModule.mm in Sources */,
+				A91001162E92FFC900935976 /* AudioNormalizerModule.mm in Sources */,
 				A86CF0D62EA9567800BFFCEE /* MustacheRenderer.swift in Sources */,
 				A8B4FFD32EA5731700CD3B4C /* LlamaInferenceEngine.swift in Sources */,
 				A8B4FFD42EA5731700CD3B4C /* AskPalIntent.swift in Sources */,
@@ -541,7 +549,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = TaskThread/TaskThread.entitlements;
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 147;
+				CURRENT_PROJECT_VERSION = 148;
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = MYXGXY23Y6;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = TaskThread/Info.plist;
@@ -550,7 +558,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.17.3;
+				MARKETING_VERSION = 1.18.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -580,7 +588,7 @@
 				CODE_SIGN_ENTITLEMENTS = TaskThread/TaskThread.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 147;
+				CURRENT_PROJECT_VERSION = 148;
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = MYXGXY23Y6;
 				INFOPLIST_FILE = TaskThread/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
@@ -588,7 +596,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.17.3;
+				MARKETING_VERSION = 1.18.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -808,14 +816,14 @@
 				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 147;
+				CURRENT_PROJECT_VERSION = 148;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.17.3;
+				MARKETING_VERSION = 1.18.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.taskthread.app.Tests;
@@ -841,14 +849,14 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 147;
+				CURRENT_PROJECT_VERSION = 148;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.17.3;
+				MARKETING_VERSION = 1.18.0;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.taskthread.app.Tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -958,7 +966,7 @@
 				CODE_SIGN_ENTITLEMENTS = TaskThread/TaskThread.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 147;
+				CURRENT_PROJECT_VERSION = 148;
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = MYXGXY23Y6;
 				INFOPLIST_FILE = TaskThread/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
@@ -966,7 +974,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.17.3;
+				MARKETING_VERSION = 1.18.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -1000,14 +1008,14 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 147;
+				CURRENT_PROJECT_VERSION = 148;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.17.3;
+				MARKETING_VERSION = 1.18.0;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.taskthread.app.Tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";

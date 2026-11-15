@@ -4,21 +4,10 @@ import {SearchFilters} from '../../../store/HFStore';
 import {fireEvent, render} from '../../../../jest/test-utils';
 import {l10n} from '../../../locales';
 
-// Mock the theme hook
+// Use the complete theme contract shared by the sheet and avatar.
 jest.mock('../../../hooks', () => ({
-  useTheme: () => ({
-    colors: {
-      surface: '#ffffff',
-      onSurface: '#000000',
-      onSurfaceVariant: '#666666',
-      surfaceVariant: '#f5f5f5',
-      outline: '#cccccc',
-      primary: '#007bff',
-      primaryContainer: '#e3f2fd',
-      onPrimaryContainer: '#0d47a1',
-    },
-    dark: false,
-  }),
+  useTheme: () =>
+    require('../../../../jest/fixtures/theme').themeFixtures.lightTheme,
 }));
 
 describe('EnhancedSearchBar', () => {

@@ -7,17 +7,20 @@ const screenHeight = Dimensions.get('window').height;
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     container: {
-      padding: 16,
-      backgroundColor: theme.colors.surface,
-      borderRadius: theme.borders.default,
+      gap: 20,
     },
     chatTemplateRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      gap: 12,
+      alignItems: 'flex-start',
       paddingHorizontal: 2,
     },
     chatTemplateLabel: {
       flex: 1,
+    },
+    templatePreview: {
+      ...theme.fonts.bodySmall,
+      color: theme.colors.textSecondary,
+      lineHeight: 20,
     },
     chatTemplateContainer: {
       flex: 2,
@@ -32,8 +35,8 @@ export const createStyles = (theme: Theme) =>
       flex: 1,
     },
     textArea: {
-      fontSize: 12,
-      lineHeight: 16,
+      fontSize: 14,
+      lineHeight: 22,
       borderRadius: 8,
       maxHeight: screenHeight * 0.4,
     },
@@ -41,10 +44,13 @@ export const createStyles = (theme: Theme) =>
       marginTop: 12,
       paddingHorizontal: 2,
     },
+    switchLabel: {flex: 1, minWidth: 150},
     switchContainer: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 12,
       marginVertical: 4,
     },
     settingsSection: {
@@ -89,7 +95,8 @@ export const createStyles = (theme: Theme) =>
       fontSize: 12,
     },
     sheetContainer: {
-      padding: 16,
+      padding: 20,
+      gap: 20,
     },
     actionsContainer: {
       alignItems: 'center',

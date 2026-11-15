@@ -3,6 +3,8 @@ import {Theme} from '../../utils/types';
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
+    labIntro: {flexDirection: 'row', alignItems: 'center', gap: 16},
+    labCopy: {flex: 1, color: theme.colors.textSecondary},
     container: {
       flex: 1,
       backgroundColor: theme.colors.background,

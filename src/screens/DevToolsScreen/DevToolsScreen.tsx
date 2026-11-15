@@ -1,12 +1,14 @@
 import React from 'react';
-import {View, ScrollView, Alert} from 'react-native';
+import {View, Alert} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {Card, Text, Button, IconButton} from 'react-native-paper';
+import {Text, Button, IconButton} from 'react-native-paper';
 import {createStackNavigator} from '@react-navigation/stack';
 import {useNavigation, ParamListBase} from '@react-navigation/native';
 import {DrawerNavigationProp} from '@react-navigation/drawer';
 
 import {useTheme} from '../../hooks';
+import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
+import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {stackFadeScaleTransition} from '../../theme/transitions';
 import {createStyles} from './styles';
 import {chatSessionRepository} from '../../repositories/ChatSessionRepository';
@@ -76,98 +78,64 @@ const DevToolsHomeScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ScrollView style={styles.scrollView}>
-        <Card elevation={1} style={styles.card}>
-          <Card.Title title="Developer Tools" />
-          <Card.Content>
-            <Text variant="bodyMedium" style={styles.description}>
-              These tools are for development and debugging purposes only. They
-              will not be available in the release version of the app.
-            </Text>
-          </Card.Content>
-        </Card>
-
-        {/* Test Completion Card */}
-        <Card elevation={1} style={styles.card}>
-          <Card.Title title="Test Completion" />
-          <Card.Content>
-            <Text variant="bodyMedium" style={styles.description}>
-              Test the completion API with various parameters and see the
-              results. Useful for debugging model behavior and testing different
-              completion settings.
-            </Text>
-            <View style={styles.buttonContainer}>
-              <Button
-                mode="contained"
-                onPress={() => navigation.navigate('TestCompletion' as never)}
-                style={styles.button}>
-                Open Test Completion
-              </Button>
-            </View>
-          </Card.Content>
-        </Card>
-
-        {/* Database Inspector Card */}
-        <Card elevation={1} style={styles.card}>
-          <Card.Title title="Database Inspector" />
-          <Card.Content>
-            <Text variant="bodyMedium" style={styles.description}>
-              View and inspect the contents of the database tables. Useful for
-              debugging data persistence issues and verifying database
-              structure.
-            </Text>
-            <View style={styles.buttonContainer}>
-              <Button
-                mode="contained"
-                onPress={() =>
-                  navigation.navigate('DatabaseInspector' as never)
-                }
-                style={styles.button}>
-                Open Database Inspector
-              </Button>
-            </View>
-          </Card.Content>
-        </Card>
-
-        {/* Database Migration Card */}
-        <Card elevation={1} style={styles.card}>
-          <Card.Title title="Database Migration" />
-          <Card.Content>
-            <Text variant="bodyMedium" style={styles.description}>
-              Reset the database migration flag and clear the database. This is
-              useful for testing the migration process from JSON to database
-              storage.
-            </Text>
-            <Text variant="bodyMedium" style={styles.warningText}>
-              Warning: This will delete all data in the database!
-            </Text>
-            <View style={styles.buttonContainer}>
-              <Button
-                mode="contained"
-                onPress={() => {
-                  Alert.alert(
-                    'Reset Database Migration',
-                    'This will delete all data in the database. Are you sure you want to continue?',
-                    [
-                      {
-                        text: 'Cancel',
-                        style: 'cancel',
-                      },
-                      {
-                        text: 'Reset',
-                        style: 'destructive',
-                        onPress: resetMigration,
-                      },
-                    ],
-                  );
-                }}
-                style={styles.button}>
-                Reset Migration
-              </Button>
-            </View>
-          </Card.Content>
-        </Card>
-      </ScrollView>
+      <ThreadPage
+        title="Developer tools"
+        eyebrow="Settings / Diagnostics"
+        description="Inspect the workspace and exercise model behavior. These tools are available in development builds.">
+        <View style={styles.labIntro}>
+          <ThreadAvatar size={72} paused />
+          <Text style={styles.labCopy}>
+            A workbench for checking the details behind your Thread.
+          </Text>
+        </View>
+        <ThreadSection
+          title="Model workbench"
+          description="Exercise completion formats, thinking, schemas, and tools with the active model.">
+          <Button
+            mode="contained-tonal"
+            icon="flask-outline"
+            onPress={() => navigation.navigate('TestCompletion' as never)}>
+            Open Test Completion
+          </Button>
+        </ThreadSection>
+        <ThreadSection
+          title="Stored workspace"
+          description="Inspect database collections, individual records, and the relationships between them.">
+          <Button
+            mode="contained-tonal"
+            icon="database-outline"
+            onPress={() => navigation.navigate('DatabaseInspector' as never)}>
+            Open Database Inspector
+          </Button>
+        </ThreadSection>
+        <ThreadSection
+          title="Migration maintenance"
+          description="Reset the migration state to test migration from legacy JSON storage.">
+          <Text style={styles.warningText}>
+            This deletes all data in the database. Use only with disposable
+            development data.
+          </Text>
+          <Button
+            mode="outlined"
+            textColor={theme.colors.error}
+            onPress={() =>
+              Alert.alert(
+                'Reset Database Migration',
+                'This will delete all data in the database. Are you sure you want to continue?',
+                [
+                  {text: 'Cancel', style: 'cancel'},
+                  {
+                    text: 'Reset',
+                    style: 'destructive',
+                    onPress: resetMigration,
+                  },
+                ],
+              )
+            }>
+            Reset Migration
+          </Button>
+        </ThreadSection>
+      </ThreadPage>
     </SafeAreaView>
   );
 };
@@ -201,7 +169,7 @@ export const DevToolsScreen: React.FC = () => {
 
   // Create home screen options
   const homeScreenOptions = {
-    title: 'Dev Tools',
+    title: '',
     headerLeft: createHeaderMenu,
   };
 
@@ -218,14 +186,14 @@ export const DevToolsScreen: React.FC = () => {
         name="TestCompletion"
         component={TestCompletionScreen}
         options={{
-          title: 'Test Completion',
+          title: '',
         }}
       />
       <Stack.Screen
         name="DatabaseInspector"
         component={DatabaseInspectorScreen}
         options={{
-          title: 'Database Inspector',
+          title: '',
         }}
       />
     </Stack.Navigator>

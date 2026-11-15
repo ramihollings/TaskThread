@@ -8,6 +8,14 @@ export const createStyles = (theme: Theme) =>
       flex: 1,
       backgroundColor: theme.colors.background,
     },
+    personalSummary: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 16,
+    },
+    personalCopy: {flex: 1, minWidth: 160, gap: 8},
+    connectionContent: {gap: 16},
     container: {
       padding: 16,
     },
@@ -23,17 +31,23 @@ export const createStyles = (theme: Theme) =>
       borderColor: theme.colors.border,
     },
     settingItemContainer: {
-      marginVertical: 16,
+      paddingVertical: 12,
+      gap: 8,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: theme.colors.divider,
     },
     switchContainer: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 12,
       justifyContent: 'space-between',
       alignItems: 'center',
       marginVertical: 8,
     },
     textContainer: {
       flex: 1,
-      marginRight: 16,
+      minWidth: 160,
+      marginRight: 0,
     },
     labelWithIconContainer: {
       flexDirection: 'row',

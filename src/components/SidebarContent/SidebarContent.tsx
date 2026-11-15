@@ -1,7 +1,9 @@
 import React, {useContext, useEffect, useState} from 'react';
 import {TouchableOpacity, View, Alert, SectionList} from 'react-native';
 import {observer} from 'mobx-react';
-import {Divider, Drawer, Text} from 'react-native-paper';
+import {Button, Divider, Text} from 'react-native-paper';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {ThreadAvatar} from '../ThreadAvatar';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {DrawerContentComponentProps} from '@react-navigation/drawer';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -47,6 +49,7 @@ interface SessionItemProps {
   onPressExport: (sessionId: string) => void;
   onPressSelect: (sessionId: string) => void;
   isSelectionMode: boolean;
+  isPreparing: boolean;
   isSelected: boolean;
   onToggleSelection: (sessionId: string) => void;
   theme: any;
@@ -71,6 +74,7 @@ const SessionItem = React.memo<SessionItemProps>(
     onPressExport,
     onPressSelect,
     isSelectionMode,
+    isPreparing,
     isSelected,
     onToggleSelection,
     theme,
@@ -80,7 +84,7 @@ const SessionItem = React.memo<SessionItemProps>(
     const handlePress = () => {
       if (isSelectionMode) {
         onToggleSelection(session.id);
-      } else {
+      } else if (!isPreparing) {
         onPress(session.id);
       }
     };
@@ -103,26 +107,50 @@ const SessionItem = React.memo<SessionItemProps>(
           </View>
         )}
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={session.title}
+          disabled={isPreparing && !isSelectionMode}
+          accessibilityState={{
+            selected: isActive,
+            disabled: isPreparing && !isSelectionMode,
+            busy: isPreparing && !isSelectionMode,
+          }}
           onPress={handlePress}
           onLongPress={handleLongPress}
-          style={styles.sessionTouchable}>
-          <Drawer.Item
-            active={isActive}
-            label={session.title}
-            style={styles.sessionDrawerItem}
-            right={
-              isPinned
-                ? () => (
-                    <StarIcon
-                      width={14}
-                      height={14}
-                      fill={theme.colors.primary}
-                    />
-                  )
-                : undefined
-            }
-          />
+          style={[styles.sessionTouchable, isActive && styles.activeSession]}>
+          <View style={styles.sessionTitleRow}>
+            <View
+              style={[
+                styles.sessionDot,
+                {
+                  backgroundColor: isActive
+                    ? theme.colors.primary
+                    : theme.colors.outlineVariant,
+                },
+              ]}
+            />
+            <Text numberOfLines={2} style={styles.sessionTitle}>
+              {session.title}
+            </Text>
+            {isPinned ? (
+              <StarIcon width={14} height={14} fill={theme.colors.primary} />
+            ) : null}
+          </View>
         </TouchableOpacity>
+        {!isSelectionMode ? (
+          <TouchableOpacity
+            testID={`session-actions-${session.id}`}
+            accessibilityRole="button"
+            accessibilityLabel={`Actions for ${session.title}`}
+            style={styles.sessionActions}
+            onPress={event => onLongPress(session.id, event)}>
+            <Icon
+              name="dots-horizontal"
+              size={20}
+              color={theme.colors.onSurfaceVariant}
+            />
+          </TouchableOpacity>
+        ) : null}
         {!isSelectionMode && (
           <Menu
             visible={menuVisible === session.id}
@@ -220,7 +248,12 @@ const SelectionModeHeader: React.FC<SelectionModeHeaderProps> = ({
 }) => {
   return (
     <View style={styles.selectionModeHeader}>
-      <TouchableOpacity onPress={onCancel} testID="cancel-selection-button">
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Cancel selection"
+        style={styles.cancelSelection}
+        onPress={onCancel}
+        testID="cancel-selection-button">
         <Text style={{color: theme.colors.primary}}>{l10n.common.cancel}</Text>
       </TouchableOpacity>
 
@@ -238,6 +271,8 @@ const SelectionModeHeader: React.FC<SelectionModeHeaderProps> = ({
             styles.headerActionButton,
             selectedCount === 0 && styles.headerActionButtonDisabled,
           ]}
+          accessibilityRole="button"
+          accessibilityLabel="Export selected conversations"
           testID="bulk-export-button">
           <ShareIcon
             stroke={
@@ -254,6 +289,8 @@ const SelectionModeHeader: React.FC<SelectionModeHeaderProps> = ({
             styles.headerActionButton,
             selectedCount === 0 && styles.headerActionButtonDisabled,
           ]}
+          accessibilityRole="button"
+          accessibilityLabel="Delete selected conversations"
           testID="bulk-delete-button">
           <TrashIcon
             stroke={
@@ -312,6 +349,7 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
     const styles = createStyles(theme);
     const l10n = useContext(L10nContext);
     const insets = useSafeAreaInsets();
+    const isPreparing = chatSessionStore.isPreparing;
 
     // Convert groupedSessions to SectionList format
     // observer() HOC handles MobX reactivity, transformation is cheap
@@ -332,8 +370,11 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
     }, [l10n.components.sidebarContent.dateGroups]);
 
     const openMenu = React.useCallback((sessionId: string, event: any) => {
-      const {nativeEvent} = event;
-      setMenuPosition({x: nativeEvent.pageX, y: nativeEvent.pageY});
+      const nativeEvent = event?.nativeEvent;
+      setMenuPosition({
+        x: Number.isFinite(nativeEvent?.pageX) ? nativeEvent.pageX : 24,
+        y: Number.isFinite(nativeEvent?.pageY) ? nativeEvent.pageY : 80,
+      });
       setMenuVisible(sessionId);
     }, []);
 
@@ -343,6 +384,9 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
 
     const handleSessionPress = React.useCallback(
       async (sessionId: string) => {
+        if (chatSessionStore.isPreparing) {
+          return;
+        }
         await chatSessionStore.setActiveSession(sessionId);
         props.navigation.navigate(ROUTES.CHAT);
       },
@@ -507,6 +551,7 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
             onPressExport={handlePressExport}
             onPressSelect={handlePressSelect}
             isSelectionMode={chatSessionStore.isSelectionMode}
+            isPreparing={isPreparing}
             isSelected={isSelected}
             onToggleSelection={handleToggleSelection}
             theme={theme}
@@ -527,105 +572,145 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
         handlePressExport,
         handlePressSelect,
         handleToggleSelection,
+        isPreparing,
         theme,
         styles,
         l10n,
       ],
     );
 
-    // List header with main menu items
-    const ListHeaderComponent = React.useMemo(
-      () => (
-        <View>
-          <Drawer.Section showDivider={false}>
-            <Drawer.Item
-              label={l10n.components.sidebarContent.menuItems.chat}
-              icon={() => <ChatIcon stroke={theme.colors.primary} />}
-              onPress={() => props.navigation.navigate(ROUTES.CHAT)}
-              style={styles.menuDrawerItem}
-              testID="drawer-item-chat"
-            />
-            <Drawer.Item
-              label={l10n.components.sidebarContent.menuItems.pals}
-              icon={() => <PalIcon stroke={theme.colors.primary} />}
-              onPress={() => props.navigation.navigate(ROUTES.PALS)}
-              style={styles.menuDrawerItem}
-              testID="drawer-item-pals"
-            />
-            <Drawer.Item
-              label={l10n.components.sidebarContent.menuItems.patterns}
-              icon={() => <GridIcon stroke={theme.colors.primary} />}
-              onPress={() => props.navigation.navigate(ROUTES.PATTERNS)}
-              style={styles.menuDrawerItem}
-              testID="drawer-item-patterns"
-            />
-            <Drawer.Item
-              label="Spaces"
-              icon={() => <GridIcon stroke={theme.colors.primary} />}
-              onPress={() => props.navigation.navigate(ROUTES.SPACES)}
-              style={styles.menuDrawerItem}
-              testID="drawer-item-spaces"
-            />
-            <Drawer.Item
-              label={l10n.components.sidebarContent.menuItems.models}
-              icon={() => <ModelIcon stroke={theme.colors.primary} />}
-              onPress={() => props.navigation.navigate(ROUTES.MODELS)}
-              style={styles.menuDrawerItem}
-              testID="drawer-item-models"
-            />
-            <Drawer.Item
-              label={l10n.components.sidebarContent.menuItems.benchmark}
-              icon={() => <BenchmarkIcon stroke={theme.colors.primary} />}
-              onPress={() => props.navigation.navigate(ROUTES.BENCHMARK)}
-              style={styles.menuDrawerItem}
-              testID="drawer-item-benchmark"
-            />
-            <Drawer.Item
-              label={l10n.components.sidebarContent.menuItems.settings}
-              icon={() => (
-                <SettingsIcon
-                  width={24}
-                  height={24}
-                  stroke={theme.colors.primary}
-                />
-              )}
-              onPress={() => props.navigation.navigate(ROUTES.SETTINGS)}
-              style={styles.menuDrawerItem}
-              testID="drawer-item-settings"
-            />
-            <Drawer.Item
-              label={l10n.components.sidebarContent.menuItems.appInfo}
-              icon={() => (
-                <AppInfoIcon
-                  width={24}
-                  height={24}
-                  stroke={theme.colors.primary}
-                />
-              )}
-              onPress={() => props.navigation.navigate(ROUTES.APP_INFO)}
-              style={styles.menuDrawerItem}
-            />
-            {/* Only show Dev Tools in debug mode */}
-            {isDebugMode && (
-              <Drawer.Item
-                label="Dev Tools"
-                icon={() => (
-                  <SettingsIcon
-                    width={24}
-                    height={24}
-                    stroke={theme.colors.primary}
-                  />
-                )}
-                onPress={() => props.navigation.navigate(ROUTES.DEV_TOOLS)}
-                style={styles.menuDrawerItem}
+    // History stays a complete workspace: direct tools above grouped conversations.
+    const ListHeaderComponent = React.useMemo(() => {
+      const links = [
+        {
+          route: ROUTES.CHAT,
+          label: l10n.components.sidebarContent.menuItems.chat,
+          id: 'chat',
+          icon: <ChatIcon stroke={theme.colors.primary} />,
+        },
+        {
+          route: ROUTES.PALS,
+          label: l10n.components.sidebarContent.menuItems.pals,
+          id: 'pals',
+          icon: <PalIcon stroke={theme.colors.primary} />,
+        },
+        {
+          route: ROUTES.PATTERNS,
+          label: l10n.components.sidebarContent.menuItems.patterns,
+          id: 'patterns',
+          icon: <GridIcon stroke={theme.colors.primary} />,
+        },
+        {
+          route: ROUTES.SPACES,
+          label: 'Spaces',
+          id: 'spaces',
+          icon: <GridIcon stroke={theme.colors.primary} />,
+        },
+        {
+          route: ROUTES.MODELS,
+          label: l10n.components.sidebarContent.menuItems.models,
+          id: 'models',
+          icon: <ModelIcon stroke={theme.colors.primary} />,
+        },
+        {
+          route: ROUTES.BENCHMARK,
+          label: l10n.components.sidebarContent.menuItems.benchmark,
+          id: 'benchmark',
+          icon: <BenchmarkIcon stroke={theme.colors.primary} />,
+        },
+        {
+          route: ROUTES.SETTINGS,
+          label: l10n.components.sidebarContent.menuItems.settings,
+          id: 'settings',
+          icon: <SettingsIcon stroke={theme.colors.primary} />,
+        },
+        {
+          route: ROUTES.APP_INFO,
+          label: l10n.components.sidebarContent.menuItems.appInfo,
+          id: 'app-info',
+          icon: <AppInfoIcon stroke={theme.colors.primary} />,
+        },
+        ...(isDebugMode
+          ? [
+              {
+                route: ROUTES.DEV_TOOLS,
+                label: 'Dev Tools',
+                id: 'dev-tools',
+                icon: <SettingsIcon stroke={theme.colors.primary} />,
+              },
+            ]
+          : []),
+      ];
+      return (
+        <View style={styles.listHeader}>
+          <View style={styles.identityRow}>
+            <ThreadAvatar size={40} paused />
+            <View style={styles.identityCopy}>
+              <Text style={styles.identityTitle}>Your conversations</Text>
+              <Text style={styles.identityCaption}>
+                A thread worth picking up.
+              </Text>
+            </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Close history"
+              style={styles.sessionActions}
+              onPress={() => props.navigation.closeDrawer()}>
+              <Icon
+                name="close"
+                size={20}
+                color={theme.colors.onSurfaceVariant}
               />
-            )}
-          </Drawer.Section>
-          <Divider style={styles.divider} />
+            </TouchableOpacity>
+          </View>
+          <Button
+            testID="history-new-chat"
+            disabled={isPreparing}
+            accessibilityState={{disabled: isPreparing, busy: isPreparing}}
+            mode="contained"
+            icon="plus"
+            contentStyle={{minHeight: 48}}
+            onPress={() => {
+              if (chatSessionStore.isPreparing) {
+                return;
+              }
+              chatSessionStore.resetActiveSession();
+              props.navigation.navigate(ROUTES.CHAT);
+            }}>
+            New chat
+          </Button>
+          <View style={styles.toolsHeading}>
+            <Text style={styles.eyebrow}>QUICK ACCESS</Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Open your workspace"
+              onPress={() => props.navigation.navigate(ROUTES.WORKSPACE)}>
+              <Text style={styles.workspaceLink}>Workspace →</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={styles.toolsGrid}>
+            {links.map(link => (
+              <TouchableOpacity
+                key={link.id}
+                testID={`drawer-item-${link.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={link.label}
+                style={styles.toolLink}
+                onPress={() => props.navigation.navigate(link.route)}>
+                {link.icon}
+                <Text style={styles.toolLabel}>{link.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          <View style={styles.historyHeading}>
+            <Text style={styles.historyTitle}>Conversation history</Text>
+            <Text style={styles.identityCaption}>
+              Use the ••• menu to pin, rename, export or select.
+            </Text>
+          </View>
         </View>
-      ),
-      [l10n, theme, styles, props.navigation],
-    );
+      );
+    }, [l10n, theme, styles, props.navigation, isPreparing]);
 
     return (
       <GestureHandlerRootView style={styles.sidebarContainer}>
@@ -634,6 +719,16 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
             styles.contentWrapper,
             {paddingTop: insets.top, paddingBottom: insets.bottom},
           ]}>
+          {isPreparing ? (
+            <Text
+              testID="history-chat-preparing"
+              accessible
+              accessibilityLiveRegion="polite"
+              style={styles.preparingBanner}>
+              Preparing your message. You can switch conversations when it is
+              ready.
+            </Text>
+          ) : null}
           {chatSessionStore.isSelectionMode ? (
             <>
               <SelectionModeHeader

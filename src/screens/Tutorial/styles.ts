@@ -16,21 +16,30 @@ export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     backdrop: {
       flex: 1,
-      justifyContent: 'flex-end',
+      justifyContent: 'center',
       backgroundColor: 'rgba(0, 0, 0, 0.6)',
     },
+    tutorialScroll: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingVertical: 32,
+    },
+    avatarStage: {alignItems: 'center', marginBottom: 24},
     card: {
-      marginHorizontal: 16,
-      marginBottom: 32,
-      padding: 20,
+      width: '90%',
+      maxWidth: 560,
+      padding: 28,
       backgroundColor: theme.colors.surface,
       borderWidth: 1,
-      borderColor: theme.colors.border,
-      borderRadius: 20,
+      borderColor: theme.colors.dividerChampagne,
+      borderRadius: 32,
     },
     eyebrowRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: 8,
       alignItems: 'center',
     },
     eyebrow: {

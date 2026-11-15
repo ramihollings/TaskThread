@@ -4,283 +4,83 @@ import {Theme} from '../../../../utils/types';
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     cardOuter: {
-      flex: 1,
-    },
-    container: {
-      flex: 1,
-      marginBottom: 16,
-    },
-    card: {
-      flex: 1,
-      height: '100%',
-      // Luminous refresh: translucent surface + hairline border. The old
-      // per-Pal pastel border override is gone — Thread identity lives in
-      // the avatar, the card chrome is uniform.
-      backgroundColor: theme.colors.surface,
-      borderRadius: 16,
       borderWidth: 1,
       borderColor: theme.colors.border,
-      // Add subtle shadow for depth (only in light mode)
-      ...(theme.dark
-        ? {}
-        : {
-            shadowColor: theme.colors.shadow,
-            shadowOffset: {width: 0, height: 2},
-            shadowOpacity: 0.05,
-            shadowRadius: 8,
-            elevation: 2,
-          }),
-    },
-    cardInner: {
-      flex: 1,
-    },
-    cardContent: {
-      flex: 1,
-      padding: 12,
-    },
-    thumbnail: {
-      width: '100%',
-      height: 80, // Increased from 60px for better image display
       backgroundColor: theme.colors.surface,
-      borderRadius: 12,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.border,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: 8, // Reduced from 12px to save space
-      position: 'relative',
+      borderRadius: 24,
       overflow: 'hidden',
     },
-    thumbnailImage: {
-      width: '100%',
-      height: '100%',
-      borderRadius: 12,
+    container: {},
+    card: {backgroundColor: theme.colors.surface, borderRadius: 24},
+    cardInner: {},
+    cardContent: {padding: 18, flexDirection: 'row', flexWrap: 'wrap', gap: 16},
+    thumbnail: {
+      width: 78,
+      height: 84,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-
     chatButton: {
       position: 'absolute',
-      bottom: 6,
-      right: 6,
-      backgroundColor: theme.colors.surface,
-      borderRadius: 14,
-      width: 28,
-      height: 28,
-      alignItems: 'center',
-      justifyContent: 'center',
-      // Add subtle shadow for prominence
-      ...(theme.dark
-        ? {
-            borderWidth: 1,
-            borderColor: theme.colors.border,
-          }
-        : {
-            shadowColor: theme.colors.shadow,
-            shadowOffset: {width: 0, height: 2},
-            shadowOpacity: 0.1,
-            shadowRadius: 4,
-            elevation: 3,
-          }),
-    },
-    localBadge: {
-      position: 'absolute',
-      top: 4,
-      right: 4,
-      backgroundColor: theme.colors.primary,
-      borderRadius: 10,
-      width: 20,
-      height: 20,
+      right: 0,
+      bottom: 0,
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      backgroundColor: theme.colors.surfaceVariant,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    protectionBadge: {
-      position: 'absolute',
-      top: 4,
-      left: 4,
-      backgroundColor: theme.colors.tertiary,
-      borderRadius: 8,
-      width: 18,
-      height: 18,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    premiumBadge: {
-      position: 'absolute',
-      top: 16, // 12px card padding + 4px offset from thumbnail edge
-      right: 16, // 12px card padding + 4px offset from thumbnail edge
-      backgroundColor: theme.colors.secondary,
-      borderRadius: 8,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      minWidth: 40,
-      alignItems: 'center',
-      justifyContent: 'center',
-      zIndex: 10, // Ensure it appears above other elements
-    },
-    premiumBadgeText: {
-      fontSize: 10,
-      fontWeight: '600',
-      color: theme.colors.onSecondary,
-      letterSpacing: 0.1,
-      textAlign: 'center',
-    },
-    content: {
-      flex: 1,
-      justifyContent: 'space-between',
-      minHeight: 0, // Allow content to shrink
-    },
+    content: {flex: 1, minWidth: 176, gap: 10},
     header: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'flex-start',
-      justifyContent: 'space-between',
-      marginBottom: 2, // Reduced from 4px
-      gap: 4,
-      minHeight: 18, // Ensure minimum height for content
+      gap: 8,
     },
-    middleContent: {
-      justifyContent: 'flex-start',
-    },
-    palName: {
-      fontSize: 14,
-      fontWeight: '600',
-      color: theme.colors.onSurface,
-      flex: 1,
-      lineHeight: 18,
-      letterSpacing: 0.1, // Subtle letter spacing for better readability
-    },
-    priceContainer: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.colors.surfaceVariant,
-      borderRadius: 8,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      minWidth: 40,
-    },
-    price: {
-      fontSize: 10,
-      fontWeight: '600',
-      color: theme.colors.textSecondary,
-      letterSpacing: 0.1,
-      textAlign: 'center',
-    },
-    freePrice: {
-      color: theme.colors.onTertiary,
-    },
-    premiumPrice: {
-      color: theme.colors.onSecondary,
-    },
-    creator: {
-      fontSize: 10, // Reduced from 11px
-      color: theme.colors.textSecondary,
-      marginBottom: 2, // Reduced from 4px
-      fontWeight: '500',
-      lineHeight: 12, // Tight line height
-    },
+    nameSection: {flex: 1, minWidth: 120},
+    palName: {...theme.fonts.titleMedium, color: theme.colors.onSurface},
+    headerActions: {flexDirection: 'row', gap: 6},
+    actionButton: {margin: 0, width: 36, height: 36},
+    middleContent: {gap: 8},
     description: {
-      fontSize: 11,
+      ...theme.fonts.bodyMedium,
       color: theme.colors.textSecondary,
-      lineHeight: 14,
-      marginBottom: 4, // Reduced from 6px
+      lineHeight: 22,
     },
+    modelLabel: {...theme.fonts.labelMedium, color: theme.colors.primary},
     footer: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 4,
-      marginTop: 'auto',
+      flexWrap: 'wrap',
+      gap: 8,
     },
     leftFooter: {
-      flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      flexWrap: 'wrap',
+      gap: 12,
     },
-    ratingContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 3,
-    },
-    rating: {
-      fontSize: 11,
-      fontWeight: '600',
-      color: theme.colors.onSurface,
-    },
-    reviewCount: {
-      fontSize: 10,
-      color: theme.colors.textSecondary,
-      fontWeight: '500',
-    },
-    tagsContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      flex: 1,
-      justifyContent: 'flex-end',
-    },
+    ratingContainer: {flexDirection: 'row', alignItems: 'center', gap: 4},
+    rating: {color: theme.colors.onSurface},
+    reviewCount: {color: theme.colors.textSecondary},
+    tagsContainer: {flexDirection: 'row', alignItems: 'center', gap: 6},
     tag: {
+      backgroundColor: theme.colors.surfaceVariant,
       borderColor: theme.colors.border,
-      borderRadius: 4,
-      backgroundColor: theme.colors.surfaceContainerHigh,
     },
-    tagText: {
-      fontSize: 9,
-      lineHeight: 11,
-      fontWeight: '500',
-    },
-    moreTagsText: {
-      fontSize: 9,
-      color: theme.colors.textSecondary,
-      fontWeight: '500',
-    },
-    nameSection: {
-      flex: 1,
+    tagText: {...theme.fonts.labelSmall},
+    moreTagsText: {color: theme.colors.textSecondary},
+    warningContainer: {flexDirection: 'row', alignItems: 'center', gap: 8},
+    warningIcon: {margin: 0, width: 18, height: 18},
+    warningText: {flex: 1, color: theme.colors.error},
+    modeActions: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.border,
+      padding: 12,
       flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: 4,
-    },
-    headerActions: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
       gap: 8,
-    },
-    actionButton: {
-      margin: 0,
-      padding: 0,
-      width: 24,
-      height: 24,
-    },
-    warningContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 2,
-      paddingHorizontal: 6,
-      paddingVertical: 3,
-      borderRadius: 6,
-      backgroundColor: theme.colors.errorContainer + '20', // 20% opacity
-      borderWidth: 0.5,
-      borderColor: theme.colors.error + '40', // 40% opacity
-      marginBottom: 4,
-      // Add subtle glow effect in dark mode
-      ...(theme.dark
-        ? {
-            shadowColor: theme.colors.error,
-            shadowOffset: {width: 0, height: 0},
-            shadowOpacity: 0.15,
-            shadowRadius: 4,
-          }
-        : {}),
-    },
-    warningIcon: {
-      margin: 0,
-      padding: 0,
-      width: 14,
-      height: 14,
-    },
-    warningText: {
-      flex: 1,
-      fontSize: 9,
-      lineHeight: 11,
-      color: theme.colors.error,
-      fontWeight: '500',
     },
   });

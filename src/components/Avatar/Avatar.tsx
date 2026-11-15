@@ -1,17 +1,14 @@
 import * as React from 'react';
-import {Image, StyleSheet, Text, View} from 'react-native';
-
+import {StyleSheet, View} from 'react-native';
 import {MessageType, Theme} from '../../utils/types';
-import {getUserAvatarNameColor, getUserInitials} from '../../utils';
+import {ThreadAvatar, useThreadAvatarConfig} from '../ThreadAvatar';
 
-// TDOD: Add model name and the user's name?
+/** Historical author pictures remain in exported data; the personal Thread is the UI identity. */
 export const Avatar = React.memo(
   ({
-    author,
     currentUserIsAuthor,
     showAvatar,
     showUserAvatars,
-    theme,
   }: {
     author: MessageType.Any['author'];
     currentUserIsAuthor: boolean;
@@ -19,66 +16,24 @@ export const Avatar = React.memo(
     showUserAvatars?: boolean;
     theme: Theme;
   }) => {
-    const renderAvatar = () => {
-      const color = getUserAvatarNameColor(
-        author,
-        theme.colors.userAvatarNameColors,
-      );
-      const initials = getUserInitials(author);
-
-      if (author.imageUrl) {
-        return (
-          <Image
-            accessibilityRole="image"
-            testID="avatar-image"
-            resizeMode="cover"
-            source={{uri: author.imageUrl}}
-            style={[styles.image]}
-          />
-        );
-      }
-
-      return (
-        <View
-          style={[
-            styles.avatarBackground,
-            {
-              backgroundColor: color,
-              borderWidth: 1,
-              borderColor: theme.colors.border,
-            },
-          ]}>
-          <Text>{initials}</Text>
-        </View>
-      );
-    };
-
+    const {config} = useThreadAvatarConfig();
     return !currentUserIsAuthor && showUserAvatars ? (
-      <View testID="AvatarContainer">
-        {showAvatar ? renderAvatar() : <View style={styles.placeholder} />}
+      <View testID="AvatarContainer" style={styles.container}>
+        {showAvatar ? (
+          <ThreadAvatar
+            size={32}
+            config={config}
+            paused
+            testID="assistant-message-avatar"
+          />
+        ) : (
+          <View style={styles.placeholder} />
+        )}
       </View>
     ) : null;
   },
 );
-
 const styles = StyleSheet.create({
-  avatarBackground: {
-    alignItems: 'center',
-    borderRadius: 16,
-    height: 32,
-    justifyContent: 'center',
-    marginRight: 8,
-    width: 32,
-  },
-  image: {
-    alignItems: 'center',
-    borderRadius: 16,
-    height: 32,
-    justifyContent: 'center',
-    marginRight: 8,
-    width: 32,
-  },
-  placeholder: {
-    width: 40,
-  },
+  container: {marginRight: 8},
+  placeholder: {width: 32},
 });
