@@ -1,0 +1,26 @@
+{
+  "checkedAt": "2026-11-15T01:26:41.724638+00:00",
+  "route": "normal authenticated GitHub release attachments, not media.githubusercontent.com raw LFS",
+  "releaseId": 445730775,
+  "tag": "v1.18.0-test.20261115-avatar3",
+  "uploaderRun": 43662932650,
+  "uploaderStatus": "success",
+  "files": [
+    {
+      "assetId": 749392274,
+      "name": "TaskThread-1.18.0-build3-play-debug.apk",
+      "bytes": 366041336,
+      "sha256": "b1c34a25e5f2ffca8c1cea8789f434ab8ec6834872385810ad5c60550cf7cd6c",
+      "url": "https://github.com/ramihollings/TaskThread/releases/download/v1.18.0-test.20261115-avatar3/TaskThread-1.18.0-build3-play-debug.apk",
+      "fullNormalDownloadVerified": true
+    },
+    {
+      "assetId": 749392278,
+      "name": "TaskThread-1.18.0-build3-sideload-debug.apk",
+      "bytes": 366077480,
+      "sha256": "4cc87b9be7a74aec5dc3d2f36a8716a622bb0400ef4148838e9d0bed61886a82",
+      "url": "https://github.com/ramihollings/TaskThread/releases/download/v1.18.0-test.20261115-avatar3/TaskThread-1.18.0-build3-sideload-debug.apk",
+      "fullNormalDownloadVerified": true
+    }
+  ]
+}
