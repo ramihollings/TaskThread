@@ -17,7 +17,7 @@
 - [x] Capture: exclusive audio ownership, robust Whisper model lifecycle, disk-backed recording/import/transcription, transcript persistence/editing, model summaries/actions and explicit sharing.
 - [x] Integrate: reconcile shared interfaces, remove obsolete visuals, refresh help/copy/README, inspect all screen families and flavor boundaries.
 - [x] Verify: targeted regressions, full Jest/TypeScript/lint/locale/fonts, native builds, actual bundle/native/artwork inspection and independent review.
-- [ ] Deliver: commit/push reviewable source and a new uniquely labeled debug prerelease with normal release APK attachments and verified hashes.
+- [x] Deliver: commit/push reviewable source and a new uniquely labeled debug prerelease with normal release APK attachments and verified hashes.
 
 ## Constraints
 
