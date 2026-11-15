@@ -1,0 +1,22 @@
+{
+  "jestSummary": [
+    "Test Suites: 378 passed, 378 total",
+    "Tests:       2 skipped, 5166 passed, 5168 total",
+    "Snapshots:   310 passed, 310 total",
+    "Time:        218.989 s, estimated 255 s"
+  ],
+  "typecheck": "PASS",
+  "ciEslint": {
+    "errors": 0,
+    "warnings": 229
+  },
+  "localeValidation": "PASS with existing English fallbacks",
+  "fontValidation": "PASS",
+  "streamingPcmHarness": "PASS",
+  "independentReview": "No remaining blocking findings in reviewed avatar/inference/screen/audio integration; resulting fixes verified with targeted regressions",
+  "deviceValidation": "Not performed: no device attached",
+  "iOSBuild": "Not performed: Linux environment",
+  "sourceCommit": "5a779c2",
+  "jestExitCode": 0,
+  "jestRunnerNote": "Existing open-handle warning; process exited normally with code 0."
+}

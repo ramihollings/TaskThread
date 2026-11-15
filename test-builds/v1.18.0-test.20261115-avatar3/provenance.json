@@ -1,0 +1,32 @@
+{
+  "tag": "v1.18.0-test.20261115-avatar3",
+  "sourceCommit": "5a779c26c1a08437c19692913a46ac5c5fcce614",
+  "documentationCommit": "2431064569895f18aab5ae033f7bda8652c3cde7",
+  "versionName": "1.18.0",
+  "versionCode": 3,
+  "avatarArtworkVersion": "thread-avatar-v3",
+  "launcherArtworkVersion": "thread-ribbon-v2",
+  "debuggable": true,
+  "productionRelease": false,
+  "deviceExecutionVerified": false,
+  "signingCertificateSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+  "build": "assembleProdDebug assembleSideloadDebug --no-daemon --max-workers=2; APP_RELEASE_VERSION_CODE=3; rnllamaBuildFromSource=true; native variants from verify-android-payload.js --print-variants",
+  "files": [
+    {
+      "publicEdition": "play",
+      "downloadName": "TaskThread-1.18.0-build3-play-debug.apk",
+      "artifact": "/workspace/TaskThread/android/app/build/outputs/apk/prod/debug/app-prod-debug.apk",
+      "bytes": 366041336,
+      "sha256": "b1c34a25e5f2ffca8c1cea8789f434ab8ec6834872385810ad5c60550cf7cd6c",
+      "package": "com.taskthread.app"
+    },
+    {
+      "publicEdition": "sideload",
+      "downloadName": "TaskThread-1.18.0-build3-sideload-debug.apk",
+      "artifact": "/workspace/TaskThread/android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk",
+      "bytes": 366077480,
+      "sha256": "4cc87b9be7a74aec5dc3d2f36a8716a622bb0400ef4148838e9d0bed61886a82",
+      "package": "com.taskthread.app.sideload"
+    }
+  ]
+}

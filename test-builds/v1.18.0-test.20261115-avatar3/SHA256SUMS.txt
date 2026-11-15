@@ -1,0 +1,2 @@
+b1c34a25e5f2ffca8c1cea8789f434ab8ec6834872385810ad5c60550cf7cd6c  TaskThread-1.18.0-build3-play-debug.apk
+4cc87b9be7a74aec5dc3d2f36a8716a622bb0400ef4148838e9d0bed61886a82  TaskThread-1.18.0-build3-sideload-debug.apk
