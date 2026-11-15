@@ -1,4 +1,4 @@
-import React, {useContext, useMemo} from 'react';
+import React, {useContext} from 'react';
 import {View, useWindowDimensions} from 'react-native';
 import {Text} from 'react-native-paper';
 import {observer} from 'mobx-react';
@@ -6,7 +6,7 @@ import {observer} from 'mobx-react';
 import {useTheme} from '../../hooks';
 import {createStyles} from './styles';
 import {L10nContext} from '../../utils';
-import {DEFAULT_THREAD_AVATAR_CONFIG, ThreadAvatar} from '../ThreadAvatar';
+import {useThreadAvatarConfig, ThreadAvatar} from '../ThreadAvatar';
 
 interface VideoPalEmptyPlaceholderProps {
   bottomComponentHeight: number;
@@ -18,13 +18,7 @@ export const VideoPalEmptyPlaceholder = observer(
     const l10n = useContext(L10nContext);
     const styles = createStyles({theme});
     const {height} = useWindowDimensions();
-    const avatarConfig = useMemo(
-      () => ({
-        ...DEFAULT_THREAD_AVATAR_CONFIG,
-        baseColor: theme.colors.champagne,
-      }),
-      [theme.colors.champagne],
-    );
+    const {config: avatarConfig} = useThreadAvatarConfig();
 
     return (
       <View

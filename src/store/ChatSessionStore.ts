@@ -77,6 +77,10 @@ class ChatSessionStore {
   isEditMode: boolean = false;
   editingMessageId: string | null = null;
   isGenerating: boolean = false;
+  /** Async turn setup still depends on the selected chat; generation itself is pinned. */
+  isPreparing: boolean = false;
+  /** Detect selections/resets even when both chats have no session ID yet. */
+  sessionNavigationRevision = 0;
   /**
    * True between the moment the user taps Stop and the moment the
    * runner's loop has actually finished (i.e. native llama.rn has
@@ -205,6 +209,10 @@ class ChatSessionStore {
         !this.isGenerating &&
         !this.isEditMode)
     );
+  }
+
+  setIsPreparing(value: boolean) {
+    this.isPreparing = value;
   }
 
   setIsGenerating(value: boolean) {
@@ -363,6 +371,7 @@ class ChatSessionStore {
   }
 
   resetActiveSession() {
+    this.sessionNavigationRevision += 1;
     runInAction(() => {
       this.newChatPalId = this.activePalId;
       this.newChatSettingsSource = 'pal'; // Reset to default for new chat
@@ -405,6 +414,7 @@ class ChatSessionStore {
   }
 
   async setActiveSession(sessionId: string): Promise<void> {
+    this.sessionNavigationRevision += 1;
     const session = this.sessions.find(s => s.id === sessionId);
 
     // Lazy-load messages if not already loaded
@@ -414,6 +424,7 @@ class ChatSessionStore {
 
     runInAction(() => {
       this.exitEditMode();
+      this.sessionNavigationRevision += 1;
       this.activeSessionId = sessionId;
       // Don't modify global settings when changing sessions
       this.newChatPalId = undefined;
@@ -553,6 +564,7 @@ class ChatSessionStore {
     initialMessages: MessageType.Any[] = [],
     completionSettings: CompletionParams = defaultCompletionSettings,
   ): Promise<void> {
+    this.sessionNavigationRevision += 1;
     try {
       // If the user has staged a thinking override for the new-chat path,
       // the resolved snapshot in `completionSettings` already carries it
@@ -614,6 +626,7 @@ class ChatSessionStore {
 
       runInAction(() => {
         this.sessions.push(metaData);
+        this.sessionNavigationRevision += 1;
         this.activeSessionId = newSession.id;
         this.newChatPalId = undefined;
         this.newChatThinkingOverride = undefined;

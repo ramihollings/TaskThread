@@ -1,5 +1,5 @@
 import React, {useState, useEffect, memo, useContext} from 'react';
-import {Button, Text, Divider, Switch, Chip} from 'react-native-paper';
+import {Button, Text, Switch, Chip} from 'react-native-paper';
 
 import {ModelSettings} from '../../screens/ModelsScreen/ModelSettings';
 import {Sheet} from '../Sheet';
@@ -15,6 +15,8 @@ import {
 } from '../../utils/reasoningCapability';
 
 import {styles} from './styles';
+import {ThreadSection} from '../ThreadScaffold';
+import {ThreadAvatar, useThreadAvatarConfig} from '../ThreadAvatar';
 import {View} from 'react-native';
 import {L10nContext} from '../../utils';
 
@@ -34,6 +36,7 @@ export const ModelSettingsSheet: React.FC<ModelSettingsSheetProps> = memo(
       model?.stopWords || [],
     );
     const l10n = useContext(L10nContext);
+    const {config} = useThreadAvatarConfig();
 
     // Remote models have no local-only settings (chat template, stop words,
     // tokens) — only the reasoning override applies to them.
@@ -172,6 +175,17 @@ export const ModelSettingsSheet: React.FC<ModelSettingsSheetProps> = memo(
         <Sheet.ScrollView
           bottomOffset={16}
           contentContainerStyle={styles.sheetScrollViewContainer}>
+          <View style={styles.modelOverview}>
+            <ThreadAvatar size={64} config={config} paused />
+            <View style={styles.overviewCopy}>
+              <Text variant="titleLarge">{model.name}</Text>
+              <Text variant="bodyMedium">
+                {isRemote
+                  ? 'Provider capabilities and reasoning'
+                  : 'Advanced local model configuration'}
+              </Text>
+            </View>
+          </View>
           {/* Chat template, stop words and token settings are local-only and
               don't apply to remote models. */}
           {!isRemote && (
@@ -187,11 +201,7 @@ export const ModelSettingsSheet: React.FC<ModelSettingsSheetProps> = memo(
 
           {/* Multimodal Settings Section */}
           {model.supportsMultimodal && (
-            <>
-              <Divider style={styles.multimodalDivider} />
-              <Text style={styles.multimodalSectionTitle}>
-                {l10n.models.multimodal.settings}
-              </Text>
+            <ThreadSection title={l10n.models.multimodal.settings}>
               <ProjectionModelSelector
                 model={model}
                 onProjectionModelSelect={projectionModelId => {
@@ -201,57 +211,64 @@ export const ModelSettingsSheet: React.FC<ModelSettingsSheetProps> = memo(
                   );
                 }}
               />
-            </>
+            </ThreadSection>
           )}
 
           {/* Reasoning override (axis 1 + axis 2). Manual escape hatch when
               detection is wrong or impossible (remote models). */}
-          <Divider style={styles.multimodalDivider} />
-          <Text style={styles.multimodalSectionTitle}>
-            {l10n.components.modelSettingsSheet.reasoningSection}
-          </Text>
-          <View style={styles.reasoningRow}>
-            <Text>{l10n.components.modelSettingsSheet.isReasoningModel}</Text>
-            <Switch
-              testID="reasoning-is-reasoning-switch"
-              value={isReasoningModel}
-              onValueChange={onIsReasoningModelChange}
-            />
-          </View>
-          <Text variant="bodySmall" style={styles.reasoningHelp}>
-            {l10n.components.modelSettingsSheet.isReasoningModelHelp}
-          </Text>
-          {isReasoningModel && (
-            <>
-              <View style={styles.reasoningRow}>
-                <Text>{l10n.components.modelSettingsSheet.supportsEffort}</Text>
-                <Switch
-                  testID="reasoning-supports-effort-switch"
-                  value={supportsEffort}
-                  onValueChange={onSupportsEffortChange}
-                />
-              </View>
-              {supportsEffort && (
-                <>
-                  <Text variant="bodySmall" style={styles.reasoningHelp}>
-                    {l10n.components.modelSettingsSheet.effortValues}
+          <ThreadSection
+            title={l10n.components.modelSettingsSheet.reasoningSection}>
+            <View style={styles.reasoningRow}>
+              <Text style={styles.reasoningLabel}>
+                {l10n.components.modelSettingsSheet.isReasoningModel}
+              </Text>
+              <Switch
+                testID="reasoning-is-reasoning-switch"
+                value={isReasoningModel}
+                onValueChange={onIsReasoningModelChange}
+              />
+            </View>
+            <Text variant="bodySmall" style={styles.reasoningHelp}>
+              {l10n.components.modelSettingsSheet.isReasoningModelHelp}
+            </Text>
+            {isReasoningModel && (
+              <>
+                <View style={styles.reasoningRow}>
+                  <Text style={styles.reasoningLabel}>
+                    {l10n.components.modelSettingsSheet.supportsEffort}
                   </Text>
-                  <View style={styles.effortChipsRow}>
-                    {EFFORT_LEVELS.map(level => (
-                      <Chip
-                        key={level}
-                        testID={`effort-chip-${level}`}
-                        selected={effortSet.includes(level)}
-                        showSelectedCheck
-                        onPress={() => onEffortLevelToggle(level)}>
-                        {l10n.components.modelSettingsSheet.effortLevels[level]}
-                      </Chip>
-                    ))}
-                  </View>
-                </>
-              )}
-            </>
-          )}
+                  <Switch
+                    testID="reasoning-supports-effort-switch"
+                    value={supportsEffort}
+                    onValueChange={onSupportsEffortChange}
+                  />
+                </View>
+                {supportsEffort && (
+                  <>
+                    <Text variant="bodySmall" style={styles.reasoningHelp}>
+                      {l10n.components.modelSettingsSheet.effortValues}
+                    </Text>
+                    <View style={styles.effortChipsRow}>
+                      {EFFORT_LEVELS.map(level => (
+                        <Chip
+                          key={level}
+                          testID={`effort-chip-${level}`}
+                          selected={effortSet.includes(level)}
+                          showSelectedCheck
+                          onPress={() => onEffortLevelToggle(level)}>
+                          {
+                            l10n.components.modelSettingsSheet.effortLevels[
+                              level
+                            ]
+                          }
+                        </Chip>
+                      ))}
+                    </View>
+                  </>
+                )}
+              </>
+            )}
+          </ThreadSection>
         </Sheet.ScrollView>
         <Sheet.Actions>
           <View style={styles.secondaryButtons}>

@@ -12,7 +12,7 @@ import {styles} from './styles';
 
 import {chatTemplates} from '../../../utils/chat';
 
-const pickerHeight = 30;
+const pickerHeight = 48;
 
 interface TemplatePickerProps {
   selectedTemplateName: string | null;

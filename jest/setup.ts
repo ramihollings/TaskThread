@@ -42,6 +42,11 @@ jest.mock('react-native-reanimated', () => {
   Reanimated.default.call = () => {};
 
   Reanimated.useReducedMotion = jest.fn(() => false);
+  Reanimated.useFrameCallback = jest.fn(() => ({
+    setActive: jest.fn(),
+    isActive: false,
+    callbackId: 0,
+  }));
 
   Reanimated.useSharedValue = jest.fn(() => ({value: 0}));
   Reanimated.useAnimatedStyle = jest.fn(() => ({}));

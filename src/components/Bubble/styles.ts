@@ -28,8 +28,11 @@ export const styles = ({
           ? theme.borders.messageBorderRadius
           : 0
         : theme.borders.messageBorderRadius,
-      borderColor: 'transparent',
-      borderRadius: theme.borders.messageBorderRadius,
+      borderColor: currentUserIsAuthor
+        ? theme.colors.dividerChampagne
+        : 'transparent',
+      borderWidth: currentUserIsAuthor ? StyleSheet.hairlineWidth : 0,
+      borderRadius: currentUserIsAuthor ? 24 : 0,
       overflow: 'hidden',
     },
     dateHeader0: {

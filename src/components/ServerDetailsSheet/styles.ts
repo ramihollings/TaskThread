@@ -1,85 +1,103 @@
 import {StyleSheet} from 'react-native';
 import {Theme} from '../../utils/types';
 
-export const createStyles = (theme: Theme) => {
-  return StyleSheet.create({
+export const createStyles = (theme: Theme) =>
+  StyleSheet.create({
     container: {
-      padding: 16,
+      padding: 20,
       paddingBottom: 32,
+      gap: 16,
+      width: '100%',
+      maxWidth: 760,
+      alignSelf: 'center',
     },
-    inputSpacing: {
-      marginBottom: 12,
+    sectionCard: {padding: 16, gap: 14, borderRadius: 22},
+    providerSummary: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 12,
+      padding: 18,
+      borderRadius: 24,
+      backgroundColor: theme.colors.secondaryContainer,
     },
+    providerIcon: {
+      width: 48,
+      height: 48,
+      borderRadius: 18,
+      backgroundColor: theme.colors.surface,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    providerCopy: {flex: 1, minWidth: 140, gap: 6},
+    providerName: {...theme.typography.titleM, color: theme.colors.onSurface},
+    providerAddress: {
+      ...theme.typography.bodyS,
+      color: theme.colors.onSurfaceVariant,
+    },
+    countBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      padding: 10,
+      borderRadius: 14,
+      backgroundColor: theme.colors.surface,
+    },
+    countText: {...theme.typography.uiS, color: theme.colors.primary},
+    inputSpacing: {gap: 8},
     apiKeyDescription: {
-      marginTop: 4,
-      marginBottom: 12,
       color: theme.colors.onSurfaceVariant,
       fontSize: 12,
+      lineHeight: 18,
     },
     probeStatusContainer: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginTop: 4,
-      marginBottom: 8,
+      gap: 8,
+      padding: 12,
+      borderRadius: 16,
+      backgroundColor: theme.colors.surfaceVariant,
     },
-    probeStatusText: {
-      fontSize: 12,
-      marginLeft: 4,
-    },
-    probeSuccessText: {
-      color: theme.colors.primary,
-    },
-    probeErrorText: {
-      color: theme.colors.error,
-    },
-    modelsSection: {
-      marginTop: 8,
-      marginBottom: 12,
-    },
-    modelsSectionLabel: {
-      fontSize: 14,
-      fontWeight: '500',
-      color: theme.colors.onSurface,
-      marginBottom: 8,
-    },
+    probeStatusText: {fontSize: 13, lineHeight: 20, flex: 1},
+    probeSuccessText: {color: theme.colors.primary},
+    probeErrorText: {color: theme.colors.error},
     modelItem: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingVertical: 4,
-    },
-    modelDot: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: theme.colors.onSurfaceVariant,
-      marginRight: 8,
+      gap: 12,
+      padding: 14,
+      borderRadius: 16,
+      backgroundColor: theme.colors.surfaceVariant,
     },
     modelItemText: {
+      flex: 1,
       fontSize: 14,
+      lineHeight: 21,
       color: theme.colors.onSurface,
     },
-    buttonsContainer: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      width: '100%',
-    },
-    saveButton: {
-      flex: 1,
-    },
+    buttonsContainer: {width: '100%'},
+    saveButton: {width: '100%', borderRadius: 18},
     removeSection: {
-      marginTop: 16,
-      alignItems: 'center',
+      padding: 16,
+      gap: 8,
+      borderRadius: 22,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.error,
+      backgroundColor: theme.colors.errorContainer,
     },
     removeDescription: {
       fontSize: 12,
-      color: theme.colors.onSurfaceVariant,
-      marginTop: 4,
+      lineHeight: 18,
+      color: theme.colors.onErrorContainer,
+    },
+    saveError: {
+      padding: 16,
+      borderRadius: 18,
+      backgroundColor: theme.colors.errorContainer,
     },
     errorText: {
-      color: theme.colors.error,
-      fontSize: 12,
-      marginTop: 4,
+      color: theme.colors.onErrorContainer,
+      fontSize: 13,
+      lineHeight: 20,
     },
   });
-};

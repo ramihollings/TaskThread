@@ -17,6 +17,7 @@ import {
   Icon,
 } from 'react-native-paper';
 import {Dropdown} from '../ui';
+import {ThreadSection} from '../ThreadScaffold';
 import {observer} from 'mobx-react';
 import {runInAction} from 'mobx';
 import debounce from 'lodash/debounce';
@@ -84,6 +85,7 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
 
     // Saving
     const [isSaving, setIsSaving] = useState(false);
+    const [saveError, setSaveError] = useState('');
 
     // Errors
     const [urlError, setUrlError] = useState('');
@@ -115,6 +117,7 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
         setSelectedModelId(null);
         setSelectedServerId(null);
         setIsSaving(false);
+        setSaveError('');
         setUrlError('');
       }
     }, [isVisible]);
@@ -267,6 +270,7 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
         return;
       }
       setIsSaving(true);
+      setSaveError('');
       try {
         let serverId = selectedServerId;
         if (!serverId) {
@@ -287,6 +291,10 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
         await serverStore.fetchModelsForServer(serverId);
         onModelAdded?.();
         onDismiss();
+      } catch (error) {
+        setSaveError(
+          error instanceof Error ? error.message : l10n.common.error,
+        );
       } finally {
         setIsSaving(false);
       }
@@ -300,6 +308,7 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
       serverType,
       onModelAdded,
       onDismiss,
+      l10n.common.error,
     ]);
 
     const selectedServer = selectedServerId
@@ -350,10 +359,9 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
 
           {/* Known Server Chips */}
           {serverStore.servers.length > 0 && (
-            <View style={styles.chipsSection}>
-              <Text style={styles.chipsSectionLabel}>
-                {l10n.settings.yourServers}
-              </Text>
+            <ThreadSection
+              title={l10n.settings.yourServers}
+              style={styles.sectionCard}>
               <View style={styles.chipsRow}>
                 {serverStore.servers.map(server => (
                   <Chip
@@ -382,14 +390,30 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
                   <View style={styles.dividerLine} />
                 </View>
               )}
-            </View>
+            </ThreadSection>
           )}
 
           {/* Chip server info when selected */}
           {selectedServer && probeResult?.ok && (
             <View style={styles.chipServerInfo}>
-              <Text style={styles.chipServerName}>{selectedServer.name}</Text>
-              <Text style={styles.chipServerUrl}>{selectedServer.url}</Text>
+              <View style={styles.providerIcon}>
+                <Icon
+                  source="server-network"
+                  size={24}
+                  color={theme.colors.primary}
+                />
+              </View>
+              <View style={styles.providerCopy}>
+                <Text style={styles.chipServerName}>{selectedServer.name}</Text>
+                <Text selectable style={styles.chipServerUrl}>
+                  {selectedServer.url}
+                </Text>
+              </View>
+              <Icon
+                source="check-circle-outline"
+                size={20}
+                color={theme.colors.primary}
+              />
             </View>
           )}
 
@@ -419,7 +443,15 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
 
           {/* URL Input - only show when not using a known server chip */}
           {!selectedServerId && (
-            <>
+            <ThreadSection style={styles.sectionCard}>
+              <View style={styles.sectionHeading}>
+                <View style={styles.stepBadge}>
+                  <Text style={styles.stepText}>01</Text>
+                </View>
+                <Text style={styles.sectionTitle}>
+                  {l10n.settings.orConnectNewServer}
+                </Text>
+              </View>
               <View style={styles.inputSpacing}>
                 <TextInput
                   testID="remote-url-input"
@@ -493,13 +525,26 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
                   </Text>
                 </View>
               )}
-            </>
+            </ThreadSection>
           )}
 
           {/* Server name + API key — shown after probe attempt (success OR failure)
               so user can enter API key after 401 and retry */}
           {showServerFields && (
-            <>
+            <ThreadSection style={styles.sectionCard}>
+              <View style={styles.sectionHeading}>
+                <View style={styles.stepBadge}>
+                  <Text style={styles.stepText}>02</Text>
+                </View>
+                <Text style={styles.sectionTitle}>
+                  {l10n.settings.serverName}
+                </Text>
+                <Icon
+                  source="key-outline"
+                  size={20}
+                  color={theme.colors.primary}
+                />
+              </View>
               <View style={styles.inputSpacing}>
                 <TextInput
                   testID="remote-name-input"
@@ -567,15 +612,19 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
                   {l10n.settings.serverTypeHelp}
                 </Text>
               </View>
-            </>
+            </ThreadSection>
           )}
 
           {/* Model Selection */}
           {showPostConnection && availableModels.length >= 1 && (
-            <View style={styles.modelListSection}>
-              <Text style={styles.modelListLabel}>
-                {l10n.settings.selectModel}
-              </Text>
+            <ThreadSection
+              title={l10n.settings.selectModel}
+              trailing={
+                <View style={styles.countBadge}>
+                  <Text style={styles.countText}>{availableModels.length}</Text>
+                </View>
+              }
+              style={styles.sectionCard}>
               {availableModels.map(model => {
                 const servId = selectedServerId || '';
                 const alreadyAdded =
@@ -587,8 +636,14 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
                     activeOpacity={alreadyAdded ? 1 : 0.6}
                     style={[
                       styles.modelRow,
+                      selectedModelId === model.id && styles.modelRowSelected,
                       alreadyAdded && styles.modelRowDisabled,
                     ]}
+                    accessibilityRole="radio"
+                    accessibilityState={{
+                      selected: selectedModelId === model.id || alreadyAdded,
+                      disabled: alreadyAdded,
+                    }}
                     onPress={() => {
                       if (!alreadyAdded) {
                         setSelectedModelId(model.id);
@@ -649,14 +704,21 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
                   </TouchableOpacity>
                 );
               })}
-            </View>
+            </ThreadSection>
           )}
 
           {/* No models available */}
           {showPostConnection && availableModels.length === 0 && (
-            <Text style={styles.noModelsText}>
-              {l10n.settings.noModelsAvailable}
-            </Text>
+            <View style={styles.emptyState}>
+              <Icon
+                source="cube-off-outline"
+                size={30}
+                color={theme.colors.onSurfaceVariant}
+              />
+              <Text style={styles.noModelsText}>
+                {l10n.settings.noModelsAvailable}
+              </Text>
+            </View>
           )}
 
           {/* Probing indicator for chip selection */}
@@ -672,6 +734,11 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
               </Text>
             </View>
           )}
+          {saveError ? (
+            <View accessibilityRole="alert" style={styles.chipErrorContainer}>
+              <Text style={styles.errorText}>{saveError}</Text>
+            </View>
+          ) : null}
         </Sheet.ScrollView>
         <Sheet.Actions>
           <View style={styles.buttonsContainer}>

@@ -1,21 +1,15 @@
 import React, {useContext, useEffect, useMemo, useState} from 'react';
-import {
-  Alert,
-  LayoutAnimation,
-  Platform,
-  StyleSheet,
-  UIManager,
-  View,
-} from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import {Alert, LayoutAnimation, Platform, UIManager, View} from 'react-native';
 import {
   Button,
   IconButton,
   RadioButton,
+  Searchbar,
   Text,
   TouchableRipple,
 } from 'react-native-paper';
 import {observer} from 'mobx-react';
+import {useReducedMotion} from 'react-native-reanimated';
 
 import {ChevronRightIcon} from '../../assets/icons';
 
@@ -47,7 +41,8 @@ import {createStyles} from './styles';
 import {EngineLogo} from './EngineLogo';
 import {ENGINE_META} from './engineMeta';
 import {HeroRow} from './HeroRow';
-import {getEngineAccent} from './VoiceAvatar';
+import {VoiceAvatar} from './VoiceAvatar';
+import {ThreadAvatar} from '../ThreadAvatar';
 import {l10n as locales, t} from '../../locales';
 
 type L10n = (typeof locales)['en'];
@@ -208,6 +203,9 @@ export const VoicePickerView: React.FC = observer(() => {
   const l10n = useContext(L10nContext);
   const styles = createStyles(theme);
 
+  const [query, setQuery] = useState('');
+  const reduceMotion = useReducedMotion();
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const [systemVoices, setSystemVoices] = useState<Voice[]>([]);
   const [expanded, setExpanded] = useState<Set<EngineId>>(() => {
     const active = ttsStore.currentVoice?.engine;
@@ -215,13 +213,15 @@ export const VoicePickerView: React.FC = observer(() => {
   });
 
   const toggleExpanded = (engineId: EngineId) => {
-    LayoutAnimation.configureNext(
-      LayoutAnimation.create(
-        220,
-        LayoutAnimation.Types.easeInEaseOut,
-        LayoutAnimation.Properties.opacity,
-      ),
-    );
+    if (!reduceMotion) {
+      LayoutAnimation.configureNext(
+        LayoutAnimation.create(
+          220,
+          LayoutAnimation.Types.easeInEaseOut,
+          LayoutAnimation.Properties.opacity,
+        ),
+      );
+    }
     setExpanded(prev => {
       const next = new Set(prev);
       if (next.has(engineId)) {
@@ -234,6 +234,9 @@ export const VoicePickerView: React.FC = observer(() => {
   };
 
   useEffect(() => {
+    if (!ENGINE_ORDER.includes('system')) {
+      return;
+    }
     const sys = getEngine('system') as SystemEngine;
     sys
       .getVoices()
@@ -265,14 +268,23 @@ export const VoicePickerView: React.FC = observer(() => {
   };
 
   const handlePreviewToggle = (voice: Voice) => {
+    setPreviewError(null);
     if (ttsStore.isPreviewingVoice(voice)) {
       ttsStore.stop().catch(err => {
-        console.warn('[VoicePickerView] stop failed:', err);
+        setPreviewError(
+          err instanceof Error
+            ? err.message
+            : 'Voice playback could not stop. Try again.',
+        );
       });
       return;
     }
     ttsStore.preview(voice).catch(err => {
-      console.warn('[VoicePickerView] preview failed:', err);
+      setPreviewError(
+        err instanceof Error
+          ? err.message
+          : 'Voice preview could not start. Try again.',
+      );
     });
   };
 
@@ -303,13 +315,17 @@ export const VoicePickerView: React.FC = observer(() => {
     const key = `${voice.engine}:${voice.id}`;
     const isSelected = key === selectedKey;
     const isPreviewing = ttsStore.isPreviewingVoice(voice);
-    const accent = getEngineAccent(voice.engine);
+    const accent = theme.colors.primary;
     return (
       <TouchableRipple
         key={key}
         onPress={() => handleSelect(voice)}
+        accessibilityRole="radio"
+        accessibilityState={{checked: isSelected}}
+        accessibilityLabel={voice.name}
         testID={`tts-voice-row-${voice.engine}-${voice.id}`}>
         <View style={styles.voiceRow}>
+          <VoiceAvatar voice={voice} size={32} />
           <RadioButton.Android
             value={key}
             status={isSelected ? 'checked' : 'unchecked'}
@@ -362,10 +378,20 @@ export const VoicePickerView: React.FC = observer(() => {
     };
 
     if (state === 'downloading') {
-      const pct = Math.round(Math.max(0, Math.min(1, progress)) * 100);
+      const pct = Number.isFinite(progress)
+        ? Math.round(Math.max(0, Math.min(1, progress)) * 100)
+        : 0;
       const mbDone = Math.round((pct / 100) * meta.sizeMb);
       return (
         <View style={styles.engineGroupBody}>
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={engineTitle(engineId, l10n)}
+            accessibilityValue={{min: 0, max: 100, now: pct}}
+            style={styles.engineProgressTrack}>
+            <View style={[styles.engineProgressFill, {width: `${pct}%`}]} />
+          </View>
           <Text style={styles.engineGroupProgressText}>
             {t(l10n.voiceAndSpeech.engineDownloadingLabel, {
               pct,
@@ -383,10 +409,8 @@ export const VoicePickerView: React.FC = observer(() => {
             <Text style={styles.engineGroupErrorText}>{error}</Text>
           ) : null}
           <Button
-            mode="contained"
+            mode="contained-tonal"
             onPress={handleRetry}
-            buttonColor={meta.accent}
-            textColor="#FFFFFF"
             style={styles.engineGroupCta}
             labelStyle={styles.engineGroupCtaLabel}
             testID={`tts-${engineId}-retry-button`}>
@@ -416,11 +440,9 @@ export const VoicePickerView: React.FC = observer(() => {
           </Text>
         ) : null}
         <Button
-          mode="contained"
+          mode="contained-tonal"
           onPress={handleInstall}
           disabled={lowDisk}
-          buttonColor={meta.accent}
-          textColor="#FFFFFF"
           style={styles.engineGroupCta}
           labelStyle={styles.engineGroupCtaLabel}
           testID={`tts-${engineId}-install-button`}>
@@ -432,13 +454,18 @@ export const VoicePickerView: React.FC = observer(() => {
 
   const renderEngineGroup = (engineId: EngineId) => {
     const meta = ENGINE_META[engineId];
-    const voices = voicesByEngine[engineId];
+    const voices = voicesByEngine[engineId].filter(
+      voice =>
+        !query.trim() ||
+        `${voice.name} ${voice.language ?? ''}`
+          .toLowerCase()
+          .includes(query.trim().toLowerCase()),
+    );
     const isNeural = engineId !== 'system';
     const state: DownloadState = isNeural
       ? neuralStateFor(engineId as NeuralEngineId)
       : 'ready';
     const ready = isEngineReady(engineId);
-    const isActive = ttsStore.currentVoice?.engine === engineId && ready;
 
     // Two-line subtitle: tier (bold) on top; specs (regular) below.
     // Specs include disk MB AND peak RAM — RAM is the true device-fit
@@ -463,39 +490,32 @@ export const VoicePickerView: React.FC = observer(() => {
         ? neuralProgressFor(engineId as NeuralEngineId)
         : null;
 
-    const isExpanded = expanded.has(engineId);
+    const isExpanded = expanded.has(engineId) || query.trim().length > 0;
 
     return (
       <View
         key={engineId}
         style={styles.engineGroup}
         testID={`tts-engine-group-${engineId}`}>
-        <LinearGradient
-          colors={[meta.gradientFrom, meta.gradientTo]}
-          start={{x: 0, y: 0}}
-          end={{x: 1, y: 1}}
-          style={[StyleSheet.absoluteFill, styles.engineGroupGradientFill]}
-          pointerEvents="none"
-        />
         <TouchableRipple
           onPress={() => toggleExpanded(engineId)}
+          accessibilityRole="button"
+          accessibilityState={{expanded: isExpanded}}
+          accessibilityLabel={engineTitle(engineId, l10n)}
           testID={`tts-engine-group-toggle-${engineId}`}>
           <View style={styles.engineGroupHeader}>
             <EngineLogo
               engineId={engineId}
               size={36}
               progress={ringProgress}
-              ringColor={meta.accent}
-              haloColor={isActive ? meta.accent : undefined}
+              ringColor={theme.colors.primary}
             />
             <View style={styles.engineGroupHeaderText}>
               <Text style={styles.engineGroupTitle}>
                 {engineTitle(engineId, l10n)}
               </Text>
               {tierLabel ? (
-                <Text style={[styles.engineGroupTier, {color: meta.accent}]}>
-                  {tierLabel}
-                </Text>
+                <Text style={styles.engineGroupTier}>{tierLabel}</Text>
               ) : null}
               {specsLabel ? (
                 <Text style={styles.engineGroupSpecs}>{specsLabel}</Text>
@@ -507,6 +527,7 @@ export const VoicePickerView: React.FC = observer(() => {
                 size={18}
                 iconColor={theme.colors.onSurfaceVariant}
                 onPress={() => handleDelete(engineId as NeuralEngineId)}
+                accessibilityLabel={`Remove ${engineTitle(engineId, l10n)}`}
                 testID={`tts-${engineId}-delete-button`}
                 style={styles.engineGroupDeleteBtn}
               />
@@ -536,7 +557,9 @@ export const VoicePickerView: React.FC = observer(() => {
             ) : (
               <View style={styles.engineGroupBody}>
                 <Text style={styles.engineGroupEmpty}>
-                  {l10n.voiceAndSpeech.voicesEmptyState}
+                  {query.trim()
+                    ? 'No voices match your search.'
+                    : l10n.voiceAndSpeech.voicesEmptyState}
                 </Text>
               </View>
             )
@@ -554,6 +577,17 @@ export const VoicePickerView: React.FC = observer(() => {
     <Sheet.ScrollView
       contentContainerStyle={styles.container}
       testID="tts-voice-picker">
+      <View style={styles.intro}>
+        {!hasCurrentVoice ? <ThreadAvatar size={76} paused /> : null}
+        <Text style={styles.introTitle}>
+          {hasCurrentVoice
+            ? 'Sound like yourself.'
+            : 'Find a voice for your Thread.'}
+        </Text>
+        <Text style={styles.introDescription}>
+          Listen first, then choose. Installed voices speak on your device.
+        </Text>
+      </View>
       {hasCurrentVoice ? (
         <>
           <HeroRow />
@@ -564,6 +598,27 @@ export const VoicePickerView: React.FC = observer(() => {
           {l10n.voiceAndSpeech.voicesEmptyHint}
         </Text>
       )}
+      <View style={styles.discoveryHeading}>
+        <Text style={styles.discoveryTitle}>Voice library</Text>
+        <Text style={styles.introDescription}>
+          Choose an engine to explore its voices and manage its download.
+        </Text>
+      </View>
+      {previewError ? (
+        <Text
+          accessible
+          accessibilityRole="alert"
+          style={styles.engineGroupErrorText}>
+          {previewError}
+        </Text>
+      ) : null}
+      <Searchbar
+        testID="tts-voice-search"
+        placeholder="Find an installed voice"
+        value={query}
+        onChangeText={setQuery}
+        style={styles.search}
+      />
       {ENGINE_ORDER.map(renderEngineGroup)}
     </Sheet.ScrollView>
   );

@@ -3,6 +3,13 @@ import type {Theme} from '../../utils/types';
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
+    benchmarkHero: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 16,
+    },
+    benchmarkCopy: {flex: 1, minWidth: 160, gap: 8},
     container: {
       flex: 1,
       backgroundColor: theme.colors.background,
@@ -59,6 +66,8 @@ export const createStyles = (theme: Theme) =>
     sliderDescriptionContainer: {
       flexDirection: 'row',
       justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: 8,
       alignItems: 'center',
     },
     settingItem: {
@@ -113,6 +122,8 @@ export const createStyles = (theme: Theme) =>
     resultsHeader: {
       flexDirection: 'row',
       justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: 8,
       alignItems: 'center',
       paddingHorizontal: 8,
     },

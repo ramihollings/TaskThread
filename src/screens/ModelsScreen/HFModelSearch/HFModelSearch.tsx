@@ -75,6 +75,7 @@ export const HFModelSearch: React.FC<HFModelSearchProps> = observer(
     return (
       <>
         <Sheet
+          title="Discover models"
           isVisible={visible}
           snapPoints={['92%']}
           enableDynamicSizing={false}
@@ -89,6 +90,7 @@ export const HFModelSearch: React.FC<HFModelSearchProps> = observer(
           />
         </Sheet>
         <Sheet
+          title="Choose a model file"
           isVisible={detailsVisible}
           snapPoints={['90%']}
           enableDynamicSizing={false}

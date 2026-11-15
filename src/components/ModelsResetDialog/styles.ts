@@ -1,8 +1,9 @@
 import {StyleSheet} from 'react-native';
 
 export const styles = StyleSheet.create({
+  summary: {gap: 8, paddingVertical: 12},
   paragraph: {
-    marginBottom: 8,
+    lineHeight: 22,
   },
   bold: {
     fontWeight: 'bold',

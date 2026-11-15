@@ -117,6 +117,17 @@ Speak a thought while it's fresh, review the transcript, and send it when you're
 
 Voice and vision features depend on the chosen models and device resources. Cloud transcription asks for a provider/server choice before uploading a recording.
 
+### 📝 Turn meetings into next steps
+
+Open **Capture** to record a meeting or import WAV, MP3, M4A or AAC audio. English **Whisper tiny.en** turns it into editable text on your device. Review the words, save the transcript to your workspace, then ask your selected model for a summary and agreed action items.
+
+- Keep the app open while recording: Capture stops when the app leaves the foreground. Recordings and imports are limited to **60 minutes**; imported files must be no larger than **256 MiB**.
+- Audio is written in small WAV pieces. Retained recordings can be retried after a transcription failure; completed pieces from an interrupted recording can be recovered. An unfinished piece may be lost.
+- Audio stays on your device. A cloud summary requires an explicit text-sharing choice naming the selected model/provider. Local transcription needs a one-time model download of about **78 MB**.
+- Save to **Memory** or open the text in a new chat only when you choose. Delete a capture to remove its owned audio and saved text; separately saved Memory/chat copies have their own delete controls.
+
+Capture keeps up to 100 records. Import codecs, transcription quality, speed and resource use depend on your device. Speaker identification and background/locked-screen recording are not available. Review summaries before relying on names, decisions or deadlines.
+
 ### 📷 Give your Thread a view
 
 Bring a photo into the conversation from your camera or gallery, preview your selected images, and use a compatible vision model to help understand them.
@@ -268,7 +279,7 @@ yarn test --no-coverage --maxWorkers=2
 
 - [Agent and talent engines](src/services/talents/) · [Completion engines](src/api/completionEngines.ts) · [Routing](src/services/router/)
 - [MCP](src/services/mcp/README.md) · [Composio](src/services/composio/README.md) · [Browser](src/services/browser/README.md) · [JavaScript sandbox](src/services/sandbox/README.md) · [Billing](src/services/billing/README.md)
-- [Versioned Thread artwork](assets/brand/README.md) · [Visual reference archive](doc/screenshots/README.md) · [Design language](DESIGN_LANGUAGE.md)
+- [Versioned Thread artwork](assets/brand/README.md) · [Avatar renderer studies](assets/brand/versions/thread-avatar-v3/) · [Visual reference archive](doc/screenshots/README.md) · [Design language](DESIGN_LANGUAGE.md)
 - [Verified build and testing handoff](docs/testing-handoff.md) · [Release requirements](docs/play-submission-requirements.md) · [Cloud setup](docs/cloud-environment-handoff.md)
 
 </details>

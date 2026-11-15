@@ -23,29 +23,36 @@ const BottomSheetBase = React.forwardRef((props, ref) => {
 // Mock FlatList that actually renders items
 const BottomSheetFlatList = React.forwardRef((props, ref) => {
   React.useImperativeHandle(ref, createMockRef, []);
-  const {data, renderItem, keyExtractor, ListEmptyComponent, ...restProps} =
-    props;
-
-  if (!data?.length && ListEmptyComponent) {
-    return React.createElement(
-      View,
-      {...restProps},
-      React.isValidElement(ListEmptyComponent)
-        ? ListEmptyComponent
-        : React.createElement(ListEmptyComponent),
-    );
-  }
+  const {
+    data,
+    renderItem,
+    keyExtractor,
+    ListEmptyComponent,
+    ListHeaderComponent,
+    ListFooterComponent,
+    ...restProps
+  } = props;
+  const renderSlot = slot =>
+    !slot
+      ? null
+      : React.isValidElement(slot)
+        ? slot
+        : React.createElement(slot);
 
   return React.createElement(
     View,
     {...restProps},
-    data?.map((item, index) =>
-      React.createElement(
-        View,
-        {key: keyExtractor ? keyExtractor(item) : index},
-        renderItem ? renderItem({item, index}) : null,
-      ),
-    ),
+    renderSlot(ListHeaderComponent),
+    data?.length
+      ? data.map((item, index) =>
+          React.createElement(
+            View,
+            {key: keyExtractor ? keyExtractor(item) : index},
+            renderItem ? renderItem({item, index}) : null,
+          ),
+        )
+      : renderSlot(ListEmptyComponent),
+    renderSlot(ListFooterComponent),
   );
 });
 

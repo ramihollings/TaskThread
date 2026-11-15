@@ -1,197 +1,200 @@
-/**
- * Pure math + config engine for "The Thread" procedural avatar.
- *
- * Deliberately free of React / React Native imports (except AsyncStorage
- * for the persistence helpers at the bottom) so the knot geometry,
- * clamping and state mapping are unit-testable in isolation.
- *
- * Geometry follows the spec's parametric torus-knot equations:
- *   pAngle = knotP * t + strandOffset + (time * 0.5)
- *   qAngle = knotQ * t + (strandOffset * 2) - time
- *   strandOffset = ((strandIndex / density) - 0.5) * 0.35
- *   waveDistortion = sin(t * 6 + time * 3 + strandIndex * 0.2)
- *                    * (baseRadius * 0.4 * dynamicChaos)
- *   r = baseRadius + (tubeRadius + waveDistortion * 0.5) * cos(qAngle)
- *   x = centerX + r * cos(pAngle) + (waveDistortion * sin(t * 3))
- *   y = centerY + r * sin(pAngle) + (waveDistortion * cos(t * 2))
- *
- * `generateStrandPath` is also called from a Reanimated worklet
- * (`useAnimatedProps` in ThreadAvatar.tsx), so it carries a `'worklet'`
- * directive and must stay pure: no closures, no imports beyond Math.
- * The four helpers it (and the worklet) calls — `getStateParams`,
- * `getEffectiveAmplitude`, `getDynamicChaos`, `getPatternDashOffset` —
- * carry the directive too: a worklet calling a non-worklet helper throws
- * "[Worklets] Tried to synchronously call a non-worklet function on the
- * UI thread" on device (react-native-worklets replaces such closure
- * values with a throwing stub). In plain JS the directive is just a
- * string literal and is harmless.
- */
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
+/** Static, depth-layered geometry and a small UI-thread motion integrator. */
 export type ThreadPattern = 'SOLID' | 'DASHED' | 'DATA_STREAM' | 'BRAIDED';
 export type ThreadDimension = 'GLOWING_FIBERS' | 'ORIGAMI_RIBBON';
-export type ThreadAiState = 'IDLE' | 'LISTENING' | 'THINKING' | 'SPEAKING';
-
+export type ThreadMaterial = 'LUMINOUS' | 'BRUSHED' | 'SATIN';
+export type ThreadAiState =
+  'IDLE' | 'LISTENING' | 'THINKING' | 'SPEAKING' | 'ERROR';
 export interface ThreadGeometryPreset {
   p: number;
   q: number;
 }
 
+/** Optional additions keep v1 records and existing callers compatible. */
 export interface ThreadAvatarConfig {
-  /** Number of parallel interwoven strands. Range 4–24, default 12. */
   density: number;
   pattern: ThreadPattern;
   dimension: ThreadDimension;
-  /** 0.0 (tightly bound) – 1.0 (loosely flowing). Default 0.12. */
   motionChaos: number;
   geometryPreset: ThreadGeometryPreset;
   baseColor: string;
+  material?: ThreadMaterial;
+  motionSpeed?: number;
+  glow?: number;
+  strandWidth?: number;
+  depth?: number;
 }
-
-export const DEFAULT_THREAD_AVATAR_CONFIG: ThreadAvatarConfig = {
-  density: 12,
+export type ResolvedThreadAvatarConfig = Required<ThreadAvatarConfig>;
+export const DEFAULT_THREAD_AVATAR_CONFIG: ResolvedThreadAvatarConfig = {
+  density: 16,
   pattern: 'SOLID',
   dimension: 'GLOWING_FIBERS',
   motionChaos: 0.12,
-  geometryPreset: {p: 3, q: 5},
+  geometryPreset: {p: 5, q: 6},
   baseColor: '#FFE5B4',
+  material: 'LUMINOUS',
+  motionSpeed: 0.7,
+  glow: 0.45,
+  strandWidth: 0.8,
+  depth: 0.7,
 };
-
 export const THREAD_AVATAR_STORAGE_KEY = '@botmind/threadAvatarConfig/v1';
-
-/** Steps per strand (spec: 120–150). 132 keeps the path cheap on Android. */
-export const THREAD_KNOT_STEPS = 132;
-
-/** Geometry presets offered in the customization sheet. */
-export const GEOMETRY_PRESETS: Array<
-  ThreadGeometryPreset & {label: string}
-> = [
-  {label: '3:5 Signature', p: 3, q: 5},
-  {label: '2:3 Trefoil', p: 2, q: 3},
-  {label: '4:7 Star', p: 4, q: 7},
-];
-
 export const DENSITY_MIN = 4;
 export const DENSITY_MAX = 24;
 export const CHAOS_MIN = 0;
 export const CHAOS_MAX = 1;
-
-const PATTERNS: ThreadPattern[] = ['SOLID', 'DASHED', 'DATA_STREAM', 'BRAIDED'];
-const DIMENSIONS: ThreadDimension[] = ['GLOWING_FIBERS', 'ORIGAMI_RIBBON'];
-
-const clampNumber = (value: unknown, min: number, max: number, fallback: number): number => {
-  const n = typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-  return Math.min(max, Math.max(min, n));
-};
-
-/**
- * Merge a partial / untrusted config (e.g. from storage) over the defaults,
- * clamping every numeric field into its documented range.
- */
+export const THREAD_KNOT_STEPS = 144;
+export const THREAD_VIEWBOX_SIZE = 200;
+export const THREAD_GEOMETRY_LAYERS = 9;
+export const THREAD_MAX_SCALE = 1.08;
+export const GLOW_STRAND_WIDTH = 8;
+export const GLOW_STRAND_OPACITY = 0.12;
+export const GEOMETRY_PRESETS = [
+  {label: 'Signature aperture', p: 5, q: 6},
+  {label: 'Classic weave', p: 3, q: 5},
+  {label: 'Open trefoil', p: 2, q: 3},
+  {label: 'Star knot', p: 4, q: 7},
+];
+export const THREAD_PALETTES = [
+  {label: 'Champagne', color: '#FFE5B4'},
+  {label: 'Pearl', color: '#E9E5DF'},
+  {label: 'Copper', color: '#E8AE8B'},
+  {label: 'Sage', color: '#B9D4BC'},
+  {label: 'Glacier', color: '#B7DDF2'},
+  {label: 'Lavender', color: '#D7C3F1'},
+];
+export const THREAD_STYLE_PRESETS: Array<{
+  id: string;
+  label: string;
+  description: string;
+  config: Partial<ThreadAvatarConfig>;
+}> = [
+  {
+    id: 'signature',
+    label: 'Champagne filament',
+    description: 'Fine luminous fibers, an open center and quiet motion.',
+    config: {...DEFAULT_THREAD_AVATAR_CONFIG},
+  },
+  {
+    id: 'silk',
+    label: 'Pearl silk',
+    description: 'Soft satin strands with a close, calm weave.',
+    config: {
+      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      baseColor: '#E9E5DF',
+      material: 'SATIN',
+      density: 20,
+      glow: 0.15,
+      strandWidth: 0.65,
+      motionSpeed: 0.4,
+    },
+  },
+  {
+    id: 'ribbon',
+    label: 'Folded champagne',
+    description: 'Sculpted ribbons with brushed ivory highlights.',
+    config: {
+      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      dimension: 'ORIGAMI_RIBBON',
+      material: 'BRUSHED',
+      density: 6,
+      strandWidth: 1.1,
+      depth: 0.9,
+      glow: 0.12,
+    },
+  },
+  {
+    id: 'signal',
+    label: 'Glacier signal',
+    description: 'A flowing, patterned weave with a cool glow.',
+    config: {
+      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      baseColor: '#B7DDF2',
+      pattern: 'DATA_STREAM',
+      density: 12,
+      motionSpeed: 1.1,
+      motionChaos: 0.3,
+    },
+  },
+  {
+    id: 'flow',
+    label: 'Open flow',
+    description: 'A looser trefoil with room to breathe.',
+    config: {
+      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      geometryPreset: {p: 2, q: 3},
+      depth: 0.5,
+      density: 12,
+      motionChaos: 0.45,
+    },
+  },
+];
+const bounded = (value: unknown, min: number, max: number, fallback: number) =>
+  typeof value === 'number' && Number.isFinite(value)
+    ? Math.max(min, Math.min(max, value))
+    : fallback;
 export function clampThreadAvatarConfig(
   input?: Partial<ThreadAvatarConfig> | null,
-): ThreadAvatarConfig {
-  const fallback = DEFAULT_THREAD_AVATAR_CONFIG;
+): ResolvedThreadAvatarConfig {
   const raw = input ?? {};
-  const pattern = PATTERNS.includes(raw.pattern as ThreadPattern)
-    ? (raw.pattern as ThreadPattern)
-    : fallback.pattern;
-  const dimension = DIMENSIONS.includes(raw.dimension as ThreadDimension)
-    ? (raw.dimension as ThreadDimension)
-    : fallback.dimension;
-  const geometryPreset = {
-    p: Math.round(
-      clampNumber(raw.geometryPreset?.p, 1, 12, fallback.geometryPreset.p),
-    ),
-    q: Math.round(
-      clampNumber(raw.geometryPreset?.q, 1, 12, fallback.geometryPreset.q),
-    ),
-  };
-  const baseColor =
-    typeof raw.baseColor === 'string' && raw.baseColor.length > 0
-      ? raw.baseColor
-      : fallback.baseColor;
+  const fallback = DEFAULT_THREAD_AVATAR_CONFIG;
   return {
-    density: Math.round(
-      clampNumber(raw.density, DENSITY_MIN, DENSITY_MAX, fallback.density),
-    ),
-    pattern,
-    dimension,
-    motionChaos: clampNumber(
-      raw.motionChaos,
-      CHAOS_MIN,
-      CHAOS_MAX,
-      fallback.motionChaos,
-    ),
-    geometryPreset,
-    baseColor,
+    density: Math.round(bounded(raw.density, 4, 24, fallback.density)),
+    pattern: (
+      ['SOLID', 'DASHED', 'DATA_STREAM', 'BRAIDED'] as ThreadPattern[]
+    ).includes(raw.pattern as ThreadPattern)
+      ? raw.pattern!
+      : fallback.pattern,
+    dimension: (
+      ['GLOWING_FIBERS', 'ORIGAMI_RIBBON'] as ThreadDimension[]
+    ).includes(raw.dimension as ThreadDimension)
+      ? raw.dimension!
+      : fallback.dimension,
+    motionChaos: bounded(raw.motionChaos, 0, 1, fallback.motionChaos),
+    geometryPreset: {
+      p: Math.round(
+        bounded(raw.geometryPreset?.p, 1, 12, fallback.geometryPreset.p),
+      ),
+      q: Math.round(
+        bounded(raw.geometryPreset?.q, 1, 12, fallback.geometryPreset.q),
+      ),
+    },
+    baseColor:
+      typeof raw.baseColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.baseColor)
+        ? raw.baseColor
+        : fallback.baseColor,
+    material: (['LUMINOUS', 'BRUSHED', 'SATIN'] as ThreadMaterial[]).includes(
+      raw.material as ThreadMaterial,
+    )
+      ? raw.material!
+      : fallback.material,
+    motionSpeed: bounded(raw.motionSpeed, 0, 2, fallback.motionSpeed),
+    glow: bounded(raw.glow, 0, 1, fallback.glow),
+    strandWidth: bounded(raw.strandWidth, 0.4, 2, fallback.strandWidth),
+    depth: bounded(raw.depth, 0, 1, fallback.depth),
   };
 }
-
-/** dynamicChaos = motionChaos + audioAmplitude * 0.45 (spec), clamped 0–1. */
-export function getDynamicChaos(
-  config: ThreadAvatarConfig,
-  audioAmplitude = 0,
-): number {
-  'worklet';
-  return Math.min(
-    1,
-    Math.max(0, config.motionChaos + audioAmplitude * 0.45),
-  );
-}
-
-/**
- * Effective amplitude for a frame. When the app has no live amplitude
- * stream (there is no TTS amplitude callback in the app today) and the
- * avatar is SPEAKING, synthesize a gentle pulse from time so the knot
- * still undulates with speech instead of sitting static. A supplied
- * amplitude always wins.
- */
-export function getEffectiveAmplitude(
-  aiState: ThreadAiState,
-  audioAmplitude: number | undefined,
-  time: number,
-): number {
-  'worklet';
-  if (typeof audioAmplitude === 'number' && Number.isFinite(audioAmplitude)) {
-    return Math.min(1, Math.max(0, audioAmplitude));
-  }
-  if (aiState === 'SPEAKING') {
-    return 0.35 + 0.3 * Math.sin(time * 2.2);
-  }
-  return 0;
-}
-
 export interface ThreadStateParams {
-  /** Rotation-speed multiplier applied to the time advance. */
   rotationSpeed: number;
-  /** Multiplier on baseRadius (LISTENING expands +10%). */
   radiusScale: number;
-  /** Dash-flow speed multiplier for strokeDashoffset. */
   dashSpeed: number;
 }
-
 export function getStateParams(aiState: ThreadAiState): ThreadStateParams {
   'worklet';
   switch (aiState) {
-    case 'IDLE':
-      return {rotationSpeed: 0.35, radiusScale: 1, dashSpeed: 0.5};
     case 'LISTENING':
-      return {rotationSpeed: 0.5, radiusScale: 1.1, dashSpeed: 0.8};
+      return {rotationSpeed: 0.5, radiusScale: 1.035, dashSpeed: 0.8};
     case 'THINKING':
       return {rotationSpeed: 1.6, radiusScale: 1, dashSpeed: 2.5};
     case 'SPEAKING':
       return {rotationSpeed: 0.9, radiusScale: 1, dashSpeed: 1.2};
+    case 'ERROR':
+      return {rotationSpeed: 0.15, radiusScale: 1, dashSpeed: 0.2};
     default:
       return {rotationSpeed: 0.35, radiusScale: 1, dashSpeed: 0.5};
   }
 }
-
-/** strokeDasharray per pattern (spec). SOLID is a continuous line. */
 export function getPatternDash(pattern: ThreadPattern): string | undefined {
   switch (pattern) {
-    case 'SOLID':
-      return undefined;
     case 'DASHED':
       return '16, 12';
     case 'DATA_STREAM':
@@ -202,195 +205,403 @@ export function getPatternDash(pattern: ThreadPattern): string | undefined {
       return undefined;
   }
 }
-
-/**
- * Animated dash offset for a strand at a given time. Flows along the
- * knot; THINKING and DATA_STREAM move fastest, BRAIDED is phase-shifted
- * per strand so neighbouring strands alternate.
- */
+/** Accumulated flow never reinterprets elapsed time after a state change. */
 export function getPatternDashOffset(
   pattern: ThreadPattern,
   strandIndex: number,
-  time: number,
-  aiState: ThreadAiState,
+  flowPhase: number,
+  _aiState?: ThreadAiState,
 ): number {
   'worklet';
-  const {dashSpeed} = getStateParams(aiState);
-  const base = -time * 24 * dashSpeed;
-  if (pattern === 'BRAIDED') {
-    return base + strandIndex * 7;
-  }
-  if (pattern === 'DATA_STREAM') {
-    return base * 1.6;
-  }
-  return base;
+  return -flowPhase + (pattern === 'BRAIDED' ? strandIndex * 7 : 0);
 }
-
+export interface ThreadMotion {
+  phase: number;
+  flowPhase: number;
+  breathPhase: number;
+  speed: number;
+  flowSpeed: number;
+  energy: number;
+  expansion: number;
+}
+export interface ThreadMotionTarget {
+  speed: number;
+  flowSpeed: number;
+  energy: number;
+  expansion: number;
+}
+export const INITIAL_THREAD_MOTION: ThreadMotion = {
+  phase: 0,
+  flowPhase: 0,
+  breathPhase: 0,
+  speed: 0,
+  flowSpeed: 0,
+  energy: 0,
+  expansion: 1,
+};
+export function getThreadMotionTarget(
+  config: ThreadAvatarConfig,
+  aiState: ThreadAiState,
+  amplitude?: number,
+): ThreadMotionTarget {
+  const cfg = clampThreadAvatarConfig(config);
+  const state = getStateParams(aiState);
+  const voice =
+    typeof amplitude === 'number' && Number.isFinite(amplitude)
+      ? Math.max(0, Math.min(1, amplitude))
+      : aiState === 'SPEAKING'
+        ? 0.4
+        : 0;
+  return {
+    speed: state.rotationSpeed * cfg.motionSpeed * 7,
+    flowSpeed: state.dashSpeed * cfg.motionSpeed * 18,
+    expansion: state.radiusScale,
+    energy: Math.min(
+      1,
+      cfg.motionChaos + voice * 0.45 + (aiState === 'LISTENING' ? 0.15 : 0),
+    ),
+  };
+}
+/** Bounded integration preserves phase while easing velocities and energy. */
+export function advanceThreadMotion(
+  current: ThreadMotion,
+  deltaSeconds: number,
+  target: ThreadMotionTarget,
+): ThreadMotion {
+  'worklet';
+  const dt = Number.isFinite(deltaSeconds)
+    ? Math.min(0.05, Math.max(0, deltaSeconds))
+    : 0;
+  if (dt === 0) {
+    return current;
+  }
+  const ease = 1 - Math.exp(-dt / 0.38);
+  const speed = current.speed + (target.speed - current.speed) * ease;
+  const flowSpeed =
+    current.flowSpeed + (target.flowSpeed - current.flowSpeed) * ease;
+  return {
+    phase: (current.phase + speed * dt) % 360,
+    flowPhase: (current.flowPhase + flowSpeed * dt) % 336,
+    breathPhase: (current.breathPhase + dt * 1.25) % (Math.PI * 2),
+    speed,
+    flowSpeed,
+    energy: current.energy + (target.energy - current.energy) * ease,
+    expansion:
+      current.expansion + (target.expansion - current.expansion) * ease,
+  };
+}
+export function shadeThreadColor(
+  color: string,
+  brightness: number,
+  ivory = 0,
+): string {
+  const rgb = [1, 3, 5].map(offset =>
+    parseInt(color.slice(offset, offset + 2), 16),
+  );
+  return (
+    '#' +
+    rgb
+      .map((value, index) =>
+        Math.round(
+          Math.min(
+            255,
+            Math.max(
+              0,
+              value * brightness * (1 - ivory) + [255, 249, 235][index] * ivory,
+            ),
+          ),
+        )
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
+}
+export function getStrandDepthColor(
+  baseColor: string,
+  strandIndex: number,
+  density: number,
+  _dimension?: ThreadDimension,
+): string {
+  return shadeThreadColor(
+    clampThreadAvatarConfig({baseColor}).baseColor,
+    0.48 + (strandIndex / Math.max(1, density - 1)) * 0.6,
+  );
+}
 export interface StrandStroke {
   strokeWidth: number;
   strokeLinecap: 'round' | 'butt';
   strokeOpacity: number;
 }
-
-/**
- * Computes a 3D depth-shaded hex color for a given strand so interwoven
- * fibers and folded origami ribbons exhibit physical depth (deep warm
- * bronze in under-passing strands, warm champagne in mid-layers, and
- * incandescent ivory on top-lit strands — matching the reference sheet).
- */
-export function getStrandDepthColor(
-  baseColor: string,
-  strandIndex: number,
-  density: number,
-  dimension: ThreadDimension = 'GLOWING_FIBERS',
-): string {
-  const safeDensity = Math.max(1, density);
-  // Parse #RRGGBB if possible; fall back to default champagne RGB (255, 229, 180).
-  const clean = baseColor.replace('#', '').trim();
-  let r = 255;
-  let g = 229;
-  let b = 180;
-  if (/^[0-9a-fA-F]{6}$/.test(clean)) {
-    r = parseInt(clean.slice(0, 2), 16);
-    g = parseInt(clean.slice(2, 4), 16);
-    b = parseInt(clean.slice(4, 6), 16);
-  }
-
-  if (dimension === 'ORIGAMI_RIBBON') {
-    // Faceted Origami Ribbon: discrete 3-step bevel shading across planes
-    // (sunlit ivory facet -> warm brushed champagne -> deep folded bronze).
-    const facetScales = [0.62, 0.86, 1.06];
-    const scale = facetScales[strandIndex % facetScales.length];
-    const nr = Math.min(255, Math.max(0, Math.round(r * scale)));
-    const ng = Math.min(255, Math.max(0, Math.round(g * scale)));
-    const nb = Math.min(255, Math.max(0, Math.round(b * scale)));
-    return (
-      '#' +
-      [nr, ng, nb].map(v => v.toString(16).padStart(2, '0')).join('')
-    );
-  }
-
-  // GLOWING_FIBERS: smooth sinusoidal 3D depth shading from deep bronze
-  // shadow (0.52x) through base champagne (1.0x) to bright specular (1.12x).
-  const depth =
-    (Math.sin((strandIndex / safeDensity) * Math.PI * 2 - Math.PI / 3) + 1) /
-    2;
-  const scale = 0.52 + depth * 0.56;
-  const specularBoost = depth > 0.78 ? Math.round((depth - 0.78) * 110) : 0;
-  const nr = Math.min(255, Math.max(0, Math.round(r * scale + specularBoost)));
-  const ng = Math.min(255, Math.max(0, Math.round(g * scale + specularBoost)));
-  const nb = Math.min(255, Math.max(0, Math.round(b * scale + specularBoost)));
-  return (
-    '#' + [nr, ng, nb].map(v => v.toString(16).padStart(2, '0')).join('')
-  );
-}
-
-/** Stroke style per dimension (spec). Opacity varies per strand for fibers. */
 export function getStrandStroke(
   config: ThreadAvatarConfig,
-  strandIndex: number,
+  _strandIndex = 0,
 ): StrandStroke {
-  if (config.dimension === 'ORIGAMI_RIBBON') {
-    return {
-      strokeWidth: (24 / config.density) * 2.2,
-      strokeLinecap: 'butt',
-      strokeOpacity: 0.85,
-    };
-  }
-  // GLOWING_FIBERS: thin rounded strokes, sine-varying opacity 0.3–1.0.
-  const phase = (Math.sin(strandIndex * 0.9) + 1) / 2;
+  const cfg = clampThreadAvatarConfig(config);
   return {
-    strokeWidth: 2,
-    strokeLinecap: 'round',
-    strokeOpacity: 0.3 + 0.7 * phase,
+    strokeWidth:
+      cfg.dimension === 'ORIGAMI_RIBBON'
+        ? (24 / cfg.density) * cfg.strandWidth * 1.35
+        : cfg.strandWidth * 0.38,
+    strokeLinecap: cfg.dimension === 'ORIGAMI_RIBBON' ? 'butt' : 'round',
+    strokeOpacity: cfg.material === 'SATIN' ? 0.78 : 0.94,
   };
 }
-
-/** Glow strands: 2–3 background paths, wide + faint, no blur filters. */
-export const GLOW_STRAND_WIDTH = 8;
-export const GLOW_STRAND_OPACITY = 0.15;
-
-export interface GenerateStrandOptions {
-  audioAmplitude?: number;
-  aiState?: ThreadAiState;
+interface Point3 {
+  x: number;
+  y: number;
+  z: number;
 }
-
-/**
- * SVG path data for one strand of the torus knot at a given time.
- * Deterministic: same config + strand + time + size always yields the
- * same string. `time` is already state-scaled by the caller (rotation
- * speed is applied when advancing time, not here).
- */
-export function generateStrandPath(
-  config: ThreadAvatarConfig,
-  strandIndex: number,
-  time: number,
-  size: number,
-  options: GenerateStrandOptions = {},
-): string {
-  'worklet';
-  const aiState = options.aiState ?? 'IDLE';
-  const {radiusScale} = getStateParams(aiState);
-  const amplitude = getEffectiveAmplitude(aiState, options.audioAmplitude, time);
-  const dynamicChaos = getDynamicChaos(config, amplitude);
-  const density = config.density;
-  const {p: knotP, q: knotQ} = config.geometryPreset;
-
-  const center = size / 2;
-  // LISTENING breathes gently on top of its +10% expansion.
-  const breathing =
-    aiState === 'LISTENING' ? 1 + 0.03 * Math.sin(time * 1.5) : 1;
-  const baseRadius = size * 0.32 * radiusScale * breathing;
-  const tubeRadius = size * 0.1;
-  const strandOffset = (strandIndex / density - 0.5) * 0.35;
-
-  const steps = THREAD_KNOT_STEPS;
-  let d = '';
-  for (let i = 0; i <= steps; i++) {
-    const t = (i / steps) * Math.PI * 2;
-    const pAngle = knotP * t + strandOffset + time * 0.5;
-    const qAngle = knotQ * t + strandOffset * 2 - time;
-    const waveDistortion =
-      Math.sin(t * 6 + time * 3 + strandIndex * 0.2) *
-      (baseRadius * 0.4 * dynamicChaos);
-    const r =
-      baseRadius + (tubeRadius + waveDistortion * 0.5) * Math.cos(qAngle);
-    const x =
-      center + r * Math.cos(pAngle) + waveDistortion * Math.sin(t * 3);
-    const y =
-      center + r * Math.sin(pAngle) + waveDistortion * Math.cos(t * 2);
-    d += `${i === 0 ? 'M' : 'L'}${x.toFixed(2)},${y.toFixed(2)}`;
+export interface ThreadGeometryLayer {
+  d: string;
+  depth: number;
+  surfaceD?: string;
+  edgeD?: string;
+}
+export interface ThreadGeometry {
+  layers: ThreadGeometryLayer[];
+  glowD: string;
+  radius: number;
+  strokePadding: number;
+  center: {x: number; y: number};
+}
+// Lists reuse one immutable scene. Bound both entry count and retained SVG
+// characters so exploring many appearances cannot grow a long-lived cache.
+const geometryCache = new Map<
+  string,
+  {geometry: ThreadGeometry; characters: number}
+>();
+let geometryCacheCharacters = 0;
+/** One-time Catmull-Rom projection. Depth bands share compound SVG paths,
+ * preserving crossings without a native element per filament segment. */
+export function buildThreadGeometry(input: ThreadAvatarConfig): ThreadGeometry {
+  const cfg = clampThreadAvatarConfig(input);
+  const key = JSON.stringify([
+    cfg.density,
+    cfg.dimension,
+    cfg.geometryPreset.p,
+    cfg.geometryPreset.q,
+    cfg.depth,
+    cfg.strandWidth,
+  ]);
+  const cached = geometryCache.get(key);
+  if (cached) {
+    geometryCache.delete(key);
+    geometryCache.set(key, cached);
+    return cached.geometry;
   }
-  return d + 'Z';
-}
-
-/** Indices of the strands reused as background glow paths (2–3 of them). */
-export function getGlowStrandIndices(density: number): number[] {
-  if (density < 6) {
-    return [0];
-  }
-  return [0, Math.floor(density / 3), Math.floor((2 * density) / 3)];
-}
-
-// --- Persistence (AsyncStorage, the app's existing storage) ---------------
-
-export async function loadThreadAvatarConfig(): Promise<ThreadAvatarConfig> {
-  try {
-    const raw = await AsyncStorage.getItem(THREAD_AVATAR_STORAGE_KEY);
-    if (!raw) {
-      return {...DEFAULT_THREAD_AVATAR_CONFIG};
+  const rows: Point3[][] = [];
+  let radius = 0;
+  let minDepth = Infinity;
+  let maxDepth = -Infinity;
+  const center = {x: 100, y: 100};
+  for (let strand = 0; strand < cfg.density; strand++) {
+    const spread = strand / Math.max(1, cfg.density - 1) - 0.5;
+    const row: Point3[] = [];
+    for (let step = 0; step < THREAD_KNOT_STEPS; step++) {
+      const t = (step / THREAD_KNOT_STEPS) * Math.PI * 2;
+      const theta = cfg.geometryPreset.p * t + spread * 0.08;
+      const phi = cfg.geometryPreset.q * t + spread * 0.06;
+      const tube = 0.36 + cfg.depth * 0.14 + spread * 0.24;
+      const r = 1 + tube * Math.cos(phi);
+      const x3 = r * Math.cos(theta);
+      const y3 = r * Math.sin(theta);
+      const z3 = tube * Math.sin(phi);
+      // A nearly frontal projection keeps the central aperture open and the
+      // signature weave symmetric; z still controls crossing order/light.
+      const tilt = 0.035 + cfg.depth * 0.075;
+      const projectedY = y3 * Math.cos(tilt) - z3 * Math.sin(tilt);
+      const z = y3 * Math.sin(tilt) + z3 * Math.cos(tilt);
+      const x = x3 * Math.cos(-0.24) - projectedY * Math.sin(-0.24);
+      const y = x3 * Math.sin(-0.24) + projectedY * Math.cos(-0.24);
+      row.push({x, y, z});
+      radius = Math.max(radius, Math.hypot(x, y));
+      minDepth = Math.min(minDepth, z);
+      maxDepth = Math.max(maxDepth, z);
     }
-    return clampThreadAvatarConfig(JSON.parse(raw) as Partial<ThreadAvatarConfig>);
-  } catch {
-    return {...DEFAULT_THREAD_AVATAR_CONFIG};
+    rows.push(row);
   }
+  // A cubic stays in the convex hull of its control points. Fit that hull,
+  // including every handle, rather than assuming sampled vertices bound it.
+  rows.forEach(row =>
+    row.forEach((b, index) => {
+      const a = row[(index + row.length - 1) % row.length];
+      const c = row[(index + 1) % row.length];
+      const d = row[(index + 2) % row.length];
+      radius = Math.max(
+        radius,
+        Math.hypot(b.x + (c.x - a.x) / 6, b.y + (c.y - a.y) / 6),
+        Math.hypot(c.x - (d.x - b.x) / 6, c.y - (d.y - b.y) / 6),
+      );
+    }),
+  );
+  const factor = 68 / radius;
+  const bins = Array.from(
+    {length: THREAD_GEOMETRY_LAYERS},
+    () => [] as string[],
+  );
+  const surfaces = Array.from(
+    {length: THREAD_GEOMETRY_LAYERS},
+    () => [] as string[],
+  );
+  const edges = Array.from(
+    {length: THREAD_GEOMETRY_LAYERS},
+    () => [] as string[],
+  );
+  let glowD = '';
+  const f = (n: number) => n.toFixed(2);
+  rows.forEach((row, strand) => {
+    const at = (index: number) => row[(index + row.length) % row.length];
+    const halfWidth = getStrandStroke(cfg).strokeWidth / 2;
+    const offset = (index: number, side: number) => {
+      const point = at(index);
+      const previous = at(index - 1);
+      const next = at(index + 1);
+      const dx = next.x - previous.x;
+      const dy = next.y - previous.y;
+      const half = halfWidth * side;
+      const length = Math.max(0.001, Math.hypot(dx, dy));
+      return {
+        x: center.x + point.x * factor - (dy / length) * half,
+        y: center.y + point.y * factor + (dx / length) * half,
+      };
+    };
+    const edgeCurve = (index: number, side: number, backwards = false) => {
+      const a = offset(index - 1, side);
+      const b = offset(index, side);
+      const c = offset(index + 1, side);
+      const d = offset(index + 2, side);
+      const first = {x: b.x + (c.x - a.x) / 6, y: b.y + (c.y - a.y) / 6};
+      const second = {x: c.x - (d.x - b.x) / 6, y: c.y - (d.y - b.y) / 6};
+      return backwards
+        ? `C${f(second.x)},${f(second.y)} ${f(first.x)},${f(first.y)} ${f(b.x)},${f(b.y)}`
+        : `C${f(first.x)},${f(first.y)} ${f(second.x)},${f(second.y)} ${f(c.x)},${f(c.y)}`;
+    };
+    const ribbonRun = (start: number, end: number, bin: number) => {
+      if (cfg.dimension !== 'ORIGAMI_RIBBON') {
+        return;
+      }
+      const first = offset(start, 1);
+      const last = offset(end + 1, -1);
+      let upper = `M${f(first.x)},${f(first.y)}`;
+      for (let i = start; i <= end; i++) {
+        upper += edgeCurve(i, 1);
+      }
+      let lower = `L${f(last.x)},${f(last.y)}`;
+      for (let i = end; i >= start; i--) {
+        lower += edgeCurve(i, -1, true);
+      }
+      surfaces[bin].push(upper + lower + 'Z');
+      edges[bin].push(upper);
+    };
+    let previousBin = -1;
+    let runStart = 0;
+    for (let step = 0; step < row.length; step++) {
+      const a = at(step - 1);
+      const b = at(step);
+      const c = at(step + 1);
+      const d = at(step + 2);
+      const move = `M${f(center.x + b.x * factor)},${f(center.y + b.y * factor)}`;
+      const curve = `C${f(center.x + (b.x + (c.x - a.x) / 6) * factor)},${f(center.y + (b.y + (c.y - a.y) / 6) * factor)} ${f(center.x + (c.x - (d.x - b.x) / 6) * factor)},${f(center.y + (c.y - (d.y - b.y) / 6) * factor)} ${f(center.x + c.x * factor)},${f(center.y + c.y * factor)}`;
+      const depth =
+        ((b.z + c.z) / 2 - minDepth) / Math.max(0.001, maxDepth - minDepth);
+      const bin = Math.max(
+        0,
+        Math.min(
+          THREAD_GEOMETRY_LAYERS - 1,
+          Math.floor(depth * THREAD_GEOMETRY_LAYERS),
+        ),
+      );
+      bins[bin].push((bin === previousBin ? '' : move) + curve);
+      if (bin !== previousBin && previousBin >= 0) {
+        ribbonRun(runStart, step - 1, previousBin);
+        runStart = step;
+      }
+      previousBin = bin;
+      if (strand === Math.floor(cfg.density / 2)) {
+        glowD += (step === 0 ? move : '') + curve;
+      }
+    }
+    ribbonRun(runStart, row.length - 1, previousBin);
+  });
+  const geometry: ThreadGeometry = {
+    layers: bins
+      .map((segments, index) => ({
+        d: segments.join(''),
+        depth: index / (THREAD_GEOMETRY_LAYERS - 1),
+        ...(cfg.dimension === 'ORIGAMI_RIBBON'
+          ? {surfaceD: surfaces[index].join(''), edgeD: edges[index].join('')}
+          : {}),
+      }))
+      .filter(layer => layer.d.length > 0),
+    glowD,
+    radius: 68.01,
+    strokePadding: Math.max(8, getStrandStroke(cfg).strokeWidth / 2 + 1.5),
+    center,
+  };
+  const characters =
+    geometry.glowD.length +
+    geometry.layers.reduce(
+      (sum, layer) =>
+        sum +
+        layer.d.length +
+        (layer.surfaceD?.length ?? 0) +
+        (layer.edgeD?.length ?? 0),
+      0,
+    );
+  geometryCache.set(key, {geometry, characters});
+  geometryCacheCharacters += characters;
+  while (
+    geometryCache.size > 1 &&
+    (geometryCache.size > 4 || geometryCacheCharacters > 1_500_000)
+  ) {
+    const oldest = geometryCache.keys().next().value!;
+    geometryCacheCharacters -= geometryCache.get(oldest)!.characters;
+    geometryCache.delete(oldest);
+  }
+  return geometry;
 }
-
+/** Compatibility helpers; the renderer never generates paths in a worklet. */
+export function getDynamicChaos(
+  config: ThreadAvatarConfig,
+  amplitude = 0,
+): number {
+  'worklet';
+  return Math.min(1, Math.max(0, config.motionChaos + amplitude * 0.45));
+}
+export function getEffectiveAmplitude(
+  aiState: ThreadAiState,
+  amplitude: number | undefined,
+  time: number,
+): number {
+  'worklet';
+  return typeof amplitude === 'number' && Number.isFinite(amplitude)
+    ? Math.min(1, Math.max(0, amplitude))
+    : aiState === 'SPEAKING'
+      ? 0.35 + 0.3 * Math.sin(time * 2.2)
+      : 0;
+}
+export function getGlowStrandIndices(density: number): number[] {
+  return density < 6
+    ? [0]
+    : [0, Math.floor(density / 3), Math.floor((2 * density) / 3)];
+}
+/** Legacy async entry points delegate to the same live preference source. */
+export async function loadThreadAvatarConfig(): Promise<ThreadAvatarConfig> {
+  const {threadAvatarPreferences} =
+    require('./avatarPreferences') as typeof import('./avatarPreferences');
+  await threadAvatarPreferences.hydrate();
+  return threadAvatarPreferences.getSnapshot().config;
+}
 export async function saveThreadAvatarConfig(
   config: ThreadAvatarConfig,
 ): Promise<void> {
-  await AsyncStorage.setItem(
-    THREAD_AVATAR_STORAGE_KEY,
-    JSON.stringify(clampThreadAvatarConfig(config)),
-  );
+  const {threadAvatarPreferences} =
+    require('./avatarPreferences') as typeof import('./avatarPreferences');
+  threadAvatarPreferences.updateConfig(config);
+  await threadAvatarPreferences.flush();
+  const error = threadAvatarPreferences.getSnapshot().error;
+  if (error) {
+    throw new Error(error);
+  }
 }

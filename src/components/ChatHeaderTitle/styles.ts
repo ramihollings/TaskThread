@@ -4,10 +4,11 @@ export const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 12,
     flexShrink: 1,
   },
   container: {
     flexShrink: 1,
+    gap: 5,
   },
 });

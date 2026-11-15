@@ -39,10 +39,14 @@ export const StopButton = ({
     <TouchableOpacity
       //accessibilityLabel={l10n.stopButtonAccessibilityLabel}
       accessibilityRole="button"
+      accessibilityLabel="Stop response"
       testID="stop-button"
       {...touchableOpacityProps}
       onPress={handlePress}
-      style={styles.stopButton}>
+      style={[
+        styles.stopButton,
+        {backgroundColor: theme.colors.errorContainer},
+      ]}>
       <StopIcon
         stroke={color ?? theme.colors.background}
         width={24}
@@ -54,10 +58,11 @@ export const StopButton = ({
 
 const styles = StyleSheet.create({
   stopButton: {
-    marginLeft: 16,
+    marginLeft: 4,
+    borderRadius: 24,
     // Minimum 44pt touch target for accessibility
-    minHeight: 40,
-    minWidth: 40,
+    minHeight: 48,
+    minWidth: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },

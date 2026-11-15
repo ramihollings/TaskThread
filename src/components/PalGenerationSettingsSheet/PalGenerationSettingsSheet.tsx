@@ -1,5 +1,6 @@
 import React, {useContext, useEffect, useState} from 'react';
 import {Sheet} from '../Sheet/Sheet';
+import {ThreadSection} from '../ThreadScaffold';
 import {CompletionSettings} from '../CompletionSettings';
 import {CompletionParams} from '../../utils/completionTypes';
 import {chatSessionStore, defaultCompletionSettings} from '../../store';
@@ -236,10 +237,14 @@ export const PalGenerationSettingsSheet = ({
       <Sheet.ScrollView
         bottomOffset={16}
         contentContainerStyle={styles.scrollviewContainer}>
-        <SettingsLevelIndicator
-          palName={palName}
-          hasCustomSettings={hasCustomSettings}
-        />
+        <ThreadSection
+          title="Response behavior"
+          description="Tune the way this mode generates responses.">
+          <SettingsLevelIndicator
+            palName={palName}
+            hasCustomSettings={hasCustomSettings}
+          />
+        </ThreadSection>
         <CompletionSettings settings={settings} onChange={updateSettings} />
       </Sheet.ScrollView>
       <Sheet.Actions>

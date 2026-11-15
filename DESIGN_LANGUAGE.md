@@ -1,12 +1,16 @@
 # Task Thread Design Language
 
-How Task Thread screens should look and read. The reference is the modern
-chat-app feel: chat-first, generous spacing, plain words, one primary
-action per screen, cards for choices. This document codifies what the
-theme already provides (`src/theme/tokens/`) and the copy rules the
-newer screens (Provider Connect, Composio, Paywall, Phone Agent)
-already follow — older screens converge to it screen by screen, never
-in a whole-app reskin.
+Task Thread is a personal AI workspace built around one living filament avatar.
+Every reachable screen belongs to this design: Thread, Capture, Workspace,
+Library and Settings share a navigation shell, spacious compositions and a
+consistent hierarchy of actions. The owner's full redesign supersedes the
+older screen-by-screen reskin restrictions.
+
+The avatar is the identity across chats, assistant modes, capture, libraries and
+controls. Legacy Pal thumbnails remain preserved as user data for compatibility,
+but no longer choose the default visual identity. Animate the active hero and
+preview; list identities stay still. Whisper dictation and meetings are core
+capture flows, with explicit recording/transcription states and editable text.
 
 ## Tokens (from `src/theme/tokens/` — use these, don't invent values)
 
@@ -111,9 +115,17 @@ the old strings until the next translation sync — key parity is
 unaffected. Tests asserting the old labels were updated in step
 (SettingsScreen, useStructuredOutput).
 
-## Not in scope
+## Application coverage
 
-No whole-app reskin: navigation structure, the drawer, Pals/Patterns
-surfaces, and Benchmark screens keep their current chrome until a
-screen is next touched for a feature change, at which point this
-document applies.
+The shared Thread scaffold supports new compositions for every screen family:
+home/navigation, chat/video and composers, assistant/model/Pattern libraries,
+Whisper Capture and transcript detail, Spaces/Memories/Routines/Phone Agent,
+Settings/connections, benchmarking, onboarding/tutorials, Help/App Info and all
+shared sheets/dialogs. Existing stores, data, edition boundaries and accessible
+controls stay available behind these redesigned presentations.
+
+Features may be grouped or combined to make them easier to find. In particular,
+Workspace exposes memory, user-authored routines and the sideload Phone Agent;
+Library groups models and assistant modes; Capture owns dictation and meetings.
+The shared scaffold and reviewed migrations are recorded in the token-consumer
+invariant so intentional use does not remove protection against unrelated drift.

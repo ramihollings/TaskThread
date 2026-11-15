@@ -93,7 +93,11 @@ export function useVoiceInput({
   }, [store, l10n]);
 
   const cancel = React.useCallback(() => {
-    if (store.state === 'listening') {
+    if (
+      store.state === 'listening' ||
+      store.state === 'transcribing' ||
+      store.state === 'requesting-permission'
+    ) {
       void store.cancelListening();
     } else if (store.state === 'downloading-model') {
       store.cancelModelDownload();

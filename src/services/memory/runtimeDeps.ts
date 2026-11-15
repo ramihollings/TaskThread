@@ -27,6 +27,7 @@
  */
 
 import {ModelOrigin} from '../../utils/types';
+import {inferenceOwnership} from '../inferenceOwnership';
 import type {MessageType} from '../../utils/types';
 import type {chatSessionStore} from '../../store/ChatSessionStore';
 import type {modelStore} from '../../store/ModelStore';
@@ -55,7 +56,10 @@ function getModelStore(): typeof modelStore {
   return require('../../store/ModelStore').modelStore;
 }
 
-function isLocalModel(model: {isLocal?: boolean; origin?: ModelOrigin}): boolean {
+function isLocalModel(model: {
+  isLocal?: boolean;
+  origin?: ModelOrigin;
+}): boolean {
   return Boolean(model.isLocal) || model.origin === ModelOrigin.LOCAL;
 }
 
@@ -109,14 +113,14 @@ export function getRecentLogs(): SessionLogEntry[] {
       });
     }
   }
-  return entries
-    .sort((a, b) => a.createdAt - b.createdAt)
-    .slice(-30);
+  return entries.sort((a, b) => a.createdAt - b.createdAt).slice(-30);
 }
 
 export const defaultMemoryRuntime: MemoryRuntime = {
   isBusy: () =>
-    getChatSessionStore().isGenerating || getModelStore().inferencing,
+    inferenceOwnership.currentOwner !== null ||
+    getChatSessionStore().isGenerating ||
+    getModelStore().inferencing,
   hasDownloadedLocalModel,
   hasLoadedLocalModel,
   resolveLocalRunner: () => {

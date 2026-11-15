@@ -89,3 +89,18 @@ describe('VoicePickerView', () => {
     expect(getByTestId('tts-voice-row-kokoro-af_heart')).toBeTruthy();
   });
 });
+
+describe('voice discovery', () => {
+  it('searches installed voices without requiring their engine to be expanded first', () => {
+    runInAction(() => {
+      ttsStore.currentVoice = null;
+      ttsStore.kokoroDownloadState = 'ready';
+      ttsStore.kittenDownloadState = 'not_installed';
+      ttsStore.supertonicDownloadState = 'not_installed';
+    });
+    const view = renderView();
+    fireEvent.changeText(view.getByTestId('tts-voice-search'), 'Heart');
+    expect(view.getByTestId('tts-voice-row-kokoro-af_heart')).toBeTruthy();
+    expect(view.queryByTestId('tts-voice-row-kokoro-af_bella')).toBeNull();
+  });
+});

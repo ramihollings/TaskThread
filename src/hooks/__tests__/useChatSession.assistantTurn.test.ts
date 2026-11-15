@@ -22,6 +22,7 @@ const mockAssistant = {id: 'h3o3lc5xj'};
 
 beforeEach(() => {
   jest.clearAllMocks();
+  modelStore.setInferencing(false);
 
   palStore.pals = [] as any;
   chatSessionStore.sessions = sessionFixtures as any;
@@ -609,7 +610,6 @@ describe('useChatSession — AssistantTurn integration', () => {
         .fn()
         .mockImplementation(() => completionPromise);
     }
-    modelStore.setInferencing(true);
 
     const {result} = renderHook(() =>
       useChatSession({current: null}, textMessage.author, mockAssistant),

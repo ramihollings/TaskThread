@@ -4,9 +4,25 @@ import {
   transcribeCloudAudio,
 } from '../cloudStt';
 import {CLOUD_RECORDER_AUDIO_SET} from '../constants';
+import * as RNFS from '@dr.pogodin/react-native-fs';
 
 describe('cloud STT', () => {
   const target = {serverUrl: 'https://api.example.com/v1/', apiKey: 'sk-test'};
+
+  it('uses a prepared private directory when no path override is supplied', async () => {
+    const recorder = {
+      startRecorder: jest.fn(async (path?: string) => path ?? ''),
+      stopRecorder: jest.fn(async () => ''),
+    };
+    await startCloudRecording({recorder});
+    expect(RNFS.mkdir).toHaveBeenCalledWith(
+      `${RNFS.DocumentDirectoryPath}/stt`,
+      {NSURLIsExcludedFromBackupKey: true},
+    );
+    expect(recorder.startRecorder.mock.calls[0][0]).toBe(
+      `${RNFS.DocumentDirectoryPath}/stt/recording.m4a`,
+    );
+  });
 
   it('records to an .m4a file and stops it', async () => {
     const recorder = {

@@ -25,9 +25,7 @@ describe('mic permission', () => {
 
   it('returns granted on Android when already granted', async () => {
     (Platform as any).OS = 'android';
-    jest
-      .spyOn(PermissionsAndroid, 'check')
-      .mockResolvedValue(true as never);
+    jest.spyOn(PermissionsAndroid, 'check').mockResolvedValue(true as never);
     const request = jest.spyOn(PermissionsAndroid, 'request');
     await expect(checkMicPermission()).resolves.toBe('granted');
     await expect(requestMicPermission(rationale)).resolves.toBe('granted');
@@ -36,9 +34,7 @@ describe('mic permission', () => {
 
   it('requests on Android and maps the result', async () => {
     (Platform as any).OS = 'android';
-    jest
-      .spyOn(PermissionsAndroid, 'check')
-      .mockResolvedValue(false as never);
+    jest.spyOn(PermissionsAndroid, 'check').mockResolvedValue(false as never);
     const request = jest
       .spyOn(PermissionsAndroid, 'request')
       .mockResolvedValue(PermissionsAndroid.RESULTS.GRANTED as never);

@@ -22,6 +22,7 @@ import {
   CLOUD_STT_PATH,
   getSttDir,
 } from './constants';
+import * as RNFS from '@dr.pogodin/react-native-fs';
 
 export interface CloudRecorder {
   startRecorder: (
@@ -37,7 +38,6 @@ export interface CloudRecorder {
 let defaultRecorderInstance: CloudRecorder | null = null;
 function getDefaultRecorder(): CloudRecorder {
   if (!defaultRecorderInstance) {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
     const soundModule = require('react-native-nitro-sound');
     defaultRecorderInstance = (soundModule.default ??
       soundModule) as unknown as CloudRecorder;
@@ -63,8 +63,9 @@ export async function startCloudRecording(
 ): Promise<string> {
   const recorder = deps.recorder ?? getDefaultRecorder();
   const dir = getSttDir(
-    deps.documentDirectoryPath ?? '/tmp',
+    deps.documentDirectoryPath ?? RNFS.DocumentDirectoryPath,
   );
+  await RNFS.mkdir(dir, {NSURLIsExcludedFromBackupKey: true});
   const uri = `${dir}/${CLOUD_RECORDING_FILENAME}`;
   return recorder.startRecorder(
     uri,
@@ -110,9 +111,7 @@ export async function transcribeCloudAudio(
     body: form,
   });
   if (!response.ok) {
-    throw new Error(
-      `Cloud transcription failed: HTTP ${response.status}`,
-    );
+    throw new Error(`Cloud transcription failed: HTTP ${response.status}`);
   }
   const body = (await response.json()) as {text?: unknown};
   if (typeof body.text !== 'string') {

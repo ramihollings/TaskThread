@@ -32,14 +32,15 @@ export const createStyles = (theme: Theme) =>
     scrollviewContainer: {
       padding: theme.spacing.default,
     },
-    form: {
-      gap: theme.spacing.default,
-      padding: theme.spacing.default,
-      backgroundColor: theme.colors.surface,
-      borderRadius: theme.borders.default,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
+    form: {gap: 20},
+    identityPreview: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 16,
+      padding: 8,
     },
+    identityCopy: {flex: 1, minWidth: 180, gap: 8},
     innerForm: {
       gap: theme.spacing.default,
     },
@@ -113,6 +114,7 @@ export const createStyles = (theme: Theme) =>
     },
     actions: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       justifyContent: 'space-between',
       gap: 8,
       width: '100%',

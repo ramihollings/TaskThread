@@ -31,7 +31,7 @@ describe('MemoriesScreen', () => {
     await waitFor(() => {
       expect(getByText('No memories yet')).toBeTruthy();
     });
-    expect(getByText(/Edit or delete anything here/i)).toBeTruthy();
+    expect(getByText(/Keep, correct, or remove anything/i)).toBeTruthy();
   });
 
   it('adds a memory from the add form and shows it in the list', async () => {
@@ -56,6 +56,27 @@ describe('MemoriesScreen', () => {
       getByText('Takes the train over flying when possible.'),
     ).toBeTruthy();
     expect(memoryStore.memories).toHaveLength(1);
+  });
+
+  it('filters stored memories by kind and text without changing the records', async () => {
+    await memoryStore.addMemory({
+      kind: 'fact',
+      title: 'Office',
+      content: 'Works in London.',
+    });
+    await memoryStore.addMemory({
+      kind: 'preference',
+      title: 'Travel',
+      content: 'Prefers trains.',
+    });
+    const screen = render(<MemoriesScreen />);
+    await waitFor(() => expect(screen.getByText('Office')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('memory-filter-preference'));
+    expect(screen.queryByText('Office')).toBeNull();
+    expect(screen.getByText('Travel')).toBeTruthy();
+    fireEvent.changeText(screen.getByTestId('memory-search'), 'missing');
+    expect(screen.getByText('No matching memories')).toBeTruthy();
+    expect(memoryStore.memories).toHaveLength(2);
   });
 
   it('removes a deleted memory from the list', async () => {

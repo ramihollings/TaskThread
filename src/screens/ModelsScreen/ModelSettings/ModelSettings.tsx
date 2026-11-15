@@ -3,8 +3,7 @@ import {TextInput as RNTextInput} from 'react-native';
 import {View, Keyboard} from 'react-native';
 
 import {Button, Text, Switch, Chip} from 'react-native-paper';
-import LinearGradient from 'react-native-linear-gradient';
-import MaskedView from '@react-native-masked-view/masked-view';
+import {ThreadSection} from '../../../components/ThreadScaffold';
 
 import {Divider, TextInput} from '../../../components';
 
@@ -97,7 +96,7 @@ export const ModelSettings: React.FC<ModelSettingsProps> = ({
   ) => (
     <View>
       <View style={styles.switchContainer}>
-        <Text>{label}</Text>
+        <Text style={styles.switchLabel}>{label}</Text>
         <Switch
           testID={`${testID}-switch`}
           value={isEnabled}
@@ -121,22 +120,9 @@ export const ModelSettings: React.FC<ModelSettingsProps> = ({
         <Text style={styles.chatTemplateLabel} variant="labelLarge">
           {l10n.models.modelSettings.template.label}
         </Text>
-        <MaskedView
-          style={styles.chatTemplateContainer}
-          maskElement={
-            <View style={styles.chatTemplateMaskContainer}>
-              <Text variant="labelSmall">
-                {chatTemplate.chatTemplate.trim().slice(0, 30)}
-              </Text>
-            </View>
-          }>
-          <LinearGradient
-            colors={[theme.colors.onSurface, 'transparent']}
-            style={styles.chatTemplatePreviewGradient}
-            start={{x: 0.7, y: 0}}
-            end={{x: 1, y: 0}}
-          />
-        </MaskedView>
+        <Text style={styles.templatePreview} numberOfLines={3}>
+          {chatTemplate.chatTemplate.trim() || 'No chat template configured'}
+        </Text>
         <Button
           onPress={() => {
             setLocalChatTemplate(chatTemplate.chatTemplate);
@@ -197,7 +183,7 @@ export const ModelSettings: React.FC<ModelSettingsProps> = ({
   return (
     <View style={styles.container} testID="settings-container">
       {/* Model Name Section */}
-      <View style={styles.settingsSection}>
+      <ThreadSection title="Model identity">
         <Text style={styles.modelNameLabel}>
           {l10n.models.modelCard.labels.modelName}
         </Text>
@@ -205,10 +191,12 @@ export const ModelSettings: React.FC<ModelSettingsProps> = ({
           value={modelName}
           onChangeText={text => onModelNameChange(text)}
         />
-      </View>
+      </ThreadSection>
 
       {/* Token Settings Section */}
-      <View style={styles.settingsSection}>
+      <ThreadSection
+        title="Token behavior"
+        description="Advanced formatting used by this local model.">
         {renderTokenSetting(
           'BOS',
           l10n.models.modelSettings.tokenSettings.bos,
@@ -240,7 +228,8 @@ export const ModelSettings: React.FC<ModelSettingsProps> = ({
         )}
 
         <Divider style={styles.divider} />
-
+      </ThreadSection>
+      <ThreadSection title="Prompt & chat format">
         {/* System Prompt Section */}
         <View style={styles.settingsSection}>
           <TextInput
@@ -259,10 +248,9 @@ export const ModelSettings: React.FC<ModelSettingsProps> = ({
         <Divider style={styles.divider} />
 
         {renderTemplateSection()}
-      </View>
+      </ThreadSection>
 
-      <Divider style={styles.divider} />
-      {renderStopWords()}
+      <ThreadSection title="Stop sequences">{renderStopWords()}</ThreadSection>
       {/** Chat Template Dialog */}
       <Sheet
         isVisible={isDialogVisible}
@@ -273,7 +261,7 @@ export const ModelSettings: React.FC<ModelSettingsProps> = ({
         <Sheet.ScrollView
           bottomOffset={16}
           contentContainerStyle={styles.sheetContainer}>
-          <View>
+          <ThreadSection title="Template preset">
             <ChatTemplatePicker
               selectedTemplateName={selectedTemplateName}
               handleChatTemplateNameChange={handleChatTemplateNameChange}
@@ -284,7 +272,7 @@ export const ModelSettings: React.FC<ModelSettingsProps> = ({
             <Text variant="labelSmall" style={styles.templateNote}>
               {l10n.models.modelSettings.template.note2}
             </Text>
-          </View>
+          </ThreadSection>
           <TextInput
             ref={textInputRef}
             placeholder={l10n.models.modelSettings.template.placeholder}

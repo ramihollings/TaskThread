@@ -32,3 +32,7 @@ These are offline sizing/format operations using the existing artwork. Native iO
 3. Run the relevant packager, inspect its outputs and record the artwork version with the next test release. To restore an earlier version, copy its masters back to the input paths and update `current.json` before packaging.
 
 The [earlier screenshots and original visual reference](../../doc/screenshots/README.md) are retained separately. Do not restore the former yellow, B or neural-network marks as the current brand. The legacy `make-novamind-icons.py` entry point delegates to the current packager.
+
+## Personal avatar, version 3
+
+The live avatar now uses a six-loop Signature weave, shared appearance settings and precomputed SVG geometry. [Filament, ribbon and signal studies](versions/thread-avatar-v3/) are versioned with exact configurations and source hashes in [their manifest](versions/thread-avatar-v3/manifest.json). These are exports of the renderer, not app screenshots. They document the procedural artwork; the current launcher and store icon remains ribbon v2. Existing saved avatar configurations are preserved, with the new Signature available in the studio or through Reset.

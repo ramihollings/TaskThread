@@ -31,6 +31,7 @@ import {uiStore, hfStore} from '.';
 import {serverStore} from './ServerStore';
 import {providerAuthStore} from './ProviderAuthStore';
 import {chatSessionStore} from './ChatSessionStore';
+import {inferenceOwnership} from '../services/inferenceOwnership';
 import {
   draftCacheDefaults,
   effectiveDraftModeOf,
@@ -2433,7 +2434,10 @@ class ModelStore {
 
       runInAction(() => {
         this.context = ctx;
-        this.engine = new LocalCompletionEngine(ctx);
+        this.engine = new LocalCompletionEngine(ctx, {
+          register: promise => this.registerCompletionPromise(promise),
+          clear: promise => this.clearCompletionPromise(promise),
+        });
         this.activeRemoteBinding = undefined;
         this.activeContextSettings = contextInitParams;
         this.setActiveModel(model.id);
@@ -2524,6 +2528,9 @@ class ModelStore {
     }
 
     try {
+      if (this.engine instanceof LocalCompletionEngine) {
+        this.engine.retire();
+      }
       // IMPORTANT: Stop-Await-Release Pattern
       // This prevents race condition where completion callback fires after context is freed
       // which causes SIGSEGV in isMultimodalEnabled/createCompletionResult
@@ -2544,15 +2551,16 @@ class ModelStore {
 
         // Step 2: Wait for the completion promise to actually finish
         // This is critical - stopCompletion() only signals, it doesn't wait
-        if (this.activeCompletionPromise) {
+        const activeCompletion = this.activeCompletionPromise;
+        if (activeCompletion) {
           console.log('Waiting for completion promise to finish...');
           try {
             // Wait for promise to settle (ignore errors, just wait for it to complete)
-            await this.activeCompletionPromise.catch(() => {});
+            await activeCompletion.catch(() => {});
           } catch {
             // Ignore any errors, we just need to wait
           }
-          this.activeCompletionPromise = null;
+          this.clearCompletionPromise(activeCompletion);
         }
 
         // Clear inference flags
@@ -3559,8 +3567,10 @@ class ModelStore {
    * Clear the active completion promise.
    * This should be called when the completion finishes (success or error).
    */
-  clearCompletionPromise() {
-    this.activeCompletionPromise = null;
+  clearCompletionPromise(promise?: Promise<unknown>) {
+    if (!promise || this.activeCompletionPromise === promise) {
+      this.activeCompletionPromise = null;
+    }
   }
 
   /**
@@ -3931,6 +3941,23 @@ class ModelStore {
       throw new Error('Multimodal is not enabled for this model');
     }
 
+    let lease;
+    try {
+      lease = inferenceOwnership.acquire(
+        'vision',
+        () =>
+          this.inferencing ||
+          chatSessionStore.isGenerating ||
+          require('./MemoryStore').memoryStore.isConsolidating,
+      );
+    } catch (error) {
+      params.onError?.(error as Error);
+      return;
+    }
+    const context = this.context;
+    const engine = this.engine;
+    const activeModelId = this.activeModelId;
+    let completionPromise: ReturnType<LlamaContext['completion']> | undefined;
     runInAction(() => {
       this.inferencing = true;
       this.isStreaming = false;
@@ -3992,6 +4019,14 @@ class ModelStore {
 
       const completionParams =
         await chatSessionRepository.getGlobalCompletionSettings();
+      if (
+        this.context !== context ||
+        this.engine !== engine ||
+        this.activeModelId !== activeModelId ||
+        (engine instanceof LocalCompletionEngine && engine.isRetired)
+      ) {
+        throw new Error('The model changed. Start the camera again.');
+      }
       const stopWords = toJS(modelStore.activeModel?.stopWords);
 
       // Create completion params with app-specific properties
@@ -4010,35 +4045,35 @@ class ModelStore {
       );
 
       // Create the completion promise and register it for safe context release
-      const completionPromise = this.context.completion(
-        cleanCompletionParams,
-        data => {
-          if (data.token) {
-            params.onToken?.(data.token);
-          }
-        },
-      );
+      completionPromise = context.completion(cleanCompletionParams, data => {
+        if (data.token) {
+          params.onToken?.(data.token);
+        }
+      });
 
       // Register the promise so releaseContext can wait for it
       this.registerCompletionPromise(completionPromise);
 
       const result = await completionPromise;
 
-      // Clear the promise after completion finishes
-      this.clearCompletionPromise();
+      // Clear only this native operation; newer owners keep their tracking.
+      this.clearCompletionPromise(completionPromise);
 
       params.onComplete?.(result.text);
     } catch (error) {
-      // Clear the promise on error too
-      this.clearCompletionPromise();
+      if (completionPromise) {
+        this.clearCompletionPromise(completionPromise);
+      }
       console.error('Error in multi-image completion:', error);
       params.onError?.(
         error instanceof Error ? error : new Error(String(error)),
       );
     } finally {
-      runInAction(() => {
-        this.inferencing = false;
-        this.isStreaming = false;
+      lease.release(() => {
+        runInAction(() => {
+          this.inferencing = false;
+          this.isStreaming = false;
+        });
       });
     }
   };

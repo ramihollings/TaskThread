@@ -10,7 +10,7 @@ import {L10nContext} from '../../utils';
 import {t} from '../../locales';
 
 import {Menu} from '..';
-import {DotsVerticalIcon, ShareIcon} from '../../assets/icons';
+import {ShareIcon} from '../../assets/icons';
 
 import {exportAllPals} from '../../utils/exportUtils';
 import {importPals} from '../../utils/importUtils';
@@ -36,7 +36,7 @@ export const PalHeaderRight = observer(() => {
       await exportAllPals();
     } catch (error) {
       console.error('Error exporting all pals:', error);
-      Alert.alert('Export Error', 'Failed to export all pals.');
+      Alert.alert('Export Error', 'Failed to export all Threads.');
     }
     closeMenu();
   };
@@ -67,27 +67,22 @@ export const PalHeaderRight = observer(() => {
         anchorPosition="bottom"
         anchor={
           <IconButton
-            icon={() => <DotsVerticalIcon fill={theme.colors.primary} />}
+            icon={() => <ShareIcon stroke={theme.colors.primary} />}
+            accessibilityLabel="Import or export assistant modes"
             style={styles.menuBtn}
             onPress={openMenu}
             testID="pal-menu-button"
           />
         }>
         <Menu.Item
-          submenu={[
-            <Menu.Item
-              key="export-all"
-              onPress={onPressExportAllPals}
-              label={l10n.components.palHeaderRight.exportAllPals}
-            />,
-            <Menu.Item
-              key="import"
-              onPress={onPressImportPals}
-              label={l10n.components.palHeaderRight.importPals}
-            />,
-          ]}
-          label={l10n.components.headerRight.export}
-          leadingIcon={() => <ShareIcon stroke={theme.colors.primary} />}
+          onPress={onPressExportAllPals}
+          label={l10n.components.palHeaderRight.exportAllPals}
+          leadingIcon="export-variant"
+        />
+        <Menu.Item
+          onPress={onPressImportPals}
+          label={l10n.components.palHeaderRight.importPals}
+          leadingIcon="import"
         />
       </Menu>
     </View>

@@ -1,4 +1,4 @@
-import React, {useContext, useEffect, useState} from 'react';
+import React, {useContext, useState} from 'react';
 import {View} from 'react-native';
 import {observer} from 'mobx-react';
 import {Text} from 'react-native-paper';
@@ -8,12 +8,10 @@ import {styles} from './styles';
 import {chatSessionStore, modelStore} from '../../store';
 import {L10nContext} from '../../utils';
 import {
-  DEFAULT_THREAD_AVATAR_CONFIG,
   ThreadAvatar,
   ThreadCustomizationSheet,
-  loadThreadAvatarConfig,
   useThreadAvatarState,
-  type ThreadAvatarConfig,
+  useThreadAvatarConfig,
 } from '../ThreadAvatar';
 
 export const ChatHeaderTitle: React.FC = observer(() => {
@@ -25,34 +23,23 @@ export const ChatHeaderTitle: React.FC = observer(() => {
   const activeModel = modelStore.activeModel;
   const theme = useTheme();
   const {aiState} = useThreadAvatarState();
-  const [avatarConfig, setAvatarConfig] = useState<ThreadAvatarConfig>(
-    DEFAULT_THREAD_AVATAR_CONFIG,
-  );
+  const {config: avatarConfig, updateConfig} = useThreadAvatarConfig();
   const [avatarSheetVisible, setAvatarSheetVisible] = useState(false);
-
-  useEffect(() => {
-    let mounted = true;
-    void loadThreadAvatarConfig().then(loaded => {
-      if (mounted) {
-        setAvatarConfig(loaded);
-      }
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   return (
     <View style={styles.row}>
       <ThreadAvatar
-        size={28}
+        size={56}
         config={avatarConfig}
         aiState={aiState}
         onPress={() => setAvatarSheetVisible(true)}
         onLongPress={() => setAvatarSheetVisible(true)}
       />
       <View style={styles.container}>
-        <Text numberOfLines={1} variant="titleSmall">
+        <Text
+          numberOfLines={1}
+          variant="titleMedium"
+          style={{color: theme.colors.onSurface}}>
           {activeSession?.title || l10n.components.chatHeaderTitle.defaultTitle}
         </Text>
         {activeModel?.name && (
@@ -70,7 +57,7 @@ export const ChatHeaderTitle: React.FC = observer(() => {
       <ThreadCustomizationSheet
         visible={avatarSheetVisible}
         config={avatarConfig}
-        onChange={setAvatarConfig}
+        onChange={updateConfig}
         onClose={() => setAvatarSheetVisible(false)}
       />
     </View>

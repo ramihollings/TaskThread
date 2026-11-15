@@ -1,23 +1,40 @@
 import React from 'react';
-import {TouchableOpacity} from 'react-native';
+import {TouchableOpacity, View} from 'react-native';
 import {DrawerNavigationProp} from '@react-navigation/drawer';
-import {useNavigation} from '@react-navigation/native';
+import {useNavigation, NavigationRouteContext} from '@react-navigation/native';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 import {styles} from './styles';
 import {MenuIcon} from '../../assets/icons';
 import {useTheme} from '../../hooks';
+import {getDestinationForRoute} from '../../navigation/destinations';
 
-export const HeaderLeft: React.FC = () => {
+export const HeaderLeft: React.FC<{compact?: boolean}> = ({
+  compact = false,
+}) => {
   const theme = useTheme();
   const navigation = useNavigation<DrawerNavigationProp<any>>();
-
+  const route = React.useContext(NavigationRouteContext);
+  const parent = getDestinationForRoute(route?.name ?? 'Chat');
   return (
-    <TouchableOpacity
-      style={[styles.menuIcon]}
-      testID="menu-button"
-      accessibilityLabel="Open drawer"
-      onPress={() => navigation.openDrawer()}>
-      <MenuIcon stroke={theme.colors.primary} />
-    </TouchableOpacity>
+    <View style={styles.row}>
+      {!compact && route && parent !== route.name ? (
+        <TouchableOpacity
+          style={styles.backIcon}
+          accessibilityRole="button"
+          accessibilityLabel={`Back to ${parent}`}
+          onPress={() => navigation.navigate(parent)}>
+          <Icon name="arrow-left" size={23} color={theme.colors.onSurface} />
+        </TouchableOpacity>
+      ) : null}
+      <TouchableOpacity
+        style={styles.menuIcon}
+        testID="menu-button"
+        accessibilityRole="button"
+        accessibilityLabel="Open conversation history and tools"
+        onPress={() => navigation.openDrawer()}>
+        <MenuIcon stroke={theme.colors.onSurfaceVariant} />
+      </TouchableOpacity>
+    </View>
   );
 };

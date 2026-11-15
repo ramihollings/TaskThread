@@ -1,4 +1,4 @@
-import {View, ScrollView} from 'react-native';
+import {View} from 'react-native';
 import React, {useState, useCallback, useContext} from 'react';
 
 import {v4 as uuidv4} from 'uuid';
@@ -6,13 +6,15 @@ import {observer} from 'mobx-react';
 import RNDeviceInfo from 'react-native-device-info';
 import Slider from '@react-native-community/slider';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {Text, Button, Card, ActivityIndicator, Icon} from 'react-native-paper';
+import {Text, Button, ActivityIndicator, Icon} from 'react-native-paper';
 
 import {submitBenchmark} from '../../api/benchmark';
 
 import {Menu, Dialog, Checkbox} from '../../components';
 
 import {useTheme} from '../../hooks';
+import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
+import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {L10nContext} from '../../utils';
 import {t} from '../../locales';
 
@@ -535,138 +537,162 @@ export const BenchmarkScreen: React.FC = observer(() => {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ScrollView style={styles.scrollView}>
-        <Card elevation={0} style={styles.card}>
-          <Card.Content>
-            <DeviceInfoCard onDeviceInfo={handleDeviceInfo} />
-            {renderModelSelector()}
+      <ThreadPage
+        title="Benchmark"
+        eyebrow="Settings / Device lab"
+        description="Measure how a local model runs on your device. Keep a history of real tests before comparing settings.">
+        <ThreadSection title="Prepare a local test">
+          <View style={styles.benchmarkHero}>
+            <ThreadAvatar size={80} paused />
+            <View style={styles.benchmarkCopy}>
+              <Text variant="titleMedium">
+                {modelStore.activeModel?.name || 'Choose a local model'}
+              </Text>
+              <Text style={styles.description}>
+                {selectedConfig.label} profile · {selectedConfig.pp} prompt
+                tokens · {selectedConfig.tg} generated tokens
+              </Text>
+            </View>
+          </View>
+          {renderModelSelector()}
 
-            {modelStore.loadingModel ? (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator
-                  testID="loading-indicator-model-init"
-                  size="large"
-                />
-                <Text style={styles.loadingText}>
-                  {l10n.benchmark.messages.initializingModel}
+          {modelStore.loadingModel ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator
+                testID="loading-indicator-model-init"
+                size="large"
+              />
+              <Text style={styles.loadingText}>
+                {l10n.benchmark.messages.initializingModel}
+              </Text>
+            </View>
+          ) : (
+            <>
+              {!modelStore.context ? (
+                <Text style={styles.warning}>
+                  {l10n.benchmark.messages.pleaseSelectModel}
                 </Text>
-              </View>
-            ) : (
-              <>
-                {!modelStore.context ? (
-                  <Text style={styles.warning}>
-                    {l10n.benchmark.messages.pleaseSelectModel}
-                  </Text>
-                ) : (
-                  <>
-                    <Button
-                      testID="advanced-settings-button"
-                      mode="text"
-                      onPress={() => setShowAdvancedDialog(true)}
-                      icon="tune"
-                      style={styles.advancedButton}>
-                      {l10n.benchmark.buttons.advancedSettings}
-                    </Button>
-
-                    {!isRunning && renderWarningMessage()}
-
-                    <Button
-                      testID="start-test-button"
-                      mode="contained"
-                      onPress={runBenchmark}
-                      disabled={isRunning}
-                      style={styles.button}>
-                      {isRunning
-                        ? l10n.benchmark.buttons.runningTest
-                        : l10n.benchmark.buttons.startTest}
-                    </Button>
-
-                    {isRunning && (
-                      <View style={styles.loadingContainer}>
-                        <ActivityIndicator
-                          testID="loading-indicator-benchmark"
-                          size="large"
-                        />
-                        <Text style={styles.warningText}>
-                          {l10n.benchmark.messages.keepScreenOpen}
-                        </Text>
-                      </View>
-                    )}
-
-                    {renderAdvancedSettings()}
-                  </>
-                )}
-              </>
-            )}
-
-            {benchmarkStore.results.length > 0 && (
-              <View style={styles.resultsCard}>
-                <View style={styles.resultsHeader}>
-                  <Text variant="titleSmall">
-                    {l10n.benchmark.sections.testResults}
-                  </Text>
+              ) : (
+                <>
                   <Button
-                    testID="clear-all-button"
+                    testID="advanced-settings-button"
                     mode="text"
-                    onPress={handleDeleteAll}
-                    icon="delete"
-                    compact>
-                    {l10n.benchmark.buttons.clearAll}
+                    onPress={() => setShowAdvancedDialog(true)}
+                    icon="tune"
+                    style={styles.advancedButton}>
+                    {l10n.benchmark.buttons.advancedSettings}
                   </Button>
-                </View>
-                {benchmarkStore.results.map((result, index) => (
-                  <View key={index} style={styles.resultItem}>
-                    <BenchResultCard
-                      result={result}
-                      onDelete={handleDeleteResult}
-                      onShare={handleSharePress}
-                    />
-                  </View>
-                ))}
+
+                  {!isRunning && renderWarningMessage()}
+
+                  <Button
+                    testID="start-test-button"
+                    mode="contained"
+                    onPress={runBenchmark}
+                    disabled={isRunning}
+                    style={styles.button}>
+                    {isRunning
+                      ? l10n.benchmark.buttons.runningTest
+                      : l10n.benchmark.buttons.startTest}
+                  </Button>
+
+                  {isRunning && (
+                    <View style={styles.loadingContainer}>
+                      <ActivityIndicator
+                        testID="loading-indicator-benchmark"
+                        size="large"
+                      />
+                      <Text style={styles.warningText}>
+                        {l10n.benchmark.messages.keepScreenOpen}
+                      </Text>
+                    </View>
+                  )}
+
+                  {renderAdvancedSettings()}
+                </>
+              )}
+            </>
+          )}
+        </ThreadSection>
+        <ThreadSection
+          title="This device"
+          description="Inspect the hardware and runtime used for these tests.">
+          <DeviceInfoCard onDeviceInfo={handleDeviceInfo} />
+        </ThreadSection>
+        {benchmarkStore.results.length === 0 ? (
+          <ThreadSection title="Your test history">
+            <Text style={styles.description}>
+              No tests yet. Completed runs will appear here with their model,
+              settings, speed, and memory use. Sharing is an explicit action.
+            </Text>
+          </ThreadSection>
+        ) : null}
+        {benchmarkStore.results.length > 0 && (
+          <ThreadSection>
+            <View style={styles.resultsHeader}>
+              <Text variant="titleSmall">
+                {l10n.benchmark.sections.testResults}
+              </Text>
+              <Button
+                testID="clear-all-button"
+                mode="text"
+                onPress={handleDeleteAll}
+                icon="delete"
+                compact>
+                {l10n.benchmark.buttons.clearAll}
+              </Button>
+            </View>
+            {benchmarkStore.results.map((result, index) => (
+              <View key={index} style={styles.resultItem}>
+                <BenchResultCard
+                  result={result}
+                  onDelete={handleDeleteResult}
+                  onShare={handleSharePress}
+                />
               </View>
-            )}
+            ))}
+          </ThreadSection>
+        )}
 
-            <Dialog
-              visible={deleteConfirmVisible}
-              onDismiss={() => setDeleteConfirmVisible(false)}
-              title={l10n.benchmark.dialogs.deleteResult.title}
-              actions={[
-                {
-                  label: l10n.benchmark.buttons.cancel,
-                  onPress: () => setDeleteConfirmVisible(false),
-                },
-                {
-                  label: l10n.benchmark.buttons.delete,
-                  onPress: handleConfirmDelete,
-                },
-              ]}>
-              <Text>{l10n.benchmark.dialogs.deleteResult.message}</Text>
-            </Dialog>
+        <Dialog
+          visible={deleteConfirmVisible}
+          onDismiss={() => setDeleteConfirmVisible(false)}
+          title={l10n.benchmark.dialogs.deleteResult.title}
+          actions={[
+            {
+              label: l10n.benchmark.buttons.cancel,
+              onPress: () => setDeleteConfirmVisible(false),
+            },
+            {
+              label: l10n.benchmark.buttons.delete,
+              onPress: handleConfirmDelete,
+            },
+          ]}>
+          <Text>{l10n.benchmark.dialogs.deleteResult.message}</Text>
+        </Dialog>
 
-            <Dialog
-              testID="clear-all-dialog"
-              visible={deleteAllConfirmVisible}
-              onDismiss={() => setDeleteAllConfirmVisible(false)}
-              title={l10n.benchmark.dialogs.clearAllResults.title}
-              actions={[
-                {
-                  testID: 'clear-all-dialog-cancel-button',
-                  label: l10n.benchmark.buttons.cancel,
-                  onPress: () => setDeleteAllConfirmVisible(false),
-                },
-                {
-                  testID: 'clear-all-dialog-confirm-button',
-                  label: l10n.benchmark.buttons.clearAll,
-                  onPress: handleConfirmDeleteAll,
-                },
-              ]}>
-              <Text>{l10n.benchmark.dialogs.clearAllResults.message}</Text>
-            </Dialog>
+        <Dialog
+          testID="clear-all-dialog"
+          visible={deleteAllConfirmVisible}
+          onDismiss={() => setDeleteAllConfirmVisible(false)}
+          title={l10n.benchmark.dialogs.clearAllResults.title}
+          actions={[
+            {
+              testID: 'clear-all-dialog-cancel-button',
+              label: l10n.benchmark.buttons.cancel,
+              onPress: () => setDeleteAllConfirmVisible(false),
+            },
+            {
+              testID: 'clear-all-dialog-confirm-button',
+              label: l10n.benchmark.buttons.clearAll,
+              onPress: handleConfirmDeleteAll,
+            },
+          ]}>
+          <Text>{l10n.benchmark.dialogs.clearAllResults.message}</Text>
+        </Dialog>
 
-            {renderShareDialog()}
-          </Card.Content>
-        </Card>
-      </ScrollView>
+        {renderShareDialog()}
+      </ThreadPage>
     </SafeAreaView>
   );
 });

@@ -1,9 +1,15 @@
-import {View, Alert, Platform} from 'react-native';
+import {View, Alert, Platform, TouchableOpacity} from 'react-native';
 import React, {useContext, useState, useEffect, useCallback} from 'react';
 
 import {ContextParams} from 'llama.rn';
 import DeviceInfo from 'react-native-device-info';
-import {Text, Button, Checkbox, ActivityIndicator} from 'react-native-paper';
+import {
+  Text,
+  Button,
+  Checkbox,
+  ActivityIndicator,
+  Icon,
+} from 'react-native-paper';
 
 import {submitModelLoadErrorReport} from '../../api/feedback';
 
@@ -14,6 +20,7 @@ import {createStyles} from './styles';
 import {ErrorState, L10nContext, formatBytes} from '../../utils';
 
 import {Sheet, TextInput} from '..';
+import {ThreadSection} from '../ThreadScaffold';
 
 interface ModelErrorReportSheetProps {
   isVisible: boolean;
@@ -167,15 +174,32 @@ export const ModelErrorReportSheet: React.FC<ModelErrorReportSheetProps> = ({
     content: React.ReactNode,
   ) => (
     <View style={[styles.groupContainer, !isIncluded && styles.groupDisabled]}>
-      <View style={styles.groupHeader}>
-        <Checkbox
-          status={isIncluded ? 'checked' : 'unchecked'}
-          onPress={onToggle}
-        />
+      <TouchableOpacity
+        style={styles.groupHeader}
+        onPress={onToggle}
+        accessibilityRole="checkbox"
+        accessibilityLabel={title}
+        accessibilityState={{checked: isIncluded}}>
+        <View style={styles.groupIcon}>
+          <Icon
+            source="file-document-outline"
+            size={20}
+            color={theme.colors.primary}
+          />
+        </View>
         <Text variant="labelLarge" style={styles.groupTitle}>
           {title}
         </Text>
-      </View>
+        <View
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden>
+          <Checkbox
+            status={isIncluded ? 'checked' : 'unchecked'}
+            onPress={onToggle}
+          />
+        </View>
+      </TouchableOpacity>
       {isIncluded && <View style={styles.groupContent}>{content}</View>}
     </View>
   );
@@ -186,7 +210,7 @@ export const ModelErrorReportSheet: React.FC<ModelErrorReportSheetProps> = ({
       <Text variant="bodySmall" style={styles.fieldLabel}>
         {label}
       </Text>
-      <Text variant="bodySmall" style={styles.fieldValue} numberOfLines={1}>
+      <Text selectable variant="bodySmall" style={styles.fieldValue}>
         {value}
       </Text>
     </View>
@@ -241,18 +265,29 @@ export const ModelErrorReportSheet: React.FC<ModelErrorReportSheetProps> = ({
       onClose={handleClose}
       snapPoints={['80%']}>
       <Sheet.ScrollView contentContainerStyle={styles.container}>
-        {/* Privacy Note */}
-        <Text variant="bodySmall" style={styles.privacyNote}>
-          {l10n.components.modelErrorReportSheet.privacyNote}
-        </Text>
-
-        {/* Error Message - always included */}
         <View style={styles.errorSection}>
-          <Text variant="labelMedium" style={styles.errorLabel}>
-            {l10n.components.modelErrorReportSheet.errorMessage}
-          </Text>
-          <Text variant="bodySmall" style={styles.errorText} numberOfLines={3}>
+          <View style={styles.errorHeading}>
+            <Icon
+              source="alert-circle-outline"
+              size={24}
+              color={theme.colors.onErrorContainer}
+            />
+            <Text variant="titleMedium" style={styles.errorLabel}>
+              {l10n.components.modelErrorReportSheet.errorMessage}
+            </Text>
+          </View>
+          <Text selectable variant="bodySmall" style={styles.errorText}>
             {errorMessage}
+          </Text>
+        </View>
+        <View style={styles.privacyCard}>
+          <Icon
+            source="shield-check-outline"
+            size={22}
+            color={theme.colors.primary}
+          />
+          <Text variant="bodySmall" style={styles.privacyNote}>
+            {l10n.components.modelErrorReportSheet.privacyNote}
           </Text>
         </View>
 
@@ -294,13 +329,12 @@ export const ModelErrorReportSheet: React.FC<ModelErrorReportSheetProps> = ({
           )}
 
         {/* Additional Info */}
-        <View style={styles.additionalSection}>
-          <Text variant="labelMedium" style={styles.label}>
-            {l10n.components.modelErrorReportSheet.additionalInfoLabel}
-          </Text>
+        <ThreadSection
+          title={l10n.components.modelErrorReportSheet.additionalInfoLabel}
+          style={styles.additionalSection}>
           <TextInput
             multiline
-            numberOfLines={2}
+            numberOfLines={4}
             defaultValue={additionalInfo}
             onChangeText={setAdditionalInfo}
             placeholder={
@@ -308,7 +342,7 @@ export const ModelErrorReportSheet: React.FC<ModelErrorReportSheetProps> = ({
             }
             style={styles.textInput}
           />
-        </View>
+        </ThreadSection>
       </Sheet.ScrollView>
 
       <Sheet.Actions>

@@ -34,6 +34,8 @@ import {randId} from '../utils';
 import {user, assistant} from '../utils/chat';
 import {modelStore} from '../store/ModelStore';
 import {chatSessionStore} from '../store/ChatSessionStore';
+import {memoryStore} from '../store/MemoryStore';
+import {inferenceOwnership} from './inferenceOwnership';
 import {resolveReasoningCapability} from '../utils/reasoningCapability';
 
 import {MessageType, ModelOrigin} from '../utils/types';
@@ -194,174 +196,230 @@ export async function runPatternTurn(
   input: string,
   opts: RunPatternOptions = {},
 ): Promise<PatternRunResult> {
-  // Engine selection mirrors useChatSession.handleSendPress exactly:
-  // the active model (local llama.rn or remote BYOK) owns the engine.
-  const engine = modelStore.engine;
-  const contextId = modelStore.contextId;
-  if (!engine || !contextId) {
-    return {status: 'no-model'};
-  }
-
-  const userText = injectAttachmentIntoInput(
-    mustache.render(pattern.userTemplate || '{{input}}', {input}),
-    opts.attachment,
-  );
-
-  // Resolve base settings the same way a new chat does (system defaults +
-  // the user's global new-chat settings), then pin the pattern's talents.
-  const baseSettings = await chatSessionStore.resolveCompletionSettings(
-    undefined,
-    undefined,
-  );
-  const tools = deriveToolSchemas(pattern.suggestedTalents);
-  const runSettings = {
-    ...baseSettings,
-    ...(tools.length > 0 ? {tools} : {}),
-  };
-
-  // Birth the session as 'custom' so follow-up sends in this session keep
-  // the pattern's tool set (resolveCompletionSettings returns the session
-  // snapshot verbatim for custom sessions). Temporarily detach the user's
-  // staged new-chat pal/settings-source so the pattern session isn't bound
-  // to them; both are restored afterwards. createNewSession clears the
-  // staged pal itself, so restore defensively in `finally`.
-  const prevSettingsSource = chatSessionStore.newChatSettingsSource;
-  const prevStagedPalId = chatSessionStore.newChatPalId;
-  runInAction(() => {
-    chatSessionStore.setNewChatSettingsSource('custom');
-    chatSessionStore.newChatPalId = undefined;
-  });
+  // Reserve before settings/session preparation yields to another task.
+  let lease;
   try {
-    await chatSessionStore.createNewSession(pattern.name, [], runSettings);
-  } finally {
-    runInAction(() => {
-      chatSessionStore.setNewChatSettingsSource(prevSettingsSource);
-      chatSessionStore.newChatPalId = prevStagedPalId;
-    });
-  }
-
-  const sessionId = chatSessionStore.activeSessionId;
-  if (!sessionId) {
-    return {status: 'error', message: 'Failed to create chat session'};
-  }
-
-  const conversationId = randId();
-  const textMessage: MessageType.Text = {
-    author: user,
-    createdAt: Date.now(),
-    id: '',
-    text: userText,
-    type: 'text',
-    metadata: {
-      contextId,
-      conversationId,
-      copyable: true,
-    },
-  };
-  await chatSessionStore.addMessageToCurrentSession(textMessage);
-
-  const currentMessages = toJS(chatSessionStore.currentSessionMessages);
-
-  // Build the turn the same way useChatSession.prepareCompletion does
-  // (text-only: patterns have no image input).
-  const stopWords = toJS(modelStore.activeModel?.stopWords);
-  const chatMessages = convertToChatMessages(
-    currentMessages.filter(msg => msg.type !== 'image'),
-    false,
-  );
-  const sessionToolNames = ((runSettings.tools as ToolDefinition[]) ?? []).map(
-    tool => tool.function?.name ?? '',
-  );
-  const systemPromptFragments = collectSystemPromptFragments(sessionToolNames, {
-    now: new Date(),
-    maxToolTurns: DEFAULT_MAX_TURNS,
-  });
-  const messages = assembleMessages(
-    [{role: 'system', content: pattern.systemPrompt}],
-    systemPromptFragments,
-    [...chatMessages, {role: 'user', content: userText}],
-  );
-  seedReadUrlAllowlist(messages, currentMessages);
-
-  const completionParamsWithAppProps = {
-    ...runSettings,
-    messages,
-    stop: stopWords,
-  };
-
-  const cleanCompletionParams = toApiCompletionParams(
-    completionParamsWithAppProps as CompletionParams,
-  );
-
-  // reasoning_format 'auto' mirrors chat: no-op for non-reasoning models,
-  // extracts reasoning_content for reasoning ones. Remote reasoning
-  // capability normally comes from ServerStore (another workstream's
-  // area); pass an empty map so remote models fall back to 'unknown',
-  // which keeps the enable_thinking:false hint behavior identical to
-  // chat's for unknown-capability models.
-  const isReasoningCapable =
-    resolveReasoningCapability(modelStore.activeModel, {}).isReasoning !== 'no';
-  cleanCompletionParams.reasoning_format = 'auto';
-  if (isReasoningCapable && !cleanCompletionParams.enable_thinking) {
-    cleanCompletionParams.chat_template_kwargs = {
-      ...cleanCompletionParams.chat_template_kwargs,
-      enable_thinking: false,
-    };
-  }
-  const reasoningEffort = cleanCompletionParams.reasoning?.effort;
-  if (reasoningEffort) {
-    cleanCompletionParams.chat_template_kwargs = {
-      ...cleanCompletionParams.chat_template_kwargs,
-      reasoning_effort: reasoningEffort,
-    };
-  }
-
-  // Empty assistant turn up-front (mirrors prepareCompletion) so the
-  // streaming writer has a row from the first token.
-  const emptyTurn: MessageType.AssistantTurn = {
-    author: assistant,
-    createdAt: Date.now(),
-    id: '',
-    type: 'assistant_turn',
-    steps: [],
-    metadata: {contextId, conversationId},
-  };
-  await chatSessionStore.addMessageToCurrentSession(emptyTurn);
-  const messageId = emptyTurn.id;
-
-  modelStore.setInferencing(true);
-  modelStore.setIsStreaming(false);
-  chatSessionStore.setIsGenerating(true);
-  try {
-    activateKeepAwake();
+    lease = inferenceOwnership.acquire(
+      'pattern',
+      () =>
+        modelStore.inferencing ||
+        chatSessionStore.isGenerating ||
+        memoryStore.isConsolidating,
+    );
   } catch (error) {
-    console.error('Failed to activate keep awake during pattern run:', error);
+    return {status: 'error', message: (error as Error).message};
   }
-
-  // Trigger markers only apply to the local path (mirrors chat).
-  const markerCache = createTriggerMarkerCache();
-  let triggerMarkers: string[] = [];
-  const localContext = modelStore.context;
-  if (localContext) {
-    try {
-      triggerMarkers = await markerCache.getMarkers(
-        String(localContext.id),
-        (cleanCompletionParams.tools as ToolDefinition[] | undefined) ?? [],
-        () =>
-          localContext.getFormattedChat(
-            cleanCompletionParams.messages ?? [],
-            undefined,
-            {tools: cleanCompletionParams.tools, jinja: true},
-          ) as Promise<JinjaFormattedChatResult>,
+  chatSessionStore.setIsPreparing(true);
+  let navigationRevision = chatSessionStore.sessionNavigationRevision;
+  let selectedSessionId = chatSessionStore.activeSessionId;
+  const assertSameSession = () => {
+    if (
+      chatSessionStore.sessionNavigationRevision !== navigationRevision ||
+      chatSessionStore.activeSessionId !== selectedSessionId
+    ) {
+      throw new Error(
+        'The active chat changed. Run the Pattern again from the selected chat.',
       );
-    } catch (e) {
-      console.warn('[pattern] trigger marker compute failed; falling back', e);
     }
-  }
-
-  let uiState: AgentUiState = initialAgentUiState;
-
+  };
+  let sessionId: string | undefined;
+  let messageId: string | undefined;
+  let generationStarted = false;
+  let keepAwake = false;
+  const checkCancelled = () => {
+    if (opts.signal?.aborted) {
+      throw new Error('Pattern run cancelled.');
+    }
+  };
   try {
+    checkCancelled();
+    // Engine selection mirrors useChatSession.handleSendPress exactly:
+    // the active model (local llama.rn or remote BYOK) owns the engine.
+    const engine = modelStore.engine;
+    const contextId = modelStore.contextId;
+    if (!engine || !contextId) {
+      return {status: 'no-model'};
+    }
+
+    const userText = injectAttachmentIntoInput(
+      mustache.render(pattern.userTemplate || '{{input}}', {input}),
+      opts.attachment,
+    );
+
+    // Resolve base settings the same way a new chat does (system defaults +
+    // the user's global new-chat settings), then pin the pattern's talents.
+    const baseSettings = await chatSessionStore.resolveCompletionSettings(
+      undefined,
+      undefined,
+    );
+    checkCancelled();
+    assertSameSession();
+    const tools = deriveToolSchemas(pattern.suggestedTalents);
+    const runSettings = {
+      ...baseSettings,
+      ...(tools.length > 0 ? {tools} : {}),
+    };
+
+    // Birth the session as 'custom' so follow-up sends in this session keep
+    // the pattern's tool set (resolveCompletionSettings returns the session
+    // snapshot verbatim for custom sessions). Temporarily detach the user's
+    // staged new-chat pal/settings-source so the pattern session isn't bound
+    // to them; both are restored afterwards. createNewSession clears the
+    // staged pal itself, so restore defensively in `finally`.
+    const prevSettingsSource = chatSessionStore.newChatSettingsSource;
+    const prevStagedPalId = chatSessionStore.newChatPalId;
+    runInAction(() => {
+      chatSessionStore.setNewChatSettingsSource('custom');
+      chatSessionStore.newChatPalId = undefined;
+    });
+    try {
+      await chatSessionStore.createNewSession(pattern.name, [], runSettings);
+    } finally {
+      runInAction(() => {
+        chatSessionStore.setNewChatSettingsSource(prevSettingsSource);
+        chatSessionStore.newChatPalId = prevStagedPalId;
+      });
+    }
+
+    checkCancelled();
+    navigationRevision = chatSessionStore.sessionNavigationRevision;
+    selectedSessionId = chatSessionStore.activeSessionId;
+    sessionId = chatSessionStore.activeSessionId ?? undefined;
+    if (!sessionId) {
+      return {status: 'error', message: 'Failed to create chat session'};
+    }
+
+    const conversationId = randId();
+    const textMessage: MessageType.Text = {
+      author: user,
+      createdAt: Date.now(),
+      id: '',
+      text: userText,
+      type: 'text',
+      metadata: {
+        contextId,
+        conversationId,
+        copyable: true,
+      },
+    };
+    await chatSessionStore.addMessageToCurrentSession(textMessage);
+    assertSameSession();
+
+    const currentMessages = toJS(chatSessionStore.currentSessionMessages);
+
+    // Build the turn the same way useChatSession.prepareCompletion does
+    // (text-only: patterns have no image input).
+    const stopWords = toJS(modelStore.activeModel?.stopWords);
+    const chatMessages = convertToChatMessages(
+      currentMessages.filter(msg => msg.type !== 'image'),
+      false,
+    );
+    const sessionToolNames = (
+      (runSettings.tools as ToolDefinition[]) ?? []
+    ).map(tool => tool.function?.name ?? '');
+    const systemPromptFragments = collectSystemPromptFragments(
+      sessionToolNames,
+      {
+        now: new Date(),
+        maxToolTurns: DEFAULT_MAX_TURNS,
+      },
+    );
+    const messages = assembleMessages(
+      [{role: 'system', content: pattern.systemPrompt}],
+      systemPromptFragments,
+      [...chatMessages, {role: 'user', content: userText}],
+    );
+    seedReadUrlAllowlist(messages, currentMessages);
+
+    const completionParamsWithAppProps = {
+      ...runSettings,
+      messages,
+      stop: stopWords,
+    };
+
+    const cleanCompletionParams = toApiCompletionParams(
+      completionParamsWithAppProps as CompletionParams,
+    );
+
+    // reasoning_format 'auto' mirrors chat: no-op for non-reasoning models,
+    // extracts reasoning_content for reasoning ones. Remote reasoning
+    // capability normally comes from ServerStore (another workstream's
+    // area); pass an empty map so remote models fall back to 'unknown',
+    // which keeps the enable_thinking:false hint behavior identical to
+    // chat's for unknown-capability models.
+    const isReasoningCapable =
+      resolveReasoningCapability(modelStore.activeModel, {}).isReasoning !==
+      'no';
+    cleanCompletionParams.reasoning_format = 'auto';
+    if (isReasoningCapable && !cleanCompletionParams.enable_thinking) {
+      cleanCompletionParams.chat_template_kwargs = {
+        ...cleanCompletionParams.chat_template_kwargs,
+        enable_thinking: false,
+      };
+    }
+    const reasoningEffort = cleanCompletionParams.reasoning?.effort;
+    if (reasoningEffort) {
+      cleanCompletionParams.chat_template_kwargs = {
+        ...cleanCompletionParams.chat_template_kwargs,
+        reasoning_effort: reasoningEffort,
+      };
+    }
+
+    // Empty assistant turn up-front (mirrors prepareCompletion) so the
+    // streaming writer has a row from the first token.
+    const emptyTurn: MessageType.AssistantTurn = {
+      author: assistant,
+      createdAt: Date.now(),
+      id: '',
+      type: 'assistant_turn',
+      steps: [],
+      metadata: {contextId, conversationId},
+    };
+    await chatSessionStore.addMessageToCurrentSession(emptyTurn);
+    messageId = emptyTurn.id;
+    checkCancelled();
+    assertSameSession();
+
+    generationStarted = true;
+    modelStore.setInferencing(true);
+    modelStore.setIsStreaming(false);
+    chatSessionStore.setIsGenerating(true);
+    try {
+      activateKeepAwake();
+      keepAwake = true;
+    } catch (error) {
+      console.error('Failed to activate keep awake during pattern run:', error);
+    }
+
+    // Trigger markers only apply to the local path (mirrors chat).
+    const markerCache = createTriggerMarkerCache();
+    let triggerMarkers: string[] = [];
+    const localContext = modelStore.context;
+    if (localContext) {
+      try {
+        triggerMarkers = await markerCache.getMarkers(
+          String(localContext.id),
+          (cleanCompletionParams.tools as ToolDefinition[] | undefined) ?? [],
+          () =>
+            localContext.getFormattedChat(
+              cleanCompletionParams.messages ?? [],
+              undefined,
+              {tools: cleanCompletionParams.tools, jinja: true},
+            ) as Promise<JinjaFormattedChatResult>,
+        );
+      } catch (e) {
+        console.warn(
+          '[pattern] trigger marker compute failed; falling back',
+          e,
+        );
+      }
+    }
+
+    let uiState: AgentUiState = initialAgentUiState;
+
+    checkCancelled();
+    assertSameSession();
+    chatSessionStore.setIsPreparing(false);
     const events = runAgent({
       engine,
       initialParams: cleanCompletionParams as ApiCompletionParams,
@@ -415,7 +473,9 @@ export async function runPatternTurn(
         s => (s.content?.length ?? 0) > 0 || (s.toolCalls?.length ?? 0) > 0,
       );
     try {
-      if (hasPartialContent) {
+      if (!messageId || !sessionId) {
+        // Preparation failed before an assistant turn was created.
+      } else if (hasPartialContent) {
         await chatSessionStore.updateMessage(messageId, sessionId, {
           metadata: {interrupted: true, copyable: true},
         });
@@ -437,17 +497,24 @@ export async function runPatternTurn(
       message: error instanceof Error ? error.message : String(error),
     };
   } finally {
-    modelStore.setInferencing(false);
-    modelStore.setIsStreaming(false);
-    chatSessionStore.setIsGenerating(false);
-    chatSessionStore.setAgentUiState(initialAgentUiState);
-    try {
-      deactivateKeepAwake();
-    } catch (error) {
-      console.error(
-        'Failed to deactivate keep awake after pattern run:',
-        error,
-      );
-    }
+    lease.release(() => {
+      chatSessionStore.setIsPreparing(false);
+      if (generationStarted) {
+        modelStore.setInferencing(false);
+        modelStore.setIsStreaming(false);
+        chatSessionStore.setIsGenerating(false);
+        chatSessionStore.setAgentUiState(initialAgentUiState);
+      }
+      if (keepAwake) {
+        try {
+          deactivateKeepAwake();
+        } catch (error) {
+          console.error(
+            'Failed to deactivate keep awake after pattern run:',
+            error,
+          );
+        }
+      }
+    });
   }
 }

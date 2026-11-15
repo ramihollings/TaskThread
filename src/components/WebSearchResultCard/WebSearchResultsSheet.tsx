@@ -10,6 +10,7 @@ import {sheetStyles} from './styles';
 
 import {L10nContext} from '../../utils';
 import {t} from '../../locales';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {WebSearchResultItem} from '../../services/talents/types';
 
 interface WebSearchResultsSheetProps {
@@ -55,7 +56,8 @@ export const WebSearchResultsSheet: React.FC<WebSearchResultsSheetProps> = ({
       <Sheet.ScrollView
         contentContainerStyle={styles.container}
         testID="web-search-results-sheet">
-        <Text style={styles.subtitle} numberOfLines={1}>
+        <Text style={styles.eyebrow}>FOLLOW THE SOURCES</Text>
+        <Text style={styles.subtitle}>
           {t(l10n.chat.webSearch.searched, {query})}
         </Text>
 
@@ -67,16 +69,25 @@ export const WebSearchResultsSheet: React.FC<WebSearchResultsSheetProps> = ({
           results.map((item, i) => {
             const rowContent = (
               <>
-                <Text variant="labelMedium" style={styles.title}>
-                  {item.title || item.url}
-                </Text>
-                <Text style={styles.url} numberOfLines={1}>
-                  {item.url}
-                </Text>
-                {item.snippet ? (
-                  <Text style={styles.snippet} numberOfLines={3}>
-                    {item.snippet}
+                <View style={styles.resultHeading}>
+                  <Text style={styles.resultNumber}>
+                    {String(i + 1).padStart(2, '0')}
                   </Text>
+                  <Text style={styles.sourceKind}>
+                    {isOpenableUrl(item.url) ? 'Web source' : 'Source'}
+                  </Text>
+                  {isOpenableUrl(item.url) ? (
+                    <Icon
+                      name="arrow-top-right"
+                      size={18}
+                      color={theme.colors.onSurfaceVariant}
+                    />
+                  ) : null}
+                </View>
+                <Text style={styles.title}>{item.title || item.url}</Text>
+                <Text style={styles.url}>{item.url}</Text>
+                {item.snippet ? (
+                  <Text style={styles.snippet}>{item.snippet}</Text>
                 ) : null}
               </>
             );
@@ -88,6 +99,8 @@ export const WebSearchResultsSheet: React.FC<WebSearchResultsSheetProps> = ({
                 hitSlop={{top: 8, bottom: 8}}
                 onPress={() => openUrl(item.url)}
                 accessibilityRole="button"
+                accessibilityLabel={item.title || item.url}
+                accessibilityHint="Open this source in your browser"
                 testID="web-search-result-row">
                 {rowContent}
               </TouchableOpacity>

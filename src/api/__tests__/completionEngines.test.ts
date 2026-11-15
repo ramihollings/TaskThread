@@ -130,6 +130,45 @@ describe('LocalCompletionEngine', () => {
     );
   });
 
+  it.each(['success', 'failure'])(
+    'tracks the native promise through %s and clears only that completion',
+    async outcome => {
+      let resolve!: (value: any) => void;
+      let reject!: (error: Error) => void;
+      const native = new Promise<any>((res, rej) => {
+        resolve = res;
+        reject = rej;
+      });
+      (mockContext.completion as jest.Mock).mockReturnValueOnce(native);
+      const lifecycle = {register: jest.fn(), clear: jest.fn()};
+      engine = new LocalCompletionEngine(mockContext, lifecycle);
+      const completion = engine.completion({} as any);
+      expect(lifecycle.register).toHaveBeenCalledWith(native);
+      expect(lifecycle.clear).not.toHaveBeenCalled();
+      await engine.stopCompletion();
+      expect(lifecycle.clear).not.toHaveBeenCalled();
+      if (outcome === 'success') {
+        resolve({text: 'done', content: 'done'});
+        await completion;
+      } else {
+        reject(new Error('native failed'));
+        await expect(completion).rejects.toThrow('native failed');
+      }
+      expect(lifecycle.clear).toHaveBeenCalledTimes(1);
+      expect(lifecycle.clear).toHaveBeenCalledWith(native);
+    },
+  );
+
+  it('rejects stale follow-ups after retirement before touching native context', async () => {
+    engine.retire();
+    await expect(engine.completion({} as any)).rejects.toThrow(
+      'model was unloaded',
+    );
+    expect(mockContext.completion).not.toHaveBeenCalled();
+    await engine.stopCompletion();
+    expect(mockContext.stopCompletion).not.toHaveBeenCalled();
+  });
+
   it('delegates stopCompletion to LlamaContext', async () => {
     await engine.stopCompletion();
     expect(mockContext.stopCompletion).toHaveBeenCalled();

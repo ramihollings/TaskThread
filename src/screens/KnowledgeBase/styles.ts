@@ -18,6 +18,15 @@ export const createStyles = (theme: Theme) =>
       flex: 1,
       backgroundColor: theme.colors.background,
     },
+    helpIntro: {flexDirection: 'row', alignItems: 'center', gap: 16},
+    helpIntroCopy: {flex: 1},
+    categoryRow: {flexDirection: 'row', flexWrap: 'wrap', gap: 6},
+    articleAction: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: 12,
+    },
     container: {
       paddingHorizontal: 16,
       paddingTop: 12,

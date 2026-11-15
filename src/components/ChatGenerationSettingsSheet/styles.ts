@@ -2,7 +2,7 @@ import {StyleSheet} from 'react-native';
 
 export const styles = StyleSheet.create({
   scrollviewContainer: {
-    padding: 16,
+    padding: 20,
   },
   secondaryButtons: {
     flexDirection: 'row',

@@ -630,7 +630,9 @@
       "activateModelButton": "Choose a model",
       "loading": "Loading…",
       "gettingReadyTitle": "{{name}} is getting ready",
-      "gettingReadyDescription": "Your model is downloading. Tap the banner above to see its progress."
+      "gettingReadyDescription": "Your model is downloading. Tap the banner above to see its progress.",
+      "readyTitle": "What shall we make?",
+      "readyDescription": "Ask a question, untangle a thought, or start something new."
     },
     "chatInput": {
       "inputPlaceholder": "Message",
@@ -1554,16 +1556,16 @@
     "screen1": {
       "title": "A little spark.\nA lot of possibility.",
       "titleAccent": "possibility.",
-      "body": "Write, learn, plan, and make something useful.\nStart with a Thread — an assistant shaped for the job.",
+      "body": "One personal Thread for your thoughts, conversations and work.\nShape its look. Make it yours.",
       "cta": "Show me around",
       "eyebrow": "Welcome to Task Thread"
     },
     "screen2": {
       "title": "Your ideas.\nWithin reach.",
-      "body": "A compatible model, downloaded and loaded, can answer offline.\nCloud replies and connected tools need the internet.",
-      "highlight": "answer offline",
+      "body": "Chat in Thread. Record or import audio in Capture.\nTurn ideas into something useful in Workspace.",
+      "highlight": "Capture",
       "cta": "Next",
-      "eyebrow": "The idea",
+      "eyebrow": "A place for every idea",
       "titleAccent": "Within reach."
     },
     "screen3": {
@@ -1643,27 +1645,27 @@
       "steps": {
         "first-message": {
           "title": "Say hello",
-          "body": "Once your model is downloaded and loaded, type a message and tap send. Ask your Thread a question, sketch a plan, or try out an idea."
+          "body": "Thread is your home for a new conversation or a recent chat. Choose a model in Library, then type or dictate a message. Tap your avatar to open its studio and make the knot your own."
         },
         "threads": {
-          "title": "Switch Threads",
-          "body": "Tap the Thread name at the top of the chat to switch — Pip for everyday, Codie for code, Mentor for learning, Echo for roleplay, Muse for writing. Each chat keeps its own Thread, and No Thread answers plainly, with no personality attached."
+          "title": "One Thread, many ways to think",
+          "body": "Your personal avatar follows you through the app. Use Library to create assistant modes for writing, coding or learning, and the name at the top of a chat to switch modes. Each chat keeps its own choice."
         },
         "patterns": {
-          "title": "Try a Pattern",
-          "body": "Patterns are ready-made prompts for common jobs. Open Patterns from the menu, pick one, fill in the blanks, and tap Run — the answer lands in your chat. 15 Patterns are free; Pro unlocks all 100."
+          "title": "Move an idea forward",
+          "body": "Workspace brings Patterns, saved memories, generated Spaces and Routines together. Pick a Pattern, add your content and run it into a new chat. 15 Patterns are free; Pro unlocks all 100."
         },
         "indicator": {
           "title": "On-device or cloud?",
           "body": "A small line under each answer says where it came from. “Answered on-device” means your phone answered it. “Answered by cloud” means a cloud model answered it. Auto mode picks for you — light messages stay on your phone, harder ones go to the cloud when you have a provider connected."
         },
         "memory": {
-          "title": "Where memory lives",
-          "body": "Memory saves useful notes from chats on this device. View, edit, or delete them on the Memories screen. Using saved notes in cloud chat and letting the cloud tidy them have separate controls in Settings, both off by default."
+          "title": "Keep the useful parts",
+          "body": "Capture records meetings or imports supported audio files for on-device Whisper transcription. Review and edit the text before saving it to Memory or opening a chat. A cloud summary needs your permission to send the transcript text."
         },
         "help": {
           "title": "Stuck? Help is in the app",
-          "body": "The Knowledge Base answers the common questions — Threads, models, privacy, Pro — with no internet needed. Find it in Settings under “Help & knowledge base”, or open it now."
+          "body": "Settings holds your avatar studio, voice preferences, privacy controls and connected services. The offline Knowledge Base explains models, assistant modes and Pro. Open it whenever you need a hand."
         }
       }
     }

@@ -10,7 +10,7 @@ import BottomSheet, {
 
 import {useTheme} from '../../hooks';
 import {createStyles} from './styles';
-import {DEFAULT_THREAD_AVATAR_CONFIG, ThreadAvatar} from '../ThreadAvatar';
+import {useThreadAvatarConfig, ThreadAvatar} from '../ThreadAvatar';
 import {modelStore, palStore, chatSessionStore} from '../../store';
 import {routerStore} from '../../store/RouterStore';
 import {resolveCloudTargetFromModels} from '../../services/router';
@@ -80,6 +80,7 @@ export const ChatPalModelPickerSheet = observer(
   }: ChatPalModelPickerSheetProps) => {
     const [activeTab, setActiveTab] = React.useState<Tab>('models');
     const theme = useTheme();
+    const {config: avatarConfig} = useThreadAvatarConfig();
     const l10n = useContext(L10nContext);
     const styles = createStyles({theme});
     const bottomSheetRef = useRef<BottomSheet>(null);
@@ -339,13 +340,6 @@ export const ChatPalModelPickerSheet = observer(
     const renderPalItem = React.useCallback(
       (pal: (typeof palStore.pals)[0]) => {
         const isActivePal = pal.id === chatSessionStore.activePalId;
-        // The Thread's avatar: the Thread knot tinted with the Thread's
-        // own light colour stop. Only a handful of rows are on screen at
-        // once, so the per-message performance concern does not apply.
-        const baseColor =
-          Array.isArray(pal.color) && pal.color.length >= 2
-            ? pal.color[1]
-            : theme.colors.champagne;
         return (
           <Pressable
             key={pal.id}
@@ -354,7 +348,8 @@ export const ChatPalModelPickerSheet = observer(
             <ThreadAvatar
               size={36}
               aiState="IDLE"
-              config={{...DEFAULT_THREAD_AVATAR_CONFIG, baseColor}}
+              config={avatarConfig}
+              paused
               testID={`thread-avatar-${pal.id}`}
             />
             <View style={styles.itemContent}>
@@ -397,6 +392,7 @@ export const ChatPalModelPickerSheet = observer(
         );
       },
       [
+        avatarConfig,
         styles.listItem,
         styles.activeListItem,
         styles.itemContent,
@@ -406,7 +402,6 @@ export const ChatPalModelPickerSheet = observer(
         styles.activeItemTitle,
         styles.itemSubtitle,
         styles.activeItemSubtitle,
-        theme.colors.champagne,
         getCapabilityText,
         handlePalSelect,
         onPalSettingsSelect,
@@ -464,6 +459,10 @@ export const ChatPalModelPickerSheet = observer(
         backdropComponent={isVisible ? CustomBackdrop : undefined} // on android we need this check to ensure it doenst' block interaction
         backgroundStyle={{
           backgroundColor: theme.colors.background,
+          borderTopLeftRadius: 32,
+          borderTopRightRadius: 32,
+          borderWidth: 1,
+          borderColor: theme.colors.dividerChampagne,
         }}
         handleIndicatorStyle={{
           backgroundColor: theme.colors.champagne,
@@ -476,6 +475,17 @@ export const ChatPalModelPickerSheet = observer(
         // children from the accessibility tree. Same fix as Sheet.tsx.
         // See: https://github.com/gorhom/react-native-bottom-sheet/issues/1141
         accessible={false}>
+        <View style={styles.identity}>
+          <ThreadAvatar size={44} config={avatarConfig} paused />
+          <View style={styles.headingCopy}>
+            <Text accessibilityRole="header" style={styles.title}>
+              Choose your Thread
+            </Text>
+            <Text style={styles.subtitle}>
+              Pair an assistant mode with the model that fits your work.
+            </Text>
+          </View>
+        </View>
         <View style={styles.tabs}>
           {TABS.map((tab, index) => renderTab(tab.id, tab.label, index))}
         </View>

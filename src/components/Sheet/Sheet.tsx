@@ -15,6 +15,7 @@ import BottomSheetKeyboardAwareScrollView from './BottomSheetAwareScrollview';
 import {Dimensions, TouchableOpacity, View} from 'react-native';
 import {CustomBackdrop} from './CustomBackdrop';
 import {Actions} from './Actions';
+import {ThreadAvatar} from '../ThreadAvatar';
 import {SheetHandle} from './SheetHandle';
 
 export interface SheetProps extends Partial<BottomSheetModalProps> {
@@ -26,10 +27,9 @@ export interface SheetProps extends Partial<BottomSheetModalProps> {
   showCloseButton?: boolean;
 }
 
-interface SheetComponent
-  extends React.ForwardRefExoticComponent<
-    SheetProps & React.RefAttributes<BottomSheetModalMethods>
-  > {
+interface SheetComponent extends React.ForwardRefExoticComponent<
+  SheetProps & React.RefAttributes<BottomSheetModalMethods>
+> {
   ScrollView: typeof BottomSheetKeyboardAwareScrollView;
   View: typeof BottomSheetView;
   Actions: typeof Actions;
@@ -95,9 +95,11 @@ export const Sheet = forwardRef(
         activeOffsetY={[-1, 1]}
         failOffsetX={[-5, 5]}
         backgroundStyle={{
-          backgroundColor: theme.colors.background,
+          backgroundColor: theme.colors.surface,
           borderWidth: 1,
-          borderColor: theme.colors.border,
+          borderColor: theme.colors.dividerChampagne,
+          borderTopLeftRadius: 32,
+          borderTopRightRadius: 32,
         }}
         snapPoints={snapPoints}
         onDismiss={onDismiss}
@@ -106,10 +108,25 @@ export const Sheet = forwardRef(
         accessible={false}
         {...props}>
         <View style={styles.header}>
-          {title && <Text variant="titleMedium">{title}</Text>}
+          {title ? (
+            <View style={styles.identity}>
+              <ThreadAvatar size={28} paused />
+              <Text
+                style={[
+                  theme.typography.titleL,
+                  styles.title,
+                  {color: theme.colors.onSurface},
+                ]}>
+                {title}
+              </Text>
+            </View>
+          ) : null}
           {showCloseButton && (
             <TouchableOpacity
-              style={styles.closeBtn}
+              style={[
+                styles.closeBtn,
+                {backgroundColor: theme.colors.surfaceVariant},
+              ]}
               onPress={onDismiss}
               hitSlop={10}
               testID="sheet-close-button"

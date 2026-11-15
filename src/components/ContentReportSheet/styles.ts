@@ -4,8 +4,8 @@ import {Theme} from '../../utils/types';
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     container: {
-      paddingHorizontal: 16,
-      paddingTop: 8,
+      paddingHorizontal: 20,
+      paddingTop: 12,
     },
     section: {
       marginBottom: 24,
@@ -18,8 +18,10 @@ export const createStyles = (theme: Theme) =>
       color: theme.colors.onSurfaceVariant,
       lineHeight: 20,
       backgroundColor: theme.colors.surfaceVariant,
-      padding: 12,
-      borderRadius: 8,
+      padding: 16,
+      borderRadius: 22,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.dividerChampagne,
     },
     categoryButton: {
       justifyContent: 'flex-start',
@@ -39,10 +41,14 @@ export const createStyles = (theme: Theme) =>
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      marginBottom: 4,
+      flexWrap: 'wrap',
+      gap: 12,
+      marginBottom: 8,
     },
     switchLabel: {
       color: theme.colors.onSurface,
+      flex: 1,
+      minWidth: 160,
     },
     switchDescription: {
       color: theme.colors.onSurfaceVariant,
@@ -57,6 +63,8 @@ export const createStyles = (theme: Theme) =>
       justifyContent: 'space-between',
       alignItems: 'center',
       width: '100%',
-      paddingHorizontal: 16,
+      paddingHorizontal: 20,
+      flexWrap: 'wrap',
+      gap: 12,
     },
   });

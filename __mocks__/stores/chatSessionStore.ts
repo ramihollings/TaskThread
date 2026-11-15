@@ -71,6 +71,11 @@ export const mockChatSessionStore = {
   setIsGenerating: jest.fn(),
   setIsStopping: jest.fn(),
   isStopping: false,
+  isPreparing: false,
+  sessionNavigationRevision: 0,
+  setIsPreparing: jest.fn((value: boolean) => {
+    mockChatSessionStore.isPreparing = value;
+  }),
   duplicateSession: jest.fn().mockResolvedValue(undefined),
   setNewChatCompletionSettings: jest.fn().mockResolvedValue(undefined),
   resetNewChatCompletionSettings: jest.fn().mockResolvedValue(undefined),

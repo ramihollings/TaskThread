@@ -4,6 +4,8 @@ import {Text, Button, TextInput} from 'react-native-paper';
 import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import {useTheme} from '../../hooks';
+import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
+import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {createStyles} from './styles';
 import {
   PhoneAgentSession,
@@ -69,13 +71,18 @@ const PhoneAgentDisabledStub: React.FC = () => {
   const insets = useSafeAreaInsets();
   const styles = createStyles(theme, insets);
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.stubBox}>
-        <Text variant="titleMedium">Phone agent not available</Text>
-        <Text style={styles.stubText}>
-          The phone agent isn't part of the Play Store version of Task Thread.
-        </Text>
-      </View>
+    <SafeAreaView style={styles.container} edges={['bottom']}>
+      <ThreadPage title="Phone agent" eyebrow="Workspace / Sideload edition">
+        <ThreadSection title="Phone agent not available">
+          <View style={styles.stubBox}>
+            <ThreadAvatar size={96} paused />
+            <Text style={styles.stubText}>
+              The phone agent isn't part of the Play Store version of Task
+              Thread.
+            </Text>
+          </View>
+        </ThreadSection>
+      </ThreadPage>
     </SafeAreaView>
   );
 };
@@ -185,90 +192,121 @@ const PhoneAgentActiveScreen: React.FC = () => {
   }, [appendLog]);
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.inputRow}>
-        <TextInput
-          label="Goal"
-          value={goal}
-          onChangeText={setGoal}
-          editable={!running}
-          multiline
-          style={styles.goalInput}
-          placeholder="e.g. Open Settings and turn on Wi-Fi"
-          testID="phone-agent-goal-input"
-        />
-      </View>
-      <View style={styles.buttonRow}>
-        <Button
-          mode="contained"
-          onPress={startRun}
-          disabled={running || !goal.trim()}
-          style={styles.button}
-          testID="phone-agent-start">
-          Start
-        </Button>
-        <Button
-          mode="outlined"
-          onPress={stopRun}
-          disabled={!running}
-          style={styles.button}
-          testID="phone-agent-stop">
-          Stop
-        </Button>
-      </View>
-      {pendingQuestion ? (
-        <View style={styles.questionCard} testID="phone-agent-question-card">
-          <Text variant="titleSmall" style={styles.questionTitle}>
-            The agent is asking:
-          </Text>
-          <Text style={styles.questionText}>{pendingQuestion.question}</Text>
-          {pendingQuestion.kind === 'approval' ? (
-            <View style={styles.questionButtonRow}>
-              <Button
-                mode="contained"
-                onPress={() => answerApproval(true)}
-                style={styles.button}
-                testID="phone-agent-question-approve">
-                Approve
-              </Button>
-              <Button
-                mode="outlined"
-                onPress={() => answerApproval(false)}
-                style={styles.button}
-                testID="phone-agent-question-decline">
-                Decline
-              </Button>
+    <SafeAreaView style={styles.container} edges={['bottom']}>
+      <ThreadPage
+        title="Phone agent"
+        eyebrow="Workspace / Sideload edition"
+        description="Give your Thread a goal on this device. Review its requests and stop the run at any time.">
+        <ThreadSection
+          title={running ? 'Your Thread is working' : 'What needs doing?'}>
+          <View style={styles.agentSummary}>
+            <ThreadAvatar size={72} paused />
+            <Text style={styles.summaryText}>
+              {running
+                ? 'The device is under agent control. Stay nearby to answer requests.'
+                : 'Requires a loaded local model or a configured cloud model. Banking and payment apps are off-limits.'}
+            </Text>
+          </View>
+          <View style={styles.inputRow}>
+            <TextInput
+              label="Goal"
+              value={goal}
+              onChangeText={setGoal}
+              editable={!running}
+              multiline
+              style={styles.goalInput}
+              placeholder="e.g. Open Settings and turn on Wi-Fi"
+              testID="phone-agent-goal-input"
+            />
+          </View>
+          <View style={styles.buttonRow}>
+            <Button
+              mode="contained"
+              onPress={startRun}
+              disabled={running || !goal.trim()}
+              style={styles.button}
+              testID="phone-agent-start">
+              Start
+            </Button>
+            <Button
+              mode="outlined"
+              onPress={stopRun}
+              disabled={!running}
+              style={styles.button}
+              testID="phone-agent-stop">
+              Stop
+            </Button>
+          </View>
+        </ThreadSection>
+        {pendingQuestion ? (
+          <ThreadSection title="Your decision is needed">
+            <View
+              style={styles.questionCard}
+              testID="phone-agent-question-card">
+              <Text variant="titleSmall" style={styles.questionTitle}>
+                The agent is asking:
+              </Text>
+              <Text style={styles.questionText}>
+                {pendingQuestion.question}
+              </Text>
+              {pendingQuestion.kind === 'approval' ? (
+                <View style={styles.questionButtonRow}>
+                  <Button
+                    mode="contained"
+                    onPress={() => answerApproval(true)}
+                    style={styles.button}
+                    testID="phone-agent-question-approve">
+                    Approve
+                  </Button>
+                  <Button
+                    mode="outlined"
+                    onPress={() => answerApproval(false)}
+                    style={styles.button}
+                    testID="phone-agent-question-decline">
+                    Decline
+                  </Button>
+                </View>
+              ) : (
+                <View style={styles.questionOptions}>
+                  {(pendingQuestion.options ?? []).map((option, i) => (
+                    <Button
+                      key={`${i}-${option}`}
+                      mode="contained-tonal"
+                      onPress={() => answerChoice(i)}
+                      style={styles.questionOptionButton}
+                      testID={`phone-agent-question-choice-${i}`}>
+                      {option}
+                    </Button>
+                  ))}
+                </View>
+              )}
             </View>
-          ) : (
-            <View style={styles.questionOptions}>
-              {(pendingQuestion.options ?? []).map((option, i) => (
-                <Button
-                  key={`${i}-${option}`}
-                  mode="contained-tonal"
-                  onPress={() => answerChoice(i)}
-                  style={styles.questionOptionButton}
-                  testID={`phone-agent-question-choice-${i}`}>
-                  {option}
-                </Button>
-              ))}
-            </View>
-          )}
-        </View>
-      ) : null}
-      <ScrollView
-        ref={scrollRef}
-        style={styles.logScroll}
-        contentContainerStyle={styles.logContent}
-        onContentSizeChange={() =>
-          scrollRef.current?.scrollToEnd({animated: true})
-        }
-        testID="phone-agent-log">
-        {logLines.map((line, i) => (
-          <Text key={i} style={styles.logLine} selectable>
-            {line}
-          </Text>
-        ))}
-      </ScrollView>
+          </ThreadSection>
+        ) : null}
+        <ThreadSection
+          title="Activity"
+          description={
+            logLines.length
+              ? `${logLines.length} recent events · this run`
+              : 'The run history appears here after you start.'
+          }>
+          <ScrollView
+            ref={scrollRef}
+            style={styles.logScroll}
+            contentContainerStyle={styles.logContent}
+            onContentSizeChange={() =>
+              scrollRef.current?.scrollToEnd({animated: true})
+            }
+            nestedScrollEnabled
+            testID="phone-agent-log">
+            {logLines.map((line, i) => (
+              <Text key={i} style={styles.logLine} selectable>
+                {line}
+              </Text>
+            ))}
+          </ScrollView>
+        </ThreadSection>
+      </ThreadPage>
     </SafeAreaView>
   );
 };

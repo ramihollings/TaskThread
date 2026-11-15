@@ -16,8 +16,6 @@ import {View, FlatList, Alert} from 'react-native';
 import {
   Text,
   Button,
-  Card,
-  FAB,
   ActivityIndicator,
   IconButton,
   TextInput,
@@ -25,6 +23,7 @@ import {
 import {observer} from 'mobx-react-lite';
 import {useFocusEffect} from '@react-navigation/native';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 
 import {useTheme} from '../../hooks';
 import Animated from 'react-native-reanimated';
@@ -35,10 +34,7 @@ import {fadeInEntering} from '../../theme/transitions';
 // providerAuthStore: stores pulled in during the index's own evaluation
 // can resolve to undefined through the index re-export.
 import {memoryStore} from '../../store/MemoryStore';
-import type {
-  MemoryKind,
-  MemoryRecord,
-} from '../../services/memory/types';
+import type {MemoryKind, MemoryRecord} from '../../services/memory/types';
 import {createMemoriesStyles} from './styles';
 
 const KIND_LABELS: Record<MemoryKind, string> = {
@@ -60,6 +56,8 @@ export const MemoriesScreen: React.FC = observer(() => {
   const [draftPinned, setDraftPinned] = useState(false);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [kindFilter, setKindFilter] = useState<MemoryKind | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -172,9 +170,7 @@ export const MemoriesScreen: React.FC = observer(() => {
         testID="memory-pinned-toggle"
         mode={draftPinned ? 'contained' : 'outlined'}
         onPress={() => setDraftPinned(!draftPinned)}>
-        {draftPinned
-          ? 'Pinned to every chat ✓'
-          : 'Pin to every chat'}
+        {draftPinned ? 'Pinned to every chat ✓' : 'Pin to every chat'}
       </Button>
       {error ? <Text style={{color: theme.colors.error}}>{error}</Text> : null}
       <View style={styles.editorActions}>
@@ -191,102 +187,158 @@ export const MemoriesScreen: React.FC = observer(() => {
   const renderItem = ({item}: {item: MemoryRecord}) => {
     const isEditing = editingId === item.id;
     return (
-      <Card elevation={0} style={styles.card}>
-        <Card.Title
-          title={item.title}
-          subtitle={KIND_LABELS[item.kind]}
-          subtitleStyle={styles.kindLabel}
-          right={() =>
-            isEditing ? null : (
-              <>
-                <IconButton
-                  testID={`memory-edit-${item.id}`}
-                  icon="pencil"
-                  onPress={() => startEdit(item)}
-                />
-                <IconButton
-                  testID={`memory-delete-${item.id}`}
-                  icon="delete"
-                  onPress={() => confirmDelete(item)}
-                />
-              </>
-            )
-          }
-        />
-        <Card.Content>
-          {isEditing ? (
-            renderEditor(false, () => void saveEdit(item.id))
-          ) : (
-            <>
-              <Text style={styles.content}>{item.content}</Text>
-              {item.links.length > 0 ? (
-                <Text style={styles.links}>
-                  See also: {item.links.join(', ')}
-                </Text>
-              ) : null}
-              {item.pinnedToIndex ? (
-                <Text style={styles.links}>Pinned to every chat</Text>
-              ) : null}
-            </>
-          )}
-        </Card.Content>
-      </Card>
+      <ThreadSection style={styles.card}>
+        <View style={styles.cardHeading}>
+          <View style={styles.cardCopy}>
+            <Text variant="labelSmall" style={styles.kindLabel}>
+              {KIND_LABELS[item.kind]}
+              {item.pinnedToIndex ? ' · Pinned to every chat' : ''}
+            </Text>
+            <Text variant="titleLarge">{item.title}</Text>
+          </View>
+          {!isEditing ? (
+            <View style={styles.editorActions}>
+              <IconButton
+                testID={`memory-edit-${item.id}`}
+                icon="pencil-outline"
+                accessibilityLabel={`Edit ${item.title}`}
+                onPress={() => startEdit(item)}
+              />
+              <IconButton
+                testID={`memory-delete-${item.id}`}
+                icon="delete-outline"
+                accessibilityLabel={`Delete ${item.title}`}
+                onPress={() => confirmDelete(item)}
+              />
+            </View>
+          ) : null}
+        </View>
+        {isEditing ? (
+          renderEditor(false, () => void saveEdit(item.id))
+        ) : (
+          <>
+            <Text style={styles.content}>{item.content}</Text>
+            {item.links.length > 0 ? (
+              <Text style={styles.links}>
+                See also: {item.links.join(', ')}
+              </Text>
+            ) : null}
+          </>
+        )}
+      </ThreadSection>
     );
   };
 
   if (!memoryStore.loaded) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <ActivityIndicator
-          style={styles.loading}
-          color={theme.colors.champagne}
-        />
+      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+        <ThreadPage
+          title="Memories"
+          eyebrow="Workspace"
+          description="Loading the context you've saved…"
+          scroll={false}>
+          <ActivityIndicator
+            style={styles.loading}
+            color={theme.colors.champagne}
+          />
+        </ThreadPage>
       </SafeAreaView>
     );
   }
 
+  const filteredMemories = [...memoryStore.memories]
+    .filter(
+      memory =>
+        (!kindFilter || memory.kind === kindFilter) &&
+        `${memory.title} ${memory.content}`
+          .toLowerCase()
+          .includes(query.trim().toLowerCase()),
+    )
+    .sort(
+      (a, b) =>
+        Number(b.pinnedToIndex) - Number(a.pinnedToIndex) ||
+        b.updatedAt - a.updatedAt,
+    );
+
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
-        <Text variant="bodyMedium" style={styles.intro}>
-          Things the assistant remembers about you across chats. Edit or
-          delete anything here — a wrong memory is fixed here, not carried
-          into every chat.
-        </Text>
-        {memoryStore.memories.length === 0 && !adding ? (
-          <Animated.View entering={fadeInEntering} style={styles.empty}>
-            <ThreadAvatar size={72} aiState="IDLE" />
-            <Text variant="titleMedium">No memories yet</Text>
-            <Text variant="bodyMedium" style={styles.emptySub}>
-              When the app is idle, the assistant re-reads recent chats and
-              saves the durable bits here — on this device only.
-            </Text>
-          </Animated.View>
-        ) : (
-          <FlatList
-            data={[...memoryStore.memories].sort(
-              (a, b) => b.updatedAt - a.updatedAt,
-            )}
-            keyExtractor={item => item.id}
-            renderItem={renderItem}
-            contentContainerStyle={styles.listContent}
-          />
-        )}
-        {adding ? (
-          <Card elevation={0} style={styles.card}>
-            <Card.Title title="New memory" />
-            <Card.Content>{renderEditor(true, () => void saveAdd())}</Card.Content>
-          </Card>
-        ) : null}
-        {!adding && editingId === null ? (
-          <FAB
-            testID="memory-add-button"
-            icon="plus"
-            style={styles.fabAdd}
-            onPress={startAdd}
-          />
-        ) : null}
-      </View>
+    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+      <ThreadPage
+        title="Memories"
+        eyebrow="Workspace"
+        description="The context that makes this Thread yours. Keep, correct, or remove anything the assistant remembers."
+        scroll={false}
+        action={
+          !adding && editingId === null ? (
+            <Button
+              testID="memory-add-button"
+              mode="contained"
+              icon="plus"
+              onPress={startAdd}>
+              Add memory
+            </Button>
+          ) : undefined
+        }>
+        <FlatList
+          data={filteredMemories}
+          keyExtractor={item => item.id}
+          renderItem={renderItem}
+          contentContainerStyle={styles.listContent}
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={
+            <View style={styles.listHeader}>
+              <TextInput
+                testID="memory-search"
+                label="Find a memory"
+                value={query}
+                onChangeText={setQuery}
+                mode="outlined"
+              />
+              <View style={styles.editorActions}>
+                <Button
+                  compact
+                  mode={kindFilter === null ? 'contained-tonal' : 'text'}
+                  onPress={() => setKindFilter(null)}>
+                  All {memoryStore.memories.length}
+                </Button>
+                {KIND_ORDER.map(kind => (
+                  <Button
+                    key={kind}
+                    testID={`memory-filter-${kind}`}
+                    compact
+                    mode={kindFilter === kind ? 'contained-tonal' : 'text'}
+                    onPress={() => setKindFilter(kind)}>
+                    {KIND_LABELS[kind]}
+                  </Button>
+                ))}
+              </View>
+              {adding ? (
+                <ThreadSection
+                  title="New memory"
+                  description="Choose what should travel into future conversations.">
+                  {renderEditor(true, () => void saveAdd())}
+                </ThreadSection>
+              ) : null}
+            </View>
+          }
+          ListEmptyComponent={
+            !adding ? (
+              <Animated.View entering={fadeInEntering} style={styles.empty}>
+                <ThreadAvatar size={88} aiState="IDLE" paused />
+                <Text variant="titleMedium">
+                  {memoryStore.memories.length
+                    ? 'No matching memories'
+                    : 'No memories yet'}
+                </Text>
+                <Text variant="bodyMedium" style={styles.emptySub}>
+                  {memoryStore.memories.length
+                    ? 'Try another word or memory type.'
+                    : 'Add a fact, preference, decision, or page. Memories stay on this device and can be edited or deleted at any time.'}
+                </Text>
+              </Animated.View>
+            ) : null
+          }
+        />
+      </ThreadPage>
     </SafeAreaView>
   );
 });

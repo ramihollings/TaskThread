@@ -1,116 +1,157 @@
 import {StyleSheet} from 'react-native';
-
 import type {Theme} from '../../utils/types';
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    sidebarContainer: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
+    preparingBanner: {
+      fontSize: 13,
+      lineHeight: 21,
+      color: theme.colors.onSecondaryContainer,
+      backgroundColor: theme.colors.secondaryContainer,
+      margin: 16,
+      padding: 14,
+      borderRadius: 16,
     },
-    divider: {
-      marginHorizontal: 16,
-      backgroundColor: theme.colors.divider,
-      height: 1,
+    sidebarContainer: {flex: 1, backgroundColor: theme.colors.background},
+    contentWrapper: {flex: 1},
+    scrollViewContent: {flexGrow: 1, paddingBottom: 24},
+    listHeader: {padding: 18, paddingBottom: 0, gap: 20},
+    identityRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
+    identityCopy: {flex: 1, gap: 4},
+    identityTitle: {
+      fontSize: 18,
+      lineHeight: 26,
+      fontWeight: '600',
+      color: theme.colors.onSurface,
     },
-    contentWrapper: {
-      flex: 1,
-      display: 'flex',
-      flexDirection: 'column',
-    },
-    sessionDrawerItem: {
-      height: 40,
-    },
-    menuDrawerItem: {
-      height: 44,
-    },
-    versionText: {
-      color: theme.colors.onSurfaceVariant,
-      opacity: 0.7,
+    identityCaption: {
       fontSize: 12,
+      lineHeight: 18,
+      color: theme.colors.onSurfaceVariant,
+    },
+    toolsHeading: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      gap: 8,
+    },
+    eyebrow: {
+      fontSize: 10,
+      lineHeight: 16,
+      letterSpacing: 1.2,
+      color: theme.colors.onSurfaceVariant,
+      fontWeight: '600',
+    },
+    workspaceLink: {fontSize: 12, lineHeight: 20, color: theme.colors.primary},
+    toolsGrid: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
+    toolLink: {
+      flexBasis: '46%',
+      flexGrow: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 48,
+      padding: 10,
+      borderRadius: 14,
+      backgroundColor: theme.colors.surface,
+    },
+    toolLabel: {
+      flex: 1,
+      fontSize: 12,
+      lineHeight: 18,
+      color: theme.colors.onSurface,
+    },
+    historyHeading: {
+      gap: 6,
+      paddingTop: 8,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.outlineVariant,
+    },
+    historyTitle: {
+      fontSize: 18,
+      lineHeight: 26,
+      color: theme.colors.onSurface,
       fontWeight: '500',
     },
-    drawerSection: {
-      marginTop: 10,
-    },
+    drawerSection: {marginTop: 14},
     dateLabel: {
-      paddingLeft: 16,
-      paddingVertical: 10,
+      paddingHorizontal: 22,
+      paddingVertical: 8,
+      color: theme.colors.onSurfaceVariant,
+      fontSize: 11,
+      lineHeight: 18,
+      fontWeight: '600',
     },
-    scrollViewContent: {
-      flexGrow: 1,
-      minHeight: '100%',
-    },
-    mainContent: {
-      flex: 1,
-    },
-    menu: {
-      width: 170,
-    },
-    sessionItem: {
-      position: 'relative',
+    sessionItemContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 12,
+      marginBottom: 4,
     },
     sessionTouchable: {
       flex: 1,
+      minHeight: 52,
+      borderRadius: 16,
+      paddingHorizontal: 10,
+      paddingVertical: 12,
+      justifyContent: 'center',
     },
-    // Selection mode styles
+    activeSession: {backgroundColor: theme.colors.secondaryContainer},
+    sessionTitleRow: {flexDirection: 'row', alignItems: 'center', gap: 10},
+    sessionDot: {width: 5, height: 5, borderRadius: 3},
+    sessionTitle: {
+      flex: 1,
+      fontSize: 14,
+      lineHeight: 21,
+      color: theme.colors.onSurface,
+    },
+    sessionActions: {
+      width: 44,
+      height: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    sessionCheckbox: {marginLeft: 4, marginRight: 4},
+    menu: {width: 195},
+    menuDivider: {marginVertical: 4},
     selectionModeHeader: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: 16,
+      paddingHorizontal: 12,
       paddingVertical: 12,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.divider,
-      backgroundColor: theme.colors.background,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: theme.colors.outlineVariant,
     },
+    cancelSelection: {minHeight: 48, justifyContent: 'center'},
     selectedCountText: {
-      fontSize: 16,
+      fontSize: 14,
+      lineHeight: 22,
       fontWeight: '600',
       color: theme.colors.onSurface,
       flex: 1,
       textAlign: 'center',
     },
-    sessionItemContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      position: 'relative',
-    },
-    sessionCheckbox: {
-      marginLeft: 8,
-      marginRight: 4,
-    },
-    menuDivider: {
-      marginVertical: 4,
-    },
-    // Header action buttons (export, delete icons)
-    headerActions: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 16,
-    },
+    headerActions: {flexDirection: 'row', alignItems: 'center'},
     headerActionButton: {
-      padding: 4,
+      width: 44,
+      height: 48,
+      justifyContent: 'center',
+      alignItems: 'center',
     },
-    headerActionButtonDisabled: {
-      opacity: 0.4,
-    },
-    // Select all row
+    headerActionButtonDisabled: {opacity: 0.4},
     selectAllRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingVertical: 12,
-      paddingHorizontal: 16,
-      backgroundColor: theme.colors.background,
+      padding: 16,
+      minHeight: 52,
     },
-    selectAllCheckbox: {
-      marginRight: 12,
-    },
+    selectAllCheckbox: {marginRight: 12},
     selectAllText: {
-      fontSize: 16,
+      fontSize: 15,
+      lineHeight: 22,
       color: theme.colors.onSurface,
     },
-    selectAllDivider: {
-      backgroundColor: theme.colors.divider,
-    },
+    selectAllDivider: {backgroundColor: theme.colors.outlineVariant},
   });

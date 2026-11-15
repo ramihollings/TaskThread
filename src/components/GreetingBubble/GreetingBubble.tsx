@@ -4,7 +4,7 @@ import {Text, View, useWindowDimensions} from 'react-native';
 import {useTheme} from '../../hooks';
 
 import {createStyles} from './styles';
-import {DEFAULT_THREAD_AVATAR_CONFIG, ThreadAvatar} from '../ThreadAvatar';
+import {useThreadAvatarConfig, ThreadAvatar} from '../ThreadAvatar';
 
 interface GreetingBubbleProps {
   text: string;
@@ -30,13 +30,7 @@ export const GreetingBubble: React.FC<GreetingBubbleProps> = ({text}) => {
       }),
     [theme],
   );
-  const avatarConfig = useMemo(
-    () => ({
-      ...DEFAULT_THREAD_AVATAR_CONFIG,
-      baseColor: theme.colors.champagne,
-    }),
-    [theme.colors.champagne],
-  );
+  const {config: avatarConfig} = useThreadAvatarConfig();
 
   return (
     <View style={styles.container} testID="greeting-bubble">

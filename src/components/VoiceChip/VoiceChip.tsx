@@ -1,149 +1,81 @@
-import React, {useContext, useEffect, useRef} from 'react';
-import {Animated, Pressable, View} from 'react-native';
+import React, {useContext} from 'react';
+import {Pressable, View} from 'react-native';
 import {observer} from 'mobx-react';
-
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {useTheme} from '../../hooks';
 import {ttsStore} from '../../store';
 import {L10nContext} from '../../utils';
-import {
-  ChevronDownIcon,
-  StopIcon,
-  VolumeOnIcon,
-  VolumeMinIcon,
-} from '../../assets/icons';
-
+import {StopIcon, VolumeOnIcon, VolumeMinIcon} from '../../assets/icons';
 import {createStyles} from './styles';
 
-const EXPAND_DURATION_MS = 220;
-// Collapsed width = speaker half only; expanded adds divider (1) + chevron (26).
-const RIGHT_SIDE_WIDTH = 27;
-
-const pickSpeakerIcon = (autoSpeakEnabled: boolean, isPlaying: boolean) => {
-  if (isPlaying) {
-    return StopIcon;
-  }
-  return autoSpeakEnabled ? VolumeOnIcon : VolumeMinIcon;
-};
-
-/**
- * Compact voice control. Collapses to a dimmed speaker icon when auto-speak
- * is OFF (quietly present, doesn't compete with send). Expands to a full
- * split-pill — speaker + divider + chevron — when active, playing, or when
- * setup is still needed. Hidden entirely when TTS is unavailable.
- */
+/** Stable playback and voice settings controls, both reachable with touch or a reader. */
 export const VoiceChip: React.FC = observer(() => {
   const theme = useTheme();
   const l10n = useContext(L10nContext);
   const styles = createStyles(theme);
-
-  const isAvailable = ttsStore.isTTSAvailable;
-  const currentVoice = ttsStore.currentVoice;
-  const autoSpeakEnabled = ttsStore.autoSpeakEnabled;
-  const playbackState = ttsStore.playbackState;
+  const {currentVoice, autoSpeakEnabled, playbackState} = ttsStore;
   const isPlaying =
     playbackState.mode === 'playing' || playbackState.mode === 'streaming';
-
-  const hasVoice = currentVoice != null;
-  // Expand when the user needs the whole control: active, playing, or
-  // hasn't picked a voice yet (chevron is the only way into setup).
-  const shouldExpand = !hasVoice || autoSpeakEnabled || isPlaying;
-
-  const progress = useRef(new Animated.Value(shouldExpand ? 1 : 0)).current;
-
-  useEffect(() => {
-    Animated.timing(progress, {
-      toValue: shouldExpand ? 1 : 0,
-      duration: EXPAND_DURATION_MS,
-      useNativeDriver: false,
-    }).start();
-  }, [shouldExpand, progress]);
-
-  if (!isAvailable) {
+  if (!ttsStore.isTTSAvailable) {
     return null;
   }
-
   const handleSpeakerPress = () => {
-    if (!hasVoice) {
+    if (!currentVoice) {
       ttsStore.openSetupSheet();
-      return;
-    }
-    if (isPlaying) {
+    } else if (isPlaying) {
       ttsStore.stop().catch(() => {});
-      return;
+    } else {
+      ttsStore.setAutoSpeak(!autoSpeakEnabled);
     }
-    ttsStore.setAutoSpeak(!autoSpeakEnabled);
   };
-
-  const handleSecondaryPress = () => {
-    ttsStore.openSetupSheet();
-  };
-
-  const CurrentSpeakerIcon = pickSpeakerIcon(autoSpeakEnabled, isPlaying);
-  const speakerIconColor = isPlaying
-    ? theme.colors.primary
-    : theme.colors.onSurfaceVariant;
-
-  const containerAnimStyle = {
-    backgroundColor: progress.interpolate({
-      inputRange: [0, 1],
-      outputRange: ['rgba(0,0,0,0)', theme.colors.surfaceVariant],
-    }),
-  };
-  // Icon goes from 50% (dimmed / "off") to 100% (live) as the pill opens.
-  const iconOpacity = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.5, 1],
-  });
-  const rightSideStyle = {
-    width: progress.interpolate({
-      inputRange: [0, 1],
-      outputRange: [0, RIGHT_SIDE_WIDTH],
-    }),
-    opacity: progress,
-  };
-
+  const SpeakerIcon = isPlaying
+    ? StopIcon
+    : autoSpeakEnabled
+      ? VolumeOnIcon
+      : VolumeMinIcon;
   return (
-    <Animated.View
-      style={[styles.pillContainer, containerAnimStyle]}
-      testID="voicechip">
+    <View style={styles.container} testID="voicechip">
       <Pressable
-        style={styles.pillSpeakerHalf}
-        onPress={handleSpeakerPress}
+        style={styles.control}
+        testID="voicechip-speaker"
         accessibilityRole="button"
         accessibilityLabel={
           isPlaying
             ? l10n.voiceAndSpeech.stopMessageLabel
-            : hasVoice
+            : currentVoice
               ? l10n.voiceAndSpeech.toggleAutoSpeakLabel
               : l10n.voiceAndSpeech.openSettingsLabel
         }
         accessibilityState={
-          hasVoice && !isPlaying ? {selected: autoSpeakEnabled} : undefined
+          currentVoice && !isPlaying ? {selected: autoSpeakEnabled} : undefined
         }
-        testID="voicechip-speaker">
-        <Animated.View style={{opacity: iconOpacity}}>
-          <CurrentSpeakerIcon
-            width={18}
-            height={18}
-            stroke={speakerIconColor}
-          />
-        </Animated.View>
+        onPress={handleSpeakerPress}>
+        <SpeakerIcon
+          width={20}
+          height={20}
+          stroke={
+            isPlaying || autoSpeakEnabled
+              ? theme.colors.primary
+              : theme.colors.onSurfaceVariant
+          }
+        />
+        {autoSpeakEnabled && !isPlaying ? (
+          <View style={styles.activeDot} />
+        ) : null}
       </Pressable>
-      <Animated.View style={[styles.pillRightSide, rightSideStyle]}>
-        <View style={styles.pillDivider} />
-        <Pressable
-          style={styles.pillSecondaryHalf}
-          onPress={handleSecondaryPress}
-          accessibilityRole="button"
-          accessibilityLabel={l10n.voiceAndSpeech.openSettingsLabel}
-          testID="voicechip-secondary">
-          <ChevronDownIcon
-            width={14}
-            height={14}
-            stroke={theme.colors.onSurfaceVariant}
-          />
-        </Pressable>
-      </Animated.View>
-    </Animated.View>
+      <View style={styles.divider} />
+      <Pressable
+        style={styles.control}
+        testID="voicechip-secondary"
+        accessibilityRole="button"
+        accessibilityLabel={l10n.voiceAndSpeech.openSettingsLabel}
+        onPress={() => ttsStore.openSetupSheet()}>
+        <Icon
+          name="tune-variant"
+          size={17}
+          color={theme.colors.onSurfaceVariant}
+        />
+      </Pressable>
+    </View>
   );
 });

@@ -17,6 +17,7 @@ import {
 } from '../store';
 import {routerStore} from '../store/RouterStore';
 import {memoryStore} from '../store/MemoryStore';
+import {inferenceOwnership} from '../services/inferenceOwnership';
 import {memorySystemMessage} from '../services/memory/memoryIndex';
 import {
   resolveCloudTargetFromModels,
@@ -58,6 +59,14 @@ import {
   type AgentEvent,
   type AgentUiState,
 } from '../services/agent';
+class ChatSessionChangedError extends Error {
+  constructor() {
+    super(
+      'The active chat changed. Send your message again in the selected chat.',
+    );
+  }
+}
+
 // Helper function to prepare completion parameters using OpenAI-compatible
 // messages API. Creates the empty `assistant_turn` row up-front so the
 // active-vs-persisted predicate sees the right "last message" before the
@@ -72,6 +81,8 @@ const prepareCompletion = async ({
   isMultimodalEnabled,
   l10n,
   currentMessages,
+  sessionId,
+  navigationRevision,
 }: {
   imageUris: string[];
   message: MessageType.PartialText;
@@ -82,6 +93,8 @@ const prepareCompletion = async ({
   isMultimodalEnabled: boolean;
   l10n: any;
   currentMessages: MessageType.Any[];
+  sessionId: string;
+  navigationRevision: number;
 }) => {
   const sessionCompletionSettings =
     await chatSessionStore.getCurrentCompletionSettings();
@@ -224,12 +237,19 @@ const prepareCompletion = async ({
     },
   };
 
+  if (
+    chatSessionStore.sessionNavigationRevision !== navigationRevision ||
+    chatSessionStore.activeSessionId !== sessionId
+  ) {
+    throw new ChatSessionChangedError();
+  }
+
   await chatSessionStore.addMessageToCurrentSession(emptyTurn);
 
   const messageInfo = {
     createdAt,
     id: emptyTurn.id, // set by addMessageToCurrentSession
-    sessionId: chatSessionStore.activeSessionId!,
+    sessionId,
   };
 
   return {cleanCompletionParams, messageInfo};
@@ -550,211 +570,286 @@ export const useChatSession = (
   };
 
   const handleSendPress = async (message: MessageType.PartialText) => {
-    const imageUris = message.imageUris;
-    const hasImages = !!(imageUris && imageUris.length > 0);
-
-    const currentMessages = toJS(chatSessionStore.currentSessionMessages);
-
-    // Auto router (local-first): before touching the engine, decide
-    // which tier answers this message and switch models if needed.
-    // Runs only when Auto is on for this chat — new chats default ON,
-    // existing chats stay manual unless the user enabled Auto for them.
-    // A failed switch never blocks the send: the current model answers
-    // and the decision records why. Cloud escalation always goes
-    // through the existing selectModel/setRemoteModel path, so the
-    // user's configured server (URL, key, timeout, type) is used
-    // verbatim — no provider setting is bypassed.
-    let routerDecision: RoutingDecision | undefined;
-    if (
-      routerStore.routerModeFor(
-        chatSessionStore.activeSessionId ?? undefined,
-      ) === 'auto'
-    ) {
-      const cloudTarget = resolveCloudTargetFromModels(modelStore.remoteModels);
-      const localTarget = resolveLocalTarget(
-        modelStore.availableModels,
-        modelStore.lastUsedModelId,
+    // Reserve before awaited setup; inferencing stays false until model selection finishes.
+    let lease;
+    try {
+      lease = inferenceOwnership.acquire(
+        'chat',
+        () =>
+          modelStore.inferencing ||
+          chatSessionStore.isGenerating ||
+          memoryStore.isConsolidating,
       );
-      routerDecision = resolveRoute({
-        text: message.text,
-        historyTurns: currentMessages.length,
-        hasImages,
-        localVisionActive: modelStore.activeModelCaps.visionActive,
-        cloudTarget,
-        localModelId: localTarget?.id,
-      });
-      routerStore.setLastDecision(routerDecision);
-      try {
-        if (routerDecision.tier === 'cloud' && cloudTarget) {
-          const cloudModel = modelStore.remoteModels.find(
-            m =>
-              m.id === `${cloudTarget.serverId}/${cloudTarget.remoteModelId}`,
-          );
-          if (cloudModel && cloudModel.id !== modelStore.activeModelId) {
-            await modelStore.selectModel(cloudModel);
-          }
-        } else if (routerDecision.tier === 'local' && localTarget) {
-          // Light task while a cloud model is active: come back local.
-          if (
-            modelStore.activeModel?.origin === ModelOrigin.REMOTE &&
-            localTarget.id !== modelStore.activeModelId
-          ) {
-            await modelStore.selectModel(localTarget);
-          }
-        }
-      } catch (error) {
-        console.warn(
-          '[useChatSession] Auto router model switch failed; staying on current model:',
-          error,
-        );
-        routerDecision = {
-          ...routerDecision,
-          reasons: [
-            ...routerDecision.reasons,
-            'Could not switch models — stayed on the current model',
-          ],
-        };
-        routerStore.setLastDecision(routerDecision);
-      }
-    }
-
-    const engine = modelStore.engine;
-    if (!engine) {
-      await addSystemMessage(l10n.chat.modelNotLoaded);
-      return;
-    }
-
-    const contextId = modelStore.contextId;
-    if (!contextId) {
-      await addSystemMessage(l10n.chat.modelNotLoaded);
-      return;
-    }
-
-    const isMultimodalEnabled = modelStore.activeModelCaps.visionActive;
-
-    const textMessage: MessageType.Text = {
-      author: user,
-      createdAt: Date.now(),
-      id: '',
-      text: message.text,
-      type: 'text',
-      imageUris: hasImages ? imageUris : undefined,
-      metadata: {
-        contextId,
-        conversationId: conversationIdRef.current,
-        copyable: true,
-        multimodal: hasImages,
-      },
-    };
-    await addMessage(textMessage);
-    modelStore.setInferencing(true);
-    modelStore.setIsStreaming(false);
-    chatSessionStore.setIsGenerating(true);
-
-    try {
-      activateKeepAwake();
     } catch (error) {
-      console.error('Failed to activate keep awake during chat:', error);
+      uiStore.setChatWarning({
+        code: 'unknown',
+        context: 'chat',
+        message: (error as Error).message,
+        recoverable: true,
+        severity: 'warning',
+      });
+      return;
     }
-
-    const activeSession = chatSessionStore.sessions.find(
-      s => s.id === chatSessionStore.activeSessionId,
-    );
-    const pal = activeSession?.activePalId
-      ? palStore.pals.find(p => p.id === activeSession.activePalId)
-      : null;
-
-    const systemMessages = resolveSystemMessages({
-      pal,
-      model: modelStore.activeModel,
-    });
-
-    // Persistent agent memory: the always-loaded index (capped at 200
-    // lines / 25 KB) rides along as a second system message, folded
-    // into the single leading system message by assembleMessages.
-    // Empty index → no message, so sessions without memories behave
-    // exactly as before.
-    const memoryMessage = memorySystemMessage(
-      memoryStore.memoryIndexForChat(
-        modelStore.activeModel
-          ? modelStore.activeModel.origin === ModelOrigin.REMOTE
-          : true,
-      ),
-    );
-    if (memoryMessage) {
-      systemMessages.push(memoryMessage);
-    }
-
-    const {cleanCompletionParams, messageInfo} = await prepareCompletion({
-      imageUris: imageUris || [],
-      message,
-      systemMessages,
-      contextId,
-      assistant,
-      conversationIdRef: conversationIdRef.current,
-      isMultimodalEnabled,
-      l10n,
-      currentMessages,
-    });
-
-    currentMessageInfo.current = messageInfo;
-
-    // Allowed talent names for this Pal. The runner rejects any
-    // tool call whose function.name isn't in this list. Declared names
-    // are expanded so wildcard talents (composio → composio_*) admit
-    // exactly the tools deriveToolSchemas advertised for this Pal.
-    const palTalents = expandTalentNamesForDispatch(
-      (pal?.pact?.talents ?? []).map(t => t.name),
-    );
-
-    abortRef.current = new AbortController();
-    const completionStartTime = Date.now();
-    const timeToFirstTokenMs: {value: number | null} = {value: null};
-    const tts: TtsRunState = {
-      enabled: ttsStore.autoSpeakEnabled,
-      started: false,
-      prevContent: '',
-      prevReasoning: '',
-    };
-    let uiState: AgentUiState = initialAgentUiState;
-
-    // Precompute trigger markers via the per-hook cache. We use the
-    // CLOSURE form of `getFormattedChat` (NOT `.bind(...)`) because the
-    // method is multi-arg and requires `params: {tools, jinja: true}`
-    // to populate `grammar_triggers`. A bare bind would call the
-    // method with no arguments and silently return empty markers,
-    // defeating marker detection. Failure is non-fatal: we fall back
-    // to `[]` and let `tool_call_started` drive the UX flip (one beat
-    // later) instead of `marker_seen`.
-    const tools =
-      (cleanCompletionParams.tools as ToolDefinition[] | undefined) ?? [];
-    let triggerMarkers: string[] = [];
-    // Marker detection reads `grammar_triggers` from a local Jinja
-    // `getFormattedChat` call — only meaningful when a local llama.rn
-    // context exists. In server mode (`modelStore.context` undefined)
-    // the remote llama.cpp parser handles tool-call detection on its
-    // own, so this whole step is skipped. Without the guard the
-    // non-null assertion below throws TypeError on every server-mode
-    // turn (caught + warned, but noisy).
-    const localContext = modelStore.context;
-    if (localContext) {
-      try {
-        triggerMarkers = await triggerCacheRef.current.getMarkers(
-          String(localContext.id),
-          tools,
-          () =>
-            localContext.getFormattedChat(
-              cleanCompletionParams.messages ?? [],
-              undefined,
-              {tools: cleanCompletionParams.tools, jinja: true},
-            ) as Promise<JinjaFormattedChatResult>,
-        );
-      } catch (e) {
-        console.warn('[chat] trigger marker compute failed; falling back', e);
+    chatSessionStore.setIsPreparing(true);
+    const startingSessionId = chatSessionStore.activeSessionId;
+    let navigationRevision = chatSessionStore.sessionNavigationRevision;
+    const assertSameSession = () => {
+      if (chatSessionStore.sessionNavigationRevision !== navigationRevision) {
+        throw new ChatSessionChangedError();
       }
-    }
-
+    };
+    const controller = new AbortController();
+    abortRef.current = controller;
+    currentMessageInfo.current = null;
+    let generationStarted = false;
+    let keepAwake = false;
     try {
+      const imageUris = message.imageUris;
+      const hasImages = !!(imageUris && imageUris.length > 0);
+
+      const currentMessages = toJS(chatSessionStore.currentSessionMessages);
+
+      // Auto router (local-first): before touching the engine, decide
+      // which tier answers this message and switch models if needed.
+      // Runs only when Auto is on for this chat — new chats default ON,
+      // existing chats stay manual unless the user enabled Auto for them.
+      // A failed switch never blocks the send: the current model answers
+      // and the decision records why. Cloud escalation always goes
+      // through the existing selectModel/setRemoteModel path, so the
+      // user's configured server (URL, key, timeout, type) is used
+      // verbatim — no provider setting is bypassed.
+      let routerDecision: RoutingDecision | undefined;
+      if (
+        routerStore.routerModeFor(
+          chatSessionStore.activeSessionId ?? undefined,
+        ) === 'auto'
+      ) {
+        const cloudTarget = resolveCloudTargetFromModels(
+          modelStore.remoteModels,
+        );
+        const localTarget = resolveLocalTarget(
+          modelStore.availableModels,
+          modelStore.lastUsedModelId,
+        );
+        routerDecision = resolveRoute({
+          text: message.text,
+          historyTurns: currentMessages.length,
+          hasImages,
+          localVisionActive: modelStore.activeModelCaps.visionActive,
+          cloudTarget,
+          localModelId: localTarget?.id,
+        });
+        routerStore.setLastDecision(routerDecision);
+        try {
+          if (routerDecision.tier === 'cloud' && cloudTarget) {
+            const cloudModel = modelStore.remoteModels.find(
+              m =>
+                m.id === `${cloudTarget.serverId}/${cloudTarget.remoteModelId}`,
+            );
+            if (cloudModel && cloudModel.id !== modelStore.activeModelId) {
+              await modelStore.selectModel(cloudModel);
+            }
+          } else if (routerDecision.tier === 'local' && localTarget) {
+            // Light task while a cloud model is active: come back local.
+            if (
+              modelStore.activeModel?.origin === ModelOrigin.REMOTE &&
+              localTarget.id !== modelStore.activeModelId
+            ) {
+              await modelStore.selectModel(localTarget);
+            }
+          }
+        } catch (error) {
+          console.warn(
+            '[useChatSession] Auto router model switch failed; staying on current model:',
+            error,
+          );
+          routerDecision = {
+            ...routerDecision,
+            reasons: [
+              ...routerDecision.reasons,
+              'Could not switch models — stayed on the current model',
+            ],
+          };
+          routerStore.setLastDecision(routerDecision);
+        }
+      }
+
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      assertSameSession();
+      if (chatSessionStore.activeSessionId !== startingSessionId) {
+        throw new ChatSessionChangedError();
+      }
+      const engine = modelStore.engine;
+      if (!engine) {
+        await addSystemMessage(l10n.chat.modelNotLoaded);
+        return;
+      }
+
+      const contextId = modelStore.contextId;
+      if (!contextId) {
+        await addSystemMessage(l10n.chat.modelNotLoaded);
+        return;
+      }
+
+      const isMultimodalEnabled = modelStore.activeModelCaps.visionActive;
+
+      const textMessage: MessageType.Text = {
+        author: user,
+        createdAt: Date.now(),
+        id: '',
+        text: message.text,
+        type: 'text',
+        imageUris: hasImages ? imageUris : undefined,
+        metadata: {
+          contextId,
+          conversationId: conversationIdRef.current,
+          copyable: true,
+          multimodal: hasImages,
+        },
+      };
+      await addMessage(textMessage);
+      // The first user message creates its own session (request + commit).
+      if (
+        !startingSessionId &&
+        chatSessionStore.activeSessionId &&
+        chatSessionStore.sessionNavigationRevision === navigationRevision + 2
+      ) {
+        navigationRevision = chatSessionStore.sessionNavigationRevision;
+      }
+      assertSameSession();
+      if (
+        startingSessionId &&
+        chatSessionStore.activeSessionId !== startingSessionId
+      ) {
+        throw new ChatSessionChangedError();
+      }
+      const sessionId = chatSessionStore.activeSessionId;
+      if (!sessionId) {
+        throw new Error('Failed to create chat session');
+      }
+      generationStarted = true;
+      modelStore.setInferencing(true);
+      modelStore.setIsStreaming(false);
+      chatSessionStore.setIsGenerating(true);
+
+      try {
+        activateKeepAwake();
+        keepAwake = true;
+      } catch (error) {
+        console.error('Failed to activate keep awake during chat:', error);
+      }
+
+      const activeSession = chatSessionStore.sessions.find(
+        s => s.id === chatSessionStore.activeSessionId,
+      );
+      const pal = activeSession?.activePalId
+        ? palStore.pals.find(p => p.id === activeSession.activePalId)
+        : null;
+
+      const systemMessages = resolveSystemMessages({
+        pal,
+        model: modelStore.activeModel,
+      });
+
+      // Persistent agent memory: the always-loaded index (capped at 200
+      // lines / 25 KB) rides along as a second system message, folded
+      // into the single leading system message by assembleMessages.
+      // Empty index → no message, so sessions without memories behave
+      // exactly as before.
+      const memoryMessage = memorySystemMessage(
+        memoryStore.memoryIndexForChat(
+          modelStore.activeModel
+            ? modelStore.activeModel.origin === ModelOrigin.REMOTE
+            : true,
+        ),
+      );
+      if (memoryMessage) {
+        systemMessages.push(memoryMessage);
+      }
+
+      const {cleanCompletionParams, messageInfo} = await prepareCompletion({
+        imageUris: imageUris || [],
+        message,
+        systemMessages,
+        contextId,
+        assistant,
+        conversationIdRef: conversationIdRef.current,
+        isMultimodalEnabled,
+        l10n,
+        currentMessages,
+        sessionId,
+        navigationRevision,
+      });
+
+      currentMessageInfo.current = messageInfo;
+      assertSameSession();
+
+      // Allowed talent names for this Pal. The runner rejects any
+      // tool call whose function.name isn't in this list. Declared names
+      // are expanded so wildcard talents (composio → composio_*) admit
+      // exactly the tools deriveToolSchemas advertised for this Pal.
+      const palTalents = expandTalentNamesForDispatch(
+        (pal?.pact?.talents ?? []).map(t => t.name),
+      );
+
+      const completionStartTime = Date.now();
+      const timeToFirstTokenMs: {value: number | null} = {value: null};
+      const tts: TtsRunState = {
+        enabled: ttsStore.autoSpeakEnabled,
+        started: false,
+        prevContent: '',
+        prevReasoning: '',
+      };
+      let uiState: AgentUiState = initialAgentUiState;
+
+      // Precompute trigger markers via the per-hook cache. We use the
+      // CLOSURE form of `getFormattedChat` (NOT `.bind(...)`) because the
+      // method is multi-arg and requires `params: {tools, jinja: true}`
+      // to populate `grammar_triggers`. A bare bind would call the
+      // method with no arguments and silently return empty markers,
+      // defeating marker detection. Failure is non-fatal: we fall back
+      // to `[]` and let `tool_call_started` drive the UX flip (one beat
+      // later) instead of `marker_seen`.
+      if (controller.signal.aborted) {
+        throw new Error('Chat generation cancelled.');
+      }
+      const tools =
+        (cleanCompletionParams.tools as ToolDefinition[] | undefined) ?? [];
+      let triggerMarkers: string[] = [];
+      // Marker detection reads `grammar_triggers` from a local Jinja
+      // `getFormattedChat` call — only meaningful when a local llama.rn
+      // context exists. In server mode (`modelStore.context` undefined)
+      // the remote llama.cpp parser handles tool-call detection on its
+      // own, so this whole step is skipped. Without the guard the
+      // non-null assertion below throws TypeError on every server-mode
+      // turn (caught + warned, but noisy).
+      const localContext = modelStore.context;
+      if (localContext) {
+        try {
+          triggerMarkers = await triggerCacheRef.current.getMarkers(
+            String(localContext.id),
+            tools,
+            () =>
+              localContext.getFormattedChat(
+                cleanCompletionParams.messages ?? [],
+                undefined,
+                {tools: cleanCompletionParams.tools, jinja: true},
+              ) as Promise<JinjaFormattedChatResult>,
+          );
+        } catch (e) {
+          console.warn('[chat] trigger marker compute failed; falling back', e);
+        }
+      }
+
+      if (controller.signal.aborted) {
+        throw new Error('Chat generation cancelled.');
+      }
+
+      assertSameSession();
+      chatSessionStore.setIsPreparing(false);
       const events = runAgent({
         engine,
         initialParams: cleanCompletionParams as ApiCompletionParams,
@@ -762,7 +857,7 @@ export const useChatSession = (
         talentLookup: name => talentRegistry.get(name),
         triggerMarkers,
         messageId: messageInfo.id,
-        signal: abortRef.current.signal,
+        signal: controller.signal,
       });
 
       // The chunk-cycle would otherwise run entirely via microtask
@@ -784,7 +879,7 @@ export const useChatSession = (
       const TOOL_TOKEN_BUCKET = 10;
 
       for await (const event of events) {
-        if (abortRef.current?.signal.aborted && event.type === 'token') {
+        if (controller.signal.aborted && event.type === 'token') {
           continue;
         }
 
@@ -842,17 +937,8 @@ export const useChatSession = (
           throw event.error;
         }
       }
-
-      modelStore.setInferencing(false);
-      modelStore.setIsStreaming(false);
-      chatSessionStore.setIsGenerating(false);
-      chatSessionStore.setIsStopping(false);
     } catch (error) {
       console.error('Completion error:', error);
-      modelStore.setInferencing(false);
-      modelStore.setIsStreaming(false);
-      chatSessionStore.setIsGenerating(false);
-      chatSessionStore.setIsStopping(false);
       // Reset agentUiState back to idle so renderers don't get
       // stuck in a failed state across the next user message.
       chatSessionStore.setAgentUiState(initialAgentUiState);
@@ -987,7 +1073,15 @@ export const useChatSession = (
         }
       }
 
-      if (turnAbsorbedError) {
+      if (error instanceof ChatSessionChangedError) {
+        uiStore.setChatWarning({
+          code: 'unknown',
+          context: 'chat',
+          message: error.message,
+          recoverable: true,
+          severity: 'warning',
+        });
+      } else if (turnAbsorbedError) {
         // Footer already surfaces interrupted / truncationLikely; nothing
         // more to add to chat.
       } else if (errorMessage.includes('network')) {
@@ -1010,11 +1104,25 @@ export const useChatSession = (
         await addSystemMessage(`${l10n.chat.completionFailed}${errorMessage}`);
       }
     } finally {
-      try {
-        deactivateKeepAwake();
-      } catch (error) {
-        console.error('Failed to deactivate keep awake after chat:', error);
-      }
+      lease.release(() => {
+        chatSessionStore.setIsPreparing(false);
+        if (generationStarted) {
+          modelStore.setInferencing(false);
+          modelStore.setIsStreaming(false);
+          chatSessionStore.setIsGenerating(false);
+        }
+        chatSessionStore.setIsStopping(false);
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+        }
+        if (keepAwake) {
+          try {
+            deactivateKeepAwake();
+          } catch (error) {
+            console.error('Failed to deactivate keep awake after chat:', error);
+          }
+        }
+      });
     }
   };
 
@@ -1024,6 +1132,9 @@ export const useChatSession = (
   };
 
   const handleStopPress = async () => {
+    if (!abortRef.current) {
+      return;
+    }
     // Enter the `stopping` state IMMEDIATELY: the user gets visible
     // feedback ("Stopping…") and the send button is gated off so a
     // new completion can't try to use the still-busy native context.

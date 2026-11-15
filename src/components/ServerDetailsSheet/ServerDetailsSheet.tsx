@@ -15,6 +15,7 @@ import {
   Icon,
 } from 'react-native-paper';
 import {Dropdown} from '../ui';
+import {ThreadSection} from '../ThreadScaffold';
 import {observer} from 'mobx-react';
 import debounce from 'lodash/debounce';
 
@@ -53,6 +54,7 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
       error?: string;
     } | null>(null);
     const [isSaving, setIsSaving] = useState(false);
+    const [saveError, setSaveError] = useState('');
 
     const apiKeyRef = useRef(apiKey);
     useEffect(() => {
@@ -85,6 +87,7 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
         setProbeResult(null);
         setSecureTextEntry(true);
         setIsSaving(false);
+        setSaveError('');
       }
     }, [isVisible, serverId]);
 
@@ -153,6 +156,7 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
         return;
       }
       setIsSaving(true);
+      setSaveError('');
       try {
         serverStore.updateServer(serverId, {
           url: url.trim(),
@@ -165,10 +169,23 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
           await serverStore.removeApiKey(serverId);
         }
         onDismiss();
+      } catch (error) {
+        setSaveError(
+          error instanceof Error ? error.message : l10n.common.error,
+        );
       } finally {
         setIsSaving(false);
       }
-    }, [serverId, server, url, apiKey, timeoutSeconds, serverType, onDismiss]);
+    }, [
+      serverId,
+      server,
+      url,
+      apiKey,
+      timeoutSeconds,
+      serverType,
+      onDismiss,
+      l10n.common.error,
+    ]);
 
     const handleRemoveServer = useCallback(() => {
       if (!serverId || !server) {
@@ -212,141 +229,184 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
         title={server.name}
         snapPoints={['70%']}>
         <Sheet.ScrollView contentContainerStyle={styles.container}>
-          {/* URL Input */}
-          <View style={styles.inputSpacing}>
-            <TextInput
-              testID="server-details-url-input"
-              label={l10n.settings.serverUrl}
-              defaultValue={url}
-              onChangeText={text => {
-                setUrl(text);
-                debouncedProbe(text);
-              }}
-              placeholder={l10n.settings.serverUrlPlaceholder}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-            />
-          </View>
-
-          {/* Request Timeout Input */}
-          <View style={styles.inputSpacing}>
-            <TextInput
-              testID="server-details-timeout-input"
-              label={l10n.settings.requestTimeout}
-              defaultValue={timeoutSeconds}
-              onChangeText={setTimeoutSeconds}
-              placeholder={l10n.settings.requestTimeoutPlaceholder}
-              keyboardType="numeric"
-            />
-            <Text style={styles.apiKeyDescription}>
-              {l10n.settings.requestTimeoutHelp}
-            </Text>
-          </View>
-
-          {/* Server Type selector */}
-          <View style={styles.inputSpacing}>
-            <Text>{l10n.settings.serverType}</Text>
-            <Dropdown
-              testID="server-type-dropdown"
-              value={serverType}
-              options={SERVER_TYPE_DROPDOWN_OPTIONS}
-              onChange={setServerType}
-            />
-            <Text style={styles.apiKeyDescription}>
-              {l10n.settings.serverTypeHelp}
-            </Text>
-          </View>
-
-          {/* Probe status */}
-          {isProbing && (
-            <View style={styles.probeStatusContainer}>
-              <ActivityIndicator size="small" />
-              <Text
-                style={[
-                  styles.probeStatusText,
-                  {color: theme.colors.onSurfaceVariant},
-                ]}>
-                {l10n.settings.connecting}
+          <View style={styles.providerSummary}>
+            <View style={styles.providerIcon}>
+              <Icon
+                source="server-network"
+                size={26}
+                color={theme.colors.primary}
+              />
+            </View>
+            <View style={styles.providerCopy}>
+              <Text style={styles.providerName}>{server.name}</Text>
+              <Text selectable style={styles.providerAddress}>
+                {server.url}
               </Text>
             </View>
-          )}
-
-          {probeResult && !isProbing && (
-            <View style={styles.probeStatusContainer}>
+            <View
+              style={styles.countBadge}
+              accessibilityLabel={`${l10n.settings.modelsUsingServer}: ${userModels.length}`}>
               <Icon
-                source={
-                  probeResult.ok
-                    ? 'check-circle-outline'
-                    : 'alert-circle-outline'
-                }
-                size={16}
-                color={
-                  probeResult.ok ? theme.colors.primary : theme.colors.error
+                source="cube-outline"
+                size={18}
+                color={theme.colors.primary}
+              />
+              <Text style={styles.countText}>{userModels.length}</Text>
+            </View>
+          </View>
+          <ThreadSection
+            title={l10n.settings.serverUrl}
+            style={styles.sectionCard}>
+            {/* URL Input */}
+            <View style={styles.inputSpacing}>
+              <TextInput
+                testID="server-details-url-input"
+                label={l10n.settings.serverUrl}
+                defaultValue={url}
+                onChangeText={text => {
+                  setUrl(text);
+                  debouncedProbe(text);
+                }}
+                placeholder={l10n.settings.serverUrlPlaceholder}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+              />
+            </View>
+          </ThreadSection>
+          <ThreadSection
+            title={l10n.settings.serverType}
+            style={styles.sectionCard}>
+            {/* Request Timeout Input */}
+            <View style={styles.inputSpacing}>
+              <TextInput
+                testID="server-details-timeout-input"
+                label={l10n.settings.requestTimeout}
+                defaultValue={timeoutSeconds}
+                onChangeText={setTimeoutSeconds}
+                placeholder={l10n.settings.requestTimeoutPlaceholder}
+                keyboardType="numeric"
+              />
+              <Text style={styles.apiKeyDescription}>
+                {l10n.settings.requestTimeoutHelp}
+              </Text>
+            </View>
+
+            {/* Server Type selector */}
+            <View style={styles.inputSpacing}>
+              <Text>{l10n.settings.serverType}</Text>
+              <Dropdown
+                testID="server-type-dropdown"
+                value={serverType}
+                options={SERVER_TYPE_DROPDOWN_OPTIONS}
+                onChange={setServerType}
+              />
+              <Text style={styles.apiKeyDescription}>
+                {l10n.settings.serverTypeHelp}
+              </Text>
+            </View>
+          </ThreadSection>
+          <ThreadSection
+            title={l10n.settings.apiKey}
+            style={styles.sectionCard}>
+            {/* Probe status */}
+            {isProbing && (
+              <View style={styles.probeStatusContainer}>
+                <ActivityIndicator size="small" />
+                <Text
+                  style={[
+                    styles.probeStatusText,
+                    {color: theme.colors.onSurfaceVariant},
+                  ]}>
+                  {l10n.settings.connecting}
+                </Text>
+              </View>
+            )}
+
+            {probeResult && !isProbing && (
+              <View style={styles.probeStatusContainer}>
+                <Icon
+                  source={
+                    probeResult.ok
+                      ? 'check-circle-outline'
+                      : 'alert-circle-outline'
+                  }
+                  size={16}
+                  color={
+                    probeResult.ok ? theme.colors.primary : theme.colors.error
+                  }
+                />
+                <Text
+                  style={[
+                    styles.probeStatusText,
+                    probeResult.ok
+                      ? styles.probeSuccessText
+                      : styles.probeErrorText,
+                  ]}>
+                  {probeResult.ok
+                    ? l10n.settings.connected
+                    : t(l10n.settings.connectionFailed, {
+                        error: probeResult.error || 'Unknown',
+                      })}
+                </Text>
+              </View>
+            )}
+
+            {/* API Key Input */}
+            <View style={styles.inputSpacing}>
+              <TextInput
+                testID="server-details-apikey-input"
+                label={l10n.settings.apiKey}
+                defaultValue={apiKey}
+                onChangeText={setApiKey}
+                placeholder={l10n.settings.apiKeyPlaceholder}
+                autoCapitalize="none"
+                autoCorrect={false}
+                spellCheck={false}
+                secureTextEntry={secureTextEntry}
+                onBlur={handleApiKeyBlur}
+                right={
+                  <PaperTextInput.Icon
+                    testID="server-details-apikey-toggle"
+                    icon={({color}) =>
+                      secureTextEntry ? (
+                        <EyeIcon width={24} height={24} stroke={color} />
+                      ) : (
+                        <EyeOffIcon width={24} height={24} stroke={color} />
+                      )
+                    }
+                    onPress={toggleSecureEntry}
+                  />
                 }
               />
-              <Text
-                style={[
-                  styles.probeStatusText,
-                  probeResult.ok
-                    ? styles.probeSuccessText
-                    : styles.probeErrorText,
-                ]}>
-                {probeResult.ok
-                  ? l10n.settings.connected
-                  : t(l10n.settings.connectionFailed, {
-                      error: probeResult.error || 'Unknown',
-                    })}
+              <Text style={styles.apiKeyDescription}>
+                {l10n.settings.apiKeyDescription}
               </Text>
             </View>
-          )}
-
-          {/* API Key Input */}
-          <View style={styles.inputSpacing}>
-            <TextInput
-              testID="server-details-apikey-input"
-              label={l10n.settings.apiKey}
-              defaultValue={apiKey}
-              onChangeText={setApiKey}
-              placeholder={l10n.settings.apiKeyPlaceholder}
-              autoCapitalize="none"
-              autoCorrect={false}
-              spellCheck={false}
-              secureTextEntry={secureTextEntry}
-              onBlur={handleApiKeyBlur}
-              right={
-                <PaperTextInput.Icon
-                  testID="server-details-apikey-toggle"
-                  icon={({color}) =>
-                    secureTextEntry ? (
-                      <EyeIcon width={24} height={24} stroke={color} />
-                    ) : (
-                      <EyeOffIcon width={24} height={24} stroke={color} />
-                    )
-                  }
-                  onPress={toggleSecureEntry}
-                />
-              }
-            />
-            <Text style={styles.apiKeyDescription}>
-              {l10n.settings.apiKeyDescription}
-            </Text>
-          </View>
-
+          </ThreadSection>
           {/* Models using this server */}
           {userModels.length > 0 && (
-            <View style={styles.modelsSection}>
-              <Text style={styles.modelsSectionLabel}>
-                {l10n.settings.modelsUsingServer}
-              </Text>
+            <ThreadSection
+              title={l10n.settings.modelsUsingServer}
+              style={styles.sectionCard}>
               {userModels.map(m => (
                 <View key={m.remoteModelId} style={styles.modelItem}>
-                  <View style={styles.modelDot} />
+                  <Icon
+                    source="message-text-outline"
+                    size={18}
+                    color={theme.colors.primary}
+                  />
                   <Text style={styles.modelItemText}>{m.remoteModelId}</Text>
                 </View>
               ))}
-            </View>
+            </ThreadSection>
           )}
+
+          {saveError ? (
+            <View accessibilityRole="alert" style={styles.saveError}>
+              <Text style={styles.errorText}>{saveError}</Text>
+            </View>
+          ) : null}
 
           {/* Remove Server */}
           <View style={styles.removeSection}>

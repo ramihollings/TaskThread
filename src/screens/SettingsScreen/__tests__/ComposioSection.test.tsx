@@ -31,7 +31,13 @@ describe('ComposioSection', () => {
       composioStore.hasApiKey = true;
     });
     const {getByTestId, getByText} = render(<ComposioSection />);
-    for (const slug of ['gmail', 'googlecalendar', 'github', 'slack', 'notion']) {
+    for (const slug of [
+      'gmail',
+      'googlecalendar',
+      'github',
+      'slack',
+      'notion',
+    ]) {
       expect(getByTestId(`composio-toolkit-${slug}`)).toBeTruthy();
     }
     expect(getByText(/No apps connected yet/)).toBeTruthy();

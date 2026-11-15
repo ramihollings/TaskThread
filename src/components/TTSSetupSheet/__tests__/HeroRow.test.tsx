@@ -182,3 +182,21 @@ describe('HeroRow', () => {
     });
   });
 });
+
+it('shows a preview failure next to the current voice', async () => {
+  const {waitFor} = require('../../../../jest/test-utils');
+  runInAction(() => {
+    ttsStore.currentVoice = {id: 'af_heart', name: 'Heart', engine: 'kokoro'};
+  });
+  (ttsStore.isPreviewingVoice as jest.Mock).mockReturnValue(false);
+  (ttsStore.preview as jest.Mock).mockRejectedValueOnce(
+    new Error('Voice preview could not start'),
+  );
+  const view = renderHero();
+  fireEvent.press(view.getByTestId('tts-hero-preview-button'));
+  await waitFor(() =>
+    expect(view.getByRole('alert')).toHaveTextContent(
+      'Voice preview could not start',
+    ),
+  );
+});

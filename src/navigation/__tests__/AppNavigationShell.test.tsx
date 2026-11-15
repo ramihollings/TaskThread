@@ -1,0 +1,111 @@
+import React from 'react';
+import {Text, Keyboard, Dimensions} from 'react-native';
+import {act, fireEvent, render} from '@testing-library/react-native';
+import {AppNavigationShell} from '../AppNavigationShell';
+
+const originalWindow = Dimensions.get('window');
+
+describe('persistent workspace navigation', () => {
+  beforeEach(() => {
+    jest
+      .spyOn(Keyboard, 'addListener')
+      .mockReturnValue({remove: jest.fn()} as unknown as ReturnType<
+        typeof Keyboard.addListener
+      >);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    act(() => Dimensions.set({window: originalWindow}));
+  });
+
+  it('selects the parent destination for a detail route and preserves content', () => {
+    const navigate = jest.fn();
+    const view = render(
+      <AppNavigationShell routeName="RoutineEdit" onNavigate={navigate}>
+        <Text>Routine editor</Text>
+      </AppNavigationShell>,
+    );
+    expect(view.getByText('Routine editor')).toBeTruthy();
+    expect(
+      view.getByTestId('destination-Workspace').props.accessibilityState
+        .selected,
+    ).toBe(true);
+    expect(
+      view.getByTestId('destination-Thread').props.accessibilityState.selected,
+    ).toBe(false);
+    fireEvent.press(view.getByTestId('destination-Capture'));
+    expect(navigate).toHaveBeenCalledWith('Capture');
+  });
+
+  it('dismisses the keyboard when changing destinations', () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    const navigate = jest.fn();
+    const view = render(
+      <AppNavigationShell routeName="Chat" onNavigate={navigate}>
+        <Text>Chat</Text>
+      </AppNavigationShell>,
+    );
+    fireEvent.press(view.getByTestId('destination-Library'));
+    expect(dismiss).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith('Library');
+  });
+  it('uses a rail on a wide screen and returns to tabs on a narrow screen', () => {
+    act(() =>
+      Dimensions.set({
+        window: {
+          width: 1000,
+          height: 800,
+          scale: 1,
+          fontScale: 1,
+        },
+      }),
+    );
+    const view = render(
+      <AppNavigationShell routeName="Thread" onNavigate={jest.fn()}>
+        <Text>Home</Text>
+      </AppNavigationShell>,
+    );
+    expect(view.getByTestId('workspace-navigation-rail')).toBeTruthy();
+    expect(view.queryByTestId('workspace-navigation-bar')).toBeNull();
+    act(() =>
+      Dimensions.set({
+        window: {
+          width: 320,
+          height: 640,
+          scale: 1,
+          fontScale: 2,
+        },
+      }),
+    );
+    view.rerender(
+      <AppNavigationShell routeName="Thread" onNavigate={jest.fn()}>
+        <Text>Home</Text>
+      </AppNavigationShell>,
+    );
+    expect(view.getByTestId('workspace-navigation-bar')).toBeTruthy();
+    expect(view.getAllByRole('tab')).toHaveLength(5);
+  });
+
+  it('gives the keyboard the phone navigation space while retaining the active screen', () => {
+    const listeners: Record<string, () => void> = {};
+    jest
+      .spyOn(Keyboard, 'addListener')
+      .mockImplementation((event, listener) => {
+        listeners[event] = listener as () => void;
+        return {remove: jest.fn()} as unknown as ReturnType<
+          typeof Keyboard.addListener
+        >;
+      });
+    const view = render(
+      <AppNavigationShell routeName="Chat" onNavigate={jest.fn()}>
+        <Text>Editable conversation</Text>
+      </AppNavigationShell>,
+    );
+    expect(view.getByTestId('workspace-navigation-bar')).toBeTruthy();
+    act(() => (listeners.keyboardWillShow ?? listeners.keyboardDidShow)());
+    expect(view.queryByTestId('workspace-navigation-bar')).toBeNull();
+    expect(view.getByText('Editable conversation')).toBeTruthy();
+    act(() => (listeners.keyboardWillHide ?? listeners.keyboardDidHide)());
+    expect(view.getByTestId('workspace-navigation-bar')).toBeTruthy();
+  });
+});

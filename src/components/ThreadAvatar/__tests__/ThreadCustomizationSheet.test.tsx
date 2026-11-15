@@ -1,30 +1,24 @@
-// See threadKnot.test.ts: the repo's AsyncStorage Jest mock wrapper is
-// broken (circular self-import), so these tests use an inline mock.
 jest.mock('@react-native-async-storage/async-storage', () => {
-  const store: Record<string, string> = {};
+  const values: Record<string, string> = {};
   return {
     __esModule: true,
     default: {
-      getItem: jest.fn(async (key: string) => store[key] ?? null),
+      getItem: jest.fn(async (key: string) => values[key] ?? null),
       setItem: jest.fn(async (key: string, value: string) => {
-        store[key] = value;
-      }),
-      removeItem: jest.fn(async (key: string) => {
-        delete store[key];
+        values[key] = value;
       }),
     },
   };
 });
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {fireEvent, render} from '@testing-library/react-native';
+import {act, fireEvent, render} from '@testing-library/react-native';
 import * as React from 'react';
-
 import {
   DEFAULT_THREAD_AVATAR_CONFIG,
   THREAD_AVATAR_STORAGE_KEY,
 } from '../threadKnot';
+import {threadAvatarPreferences} from '../avatarPreferences';
 import {ThreadCustomizationSheet} from '../ThreadCustomizationSheet';
-
 const renderSheet = (onChange = jest.fn()) =>
   render(
     <ThreadCustomizationSheet
@@ -37,78 +31,90 @@ const renderSheet = (onChange = jest.fn()) =>
 
 describe('ThreadCustomizationSheet', () => {
   beforeEach(async () => {
-    await AsyncStorage.removeItem(THREAD_AVATAR_STORAGE_KEY);
+    threadAvatarPreferences.resetConfig();
+    await threadAvatarPreferences.flush();
   });
-
-  it('renders density/motion sliders and all segmented groups', () => {
-    const {getByTestId, getByText} = renderSheet();
-    expect(getByTestId('thread-customization-content')).toBeTruthy();
-    expect(getByTestId('thread-customization-preview')).toBeTruthy();
-    expect(getByTestId('thread-density-slider')).toBeTruthy();
-    expect(getByTestId('thread-motion-slider')).toBeTruthy();
-    expect(getByTestId('thread-pattern-segmented')).toBeTruthy();
-    expect(getByTestId('thread-dimension-segmented')).toBeTruthy();
-    expect(getByTestId('thread-geometry-segmented')).toBeTruthy();
-    expect(getByText('Density')).toBeTruthy();
-    expect(getByText('Motion')).toBeTruthy();
+  it('offers curated materials, palettes and separate speed and energy controls', () => {
+    const {getByText, getByTestId} = renderSheet();
+    for (const label of [
+      'Champagne filament',
+      'Pearl silk',
+      'Brushed',
+      'Lavender',
+      'Movement speed',
+      'Movement energy',
+    ]) {
+      expect(getByText(label)).toBeTruthy();
+    }
+    for (const id of [
+      'thread-speed-slider',
+      'thread-glow-slider',
+      'thread-depth-slider',
+      'thread-width-slider',
+      'thread-density-slider',
+      'thread-motion-slider',
+    ]) {
+      expect(getByTestId(id).props.accessibilityLabel).toBeTruthy();
+    }
   });
-
-  it('changes pattern and persists it', async () => {
+  it('applies curated appearances to the shared source and supplied controlled callback', () => {
+    const onChange = jest.fn();
+    const {getByTestId} = renderSheet(onChange);
+    fireEvent.press(getByTestId('thread-style-ribbon'));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        dimension: 'ORIGAMI_RIBBON',
+        material: 'BRUSHED',
+      }),
+    );
+    expect(threadAvatarPreferences.getSnapshot().config).toMatchObject({
+      dimension: 'ORIGAMI_RIBBON',
+      material: 'BRUSHED',
+    });
+  });
+  it('updates pattern live and serializes the final preference when flushed', async () => {
     const onChange = jest.fn();
     const {getByText} = renderSheet(onChange);
     fireEvent.press(getByText('Braided'));
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({pattern: 'BRAIDED'}),
     );
-    const stored = JSON.parse(
-      (await AsyncStorage.getItem(THREAD_AVATAR_STORAGE_KEY)) ?? '{}',
-    );
-    expect(stored.pattern).toBe('BRAIDED');
-  });
-
-  it('names the native density and motion sliders for screen readers', () => {
-    const {getByTestId} = renderSheet();
+    await act(async () => threadAvatarPreferences.flush());
     expect(
-      getByTestId('thread-density-slider').props.accessibilityLabel,
-    ).toBe('Density');
-    expect(
-      getByTestId('thread-motion-slider').props.accessibilityLabel,
-    ).toBe('Motion');
+      JSON.parse((await AsyncStorage.getItem(THREAD_AVATAR_STORAGE_KEY))!),
+    ).toMatchObject({pattern: 'BRAIDED'});
   });
-
-  it('changes dimension and geometry via segmented pills', () => {
+  it('changes construction, geometry and palette without discarding compatibility fields', () => {
     const onChange = jest.fn();
     const {getByText} = renderSheet(onChange);
     fireEvent.press(getByText('Origami ribbon'));
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({dimension: 'ORIGAMI_RIBBON'}),
     );
-    fireEvent.press(getByText('2:3 Trefoil'));
+    fireEvent.press(getByText('Open trefoil'));
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({geometryPreset: {p: 2, q: 3}}),
     );
+    fireEvent.press(getByText('Lavender'));
+    expect(threadAvatarPreferences.getSnapshot().config.baseColor).toBe(
+      '#D7C3F1',
+    );
   });
-
-  it('changes density through the slider and persists it', async () => {
+  it('keeps speed independent of energy and resets every physical choice', async () => {
     const onChange = jest.fn();
     const {getByTestId} = renderSheet(onChange);
-    fireEvent(getByTestId('thread-density-slider'), 'valueChange', 20);
+    fireEvent(getByTestId('thread-speed-slider'), 'valueChange', 0);
     expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({density: 20}),
+      expect.objectContaining({
+        motionSpeed: 0,
+        motionChaos: DEFAULT_THREAD_AVATAR_CONFIG.motionChaos,
+      }),
     );
-    const stored = JSON.parse(
-      (await AsyncStorage.getItem(THREAD_AVATAR_STORAGE_KEY)) ?? '{}',
-    );
-    expect(stored.density).toBe(20);
-  });
-
-  it('resets to defaults', async () => {
-    const onChange = jest.fn();
-    const {getByTestId} = renderSheet(onChange);
     fireEvent.press(getByTestId('thread-reset-button'));
-    expect(onChange).toHaveBeenCalledWith(DEFAULT_THREAD_AVATAR_CONFIG);
-    await expect(
-      AsyncStorage.getItem(THREAD_AVATAR_STORAGE_KEY),
-    ).resolves.toBe(JSON.stringify(DEFAULT_THREAD_AVATAR_CONFIG));
+    expect(onChange).toHaveBeenLastCalledWith(DEFAULT_THREAD_AVATAR_CONFIG);
+    await act(async () => threadAvatarPreferences.flush());
+    expect(threadAvatarPreferences.getSnapshot().config).toEqual(
+      DEFAULT_THREAD_AVATAR_CONFIG,
+    );
   });
 });

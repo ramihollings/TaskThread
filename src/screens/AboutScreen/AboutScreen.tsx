@@ -1,5 +1,5 @@
-import React, {useState, useContext, useMemo} from 'react';
-import {View, ScrollView, TouchableOpacity, Alert, Linking} from 'react-native';
+import React, {useState, useContext} from 'react';
+import {View, TouchableOpacity, Alert, Linking} from 'react-native';
 
 import DeviceInfo from 'react-native-device-info';
 import Clipboard from '@react-native-clipboard/clipboard';
@@ -13,10 +13,8 @@ import {publicLegal, publishedLegalUrl} from '../../config/publicLegal';
 import {CopyIcon, GithubIcon, ChevronRightIcon} from '../../assets/icons';
 
 import {Sheet, TextInput} from '../../components';
-import {
-  DEFAULT_THREAD_AVATAR_CONFIG,
-  ThreadAvatar,
-} from '../../components/ThreadAvatar';
+import {ThreadAvatar} from '../../components/ThreadAvatar';
+import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {useTheme} from '../../hooks';
 import {createStyles} from './styles';
 import {L10nContext} from '../../utils';
@@ -40,13 +38,6 @@ export const AboutScreen: React.FC = () => {
   const styles = createStyles(theme, insets);
   const l10n = useContext(L10nContext);
   const [showFeedback, setShowFeedback] = useState(false);
-  const avatarConfig = useMemo(
-    () => ({
-      ...DEFAULT_THREAD_AVATAR_CONFIG,
-      baseColor: theme.colors.champagne,
-    }),
-    [theme.colors.champagne],
-  );
 
   const [appInfo, setAppInfo] = React.useState({
     version: '',
@@ -135,172 +126,163 @@ export const AboutScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.card}>
-          <View style={styles.header}>
-            <View style={styles.headerContent}>
-              <ThreadAvatar
-                size={128}
-                config={avatarConfig}
-                paused
-                testID="about-thread-avatar"
-              />
-              <Text variant="titleLarge" style={styles.title}>
-                Task Thread
-              </Text>
-              <Text
-                variant="bodyMedium"
-                style={[styles.description, styles.heroDescription]}>
+      <ThreadPage
+        title="About your Thread"
+        eyebrow="Settings / App info"
+        description="A personal workspace for thinking, remembering, and getting things done.">
+        <ThreadSection>
+          <View style={styles.identityRow}>
+            <ThreadAvatar size={112} paused testID="about-thread-avatar" />
+            <View style={styles.identityCopy}>
+              <Text variant="headlineSmall">Task Thread</Text>
+              <Text variant="bodyMedium" style={styles.description}>
                 {l10n.about.description}
               </Text>
-              <View style={styles.versionContainer}>
-                <TouchableOpacity
-                  style={styles.versionButton}
-                  onPress={copyVersionToClipboard}>
-                  <Text style={styles.versionText}>
-                    v{appInfo.version} ({appInfo.build})
-                  </Text>
-                  <CopyIcon
-                    width={16}
-                    height={16}
-                    stroke={theme.colors.textSecondary}
-                  />
-                </TouchableOpacity>
-              </View>
-              <Text style={styles.llamaBuildText}>
-                llama.cpp {BuildInfo.number} ({BuildInfo.commit.substring(0, 7)}
-                )
-              </Text>
-              {startupStages.current ? (
-                <Text
-                  testID="about-startup-stage-current"
-                  style={styles.startupStageText}>
-                  This launch reached: {startupStages.current}
+              <TouchableOpacity
+                style={styles.versionButton}
+                onPress={copyVersionToClipboard}
+                accessibilityRole="button"
+                accessibilityLabel="Copy app version">
+                <Text style={styles.versionText}>
+                  v{appInfo.version} ({appInfo.build})
                 </Text>
-              ) : null}
-              {startupStages.previous ? (
-                <Text
-                  testID="about-startup-stage-previous"
-                  style={styles.startupStageText}>
-                  Last launch reached: {startupStages.previous}
-                </Text>
-              ) : null}
+                <CopyIcon
+                  width={16}
+                  height={16}
+                  stroke={theme.colors.textSecondary}
+                />
+              </TouchableOpacity>
             </View>
           </View>
-
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>{l10n.about.supportProject}</Text>
-            <Text variant="bodyMedium" style={styles.description}>
-              {l10n.about.supportProjectDescription}
+        </ThreadSection>
+        <ThreadSection
+          title="Build & diagnostics"
+          description="Include the app version and launch stages when reporting a problem.">
+          <Text style={styles.llamaBuildText}>
+            llama.cpp {BuildInfo.number} ({BuildInfo.commit.substring(0, 7)})
+          </Text>
+          {startupStages.current ? (
+            <Text
+              testID="about-startup-stage-current"
+              style={styles.startupStageText}>
+              This launch reached: {startupStages.current}
             </Text>
-            <Button
-              mode="outlined"
-              onPress={() =>
-                Linking.openURL('https://github.com/ramihollings/TaskThread')
-              }
-              style={styles.actionButton}
-              icon={GithubButtonIcon}>
-              {l10n.about.githubButton}
-            </Button>
-            <Text style={styles.orText}>{l10n.about.orBy}</Text>
-            <Button
-              mode="outlined"
-              style={styles.actionButton}
-              contentStyle={styles.feedbackButtonContent}
-              icon={ChevronRightButtonIcon}
-              onPress={() => setShowFeedback(true)}>
-              {l10n.feedback.shareThoughtsButton}
-            </Button>
-          </View>
-
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>{l10n.about.tour}</Text>
-            <Text variant="bodyMedium" style={styles.description}>
-              {l10n.about.tourDescription}
+          ) : null}
+          {startupStages.previous ? (
+            <Text
+              testID="about-startup-stage-previous"
+              style={styles.startupStageText}>
+              Last launch reached: {startupStages.previous}
             </Text>
-            <Button
-              mode="outlined"
-              onPress={() => uiStore.replayOnboarding()}
-              style={styles.actionButton}
-              icon={ChevronRightButtonIcon}>
-              {l10n.about.showIntroButton}
-            </Button>
-          </View>
+          ) : null}
+        </ThreadSection>
+        <ThreadSection>
+          <Text style={styles.sectionTitle}>{l10n.about.supportProject}</Text>
+          <Text variant="bodyMedium" style={styles.description}>
+            {l10n.about.supportProjectDescription}
+          </Text>
+          <Button
+            mode="outlined"
+            onPress={() =>
+              Linking.openURL('https://github.com/ramihollings/TaskThread')
+            }
+            style={styles.actionButton}
+            icon={GithubButtonIcon}>
+            {l10n.about.githubButton}
+          </Button>
+          <Text style={styles.orText}>{l10n.about.orBy}</Text>
+          <Button
+            mode="outlined"
+            style={styles.actionButton}
+            contentStyle={styles.feedbackButtonContent}
+            icon={ChevronRightButtonIcon}
+            onPress={() => setShowFeedback(true)}>
+            {l10n.feedback.shareThoughtsButton}
+          </Button>
+        </ThreadSection>
 
-          <View style={styles.section}>
-            <Text>{publicLegal.publisher}</Text>
-            <Button
-              onPress={() => {
-                void Linking.openURL(publicLegal.website).catch(() =>
-                  Alert.alert('Unable to open website', publicLegal.website),
-                );
-              }}>
-              mr.technology
-            </Button>
-            <Button
-              onPress={() => {
-                void Linking.openURL(
-                  'mailto:' + publicLegal.contactEmail,
-                ).catch(() =>
+        <ThreadSection>
+          <Text style={styles.sectionTitle}>{l10n.about.tour}</Text>
+          <Text variant="bodyMedium" style={styles.description}>
+            {l10n.about.tourDescription}
+          </Text>
+          <Button
+            mode="outlined"
+            onPress={() => uiStore.replayOnboarding()}
+            style={styles.actionButton}
+            icon={ChevronRightButtonIcon}>
+            {l10n.about.showIntroButton}
+          </Button>
+        </ThreadSection>
+
+        <ThreadSection>
+          <Text>{publicLegal.publisher}</Text>
+          <Button
+            onPress={() => {
+              void Linking.openURL(publicLegal.website).catch(() =>
+                Alert.alert('Unable to open website', publicLegal.website),
+              );
+            }}>
+            mr.technology
+          </Button>
+          <Button
+            onPress={() => {
+              void Linking.openURL('mailto:' + publicLegal.contactEmail).catch(
+                () =>
                   Alert.alert(
                     'Email unavailable',
                     'Use your email app to contact ' + publicLegal.contactEmail,
                   ),
-                );
-              }}>
-              Support / privacy / content reports: {publicLegal.contactEmail}
-            </Button>
-            <Text>
-              Opens your email app. A message is sent only when you send it
-              there.
-            </Text>
-          </View>
+              );
+            }}>
+            Support / privacy / content reports: {publicLegal.contactEmail}
+          </Button>
+          <Text>
+            Opens your email app. A message is sent only when you send it there.
+          </Text>
+        </ThreadSection>
 
-          <View style={styles.section}>
-            <Button
-              mode="text"
-              onPress={() => {
-                const url = publishedLegalUrl(publicLegal.privacyUrl);
-                if (url) {
-                  void Linking.openURL(url).catch(() =>
-                    Alert.alert(
-                      'Unable to open privacy policy',
-                      publicLegal.contactEmail,
-                    ),
-                  );
-                } else {
+        <ThreadSection>
+          <Button
+            mode="text"
+            onPress={() => {
+              const url = publishedLegalUrl(publicLegal.privacyUrl);
+              if (url) {
+                void Linking.openURL(url).catch(() =>
                   Alert.alert(
-                    l10n.about.privacyPolicy,
-                    'Draft — not yet published. For privacy questions, contact ' +
-                      publicLegal.contactEmail,
-                  );
-                }
-              }}>
-              {l10n.about.privacyPolicy}
-            </Button>
-            <Button
-              mode="text"
-              onPress={() => {
-                const url = publishedLegalUrl(publicLegal.termsUrl);
-                if (url) {
-                  void Linking.openURL(url).catch(() =>
-                    Alert.alert(
-                      'Unable to open terms',
-                      publicLegal.contactEmail,
-                    ),
-                  );
-                } else {
-                  Alert.alert(
-                    l10n.about.termsOfService,
-                    'Not yet published. Contact ' + publicLegal.contactEmail,
-                  );
-                }
-              }}>
-              {l10n.about.termsOfService}
-            </Button>
-          </View>
-        </View>
-      </ScrollView>
+                    'Unable to open privacy policy',
+                    publicLegal.contactEmail,
+                  ),
+                );
+              } else {
+                Alert.alert(
+                  l10n.about.privacyPolicy,
+                  'Draft — not yet published. For privacy questions, contact ' +
+                    publicLegal.contactEmail,
+                );
+              }
+            }}>
+            {l10n.about.privacyPolicy}
+          </Button>
+          <Button
+            mode="text"
+            onPress={() => {
+              const url = publishedLegalUrl(publicLegal.termsUrl);
+              if (url) {
+                void Linking.openURL(url).catch(() =>
+                  Alert.alert('Unable to open terms', publicLegal.contactEmail),
+                );
+              } else {
+                Alert.alert(
+                  l10n.about.termsOfService,
+                  'Not yet published. Contact ' + publicLegal.contactEmail,
+                );
+              }
+            }}>
+            {l10n.about.termsOfService}
+          </Button>
+        </ThreadSection>
+      </ThreadPage>
 
       <Sheet
         title={l10n.feedback.title}

@@ -9,21 +9,20 @@
  * Omitted routineId = create mode.
  */
 import React, {useCallback, useEffect, useState} from 'react';
-import {View, ScrollView, Alert} from 'react-native';
+import {View, Alert} from 'react-native';
 import {
   Text,
   Button,
   TextInput,
   SegmentedButtons,
-  Card,
   IconButton,
   HelperText,
-  Divider,
 } from 'react-native-paper';
 import {useNavigation, useRoute} from '@react-navigation/native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 
 import {useTheme} from '../../hooks';
+import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {routineStore} from '../../automation/routineStore';
 import {
   NodeSelector,
@@ -431,66 +430,69 @@ export const RoutineEditScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView
-      style={styles.safeArea}
-      edges={['top', 'bottom', 'left', 'right']}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Text variant="headlineSmall">
-          {routineId ? 'Edit routine' : 'New routine'}
-        </Text>
-        <TextInput
-          label="Routine name"
-          value={name}
-          onChangeText={setName}
-          maxLength={120}
-        />
-
-        <Text variant="titleMedium" style={styles.sectionTitle}>
-          Steps ({steps.length})
-        </Text>
-        {steps.map((step, index) => (
-          <Card key={index} style={styles.stepCard}>
-            <Card.Content style={styles.stepRow}>
-              <Text
-                variant="bodyMedium"
-                style={styles.stepTitle}
-                numberOfLines={3}>
-                {`${index + 1}. ${describeStep(step)}`}
-              </Text>
-              <StepRowActions
-                index={index}
-                isFirst={index === 0}
-                isLast={index === steps.length - 1}
-                onMove={handleMoveStep}
-                onRemove={handleRemoveStep}
-              />
-            </Card.Content>
-          </Card>
-        ))}
-
-        <Divider />
-        <Text variant="titleMedium">Add a step</Text>
-        <View style={styles.kindPicker}>
-          {KIND_ORDER.map(kind => (
-            <Button
-              key={kind}
-              mode={draft.kind === kind ? 'contained' : 'outlined'}
-              onPress={() => set('kind', kind)}
-              compact>
-              {KIND_LABELS[kind]}
-            </Button>
+    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+      <ThreadPage
+        title={routineId ? 'Edit routine' : 'New routine'}
+        eyebrow="Workspace / Routines"
+        description="Every action is yours. Name the task, order its steps, then save your sequence.">
+        <ThreadSection title="The task">
+          <TextInput
+            label="Routine name"
+            value={name}
+            onChangeText={setName}
+            maxLength={120}
+          />
+        </ThreadSection>
+        <ThreadSection
+          title={`Sequence · ${steps.length} steps`}
+          description="Use the arrows to reorder actions. Remove any step you don't want replayed.">
+          {steps.length === 0 ? (
+            <Text>No steps yet. Add your first action below.</Text>
+          ) : null}
+          {steps.map((step, index) => (
+            <View key={index} style={styles.stepCard}>
+              <View style={styles.stepRow}>
+                <Text
+                  variant="bodyMedium"
+                  style={styles.stepTitle}
+                  numberOfLines={3}>
+                  {`${index + 1}. ${describeStep(step)}`}
+                </Text>
+                <StepRowActions
+                  index={index}
+                  isFirst={index === 0}
+                  isLast={index === steps.length - 1}
+                  onMove={handleMoveStep}
+                  onRemove={handleRemoveStep}
+                />
+              </View>
+            </View>
           ))}
-        </View>
-        {renderDraftFields()}
-        {draftError ? (
-          <HelperText type="error" visible>
-            {draftError}
-          </HelperText>
-        ) : null}
-        <Button mode="outlined" onPress={handleAddStep} icon="plus">
-          Add step
-        </Button>
-
+        </ThreadSection>
+        <ThreadSection
+          title="Add a step"
+          description="Choose an action and define its target.">
+          <View style={styles.kindPicker}>
+            {KIND_ORDER.map(kind => (
+              <Button
+                key={kind}
+                mode={draft.kind === kind ? 'contained' : 'outlined'}
+                onPress={() => set('kind', kind)}
+                compact>
+                {KIND_LABELS[kind]}
+              </Button>
+            ))}
+          </View>
+          {renderDraftFields()}
+          {draftError ? (
+            <HelperText type="error" visible>
+              {draftError}
+            </HelperText>
+          ) : null}
+          <Button mode="outlined" onPress={handleAddStep} icon="plus">
+            Add step
+          </Button>
+        </ThreadSection>
         <Button
           mode="contained"
           onPress={handleSave}
@@ -499,7 +501,7 @@ export const RoutineEditScreen: React.FC = () => {
           style={styles.saveButton}>
           Save routine
         </Button>
-      </ScrollView>
+      </ThreadPage>
     </SafeAreaView>
   );
 };

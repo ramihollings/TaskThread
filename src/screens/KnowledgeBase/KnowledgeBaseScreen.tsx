@@ -1,6 +1,8 @@
 import * as React from 'react';
-import {ScrollView, TextInput, TouchableOpacity, View} from 'react-native';
-import {Text} from 'react-native-paper';
+import {TextInput, TouchableOpacity, View} from 'react-native';
+import {Button, Icon, Text} from 'react-native-paper';
+import {ThreadAvatar} from '../../components/ThreadAvatar';
+import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {SafeAreaView} from 'react-native-safe-area-context';
 
 import {useTheme} from '../../hooks';
@@ -28,13 +30,17 @@ export const KnowledgeBaseScreen: React.FC<KnowledgeBaseScreenProps> = ({
   const styles = createStyles(theme);
   const requestedId = route?.params?.articleId ?? initialArticleId;
   const [query, setQuery] = React.useState('');
+  const [category, setCategory] = React.useState<string | null>(null);
   const [openId, setOpenId] = React.useState<string | null>(
     requestedId && getKnowledgeArticle(requestedId) ? requestedId : null,
   );
 
   const results = React.useMemo(
-    () => searchKnowledgeBase(query),
-    [query],
+    () =>
+      searchKnowledgeBase(query).filter(
+        article => !category || article.category === category,
+      ),
+    [query, category],
   );
 
   const toggle = (article: KnowledgeArticle) => {
@@ -43,16 +49,19 @@ export const KnowledgeBaseScreen: React.FC<KnowledgeBaseScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-      <ScrollView
-        contentContainerStyle={styles.container}
-        keyboardShouldPersistTaps="handled">
-        <Text style={styles.eyebrow}>Help & knowledge base</Text>
-        <Text style={styles.title}>How Task Thread works</Text>
-        <Text style={styles.intro}>
-          Plain answers about Threads, models, privacy, Pro, and fixing
-          problems. Everything here lives in the app — no internet needed.
-        </Text>
-
+      <ThreadPage
+        title="How Task Thread works"
+        eyebrow="Help & knowledge base"
+        description="Plain answers, saved inside the app. Explore your workspace, find a model, or get unstuck — no internet needed.">
+        <View style={styles.helpIntro}>
+          <ThreadAvatar size={72} paused />
+          <View style={styles.helpIntroCopy}>
+            <Text variant="titleMedium">Find your next step</Text>
+            <Text style={styles.intro}>
+              Search a question or browse a topic below.
+            </Text>
+          </View>
+        </View>
         <View style={styles.searchBox}>
           <TextInput
             testID="kb-search"
@@ -67,6 +76,28 @@ export const KnowledgeBaseScreen: React.FC<KnowledgeBaseScreenProps> = ({
           />
         </View>
 
+        <View style={styles.categoryRow}>
+          <Button
+            compact
+            mode={category === null ? 'contained-tonal' : 'text'}
+            onPress={() => setCategory(null)}>
+            All topics
+          </Button>
+          {[
+            ...new Set(
+              searchKnowledgeBase('').map(article => article.category),
+            ),
+          ].map(value => (
+            <Button
+              key={value}
+              compact
+              mode={category === value ? 'contained-tonal' : 'text'}
+              onPress={() => setCategory(value)}>
+              {value}
+            </Button>
+          ))}
+        </View>
+        <Text style={styles.category}>{results.length} articles</Text>
         {results.length === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>Nothing matches that</Text>
@@ -78,7 +109,7 @@ export const KnowledgeBaseScreen: React.FC<KnowledgeBaseScreenProps> = ({
           results.map(article => {
             const open = openId === article.id;
             return (
-              <View key={article.id} style={styles.card}>
+              <ThreadSection key={article.id}>
                 <TouchableOpacity
                   testID={`kb-article-${article.id}`}
                   onPress={() => toggle(article)}
@@ -86,16 +117,23 @@ export const KnowledgeBaseScreen: React.FC<KnowledgeBaseScreenProps> = ({
                   accessibilityState={{expanded: open}}>
                   <Text style={styles.category}>{article.category}</Text>
                   <Text style={styles.articleTitle}>{article.title}</Text>
-                  <Text style={styles.chevron}>{open ? '▲' : '▼'}</Text>
+                  <View style={styles.articleAction}>
+                    <Text style={styles.chevron}>
+                      {open ? 'Close article' : 'Read article'}
+                    </Text>
+                    <Icon
+                      source={open ? 'minus' : 'arrow-right'}
+                      size={18}
+                      color={theme.colors.champagne}
+                    />
+                  </View>
                 </TouchableOpacity>
-                {open && (
-                  <Text style={styles.body}>{article.body}</Text>
-                )}
-              </View>
+                {open && <Text style={styles.body}>{article.body}</Text>}
+              </ThreadSection>
             );
           })
         )}
-      </ScrollView>
+      </ThreadPage>
     </SafeAreaView>
   );
 };

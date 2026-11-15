@@ -1,4 +1,5 @@
 import {WhisperEngine, pcmChunksToFloat32} from '../whisperEngine';
+import {WHISPER_MODEL_BYTES, WHISPER_MODEL_SHA256} from '../constants';
 
 function int16Chunk(values: number[]): Uint8Array {
   const bytes = new Uint8Array(values.length * 2);
@@ -39,9 +40,13 @@ describe('WhisperEngine', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     mockFs = {
-      exists: jest.fn().mockResolvedValue(false),
+      exists: jest.fn(async (path: string) => path.includes('.part-')),
       mkdir: jest.fn().mockResolvedValue(undefined),
       unlink: jest.fn().mockResolvedValue(undefined),
+      stat: jest.fn().mockResolvedValue({size: WHISPER_MODEL_BYTES}),
+      hash: jest.fn().mockResolvedValue(WHISPER_MODEL_SHA256),
+      moveFile: jest.fn().mockResolvedValue(undefined),
+      stopDownload: jest.fn(),
       downloadFile: jest.fn(() => ({
         jobId: 1,
         promise: Promise.resolve({statusCode: 200}),
@@ -98,11 +103,90 @@ describe('WhisperEngine', () => {
     expect(mockFs.downloadFile).toHaveBeenCalledWith(
       expect.objectContaining({
         fromUrl: expect.stringContaining('ggml-tiny.en.bin'),
-        toFile: modelPath,
+        toFile: expect.stringContaining(`${modelPath}.part-`),
       }),
     );
     expect(onProgress).toHaveBeenCalledWith(0.5);
     expect(onProgress).toHaveBeenCalledWith(1);
+    expect(mockFs.moveFile).toHaveBeenCalledWith(
+      expect.stringContaining('.part-'),
+      modelPath,
+    );
+  });
+
+  it('does not treat a partial or corrupt model as installed', async () => {
+    mockFs.exists.mockResolvedValue(true);
+    mockFs.stat.mockResolvedValue({size: 1024});
+    await expect(engine.isModelInstalled()).resolves.toBe(false);
+    mockFs.stat.mockResolvedValue({size: WHISPER_MODEL_BYTES});
+    mockFs.hash.mockResolvedValue('wrong');
+    await expect(engine.isModelInstalled()).resolves.toBe(false);
+  });
+
+  it('stops a model download and never publishes its cancelled partial file', async () => {
+    let resolve!: (value: any) => void;
+    mockFs.downloadFile.mockReturnValue({
+      jobId: 17,
+      promise: new Promise(r => {
+        resolve = r;
+      }),
+    });
+    const downloading = engine.downloadModel();
+    await Promise.resolve();
+    await Promise.resolve();
+    engine.cancelModelDownload();
+    resolve({statusCode: 200});
+    await expect(downloading).rejects.toThrow('cancelled');
+    expect(mockFs.stopDownload).toHaveBeenCalledWith(17);
+    expect(mockFs.moveFile).not.toHaveBeenCalled();
+  });
+
+  it('releases the context when microphone initialization fails', async () => {
+    mockStream.initialize.mockRejectedValueOnce(new Error('Mic unavailable'));
+    await expect(engine.startCapture()).rejects.toThrow('Mic unavailable');
+    expect(mockContext.release).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for a cancelled capture initialization before releasing ownership', async () => {
+    let initialize!: () => void;
+    mockStream.initialize.mockImplementationOnce(
+      () =>
+        new Promise<void>(resolve => {
+          initialize = resolve;
+        }),
+    );
+    const starting = engine.startCapture();
+    await Promise.resolve();
+    await Promise.resolve();
+    const cancelling = engine.cancelCapture();
+    initialize();
+    await expect(starting).rejects.toThrow('cancelled');
+    await cancelling;
+    expect(mockStream.start).not.toHaveBeenCalled();
+    expect(mockContext.release).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels a file transcription and waits before releasing its context', async () => {
+    let resolve!: (value: any) => void;
+    const stop = jest.fn().mockResolvedValue(undefined);
+    mockContext.transcribe = jest.fn(() => ({
+      stop,
+      promise: new Promise(r => {
+        resolve = r;
+      }),
+    }));
+    const controller = new AbortController();
+    const transcribing = engine.transcribeFile('/docs/meeting.wav', {
+      signal: controller.signal,
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    controller.abort();
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(mockContext.release).not.toHaveBeenCalled();
+    resolve({result: 'partial', isAborted: true});
+    await expect(transcribing).rejects.toThrow('cancelled');
+    expect(mockContext.release).toHaveBeenCalledTimes(1);
   });
 
   it('throws when the model download is not HTTP 200', async () => {

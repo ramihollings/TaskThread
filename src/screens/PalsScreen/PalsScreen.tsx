@@ -1,229 +1,157 @@
-import React, {useState, useEffect, useCallback} from 'react';
-import {
-  View,
-  FlatList,
-  RefreshControl,
-  useWindowDimensions,
-} from 'react-native';
-import {Text} from 'react-native-paper';
+import React, {useCallback, useState} from 'react';
+import {FlatList, RefreshControl, View} from 'react-native';
+import {Text, Searchbar} from 'react-native-paper';
 import {observer} from 'mobx-react-lite';
 
-
 import {useTheme} from '../../hooks';
-import Animated from 'react-native-reanimated';
-import {ThreadAvatar} from '../../components/ThreadAvatar';
-import {fadeInEntering} from '../../theme/transitions';
-import {createStyles} from './styles';
-import {chunkIntoRows, computePalGridLayout} from './palGridLayout';
-
-
-// Components
 import {
-  BottomActionBar,
-  BottomActionType,
-  ExpandableSearch,
-  FilterChips,
-  FilterType,
-  PalGridRow,
-} from './components';
-
-// Unified pal sheet component
+  ThreadAvatar,
+  useThreadAvatarConfig,
+} from '../../components/ThreadAvatar';
+import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
+import {PalHeaderRight} from '../../components/PalHeaderRight';
 import {PalSheet} from '../../components/PalsSheets';
-
-// Pal template factories
+import {createStyles} from './styles';
+import {FilterChips, FilterType} from './components';
+import {AddPalMenu} from './components/AddPalMenu';
+import {SquarePalCard} from './components/SquarePalCard';
 import {
   createNewAssistantPal,
   createNewRoleplayPal,
   createNewVideoPal,
   preparePalForEditing,
 } from '../../utils/pal-templates';
-
-// Services and stores
 import {palStore, Pal} from '../../store';
 import {hasVideoCapability} from '../../utils/pal-capabilities';
 
-// M1: NovaHub marketplace, auth, and purchase flows removed. This screen now
-// shows local pals only (create / edit / delete / chat). The marketplace
-// source is disabled, not stubbed behind a flag — see REBRAND.md.
 export const PalsScreen: React.FC = observer(() => {
   const theme = useTheme();
   const styles = createStyles(theme);
-  const {width: windowWidth} = useWindowDimensions();
-
-  // Navigation state
-  const [activeAction, setActiveAction] = useState<BottomActionType>('search');
+  const {config} = useThreadAvatarConfig();
+  const [query, setQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
-
-  // Search state
-  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
-  const [searchResults, setSearchResults] = useState<Pal[]>([]);
-
-  // Unified pal sheet state
-  const [showPalSheet, setShowPalSheet] = useState(false);
   const [currentPal, setCurrentPal] = useState<Partial<Pal> | null>(null);
-
-  // Loading state
   const [refreshing, setRefreshing] = useState(false);
 
-  // Refresh local data (re-read from the store; cheap, no network)
-  useEffect(() => {
-    loadData();
-  }, []);
-
   const handleCreatePal = (type: 'assistant' | 'roleplay' | 'video') => {
-    let newPal: Partial<Pal>;
-
-    switch (type) {
-      case 'assistant':
-        newPal = createNewAssistantPal();
-        break;
-      case 'roleplay':
-        newPal = createNewRoleplayPal();
-        break;
-      case 'video':
-        newPal = createNewVideoPal();
-        break;
-      default:
-        newPal = createNewAssistantPal();
-    }
-
-    setCurrentPal(newPal);
-    setShowPalSheet(true);
+    const factory =
+      type === 'video'
+        ? createNewVideoPal
+        : type === 'roleplay'
+          ? createNewRoleplayPal
+          : createNewAssistantPal;
+    setCurrentPal(factory());
   };
-
-  const loadData = async () => {
-    try {
-      // Local pals are already loaded by PalStore.initialize(); this just
-      // forces a re-render after refresh.
-      palStore.getAllPals();
-    } catch (error) {
-      console.error('Error loading data:', error);
-    }
-  };
-
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await loadData();
-    } catch (error) {
-      console.error('Error refreshing:', error);
+      palStore.getAllPals();
     } finally {
       setRefreshing(false);
     }
   }, []);
-
-  const handleActionPress = (action: BottomActionType) => {
-    setActiveAction(action);
-
-    switch (action) {
-      case 'search':
-        setIsSearchExpanded(!isSearchExpanded);
-        break;
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredData = palStore.getLocalPals().filter(pal => {
+    if (activeFilter === 'video' && !hasVideoCapability(pal)) {
+      return false;
     }
-  };
-
-  const handlePalPress = (pal: Pal) => {
-    // Local pal - open the edit sheet
-    handleEditPal(pal);
-  };
-
-  const handleEditPal = (pal: Pal) => {
-    const preparedPal = preparePalForEditing(pal);
-    setCurrentPal(preparedPal);
-    setShowPalSheet(true);
-  };
-
-  // Get filtered data based on current filter and search
-  const getFilteredData = (): Pal[] => {
-    if (isSearchExpanded && searchResults.length > 0) {
-      return searchResults;
-    }
-
-    const localPals = palStore.getLocalPals();
-
-    switch (activeFilter) {
-      case 'local':
-        return localPals;
-      case 'video':
-        return localPals.filter(p => hasVideoCapability(p));
-      case 'all':
-      default:
-        return localPals;
-    }
-  };
-
-  const renderEmptyState = () => (
-    <Animated.View entering={fadeInEntering} style={styles.emptyState}>
-      <ThreadAvatar size={72} aiState="IDLE" />
-      <Text style={styles.emptyStateText}>
-        {'No Threads yet.\nCreate your first Thread using the + button!'}
-      </Text>
-    </Animated.View>
-  );
-
-  const {columns, cardWidth} = computePalGridLayout(windowWidth);
-  const filteredData = getFilteredData();
-  const rows = chunkIntoRows(filteredData, columns);
+    return (
+      !normalizedQuery ||
+      `${pal.name || ''} ${pal.description || ''} ${pal.systemPrompt || ''}`
+        .toLowerCase()
+        .includes(normalizedQuery)
+    );
+  });
 
   return (
-    <View style={styles.container}>
-      {/* Expandable Search (local pals only) */}
-      <ExpandableSearch
-        isExpanded={isSearchExpanded}
-        onToggle={() => setIsSearchExpanded(!isSearchExpanded)}
-        onSearchResults={setSearchResults}
-      />
-
-      {/* Filter Chips */}
-      <FilterChips activeFilter={activeFilter} onFilterChange={setActiveFilter} />
-
-      {/* Main Content */}
-      <Animated.View entering={fadeInEntering} style={styles.listWrap}>
-        <FlatList
-          data={rows}
-          keyExtractor={row => row.key}
-          renderItem={({item}) => (
-            <PalGridRow
-              row={item}
-              cardWidth={cardWidth}
-              onPalPress={handlePalPress}
+    <ThreadPage
+      title="Assistant modes"
+      eyebrow="Your library"
+      description="Give your Thread a different focus for each kind of work."
+      action={<PalHeaderRight />}
+      scroll={false}
+      style={styles.container}>
+      <FlatList
+        data={filteredData}
+        keyExtractor={pal => pal.id}
+        renderItem={({item}) => (
+          <SquarePalCard
+            pal={item}
+            onPress={() => setCurrentPal(preparePalForEditing(item))}
+          />
+        )}
+        contentContainerStyle={styles.listContainer}
+        ListHeaderComponent={
+          <View style={styles.listHeader}>
+            <ThreadSection>
+              <View style={styles.identityRow}>
+                <ThreadAvatar size={88} aiState="IDLE" config={config} paused />
+                <View style={styles.identityCopy}>
+                  <Text variant="titleLarge">
+                    One Thread, many ways to work
+                  </Text>
+                  <Text style={styles.supporting}>
+                    Your personal avatar stays with you. Each mode keeps its own
+                    instructions, tools and preferred model.
+                  </Text>
+                </View>
+              </View>
+              <AddPalMenu
+                iconColor={theme.colors.primary}
+                iconSize={20}
+                onCreatePal={handleCreatePal}
+              />
+            </ThreadSection>
+            <Searchbar
+              placeholder="Search assistant modes"
+              value={query}
+              onChangeText={setQuery}
+              style={styles.search}
+              testID="search-input"
             />
-          )}
-          contentContainerStyle={styles.listContainer}
-          ListEmptyComponent={renderEmptyState}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              colors={[theme.colors.primary]}
+            <FilterChips
+              activeFilter={activeFilter}
+              onFilterChange={setActiveFilter}
             />
-          }
-          showsVerticalScrollIndicator={false}
-          testID="pals-flat-list"
-        />
-      </Animated.View>
-
-      {/* Bottom Action Bar */}
-      <BottomActionBar
-        activeAction={activeAction}
-        onActionPress={handleActionPress}
-        onCreatePal={handleCreatePal}
+            <Text style={styles.resultCount}>
+              {filteredData.length}{' '}
+              {filteredData.length === 1 ? 'mode' : 'modes'}
+            </Text>
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Text variant="titleMedium">
+              {normalizedQuery
+                ? 'No matching modes'
+                : 'Create your first Thread mode'}
+            </Text>
+            <Text style={styles.emptyStateText}>
+              {normalizedQuery
+                ? 'Try another search or change the filter.'
+                : 'Choose an assistant, roleplay or video mode above to get started.'}
+            </Text>
+          </View>
+        }
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[theme.colors.primary]}
+          />
+        }
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        testID="pals-flat-list"
       />
-
-      {/* Sheets */}
-
-      {/* Unified Pal Creation/Editing Sheet */}
-      {showPalSheet && currentPal && (
+      {currentPal && (
         <PalSheet
-          isVisible={showPalSheet}
-          onClose={() => {
-            setShowPalSheet(false);
-            setCurrentPal(null);
-          }}
+          isVisible
+          onClose={() => setCurrentPal(null)}
           pal={currentPal}
         />
       )}
-    </View>
+    </ThreadPage>
   );
 });
 

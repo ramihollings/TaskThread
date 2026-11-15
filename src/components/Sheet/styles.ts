@@ -5,14 +5,20 @@ export const styles = StyleSheet.create({
     position: 'relative',
   },
   closeBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     justifyContent: 'center',
     alignItems: 'center',
   },
   header: {
-    marginHorizontal: 16,
+    marginHorizontal: 20,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: 20,
+    gap: 12,
   },
+  identity: {flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12},
+  title: {flex: 1, flexShrink: 1},
 });

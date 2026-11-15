@@ -142,6 +142,16 @@ describe('design-token grep invariants', () => {
       // the Thread design language and deliberately consumes the new
       // token surface (section labels) like the screens above.
       'screens/Tutorial',
+      // Avatar workspace redesign: shared page/sheet composition and the
+      // recording/import workspace. Reviewed in DESIGN_LANGUAGE.md and
+      // docs/superpowers/specs/2026-11-14-avatar-workspace-redesign.md.
+      'components/Dialog/styles.ts',
+      'components/RemoteModelSheet/styles.ts',
+      'components/ServerDetailsSheet/styles.ts',
+      'components/Sheet/Sheet.tsx',
+      'components/ThreadScaffold/ThreadScaffold.tsx',
+      'components/VisionDownloadSheet/styles.ts',
+      'screens/CaptureScreen/CaptureScreen.tsx',
     ];
     const files = listFiles(SRC).filter(f => {
       const rel = path.relative(SRC, f).replace(/\\/g, '/');

@@ -1,6 +1,6 @@
 /* eslint-disable no-useless-escape */
 import React, {useState} from 'react';
-import {View, ScrollView} from 'react-native';
+import {View} from 'react-native';
 
 import {observer} from 'mobx-react';
 import {JinjaFormattedChatResult} from 'llama.rn';
@@ -22,6 +22,7 @@ import {
 import {Menu} from '../../../../components';
 
 import {useTheme} from '../../../../hooks';
+import {ThreadPage, ThreadSection} from '../../../../components/ThreadScaffold';
 
 import {createStyles} from './styles';
 
@@ -1204,120 +1205,116 @@ export const TestCompletionScreen: React.FC = observer(() => {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ScrollView style={styles.scrollView}>
-        <Card elevation={0} style={styles.card}>
-          <Card.Content>
-            <Text variant="titleLarge" style={styles.title}>
-              Completion Test Suite
-            </Text>
+      <ThreadPage
+        title="Completion test suite"
+        eyebrow="Developer tools / Model workbench"
+        description="Choose a test and inspect the model's formatted prompt, output, and runtime details.">
+        <ThreadSection title="Test setup">
+          {renderModelSelector()}
 
-            {renderModelSelector()}
+          {modelStore.loadingModel ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" />
+              <Text style={styles.loadingText}>Initializing model...</Text>
+            </View>
+          ) : (
+            <>
+              {!modelStore.engine ? (
+                <Text style={styles.warning}>
+                  Please select and initialize a model first
+                </Text>
+              ) : (
+                <>
+                  <Text style={styles.optionsHeader}>Test type</Text>
+                  <RadioButton.Group
+                    value={selectedTest}
+                    onValueChange={v => setSelectedTest(v as TestId)}>
+                    {TESTS.map(t => (
+                      <RadioButton.Item
+                        key={t.id}
+                        value={t.id}
+                        label={t.label}
+                        position="leading"
+                        labelStyle={styles.radioLabel}
+                        style={styles.radioItem}
+                      />
+                    ))}
+                  </RadioButton.Group>
 
-            {modelStore.loadingModel ? (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" />
-                <Text style={styles.loadingText}>Initializing model...</Text>
-              </View>
-            ) : (
-              <>
-                {!modelStore.engine ? (
-                  <Text style={styles.warning}>
-                    Please select and initialize a model first
+                  <Text style={styles.testDescription}>
+                    {activeTest.description}
                   </Text>
-                ) : (
-                  <>
-                    <Text style={styles.optionsHeader}>Test type</Text>
-                    <RadioButton.Group
-                      value={selectedTest}
-                      onValueChange={v => setSelectedTest(v as TestId)}>
-                      {TESTS.map(t => (
-                        <RadioButton.Item
-                          key={t.id}
-                          value={t.id}
-                          label={t.label}
-                          position="leading"
-                          labelStyle={styles.radioLabel}
-                          style={styles.radioItem}
-                        />
-                      ))}
-                    </RadioButton.Group>
 
-                    <Text style={styles.testDescription}>
-                      {activeTest.description}
-                    </Text>
+                  <View style={styles.testOptionsContainer}>
+                    <Text style={styles.optionLabel}>Use Jinja:</Text>
+                    <SegmentedButtons
+                      value={useJinja ? 'true' : 'false'}
+                      onValueChange={value => setUseJinja(value === 'true')}
+                      buttons={[
+                        {value: 'false', label: 'No'},
+                        {value: 'true', label: 'Yes'},
+                      ]}
+                    />
 
-                    <View style={styles.testOptionsContainer}>
-                      <Text style={styles.optionLabel}>Use Jinja:</Text>
+                    <View style={styles.jinjaOption}>
+                      <Text style={styles.optionLabel}>Enable thinking:</Text>
                       <SegmentedButtons
-                        value={useJinja ? 'true' : 'false'}
-                        onValueChange={value => setUseJinja(value === 'true')}
+                        value={enableThinking ? 'true' : 'false'}
+                        onValueChange={value =>
+                          setEnableThinking(value === 'true')
+                        }
                         buttons={[
-                          {value: 'false', label: 'No'},
-                          {value: 'true', label: 'Yes'},
+                          {value: 'false', label: 'Off'},
+                          {value: 'true', label: 'On'},
                         ]}
                       />
+                    </View>
 
+                    <View style={styles.jinjaOption}>
+                      <Text style={styles.optionLabel}>n_predict:</Text>
+                      <TextInput
+                        mode="outlined"
+                        dense
+                        keyboardType="number-pad"
+                        value={nPredict}
+                        onChangeText={setNPredict}
+                        style={styles.nPredictInput}
+                      />
+                    </View>
+
+                    {selectedTest === 'textCompletion' && (
                       <View style={styles.jinjaOption}>
-                        <Text style={styles.optionLabel}>Enable thinking:</Text>
+                        <Text style={styles.optionLabel}>
+                          Text Completion Method:
+                        </Text>
                         <SegmentedButtons
-                          value={enableThinking ? 'true' : 'false'}
-                          onValueChange={value =>
-                            setEnableThinking(value === 'true')
-                          }
+                          value={textCompletionMethod}
+                          onValueChange={setTextCompletionMethod}
                           buttons={[
-                            {value: 'false', label: 'Off'},
-                            {value: 'true', label: 'On'},
+                            {value: 'direct', label: 'Direct'},
+                            {value: 'formatted', label: 'Formatted'},
                           ]}
                         />
                       </View>
+                    )}
+                  </View>
 
-                      <View style={styles.jinjaOption}>
-                        <Text style={styles.optionLabel}>n_predict:</Text>
-                        <TextInput
-                          mode="outlined"
-                          dense
-                          keyboardType="number-pad"
-                          value={nPredict}
-                          onChangeText={setNPredict}
-                          style={styles.nPredictInput}
-                        />
-                      </View>
-
-                      {selectedTest === 'textCompletion' && (
-                        <View style={styles.jinjaOption}>
-                          <Text style={styles.optionLabel}>
-                            Text Completion Method:
-                          </Text>
-                          <SegmentedButtons
-                            value={textCompletionMethod}
-                            onValueChange={setTextCompletionMethod}
-                            buttons={[
-                              {value: 'direct', label: 'Direct'},
-                              {value: 'formatted', label: 'Formatted'},
-                            ]}
-                          />
-                        </View>
-                      )}
-                    </View>
-
-                    <Button
-                      mode="contained"
-                      onPress={activeTest.run}
-                      disabled={isRunning}
-                      style={styles.runButton}>
-                      {isRunning ? 'Running…' : `Run: ${activeTest.label}`}
-                    </Button>
-                  </>
-                )}
-              </>
-            )}
-
-            <View style={styles.resultsContainer}>
-              {renderResultCard(selectedTest, `${activeTest.label} Result`)}
-            </View>
-          </Card.Content>
-        </Card>
-      </ScrollView>
+                  <Button
+                    mode="contained"
+                    onPress={activeTest.run}
+                    disabled={isRunning}
+                    style={styles.runButton}>
+                    {isRunning ? 'Running…' : `Run: ${activeTest.label}`}
+                  </Button>
+                </>
+              )}
+            </>
+          )}
+        </ThreadSection>
+        <ThreadSection title="Output">
+          {renderResultCard(selectedTest, `${activeTest.label} Result`)}
+        </ThreadSection>
+      </ThreadPage>
     </SafeAreaView>
   );
 });

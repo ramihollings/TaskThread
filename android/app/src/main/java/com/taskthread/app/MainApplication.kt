@@ -13,6 +13,7 @@ import com.facebook.react.defaults.DefaultReactNativeHost
 import com.facebook.react.soloader.OpenSourceMergedSoMapping
 import com.facebook.soloader.SoLoader
 import com.taskthread.app.KeepAwakePackage
+import com.taskthread.app.audio.AudioNormalizerPackage
 import com.taskthread.app.HardwareInfoPackage
 import com.taskthread.app.download.DownloadPackage
 import com.taskthread.app.automation.AutomationPackage
@@ -27,6 +28,7 @@ class MainApplication : Application(), ReactApplication {
               // add(MyReactNativePackage())
               add(KeepAwakePackage())
               add(HardwareInfoPackage())
+              add(AudioNormalizerPackage())
               // LoopbackPackage is sideload-only (src/sideload/java) and
               // does not exist in the prod flavor, so load it by
               // reflection behind BuildConfig.PHONE_AGENT_ENABLED (true

@@ -330,3 +330,28 @@ describe('EmbeddedVideoView', () => {
     ).toBeTruthy();
   });
 });
+
+describe('camera workspace controls', () => {
+  it('pauses the camera and can resume without leaving the session', () => {
+    const {
+      useCameraPermission,
+      useCameraDevice,
+    } = require('react-native-vision-camera');
+    useCameraPermission.mockReturnValue({
+      hasPermission: true,
+      requestPermission: jest.fn(),
+    });
+    useCameraDevice.mockReturnValue({id: 'mock-device'});
+    const view = render(
+      <L10nContext.Provider value={l10n.en}>
+        <EmbeddedVideoView {...defaultProps} />
+      </L10nContext.Provider>,
+    );
+    expect(view.getByTestId('camera').props.isActive).toBe(true);
+    fireEvent.press(view.getByTestId('video-pause-button'));
+    expect(view.getByTestId('camera').props.isActive).toBe(false);
+    fireEvent.press(view.getByTestId('video-pause-button'));
+    expect(view.getByTestId('camera').props.isActive).toBe(true);
+    view.unmount();
+  });
+});

@@ -4,6 +4,7 @@ import {observer} from 'mobx-react';
 import {useNavigation, NavigationProp} from '@react-navigation/native';
 
 import {XIcon} from '../../assets/icons';
+import {ThreadAvatar} from '../ThreadAvatar';
 import {useTheme} from '../../hooks';
 import {modelStore, palStore, uiStore} from '../../store';
 import {L10nContext} from '../../utils';
@@ -60,7 +61,9 @@ export const DownloadBanner: React.FC = observer(() => {
     pal ? l10n.downloadBanner.titleByPal : l10n.downloadBanner.titleByModel
   ).replace('{{name}}', subject);
   const eta = visible.etaLabel || formatSize(visible.bytesTotal);
-  const clamped = Math.max(0, Math.min(100, visible.progress));
+  const clamped = Number.isFinite(visible.progress)
+    ? Math.max(0, Math.min(100, visible.progress))
+    : 0;
   const extraCount = Math.max(0, modelStore.activeDownloads.length - 1);
   const extraLabel = l10n.downloadBanner.extraInProgress.replace(
     '{{count}}',
@@ -69,59 +72,70 @@ export const DownloadBanner: React.FC = observer(() => {
 
   return (
     <View style={styles.root}>
-      <Pressable
-        testID="download-banner"
-        accessibilityRole="button"
-        accessibilityLabel={
-          extraCount > 0
-            ? `${title}, ${eta}, ${extraLabel}`
-            : `${title}, ${eta}`
-        }
-        onPress={() => navigation.navigate(ROUTES.MODELS as never)}
-        style={styles.body}>
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={[
-            styles.avatar,
-            pal?.color?.[0] ? {backgroundColor: pal.color[0]} : null,
-          ]}
-        />
-        <View style={styles.content}>
-          <View style={styles.titleRow}>
-            <Text style={styles.title} numberOfLines={1} ellipsizeMode="tail">
-              {title}
-            </Text>
-            {extraCount > 0 ? (
-              <View testID="download-banner-extra-badge" style={styles.badge}>
-                <Text style={styles.badgeText}>{`+${extraCount}`}</Text>
-              </View>
-            ) : null}
-            {eta ? <Text style={styles.eta}>{eta}</Text> : null}
+      <View style={styles.mainRow}>
+        <Pressable
+          testID="download-banner"
+          accessibilityRole="button"
+          accessibilityLabel={
+            extraCount > 0
+              ? `${title}, ${eta}, ${extraLabel}`
+              : `${title}, ${eta}`
+          }
+          onPress={() => navigation.navigate(ROUTES.MODELS as never)}
+          style={styles.body}>
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants">
+            <ThreadAvatar size={36} paused />
           </View>
-          <View style={styles.track}>
-            <View style={[styles.fill, {width: `${clamped}%`}]} />
+          <View style={styles.content}>
+            <View style={styles.titleRow}>
+              <Text style={styles.title} numberOfLines={2} ellipsizeMode="tail">
+                {title}
+              </Text>
+              {extraCount > 0 ? (
+                <View testID="download-banner-extra-badge" style={styles.badge}>
+                  <Text style={styles.badgeText}>{`+${extraCount}`}</Text>
+                </View>
+              ) : null}
+            </View>
+            <Text
+              style={
+                styles.eta
+              }>{`${Math.round(clamped)}%${eta ? ` · ${eta}` : ''}`}</Text>
           </View>
-        </View>
-      </Pressable>
-      <Pressable
-        testID="download-banner-stop"
-        accessibilityRole="button"
-        accessibilityLabel={l10n.common.stop}
-        onPress={() => modelStore.cancelDownload(visible.modelId)}
-        style={styles.stop}
-        hitSlop={8}>
-        <Text style={styles.stopText}>{l10n.common.stop}</Text>
-      </Pressable>
-      <Pressable
-        testID="download-banner-dismiss"
-        accessibilityRole="button"
-        accessibilityLabel={l10n.common.dismiss}
-        onPress={() => uiStore.dismissDownloadBanner(visible.modelId)}
-        style={styles.dismiss}
-        hitSlop={8}>
-        <XIcon width={14} height={14} stroke={theme.colors.onSurfaceVariant} />
-      </Pressable>
+        </Pressable>
+        <Pressable
+          testID="download-banner-stop"
+          accessibilityRole="button"
+          accessibilityLabel={l10n.common.stop}
+          onPress={() => modelStore.cancelDownload(visible.modelId)}
+          style={styles.stop}
+          hitSlop={8}>
+          <Text style={styles.stopText}>{l10n.common.stop}</Text>
+        </Pressable>
+        <Pressable
+          testID="download-banner-dismiss"
+          accessibilityRole="button"
+          accessibilityLabel={l10n.common.dismiss}
+          onPress={() => uiStore.dismissDownloadBanner(visible.modelId)}
+          style={styles.dismiss}
+          hitSlop={8}>
+          <XIcon
+            width={14}
+            height={14}
+            stroke={theme.colors.onSurfaceVariant}
+          />
+        </Pressable>
+      </View>
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={title}
+        accessibilityValue={{min: 0, max: 100, now: Math.round(clamped)}}
+        style={styles.track}>
+        <View style={[styles.fill, {width: `${clamped}%`}]} />
+      </View>
     </View>
   );
 });

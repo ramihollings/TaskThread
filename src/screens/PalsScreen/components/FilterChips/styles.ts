@@ -6,18 +6,16 @@ export const createStyles = (theme: Theme) =>
     container: {
       backgroundColor: theme.colors.background,
       paddingVertical: 8,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: theme.colors.divider,
     },
     scrollContent: {
-      paddingHorizontal: 16,
+      paddingHorizontal: 0,
       gap: 8,
     },
     chip: {
       borderColor: theme.colors.border,
       backgroundColor: theme.colors.surface,
       borderRadius: 20,
-      height: 32,
+      minHeight: 36,
     },
     activeChip: {
       backgroundColor: theme.colors.surface,

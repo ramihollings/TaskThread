@@ -57,7 +57,7 @@
 		<true/>
 	</dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Task Thread uses your microphone to turn your speech into text. On-device transcription keeps audio on your phone; the cloud fallback sends it only to the AI provider you connected.</string>
+	<string>Task Thread uses your microphone for dictation and meeting recordings you start. Meeting audio is transcribed on your device. For dictation, audio is sent to your connected provider only when you explicitly choose cloud voice.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Task Thread uses your camera to capture images and video for AI analysis. Images may be sent to your connected provider when you use cloud models.</string>
 	<key>NSLocalNetworkUsageDescription</key>

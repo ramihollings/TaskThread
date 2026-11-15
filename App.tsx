@@ -1,5 +1,5 @@
 import * as React from 'react';
-import {Dimensions, StyleSheet, Text, View} from 'react-native';
+import {StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 
 import {observer} from 'mobx-react';
 import {isHydrated} from 'mobx-persist-store';
@@ -24,11 +24,14 @@ import {buildNavigationTheme} from './src/utils/navigationTheme';
 import {l10n, initLocale} from './src/locales';
 import {L10nContext} from './src/utils';
 import {ROUTES} from './src/utils/navigationConstants';
+import {AppNavigationShell} from './src/navigation/AppNavigationShell';
+import {ThreadHomeScreen} from './src/screens/ThreadHome';
+import {WorkspaceHomeScreen} from './src/screens/WorkspaceHome';
+import {LibraryHomeScreen} from './src/screens/LibraryHome';
+import {CaptureScreen} from './src/screens/CaptureScreen';
 
 import {
   SidebarContent,
-  ModelsHeaderRight,
-  PalHeaderRight,
   HeaderLeft,
   AppWithMigration,
   TTSSetupSheet,
@@ -77,8 +80,6 @@ const isDebugMode = __DEV__;
 
 const Drawer = createDrawerNavigator();
 
-const screenWidth = Dimensions.get('window').width;
-
 // Component that handles deep linking - must be inside NavigationContainer
 const DeepLinkHandler = () => {
   useDeepLinking();
@@ -115,6 +116,7 @@ const SwitchPoint: React.FC<SwitchPointProps> = observer(({drawer}) => {
 });
 
 const App = observer(() => {
+  const {width: screenWidth} = useWindowDimensions();
   const theme = useTheme();
   const styles = createStyles(theme);
   const currentL10n = l10n[uiStore.language];
@@ -190,7 +192,17 @@ const App = observer(() => {
                     <SwitchPoint
                       drawer={
                         <Drawer.Navigator
+                          initialRouteName={ROUTES.THREAD}
+                          backBehavior="history"
+                          layout={({children, state, navigation}) => (
+                            <AppNavigationShell
+                              routeName={state.routes[state.index].name}
+                              onNavigate={route => navigation.navigate(route)}>
+                              {children}
+                            </AppNavigationShell>
+                          )}
                           screenOptions={{
+                            headerTitle: '',
                             headerLeft: () => <HeaderLeft />,
                             drawerStyle: {
                               width:
@@ -207,6 +219,26 @@ const App = observer(() => {
                             <SidebarContent {...props} />
                           )}>
                           <Drawer.Screen
+                            name={ROUTES.THREAD}
+                            component={ThreadHomeScreen}
+                            options={{headerShown: false}}
+                          />
+                          <Drawer.Screen
+                            name={ROUTES.CAPTURE}
+                            component={CaptureScreen}
+                            options={{headerShown: false}}
+                          />
+                          <Drawer.Screen
+                            name={ROUTES.WORKSPACE}
+                            component={WorkspaceHomeScreen}
+                            options={{headerShown: false}}
+                          />
+                          <Drawer.Screen
+                            name={ROUTES.LIBRARY}
+                            component={LibraryHomeScreen}
+                            options={{headerShown: false}}
+                          />
+                          <Drawer.Screen
                             name={ROUTES.CHAT}
                             component={gestureHandlerRootHOC(ChatScreen)}
                             options={{
@@ -217,7 +249,6 @@ const App = observer(() => {
                             name={ROUTES.PALS}
                             component={gestureHandlerRootHOC(PalsScreen)}
                             options={{
-                              headerRight: () => <PalHeaderRight />,
                               headerStyle: styles.headerWithoutDivider,
                               title: currentL10n.screenTitles.pals,
                             }}
@@ -234,7 +265,6 @@ const App = observer(() => {
                             name={ROUTES.MODELS}
                             component={gestureHandlerRootHOC(ModelsScreen)}
                             options={{
-                              headerRight: () => <ModelsHeaderRight />,
                               headerStyle: styles.headerWithoutDivider,
                               title: currentL10n.screenTitles.models,
                             }}
@@ -315,7 +345,9 @@ const App = observer(() => {
                           />
                           <Drawer.Screen
                             name={ROUTES.RECORD_ROUTINE}
-                            component={gestureHandlerRootHOC(RecordRoutineScreen)}
+                            component={gestureHandlerRootHOC(
+                              RecordRoutineScreen,
+                            )}
                             options={{
                               headerStyle: styles.headerWithoutDivider,
                               title: 'Record Routine',
@@ -344,7 +376,9 @@ const App = observer(() => {
                           {__PHONE_AGENT__ && (
                             <Drawer.Screen
                               name={ROUTES.PHONE_AGENT}
-                              component={gestureHandlerRootHOC(PhoneAgentScreen)}
+                              component={gestureHandlerRootHOC(
+                                PhoneAgentScreen,
+                              )}
                               options={{
                                 headerStyle: styles.headerWithoutDivider,
                                 title: 'Phone Agent',
@@ -353,7 +387,8 @@ const App = observer(() => {
                           )}
 
                           {/* Only show Dev Tools screen in debug mode */}
-                          {isDebugMode && (                            <Drawer.Screen
+                          {isDebugMode && (
+                            <Drawer.Screen
                               name={ROUTES.DEV_TOOLS}
                               component={gestureHandlerRootHOC(DevToolsScreen)}
                               options={{
@@ -388,7 +423,9 @@ const App = observer(() => {
                       }
                     />
                     <TTSSetupSheet />
-                    <DownloadOverlay />
+                    {!uiStore.hasCompletedOnboarding ? (
+                      <DownloadOverlay floating />
+                    ) : null}
                     <HubRunSheetHost />
                   </BottomSheetModalProvider>
                 </NavigationContainer>
@@ -449,9 +486,7 @@ const splashStyles = StyleSheet.create({
 // recorded a stage, and only so the user can read it back if the app
 // crashes again during startup.
 const HydrationHold = () => {
-  const [previousStage, setPreviousStage] = React.useState<string | null>(
-    null,
-  );
+  const [previousStage, setPreviousStage] = React.useState<string | null>(null);
   React.useEffect(() => {
     let mounted = true;
     void getPreviousStartupStage().then(record => {
@@ -467,9 +502,7 @@ const HydrationHold = () => {
     <View
       testID="hydration-splash"
       style={
-        uiStore.colorScheme === 'light'
-          ? splashStyles.light
-          : splashStyles.dark
+        uiStore.colorScheme === 'light' ? splashStyles.light : splashStyles.dark
       }>
       {previousStage ? (
         <Text testID="hydration-startup-stage" style={splashStyles.stageText}>

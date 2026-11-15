@@ -24,14 +24,14 @@ import type {initWhisper as initWhisperType, WhisperContext} from 'whisper.rn';
 import type {AudioStreamInterface} from 'whisper.rn/realtime-transcription';
 
 function getDefaultInitWhisper(): typeof initWhisperType {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const whisperRn = require('whisper.rn');
   return whisperRn.initWhisper;
 }
 
 function getDefaultAudioStream(): AudioStreamInterface {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const {AudioPcmStreamAdapter} = require('whisper.rn/realtime-transcription/adapters/AudioPcmStreamAdapter');
+  const {
+    AudioPcmStreamAdapter,
+  } = require('whisper.rn/realtime-transcription/adapters/AudioPcmStreamAdapter');
   return new AudioPcmStreamAdapter();
 }
 
@@ -41,6 +41,8 @@ import {
   STT_MIN_RECORDING_MS,
   STT_SAMPLE_RATE_HZ,
   WHISPER_MODEL_URL,
+  WHISPER_MODEL_BYTES,
+  WHISPER_MODEL_SHA256,
   getSttDir,
   getWhisperModelPath,
 } from './constants';
@@ -49,6 +51,10 @@ export interface WhisperEngineFs {
   exists: (path: string) => Promise<boolean>;
   mkdir: (path: string) => Promise<void>;
   unlink: (path: string) => Promise<void>;
+  stat: (path: string) => Promise<{size: number}>;
+  hash: (path: string, algorithm: string) => Promise<string>;
+  moveFile: (from: string, to: string) => Promise<void>;
+  stopDownload: (jobId: number) => void;
   downloadFile: (options: {
     fromUrl: string;
     toFile: string;
@@ -74,7 +80,9 @@ export interface WhisperEngineDeps {
  * Convert accumulated int16-LE PCM chunks to a single float32 array in
  * [-1, 1], as `transcribeData` expects. A trailing odd byte is dropped.
  */
-export function pcmChunksToFloat32(chunks: readonly Uint8Array[]): Float32Array {
+export function pcmChunksToFloat32(
+  chunks: readonly Uint8Array[],
+): Float32Array {
   let totalBytes = 0;
   for (const chunk of chunks) {
     totalBytes += chunk.length;
@@ -91,7 +99,7 @@ export function pcmChunksToFloat32(chunks: readonly Uint8Array[]): Float32Array 
       if (pendingLow === null) {
         pendingLow = byte;
       } else {
-        let value = pendingLow | (byte << 8);
+        let value = pendingLow + byte * 256;
         if (value >= 0x8000) {
           value -= 0x10000;
         }
@@ -113,16 +121,24 @@ export class WhisperEngine {
   private chunks: Uint8Array[] = [];
   private startedAtMs = 0;
   private autoStopTimer: unknown = null;
+  private download: {
+    generation: number;
+    jobId?: number;
+    cancelled: boolean;
+  } | null = null;
+  private downloadSequence = 0;
+  private operation: 'capture' | 'file' | null = null;
+  private transcriptionStop: (() => Promise<void>) | null = null;
+  private transcriptionPromise: Promise<unknown> | null = null;
+  private captureCancelled = false;
+  private captureStartPromise: Promise<void> | null = null;
 
   constructor(deps: WhisperEngineDeps = {}) {
     this.deps = {
       initWhisperFn:
-        deps.initWhisperFn ??
-        ((...args) => getDefaultInitWhisper()(...args)),
+        deps.initWhisperFn ?? ((...args) => getDefaultInitWhisper()(...args)),
       createAudioStream: deps.createAudioStream ?? getDefaultAudioStream,
-      fs:
-        deps.fs ??
-        (RNFS as unknown as WhisperEngineFs),
+      fs: deps.fs ?? (RNFS as unknown as WhisperEngineFs),
       setTimeoutFn: deps.setTimeoutFn,
       clearTimeoutFn: deps.clearTimeoutFn,
     };
@@ -134,11 +150,22 @@ export class WhisperEngine {
 
   async isModelInstalled(): Promise<boolean> {
     try {
-      return await this.deps.fs.exists(this.getModelPath());
+      return await this.validModel(this.getModelPath());
     } catch (err) {
       console.warn('[WhisperEngine] isModelInstalled check failed:', err);
       return false;
     }
+  }
+
+  private async validModel(path: string): Promise<boolean> {
+    if (!(await this.deps.fs.exists(path))) {
+      return false;
+    }
+    const info = await this.deps.fs.stat(path);
+    return (
+      info?.size === WHISPER_MODEL_BYTES &&
+      (await this.deps.fs.hash(path, 'sha256')) === WHISPER_MODEL_SHA256
+    );
   }
 
   /**
@@ -146,32 +173,82 @@ export class WhisperEngine {
    * Throws on a non-200 response or a network failure.
    */
   async downloadModel(onProgress?: (progress: number) => void): Promise<void> {
+    if (this.download) {
+      throw new Error('Whisper model is already downloading.');
+    }
+    const active = {
+      generation: ++this.downloadSequence,
+      jobId: undefined as number | undefined,
+      cancelled: false,
+    };
+    this.download = active;
+    const partialPath = `${this.getModelPath()}.part-${Date.now()}-${active.generation}`;
     const dir = getSttDir(this.deps.fs.DocumentDirectoryPath);
     try {
       await this.deps.fs.mkdir(dir);
     } catch {
       // Directory may already exist; the download below is the real check.
     }
-    const result = await this.deps.fs
-      .downloadFile({
+    try {
+      if (active.cancelled) {
+        throw new Error('Whisper model download cancelled.');
+      }
+      const job = this.deps.fs.downloadFile({
         fromUrl: WHISPER_MODEL_URL,
-        toFile: this.getModelPath(),
+        toFile: partialPath,
         background: false,
         discretionary: false,
         cacheable: false,
         progressInterval: 500,
         progress: res => {
           const total = res.contentLength || 1;
-          onProgress?.(Math.min(1, res.bytesWritten / total));
+          if (!active.cancelled) {
+            onProgress?.(Math.min(0.99, res.bytesWritten / total));
+          }
         },
-      })
-      .promise;
-    if (result.statusCode !== 200) {
-      throw new Error(
-        `Failed to download Whisper model: HTTP ${result.statusCode}`,
-      );
+      });
+      active.jobId = job.jobId;
+      const result = await job.promise;
+      if (active.cancelled) {
+        throw new Error('Whisper model download cancelled.');
+      }
+      if (result.statusCode !== 200) {
+        throw new Error(
+          `Failed to download Whisper model: HTTP ${result.statusCode}`,
+        );
+      }
+      if (!(await this.validModel(partialPath))) {
+        throw new Error(
+          'Downloaded Whisper model failed its integrity check. Please retry.',
+        );
+      }
+      if (active.cancelled) {
+        throw new Error('Whisper model download cancelled.');
+      }
+      if (await this.deps.fs.exists(this.getModelPath())) {
+        await this.deps.fs.unlink(this.getModelPath());
+      }
+      await this.deps.fs.moveFile(partialPath, this.getModelPath());
+      onProgress?.(1);
+    } finally {
+      try {
+        await this.deps.fs.unlink(partialPath);
+      } catch {
+        // Successfully promoted or already removed.
+      }
+      if (this.download === active) {
+        this.download = null;
+      }
     }
-    onProgress?.(1);
+  }
+
+  cancelModelDownload(): void {
+    if (this.download) {
+      this.download.cancelled = true;
+      if (this.download.jobId !== undefined) {
+        this.deps.fs.stopDownload(this.download.jobId);
+      }
+    }
   }
 
   /** Delete the model file (e.g. after a cancelled download). */
@@ -193,33 +270,59 @@ export class WhisperEngine {
    * the mic permission and the downloaded model — this method never
    * prompts and never downloads.
    */
-  async startCapture(onAutoStop?: () => void): Promise<void> {
-    if (this.stream) {
-      return;
+  startCapture(onAutoStop?: () => void): Promise<void> {
+    if (this.operation) {
+      return Promise.reject(new Error('Whisper is busy with another capture.'));
     }
-    this.context = await this.deps.initWhisperFn({
-      filePath: `file://${this.getModelPath()}`,
+    this.operation = 'capture';
+    this.captureCancelled = false;
+    const starting = this.initializeCapture(onAutoStop);
+    this.captureStartPromise = starting;
+    return starting.finally(() => {
+      this.captureStartPromise = null;
     });
-    const stream = this.deps.createAudioStream();
-    await stream.initialize({
-      sampleRate: STT_SAMPLE_RATE_HZ,
-      channels: 1,
-      bitsPerSample: 16,
-    });
-    this.chunks = [];
-    this.startedAtMs = Date.now();
-    stream.onData(data => {
-      this.chunks.push(data.data);
-    });
-    stream.onError(error => {
-      console.warn('[WhisperEngine] audio stream error:', error);
-    });
-    await stream.start();
-    this.stream = stream;
-    const setTimeoutFn = this.deps.setTimeoutFn ?? setTimeout;
-    this.autoStopTimer = setTimeoutFn(() => {
-      void onAutoStop?.();
-    }, STT_MAX_RECORDING_MS);
+  }
+
+  private async initializeCapture(onAutoStop?: () => void): Promise<void> {
+    try {
+      this.context = await this.deps.initWhisperFn({
+        filePath: `file://${this.getModelPath()}`,
+      });
+      if (this.captureCancelled) {
+        throw new Error('Capture cancelled.');
+      }
+      const stream = this.deps.createAudioStream();
+      this.stream = stream;
+      await stream.initialize({
+        sampleRate: STT_SAMPLE_RATE_HZ,
+        channels: 1,
+        bitsPerSample: 16,
+      });
+      this.chunks = [];
+      this.startedAtMs = Date.now();
+      stream.onData(data => {
+        this.chunks.push(data.data);
+      });
+      stream.onError(error => {
+        console.warn('[WhisperEngine] audio stream error:', error);
+      });
+      if (this.captureCancelled) {
+        throw new Error('Capture cancelled.');
+      }
+      await stream.start();
+      if (this.captureCancelled) {
+        throw new Error('Capture cancelled.');
+      }
+      const setTimeoutFn = this.deps.setTimeoutFn ?? setTimeout;
+      this.autoStopTimer = setTimeoutFn(() => {
+        onAutoStop?.();
+      }, STT_MAX_RECORDING_MS);
+    } catch (error) {
+      await this.stopStream();
+      await this.releaseContext();
+      this.operation = null;
+      throw error;
+    }
   }
 
   /**
@@ -242,21 +345,90 @@ export class WhisperEngine {
       // pcm is freshly allocated by pcmChunksToFloat32 (new Float32Array),
       // so its buffer is always a plain ArrayBuffer. TS 5.9 types
       // TypedArray.buffer as ArrayBufferLike, hence the narrowing cast.
-      const {promise} = this.context.transcribeData(pcm.buffer as ArrayBuffer, {
-        language: STT_LANGUAGE,
-      });
-      const {result} = await promise;
+      const {promise, stop} = this.context.transcribeData(
+        pcm.buffer as ArrayBuffer,
+        {
+          language: STT_LANGUAGE,
+        },
+      );
+      this.transcriptionStop = stop;
+      this.transcriptionPromise = promise;
+      const {result, isAborted} = await promise;
+      if (this.captureCancelled || isAborted) {
+        return '';
+      }
       return (result ?? '').trim();
     } finally {
       await this.releaseContext();
+      this.transcriptionStop = null;
+      this.transcriptionPromise = null;
+      this.operation = null;
     }
   }
 
   /** Stop the mic and throw the captured audio away. */
   async cancelCapture(): Promise<void> {
+    this.captureCancelled = true;
+    await this.captureStartPromise?.catch(() => {});
+    await this.transcriptionStop?.();
+    if (this.transcriptionPromise) {
+      await this.transcriptionPromise.catch(() => {});
+      return;
+    }
     await this.stopStream();
     this.chunks = [];
     await this.releaseContext();
+    this.operation = null;
+  }
+
+  /** One bounded local WAV segment; caller retains its file for retry. */
+  async transcribeFile(
+    path: string,
+    options: {
+      signal?: AbortSignal;
+      onProgress?: (progress: number) => void;
+    } = {},
+  ): Promise<string> {
+    if (this.operation) {
+      throw new Error(
+        'Whisper is busy. Finish dictation before transcribing a meeting.',
+      );
+    }
+    if (options.signal?.aborted) {
+      throw new Error('Transcription cancelled.');
+    }
+    this.operation = 'file';
+    let stopPromise: Promise<void> | undefined;
+    const onAbort = () => {
+      stopPromise = this.transcriptionStop?.().catch(() => {});
+    };
+    options.signal?.addEventListener('abort', onAbort);
+    try {
+      this.context = await this.deps.initWhisperFn({
+        filePath: `file://${this.getModelPath()}`,
+      });
+      if (options.signal?.aborted) {
+        throw new Error('Transcription cancelled.');
+      }
+      const task = this.context.transcribe(path, {
+        language: STT_LANGUAGE,
+        onProgress: progress => options.onProgress?.(progress / 100),
+      });
+      this.transcriptionStop = task.stop;
+      this.transcriptionPromise = task.promise;
+      const result = await task.promise;
+      if (result.isAborted || options.signal?.aborted) {
+        throw new Error('Transcription cancelled.');
+      }
+      return result.result.trim();
+    } finally {
+      options.signal?.removeEventListener('abort', onAbort);
+      await stopPromise;
+      await this.releaseContext();
+      this.transcriptionStop = null;
+      this.transcriptionPromise = null;
+      this.operation = null;
+    }
   }
 
   private async stopStream(): Promise<void> {
@@ -280,13 +452,14 @@ export class WhisperEngine {
   }
 
   private async releaseContext(): Promise<void> {
-    if (this.context) {
+    const context = this.context;
+    this.context = null;
+    if (context) {
       try {
-        await this.context.release();
+        await context.release();
       } catch (err) {
         console.warn('[WhisperEngine] release context failed:', err);
       }
-      this.context = null;
     }
   }
 }

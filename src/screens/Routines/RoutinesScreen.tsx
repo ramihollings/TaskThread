@@ -19,17 +19,12 @@
  */
 import React, {useCallback, useRef, useState} from 'react';
 import {View, FlatList, Alert} from 'react-native';
-import {
-  Text,
-  Button,
-  Card,
-  FAB,
-  ActivityIndicator,
-  IconButton,
-} from 'react-native-paper';
+import {Text, Button, ActivityIndicator, IconButton} from 'react-native-paper';
 import {observer} from 'mobx-react-lite';
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
+import {ThreadAvatar} from '../../components/ThreadAvatar';
 
 import {useTheme} from '../../hooks';
 import Animated from 'react-native-reanimated';
@@ -218,52 +213,53 @@ export const RoutinesScreen: React.FC = observer(() => {
     ({item}: {item: Routine}) => {
       const running = runningId === item.id;
       return (
-        <Card style={styles.card}>
-          <Card.Title
-            title={item.name}
-            subtitle={`${item.steps.length} step(s) · updated ${formatUpdatedAt(item.updatedAt)}`}
-            right={props => (
-              <View style={styles.cardHeaderActions}>
-                <IconButton
-                  {...props}
-                  icon="pencil"
-                  accessibilityLabel={`Edit ${item.name}`}
-                  onPress={() => handleEdit(item)}
-                  disabled={runningId !== null}
-                />
-                <IconButton
-                  {...props}
-                  icon="delete"
-                  accessibilityLabel={`Delete ${item.name}`}
-                  onPress={() => handleDelete(item)}
-                  disabled={runningId !== null}
-                />
-              </View>
-            )}
-          />
-          <Card.Actions>
-            {running ? (
-              <>
-                <View style={styles.runningRow}>
-                  <ActivityIndicator size="small" />
-                  <Text variant="bodyMedium">
-                    {progress
-                      ? `Step ${progress.stepIndex + 1} of ${progress.totalSteps}…`
-                      : 'Starting…'}
-                  </Text>
-                </View>
-                <Button onPress={handleCancelRun}>Cancel</Button>
-              </>
-            ) : (
-              <Button
-                mode="contained"
-                onPress={() => handleRun(item)}
-                disabled={runningId !== null}>
-                Run
-              </Button>
-            )}
-          </Card.Actions>
-        </Card>
+        <ThreadSection style={styles.card}>
+          <View style={styles.cardHeading}>
+            <View style={styles.cardCopy}>
+              <Text variant="labelSmall">
+                {item.steps.length} steps · updated{' '}
+                {formatUpdatedAt(item.updatedAt)}
+              </Text>
+              <Text variant="titleLarge">{item.name}</Text>
+            </View>
+            <View style={styles.cardHeaderActions}>
+              <IconButton
+                icon="pencil-outline"
+                accessibilityLabel={`Edit ${item.name}`}
+                onPress={() => handleEdit(item)}
+                disabled={runningId !== null}
+              />
+              <IconButton
+                icon="delete-outline"
+                accessibilityLabel={`Delete ${item.name}`}
+                onPress={() => handleDelete(item)}
+                disabled={runningId !== null}
+              />
+            </View>
+          </View>
+          <Text variant="bodyMedium">
+            Your saved sequence of actions, replayed in the order you chose.
+          </Text>
+          {running ? (
+            <View style={styles.runningRow}>
+              <ActivityIndicator size="small" />
+              <Text variant="bodyMedium">
+                {progress
+                  ? `Step ${progress.stepIndex + 1} of ${progress.totalSteps}…`
+                  : 'Starting…'}
+              </Text>
+              <Button onPress={handleCancelRun}>Cancel</Button>
+            </View>
+          ) : (
+            <Button
+              mode="contained-tonal"
+              onPress={() => handleRun(item)}
+              disabled={runningId !== null}
+              icon="play">
+              Run
+            </Button>
+          )}
+        </ThreadSection>
       );
     },
     [
@@ -278,57 +274,74 @@ export const RoutinesScreen: React.FC = observer(() => {
   );
 
   return (
-    <SafeAreaView
-      style={styles.safeArea}
-      edges={['top', 'bottom', 'left', 'right']}>
-      <Animated.View entering={fadeInEntering} style={styles.container}>
-        {!isPro && (
-          <View style={styles.proBanner}>
-            <Text variant="bodyMedium" style={styles.proBannerText}>
-              Routines are a Task Thread Pro feature. Subscribe to create and run
-              your own automations.
-            </Text>
-            <Button
-              mode="contained"
-              onPress={() => setPaywallVisible(true)}
-              style={styles.proButton}>
-              Go Pro
-            </Button>
-          </View>
-        )}
-        {loading ? (
-          <View style={styles.loading}>
-            <ActivityIndicator />
-          </View>
-        ) : routines.length === 0 ? (
-          <View style={styles.empty}>
-            <Text variant="titleMedium">No routines yet</Text>
-            <Text variant="bodyMedium" style={styles.emptySub}>
-              Record yourself doing a task once, or build the steps manually —
-              Task Thread will replay them exactly, every time.
-            </Text>
-          </View>
-        ) : (
-          <FlatList
-            data={routines}
-            keyExtractor={item => item.id}
-            renderItem={renderItem}
-            contentContainerStyle={styles.listContent}
-          />
-        )}
-        <FAB
-          icon="plus"
-          accessibilityLabel="Create routine"
-          style={styles.fabCreate}
-          onPress={handleCreate}
+    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+      <ThreadPage
+        title="Routines"
+        eyebrow="Workspace"
+        description="Turn a repeat task into a sequence you control. Record your own actions or compose every step."
+        scroll={false}>
+        <FlatList
+          data={routines}
+          keyExtractor={item => item.id}
+          renderItem={renderItem}
+          contentContainerStyle={styles.listContent}
+          ListHeaderComponent={
+            <View style={styles.listHeader}>
+              {!isPro ? (
+                <ThreadSection
+                  title="Routines are a Task Thread Pro feature"
+                  description="Subscribe to create and run your own automations.">
+                  <Button
+                    mode="contained"
+                    onPress={() => setPaywallVisible(true)}>
+                    Go Pro
+                  </Button>
+                </ThreadSection>
+              ) : null}
+              <ThreadSection
+                title="Build your next routine"
+                description="Android accessibility access is required to record or run. You'll review what it can observe before enabling it.">
+                <View style={styles.createActions}>
+                  <Button
+                    mode="contained"
+                    icon="plus"
+                    accessibilityLabel="Create routine"
+                    onPress={handleCreate}>
+                    Build steps
+                  </Button>
+                  <Button
+                    mode="outlined"
+                    icon="record"
+                    accessibilityLabel="Record routine"
+                    onPress={handleRecord}>
+                    Record actions
+                  </Button>
+                </View>
+              </ThreadSection>
+              <Text variant="titleMedium">
+                Saved routines · {routines.length}
+              </Text>
+            </View>
+          }
+          ListEmptyComponent={
+            loading ? (
+              <View style={styles.loading}>
+                <ActivityIndicator />
+              </View>
+            ) : (
+              <Animated.View entering={fadeInEntering} style={styles.empty}>
+                <ThreadAvatar size={88} paused />
+                <Text variant="titleLarge">No routines yet</Text>
+                <Text variant="bodyMedium" style={styles.emptySub}>
+                  Record yourself doing a task once, or build the steps
+                  manually. Review the sequence before running it; some apps may
+                  restrict accessibility access.
+                </Text>
+              </Animated.View>
+            )
+          }
         />
-        <FAB
-          icon="record"
-          accessibilityLabel="Record routine"
-          style={styles.fabRecord}
-          onPress={handleRecord}
-        />
-      </Animated.View>
+      </ThreadPage>
       <ProPaywallSheet
         isVisible={paywallVisible}
         onClose={() => setPaywallVisible(false)}

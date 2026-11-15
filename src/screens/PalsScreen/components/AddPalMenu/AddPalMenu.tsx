@@ -1,6 +1,5 @@
 import React, {useState, useContext} from 'react';
-import {View, TouchableOpacity} from 'react-native';
-import {Text} from 'react-native-paper';
+import {Button} from 'react-native-paper';
 import {observer} from 'mobx-react-lite';
 
 import {PlusIcon} from '../../../../assets/icons';
@@ -47,15 +46,17 @@ export const AddPalMenu: React.FC<AddPalMenuProps> = observer(
         onDismiss={closeMenu}
         anchorPosition="top"
         anchor={
-          <TouchableOpacity
+          <Button
+            mode="contained-tonal"
             style={styles.addButton}
             onPress={openMenu}
-            testID="bottom-action-add">
-            <View style={styles.iconContainer}>
+            testID="bottom-action-add"
+            accessibilityLabel="Create an assistant mode"
+            icon={() => (
               <PlusIcon stroke={iconColor} width={iconSize} height={iconSize} />
-            </View>
-            <Text style={styles.actionLabel}>{l10n.palsScreen.addPal}</Text>
-          </TouchableOpacity>
+            )}>
+            Create a mode
+          </Button>
         }>
         <Menu.Item
           icon="account"

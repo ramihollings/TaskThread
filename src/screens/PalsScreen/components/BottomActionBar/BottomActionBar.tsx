@@ -85,7 +85,6 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = observer(
             iconSize={iconSize}
             onCreatePal={onCreatePal}
           />
-
         </View>
       </View>
     );

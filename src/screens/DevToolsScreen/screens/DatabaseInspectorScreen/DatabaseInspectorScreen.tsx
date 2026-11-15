@@ -8,8 +8,9 @@ import {
   Alert,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {Card, Button} from 'react-native-paper';
+import {Button} from 'react-native-paper';
 import {useTheme} from '../../../../hooks';
+import {ThreadPage, ThreadSection} from '../../../../components/ThreadScaffold';
 import type {Theme} from '../../../../utils/types';
 import {database} from '../../../../database';
 import {chatSessionRepository} from '../../../../repositories/ChatSessionRepository';
@@ -98,9 +99,10 @@ const DatabaseInspectorScreen = () => {
 
   const renderCollectionList = () => {
     return (
-      <Card style={styles.card}>
-        <Card.Title title="Database Collections" />
-        <Card.Content>
+      <ThreadSection
+        title="Database collections"
+        description="Choose a collection to inspect its records.">
+        <View>
           {COLLECTIONS.map(collectionName => (
             <TouchableOpacity
               key={collectionName}
@@ -112,8 +114,8 @@ const DatabaseInspectorScreen = () => {
               </Text>
             </TouchableOpacity>
           ))}
-        </Card.Content>
-        <Card.Actions style={styles.cardActionsColumn}>
+        </View>
+        <View style={styles.cardActionsColumn}>
           <View style={styles.buttonRow}>
             <Button onPress={loadAllCollections} mode="contained">
               Refresh
@@ -130,11 +132,11 @@ const DatabaseInspectorScreen = () => {
               onPress={resetPalMigration}
               mode="outlined"
               style={styles.resetButton}>
-              Reset Pal Migration
+              Reset Thread migration
             </Button>
           </View>
-        </Card.Actions>
-      </Card>
+        </View>
+      </ThreadSection>
     );
   };
 
@@ -146,12 +148,10 @@ const DatabaseInspectorScreen = () => {
     const records = collectionData[selectedCollection] || [];
 
     return (
-      <Card style={styles.card}>
-        <Card.Title
-          title={`${selectedCollection} (${records.length})`}
-          subtitle="Tap a record to view details"
-        />
-        <Card.Content>
+      <ThreadSection
+        title={`${selectedCollection} · ${records.length} records`}
+        description="Tap a record to view details.">
+        <View>
           <ScrollView style={styles.recordList}>
             {records.length === 0 ? (
               <Text style={styles.emptyText}>No records found</Text>
@@ -187,11 +187,11 @@ const DatabaseInspectorScreen = () => {
               ))
             )}
           </ScrollView>
-        </Card.Content>
-        <Card.Actions>
+        </View>
+        <View>
           <Button onPress={() => setSelectedCollection(null)}>Back</Button>
-        </Card.Actions>
-      </Card>
+        </View>
+      </ThreadSection>
     );
   };
 
@@ -287,14 +287,10 @@ const DatabaseInspectorScreen = () => {
     );
 
     return (
-      <Card style={styles.card}>
-        <Card.Title
-          title="Record Details"
-          subtitle={`${selectedCollection} (${currentIndex + 1}/${
-            records.length
-          })`}
-        />
-        <Card.Content>
+      <ThreadSection
+        title="Record details"
+        description={`${selectedCollection} · ${currentIndex + 1} of ${records.length}`}>
+        <View>
           <ScrollView style={styles.recordDetails}>
             {Object.entries(selectedRecord).map(([key, value]) => (
               <View key={key} style={styles.detailItem}>
@@ -341,8 +337,8 @@ const DatabaseInspectorScreen = () => {
               </View>
             )}
           </ScrollView>
-        </Card.Content>
-        <Card.Actions style={styles.cardActions}>
+        </View>
+        <View style={styles.cardActions}>
           <Button onPress={() => setSelectedRecord(null)} mode="outlined">
             Back
           </Button>
@@ -363,28 +359,27 @@ const DatabaseInspectorScreen = () => {
               Next
             </Button>
           </View>
-        </Card.Actions>
-      </Card>
+        </View>
+      </ThreadSection>
     );
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Database Inspector</Text>
-        <TouchableOpacity
-          style={styles.closeButton}
-          onPress={() => navigation.goBack()}>
-          <Text style={styles.closeButtonText}>Close</Text>
-        </TouchableOpacity>
-      </View>
-      <ScrollView style={styles.content}>
+      <ThreadPage
+        title="Database inspector"
+        eyebrow="Developer tools / Stored workspace"
+        description={
+          selectedCollection ||
+          'Inspect the records saved by this installation.'
+        }
+        action={<Button onPress={() => navigation.goBack()}>Close</Button>}>
         {selectedRecord
           ? renderRecordDetails()
           : selectedCollection
             ? renderRecordList()
             : renderCollectionList()}
-      </ScrollView>
+      </ThreadPage>
     </SafeAreaView>
   );
 };
@@ -397,6 +392,8 @@ const createStyles = (theme: Theme) =>
     },
     header: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 12,
       justifyContent: 'space-between',
       alignItems: 'center',
       padding: 16,
@@ -423,6 +420,8 @@ const createStyles = (theme: Theme) =>
     },
     collectionItem: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 12,
       justifyContent: 'space-between',
       paddingVertical: 12,
       borderBottomWidth: 1,
@@ -431,6 +430,8 @@ const createStyles = (theme: Theme) =>
     collectionName: {
       fontSize: 16,
       fontWeight: '500',
+      color: theme.colors.onSurface,
+      flex: 1,
     },
     recordCount: {
       color: theme.colors.textSecondary,
@@ -480,6 +481,8 @@ const createStyles = (theme: Theme) =>
     },
     cardActions: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 12,
       justifyContent: 'space-between',
       alignItems: 'center',
     },
@@ -533,8 +536,9 @@ const createStyles = (theme: Theme) =>
     },
     buttonRow: {
       flexDirection: 'row',
-      justifyContent: 'space-between',
+      flexWrap: 'wrap',
       gap: 8,
+      justifyContent: 'space-between',
     },
     resetButton: {
       flex: 1,

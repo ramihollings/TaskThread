@@ -9,17 +9,11 @@
  */
 import React from 'react';
 import {Alert} from 'react-native';
-import {
-  render,
-  fireEvent,
-  waitFor,
-} from '../../../../jest/test-utils';
+import {render, fireEvent, waitFor} from '../../../../jest/test-utils';
 import {PhoneAgentScreen} from '../PhoneAgentScreen';
 
 jest.mock('../../../phoneAgent', () => {
-  const {actionLabel} = jest.requireActual(
-    '../../../phoneAgent/labels',
-  );
+  const {actionLabel} = jest.requireActual('../../../phoneAgent/labels');
 
   // Plain function + manual async iterator (no async/generator syntax:
   // Babel helpers for those are out-of-scope inside a jest.mock factory).

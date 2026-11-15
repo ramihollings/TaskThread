@@ -16,13 +16,22 @@ export const createMemoriesStyles = (theme: Theme) =>
       opacity: 0.8,
     },
     listContent: {
-      paddingVertical: 8,
-      paddingBottom: 96,
+      paddingHorizontal: 20,
+      paddingBottom: 32,
+      gap: 14,
+      flexGrow: 1,
     },
     card: {
-      marginHorizontal: 16,
-      marginVertical: 8,
+      marginVertical: 0,
     },
+    listHeader: {gap: 16, marginBottom: 4},
+    cardHeading: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 8,
+    },
+    cardCopy: {flex: 1, minWidth: 140, gap: 8},
     kindLabel: {
       ...theme.typography.statusLabel,
       color: theme.colors.textSecondary,
@@ -40,13 +49,15 @@ export const createMemoriesStyles = (theme: Theme) =>
     },
     editorActions: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: 8,
     },
     empty: {
-      flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: 32,
+      paddingVertical: 32,
+      paddingHorizontal: 24,
+      gap: 12,
     },
     emptySub: {
       color: theme.colors.textSecondary,

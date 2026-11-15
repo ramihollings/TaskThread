@@ -4,53 +4,47 @@ import {Theme} from '../../utils/types';
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
+    container: {paddingHorizontal: 20},
+    listHeader: {gap: 16, marginBottom: 18},
+    introRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 16,
     },
-    searchBar: {
-      marginHorizontal: 16,
-      marginTop: 12,
-      marginBottom: 4,
-      backgroundColor: theme.colors.surfaceVariant,
-    },
-    chipsContainer: {
-      paddingHorizontal: 16,
-      paddingVertical: 8,
-      gap: 8,
-    },
-    chip: {
-      marginRight: 8,
-    },
-    listContainer: {
-      paddingHorizontal: 12,
-      paddingTop: 4,
-      paddingBottom: 32,
-    },
-    row: {
-      justifyContent: 'space-between',
-    },
+    introCopy: {flex: 1, minWidth: 180, gap: 8},
+    count: {color: theme.colors.textSecondary, paddingHorizontal: 4},
+    searchBar: {backgroundColor: theme.colors.surfaceVariant, borderRadius: 18},
+    chipsContainer: {paddingVertical: 8, gap: 8},
+    chip: {marginRight: 8},
+    listContainer: {paddingBottom: 36},
     cardWrapper: {
-      flex: 1,
-      margin: 4,
-      maxWidth: '48%',
+      width: '100%',
+      marginBottom: 14,
+      backgroundColor: theme.colors.surface,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+      borderRadius: 22,
     },
-    card: {
-      flex: 1,
+    cardContent: {padding: 20, gap: 8},
+    taskLabel: {
+      ...theme.fonts.labelSmall,
+      color: theme.colors.primary,
+      letterSpacing: 1,
     },
-    cardContent: {
-      paddingHorizontal: 12,
-      paddingVertical: 10,
+    openLabel: {
+      ...theme.fonts.labelMedium,
+      color: theme.colors.primary,
+      marginLeft: 'auto',
+      alignSelf: 'center',
     },
     cardHeader: {
       flexDirection: 'row',
       alignItems: 'flex-start',
       justifyContent: 'space-between',
+      gap: 12,
     },
-    cardTitle: {
-      flex: 1,
-      fontWeight: '600',
-    },
+    cardTitle: {flex: 1, fontWeight: '600'},
     favoriteButton: {
       margin: -8,
       marginLeft: 0,
@@ -58,10 +52,11 @@ export const createStyles = (theme: Theme) =>
     cardDescription: {
       color: theme.colors.onSurfaceVariant,
       marginTop: 4,
-      minHeight: 48,
+      lineHeight: 22,
     },
     cardFooter: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       marginTop: 8,
       gap: 6,
     },
@@ -95,8 +90,9 @@ export const createStyles = (theme: Theme) =>
     },
     // ── detail sheet ──────────────────────────────────────────────
     sheetContent: {
-      paddingHorizontal: 20,
-      paddingBottom: 16,
+      padding: 20,
+      paddingBottom: 32,
+      gap: 18,
     },
     sheetDescription: {
       color: theme.colors.onSurfaceVariant,
@@ -111,6 +107,8 @@ export const createStyles = (theme: Theme) =>
     },
     engineRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
       alignItems: 'center',
       justifyContent: 'space-between',
       backgroundColor: theme.colors.surfaceVariant,
@@ -121,17 +119,22 @@ export const createStyles = (theme: Theme) =>
     },
     engineInfo: {
       flex: 1,
+      minWidth: 130,
       marginRight: 8,
     },
     engineLabel: {
       color: theme.colors.onSurfaceVariant,
     },
     inputLabel: {
+      flex: 1,
+      minWidth: 130,
       marginTop: 8,
       marginBottom: 6,
     },
     inputLabelRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
       alignItems: 'center',
       justifyContent: 'space-between',
     },

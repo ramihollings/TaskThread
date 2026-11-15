@@ -6,14 +6,13 @@ import {Text, Chip, Button} from 'react-native-paper';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {BottomSheetFlatList} from '@gorhom/bottom-sheet';
 
-import {
-  Divider,
-  EnhancedSearchBar,
-  ModelTypeTag,
-  Sheet,
-} from '../../../../components';
+import {EnhancedSearchBar, ModelTypeTag, Sheet} from '../../../../components';
 
 import {useTheme} from '../../../../hooks';
+import {
+  ThreadAvatar,
+  useThreadAvatarConfig,
+} from '../../../../components/ThreadAvatar';
 
 import {createStyles} from './styles';
 
@@ -40,6 +39,7 @@ export const SearchView = observer(
     const l10n = useContext(L10nContext);
 
     const styles = createStyles(theme);
+    const {config} = useThreadAvatarConfig();
     const [searchQuery, setSearchQuery] = useState('');
     const lastOnEndReachedCall = useRef<number>(0);
 
@@ -78,15 +78,23 @@ export const SearchView = observer(
       return (
         <TouchableOpacity
           key={item.id}
+          style={styles.resultCard}
           onPress={() => onModelSelect(item)}
           accessible={true}
           accessibilityLabel={`${item.author} ${extractHFModelTitle(item.id)}`}
           testID={`hf-model-item-${item.id}`}>
-          <Text variant="labelMedium" style={styles.modelAuthor}>
-            {item.author}
-          </Text>
-          <View style={styles.modelNameContainer}>
-            <Text style={styles.modelName}>{extractHFModelTitle(item.id)}</Text>
+          <View style={styles.resultHeading}>
+            <ThreadAvatar size={40} config={config} paused />
+            <View style={styles.resultCopy}>
+              <Text variant="labelMedium" style={styles.modelAuthor}>
+                {item.author}
+              </Text>
+              <View style={styles.modelNameContainer}>
+                <Text style={styles.modelName}>
+                  {extractHFModelTitle(item.id)}
+                </Text>
+              </View>
+            </View>
           </View>
           <View style={styles.statsContainer}>
             {isVision && (
@@ -129,7 +137,7 @@ export const SearchView = observer(
               </Chip>
             )}
           </View>
-          <Divider style={styles.divider} />
+          <Text style={styles.openResult}>Explore files & requirements →</Text>
         </TouchableOpacity>
       );
     };
