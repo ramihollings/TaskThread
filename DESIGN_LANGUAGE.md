@@ -36,12 +36,25 @@ logos. Never restore the old B, yellow, or neural-network marks.
 **Elevation**: cards are flat (`elevation={0}`) with surface color
 doing the separation, matching the Settings cards.
 
+### Thread empty states
+
+The chat model-setup and Video Thread welcome screens use shared, locale-aware
+heading and body typography in `components/ChatEmptyPlaceholder/styles.ts` and
+`components/VideoPalEmptyPlaceholder/styles.ts`. Their larger Thread visuals,
+warm light surfaces and charcoal/champagne dark surfaces belong to the same
+identity as onboarding and App Info. Model selection and video controls keep
+their existing behavior.
+
+These two style files are intentional additions to the theme token consumer
+allow-list. The invariant still rejects new consumers elsewhere until their
+migration is documented and reviewed.
+
 ## Rules
 
 1. **Plain words win.** Say what the thing does, in the words a user
    would use: "Connect a provider", not "Configure API endpoint";
    "No model is loaded yet", not "Model not initialized". Ban
-   *initialize, endpoint, configuration, subscription SKU* from
+   _initialize, endpoint, configuration, subscription SKU_ from
    user-facing copy (code and docs may keep the precise terms).
 2. **One primary action per screen.** One `contained` button; everything
    else is `outlined` or `text`. If two actions feel primary, one of
@@ -75,22 +88,22 @@ doing the separation, matching the Settings cards.
 
 ## Applied in this pass (2026-10-21)
 
-| Screen | Before | After |
-| --- | --- | --- |
-| Settings (top level) | "Model Initialization Settings" | "Model startup" |
-| Settings | "Device Selection" / "Select compute device (CPU, GPU, or Hexagon NPU)" | "Device" / "Which processor runs the model: CPU, GPU, or Hexagon NPU." |
-| Settings | "Advanced Settings" | "Advanced" |
-| Settings | "Model Loading Settings" | "Model loading" |
-| Settings | "API Settings" (Hugging Face token card) | "Hugging Face token" |
-| Settings | "Cache & Storage" | "Storage" |
-| Settings | "App Settings" | "App" |
-| Chat | "Model not loaded. Please initialize the model." | "No model is loaded yet. Load a model to start chatting." |
-| Chat/generation | "Model context not initialized" | "No model is loaded yet" |
-| Paywall | "Price unavailable — the product isn't published in Play Console yet." | "Price not available right now. Try again later." |
-| Phone Agent (prod stub) | "Phone agent unavailable / …only included in the sideload build…" | "Phone agent not available / The phone agent isn't part of the Play Store version of Task Thread." |
-| Provider Connect (WS-C) | — | Built to this language from the start: "Connected accounts", "Connect a provider", plan cards with honest pending notes. No changes needed. |
-| Composio (WS-E) | — | Built to this language from the start: "Connect apps with Composio", one-line app blurbs, plain data-flow disclosure. No changes needed. |
-| Paywall (rest) | — | Already conformed ("Start free trial", "Best value", "Cancel anytime in Google Play"). No other changes. |
+| Screen                  | Before                                                                  | After                                                                                                                                       |
+| ----------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Settings (top level)    | "Model Initialization Settings"                                         | "Model startup"                                                                                                                             |
+| Settings                | "Device Selection" / "Select compute device (CPU, GPU, or Hexagon NPU)" | "Device" / "Which processor runs the model: CPU, GPU, or Hexagon NPU."                                                                      |
+| Settings                | "Advanced Settings"                                                     | "Advanced"                                                                                                                                  |
+| Settings                | "Model Loading Settings"                                                | "Model loading"                                                                                                                             |
+| Settings                | "API Settings" (Hugging Face token card)                                | "Hugging Face token"                                                                                                                        |
+| Settings                | "Cache & Storage"                                                       | "Storage"                                                                                                                                   |
+| Settings                | "App Settings"                                                          | "App"                                                                                                                                       |
+| Chat                    | "Model not loaded. Please initialize the model."                        | "No model is loaded yet. Load a model to start chatting."                                                                                   |
+| Chat/generation         | "Model context not initialized"                                         | "No model is loaded yet"                                                                                                                    |
+| Paywall                 | "Price unavailable — the product isn't published in Play Console yet."  | "Price not available right now. Try again later."                                                                                           |
+| Phone Agent (prod stub) | "Phone agent unavailable / …only included in the sideload build…"       | "Phone agent not available / The phone agent isn't part of the Play Store version of Task Thread."                                          |
+| Provider Connect (WS-C) | —                                                                       | Built to this language from the start: "Connected accounts", "Connect a provider", plan cards with honest pending notes. No changes needed. |
+| Composio (WS-E)         | —                                                                       | Built to this language from the start: "Connect apps with Composio", one-line app blurbs, plain data-flow disclosure. No changes needed.    |
+| Paywall (rest)          | —                                                                       | Already conformed ("Start free trial", "Best value", "Cancel anytime in Google Play"). No other changes.                                    |
 
 English strings only in this pass (`src/locales/en.json` values;
 keys unchanged). Other locales keep their existing translations of

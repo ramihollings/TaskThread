@@ -11,11 +11,10 @@
  *   - No `x1Theme`, `AppTheme.X1`, or `'x1'` colorScheme reference
  *     anywhere in `src/` production code (the legacy x1 theme has been
  *     removed).
- *   - The new token surface (`theme.typography.*`, `theme.radius.*`,
- *     `theme.stroke.*`) has ZERO production consumers in this slice.
- *     Future restyle slices will start to populate them; an
- *     early consumer would make this slice accidentally visible (which
- *     would violate the no-visual-regression invariant).
+ *   - The token surface (`theme.typography.*`, `theme.radius.*`,
+ *     `theme.stroke.*`) is restricted to reviewed migration surfaces.
+ *     New consumers require an explicit allow-list entry and a design
+ *     note, keeping unrelated screens from changing accidentally.
  *
  * Excluded from the walk:
  *   - `__tests__` and `__mocks__` directories
@@ -98,7 +97,7 @@ describe('design-token grep invariants', () => {
     });
   });
 
-  describe('no production consumer of new token surface yet', () => {
+  describe('token consumers stay within reviewed migration surfaces', () => {
     // Allow-listed files that legitimately reference the new keys:
     //   - the tokens module itself
     //   - the theme builder (`theme.ts`) and the hook (`useTheme.ts`)
@@ -125,6 +124,10 @@ describe('design-token grep invariants', () => {
       // labels and hairline strokes on the screens and components below.
       // These are deliberate consumers now, not foundation drift.
       'components/ChatHeaderTitle',
+      // Thread brand completion: these empty states deliberately use
+      // locale-aware headings/body type; see DESIGN_LANGUAGE.md.
+      'components/ChatEmptyPlaceholder/styles.ts',
+      'components/VideoPalEmptyPlaceholder/styles.ts',
       'components/PalsSheets',
       'components/TTSSetupSheet',
       'screens/AboutScreen',
@@ -166,10 +169,9 @@ describe('design-token grep invariants', () => {
           .map(o => `  - ${path.relative(SRC, o.file)}: ${o.match}`)
           .join('\n');
         throw new Error(
-          `New token surface has unexpected consumers ` +
-            `in this slice (invisible foundation should have zero):\n${detail}\n\n` +
-            `If this is intentional (a follow-up restyle slice landing in ` +
-            `the same PR), update the allow-list in invariants.test.ts.`,
+          `Token surface has consumers outside the reviewed migrations:\n${detail}\n\n` +
+            `If this is intentional, document the migration and update ` +
+            `the allow-list in invariants.test.ts.`,
         );
       }
       expect(offenders).toEqual([]);
