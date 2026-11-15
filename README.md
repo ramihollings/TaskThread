@@ -214,16 +214,16 @@ Provider credentials use OS credential storage in supported integrations, and au
 
 ## Get Task Thread
 
-Choose an Android edition from the [current release page](https://github.com/ramihollings/TaskThread/releases/tag/v1.17.3-test.20261114-brand2):
+Choose an Android edition from the [current release page](https://github.com/ramihollings/TaskThread/releases/tag/v1.18.0-test.20261115-avatar3):
 
-- [**Play edition APK**](https://github.com/ramihollings/TaskThread/releases/download/v1.17.3-test.20261114-brand2/TaskThread-1.17.3-build2-play-debug.apk)
-- [**Sideload edition APK**](https://github.com/ramihollings/TaskThread/releases/download/v1.17.3-test.20261114-brand2/TaskThread-1.17.3-build2-sideload-debug.apk)
+- [**Play edition APK**](https://github.com/ramihollings/TaskThread/releases/download/v1.18.0-test.20261115-avatar3/TaskThread-1.18.0-build3-play-debug.apk)
+- [**Sideload edition APK**](https://github.com/ramihollings/TaskThread/releases/download/v1.18.0-test.20261115-avatar3/TaskThread-1.18.0-build3-sideload-debug.apk)
 
 Use the APK links above or expand **Assets** on the release page and select an `.apk` file. Sign into GitHub with repository access; the repository is private.
 
 **Visual refresh build 2** includes the new ribbon icon, filament welcome scenes, polished chat/video/App Info screens and updated English copy. On an existing installation, choose **App Info → Show intro again** to replay the welcome tour.
 
-**Current downloads are debug-signed Android test builds, version 1.17.3 / code 2.** They support Android 7+ (API 24), arm64-v8a and x86_64. Use a test device and preserve existing app data if an installed version has a different signing identity. [Install notes, checksums and the testing guide](docs/testing-handoff.md) accompany the builds. Google Play release preparation continues in the [submission documentation](docs/play-submission-requirements.md).
+**Current downloads are debug-signed Android test builds, version 1.18.0 / code 3.** They support Android 7+ (API 24), arm64-v8a and x86_64. Use a test device and preserve existing app data if an installed version has a different signing identity. [Install notes, checksums and the testing guide](docs/testing-handoff.md) accompany the builds. Google Play release preparation continues in the [submission documentation](docs/play-submission-requirements.md).
 
 ### Your first few minutes
 
