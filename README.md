@@ -24,6 +24,14 @@ Some days you need a writing partner. Some days you need a second pair of eyes, 
 
 Start a conversation, save the useful bits, and build your own collection of assistants, prompt Patterns and pinned Spaces. The glowing knot at the center of it all is **The Thread**—and you can make it yours, too.
 
+## How it fits together
+
+Choose a **model** to power the conversation, then pick a **Thread** to give it a role, instructions and tools. **Chat** is where you work through the task. A **Pattern** starts a focused new chat from a ready-made prompt; enabled **tools** let supported models search, calculate and work with your connected services.
+
+Keep useful context in **memory**, ask a Thread with the right tools to create a tracker or planner and pin it as a **Space · Pro**, or author repeatable Android steps in **Routines · Pro**. A Thread with routine tools can list and run the routines you've created. Start with a conversation, then add the pieces your work needs.
+
+_A writing partner today, a study companion tonight, a project workspace tomorrow—one app, with room to make it yours._
+
 ## Feature tour
 
 ### 🧠 Pick your model. Find your pace.
@@ -69,7 +77,7 @@ Patterns give recurring tasks a useful starting point. Browse **100 bundled Patt
 
 - Search by name, explore a category, and favorite the ones you reach for most.
 - Run a Pattern on pasted text or a **TXT/DOCX attachment**.
-- Follow the result in chat and stop a run when you need to change direction.
+- Open the result in its own chat, ask follow-up questions, and stop a run when you need to change direction. Patterns use the selected model and their suggested tools rather than the Thread staged for another chat.
 - Start with **15 free Patterns**; the full library is part of **Task Thread Pro**.
 
 _Try turning rough notes into an action plan, simplifying a tricky passage, or giving a draft a fresh angle._
@@ -206,6 +214,15 @@ Use the APK links above or expand **Assets** on the release page and select an `
 
 **Current downloads are debug-signed Android test builds, version 1.17.3 / code 2.** They support Android 7+ (API 24), arm64-v8a and x86_64. Use a test device and preserve existing app data if an installed version has a different signing identity. [Install notes, checksums and the testing guide](docs/testing-handoff.md) accompany the builds. Google Play release preparation continues in the [submission documentation](docs/play-submission-requirements.md).
 
+### Your first few minutes
+
+1. **Install an edition and open Task Thread.** Follow the welcome tour, or skip it and set things up at your own pace.
+2. **Choose your model.** Download and load a compatible on-device model, or connect a provider and select a cloud model. A downloaded local model lets you try local chat offline.
+3. **Meet a Thread.** Choose an assistant or create your own, send a question or an idea, and shape the conversation from there. Add tools when the job needs them.
+4. **Try a Pattern.** Pick one of the 15 free Patterns, add your text, and run it. Continue refining the result in its new chat; keep useful context in Memories and explore Spaces or Routines when you're ready.
+
+Already have the app? Your saved setup stays in place. **App Info → Show intro again** replays the tour; the searchable offline Help explains models, Threads, privacy and the rest of the workspace.
+
 ## For builders
 
 Built with **React Native 0.82.1**, **React 19**, **TypeScript**, **MobX**, **WatermelonDB**, **llama.rn**, **whisper.rn**, **ONNX Runtime**, **Reanimated** and **SVG**.
@@ -213,10 +230,10 @@ Built with **React Native 0.82.1**, **React 19**, **TypeScript**, **MobX**, **Wa
 <details>
 <summary><strong>Build from source</strong></summary>
 
-Use Node.js 22.21.0+, Yarn 1.22.22, JDK 17 and the Android SDK/NDK versions in the [build guide](BUILD_ON_YOUR_MACHINE.md). Current development is on `codex/taskthread-play-prep`.
+Use Node.js 22.21.0+, Yarn 1.22.22, JDK 17 and the Android SDK/NDK versions in the [build guide](BUILD_ON_YOUR_MACHINE.md). The integrated application lives on `main`; the downloads above identify the exact published test build.
 
 ```sh
-git clone --single-branch --branch codex/taskthread-play-prep https://github.com/ramihollings/TaskThread.git
+git clone --single-branch --branch main https://github.com/ramihollings/TaskThread.git
 cd TaskThread
 if [ ! -f .env ]; then
   cp .env.example .env
