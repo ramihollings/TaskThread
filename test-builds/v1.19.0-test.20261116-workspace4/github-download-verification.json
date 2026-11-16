@@ -1,0 +1,40 @@
+{
+  "checkedAt": "2026-11-16T11:02:05.559824+00:00",
+  "releaseId": 446920261,
+  "tag": "v1.19.0-test.20261116-workspace4",
+  "artifactCommit": "cde6f27497edbbe9012ca4ec968268f04b6f7d5c",
+  "sourceCommit": "c0dbbda54424958b9e456272e010ab09483919e9",
+  "publisherRun": "https://github.com/ramihollings/TaskThread/actions/runs/43853807336",
+  "publisherCommit": "b4c89469a59a28dabdd820d934bde55cb50fc2e3",
+  "method": "Authenticated gh release download of both full APK assets and SHA256SUMS.txt into a new empty directory; compared source bytes/size/SHA-256 and GitHub server digest. No repository raw/LFS download route.",
+  "files": [
+    {
+      "name": "SHA256SUMS.txt",
+      "assetId": 754511535,
+      "bytes": 216,
+      "sha256": "d6e843d09af2e6797f23bd2bb2c6f48c8b9cacae00a89198d2a305cd3e1f76d2",
+      "serverDigest": "sha256:d6e843d09af2e6797f23bd2bb2c6f48c8b9cacae00a89198d2a305cd3e1f76d2",
+      "browserDownloadUrl": "https://github.com/ramihollings/TaskThread/releases/download/v1.19.0-test.20261116-workspace4/SHA256SUMS.txt",
+      "fullDownloadVerified": true
+    },
+    {
+      "name": "TaskThread-1.19.0-build4-play-debug.apk",
+      "assetId": 754511537,
+      "bytes": 392324455,
+      "sha256": "55b0254e4facfbc2d501512cea29e84ae2e020a82a876d6018df6fc1d311b03d",
+      "serverDigest": "sha256:55b0254e4facfbc2d501512cea29e84ae2e020a82a876d6018df6fc1d311b03d",
+      "browserDownloadUrl": "https://github.com/ramihollings/TaskThread/releases/download/v1.19.0-test.20261116-workspace4/TaskThread-1.19.0-build4-play-debug.apk",
+      "fullDownloadVerified": true
+    },
+    {
+      "name": "TaskThread-1.19.0-build4-sideload-debug.apk",
+      "assetId": 754511538,
+      "bytes": 392416039,
+      "sha256": "ab94968123f1b70e9a963617bbd14cc68eddb29e105d7f6aac934087e8e023e8",
+      "serverDigest": "sha256:ab94968123f1b70e9a963617bbd14cc68eddb29e105d7f6aac934087e8e023e8",
+      "browserDownloadUrl": "https://github.com/ramihollings/TaskThread/releases/download/v1.19.0-test.20261116-workspace4/TaskThread-1.19.0-build4-sideload-debug.apk",
+      "fullDownloadVerified": true
+    }
+  ],
+  "passed": true
+}
