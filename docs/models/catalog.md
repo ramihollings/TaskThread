@@ -1,0 +1,13 @@
+# Model recommendations
+
+Task Thread owns the bundled Android/iOS catalogs in `src/store/bundledDeviceRules`. Onboarding and Library choose from the same device-filtered list. Minimum memory is in GiB; recommendations remain estimates, with the existing memory/context guards and local benchmarks deciding practical fit. Catalog presence is not a claim of device-tested performance.
+
+The prior upstream CDN URLs no longer work. There is deliberately no replacement public URL until Mr.Technology hosts a catalog. The source repository is private and cannot serve anonymous installed apps. The Library's **Update source** setting accepts an optional HTTPS URL, leaves the bundled list fully functional offline and displays update/fallback status. Checking never includes conversation text, documents, or provider/Hugging Face credentials. Disabling the feed restores the bundled list without deleting downloaded or user-added models.
+
+Remote feeds must match the platform, schema `1.3.0` (legacy `1.2.0-draft` parsing retained), exact `llama.rn@0.13.0-rc.9` runtime, monotonic `YYYY-MM-DD.revision`, and include candidates for every tier. Files, projectors and drafts require 40-character immutable HF revisions, sizes and 64-character SHA-256 identities. Inputs are bounded, unsafe paths rejected, ETags used, checks cached for 24 hours, and a validated last-good copy survives network failures. A manual check bypasses the freshness timer. User-selected feeds are trusted configuration, not signed publisher verification.
+
+Run `python3 scripts/refresh-model-catalog.py --output /tmp/catalog-proposal --version YYYY-MM-DD.1` to prepare metadata from the exact curated upstream files. The scheduled GitHub workflow saves a proposal artifact; it does not automatically promote popular models or publish a feed. Review model licenses, changes, runtime architecture support and device results before copying the proposal into the bundle or hosting platform JSON on mr.technology. Never claim new architecture support based on a GGUF extension alone.
+
+Pinned downloads are size/SHA-256 checked after download and again before loading targets, projectors and draft models. Existing installed files keep their recorded identity. Refreshing metadata never silently replaces downloaded bytes. General Hugging Face discovery/import remains available for models outside the curated set and retains its existing checks.
+
+The November 2026 catalog adds small Qwen coding/Qwen3.5 choices using architectures already available to prior onboarding, pins current upstream identities and corrects nonexistent iOS Gemma 4 `Q4_K_M` references to published `Q4_0` files. Metadata verification is not a substitute for the owner's device acceptance test.

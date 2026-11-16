@@ -1,3 +1,4 @@
+import {applyContentPolicy} from '../../services/privacy/contentPolicy';
 /**
  * Lane A — AutomationBridge tests. The NativeAutomation TurboModule spec is
  * mocked (hoisted), so the real TurboModuleRegistry is never touched.
@@ -177,4 +178,16 @@ describe('AutomationBridge', () => {
     bridge.openAccessibilitySettings();
     expect(mockNative.openAccessibilitySettings).toHaveBeenCalledTimes(1);
   });
+});
+
+it('rechecks local privacy after the native availability await before dispatching a routine action', async () => {
+  mockNative.isServiceEnabled.mockImplementation(async () => {
+    applyContentPolicy({hydrated: true, localOnly: true});
+    return true;
+  });
+  const bridge = new AutomationBridge(mockNative);
+  await expect(
+    bridge.performAction({type: 'set_text', nodeId: 1, text: 'private'}),
+  ).rejects.toThrow('Stay on this device');
+  expect(mockNative.performAction).not.toHaveBeenCalled();
 });

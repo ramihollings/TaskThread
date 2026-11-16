@@ -20,8 +20,10 @@ export type WorkspaceDestination = {
 export function getDestinationForRoute(route: string): PrimaryDestination {
   switch (route) {
     case ROUTES.CAPTURE:
+    case ROUTES.VOICE_CONVERSATION:
       return ROUTES.CAPTURE;
     case ROUTES.WORKSPACE:
+    case ROUTES.PROJECTS:
     case ROUTES.PATTERNS:
     case ROUTES.SPACES:
     case ROUTES.MEMORIES:
@@ -32,6 +34,8 @@ export function getDestinationForRoute(route: string): PrimaryDestination {
     case ROUTES.PHONE_AGENT:
       return ROUTES.WORKSPACE;
     case ROUTES.LIBRARY:
+    case ROUTES.DOCUMENTS:
+    case ROUTES.SKILLS:
     case ROUTES.MODELS:
     case ROUTES.PALS:
     case ROUTES.BENCHMARK:
@@ -51,6 +55,14 @@ export function getWorkspaceDestinations(
   phoneAgent: boolean,
 ): WorkspaceDestination[] {
   return [
+    {
+      route: ROUTES.PROJECTS,
+      title: 'Projects & tasks',
+      description:
+        'Keep conversations, documents, meeting actions and next steps together.',
+      icon: 'folder-outline',
+      label: 'Follow the thread',
+    },
     {
       route: ROUTES.PATTERNS,
       title: 'Patterns',

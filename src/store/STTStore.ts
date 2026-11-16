@@ -34,6 +34,9 @@ import {
   type WhisperEngine,
   type WhisperModelState,
 } from '../services/stt';
+import {stopMeetingPlayback} from '../services/meetings/playback';
+import {speechPack, SPEECH_LANGUAGES} from '../services/stt/speechPacks';
+import {isContentNetworkAllowed} from '../services/privacy/contentPolicy';
 import {resolveCloudTargetFromModels} from '../services/router/cloudTier';
 import type {CloudTarget} from '../services/router/types';
 // NOTE: the stores come from the barrel ('.'), NOT direct module imports.
@@ -106,9 +109,13 @@ export class STTStore {
   modelProgress = 0;
   /** Persisted backend preference. `auto` prefers on-device Whisper. */
   sourcePreference: SttSourcePreference = 'auto';
+  selectedPackId = 'tiny.en';
+  speechLanguage = 'auto';
+  private persistence: Promise<unknown> | undefined;
 
   private readonly deps: STTStoreDeps;
   private initialized = false;
+  private initialization: Promise<void> | null = null;
   private downloadGeneration = 0;
   private captureCloudChoice: CloudVoiceChoice | null = null;
   private captureGeneration = 0;
@@ -122,26 +129,121 @@ export class STTStore {
     makeAutoObservable(
       this,
       // `deps` is an injected, non-observable collaborator, not state.
-      {deps: false} as Parameters<typeof makeAutoObservable>[1],
+      {deps: false, persistence: false, initialization: false} as Parameters<
+        typeof makeAutoObservable
+      >[1],
       {autoBind: true},
     );
-    makePersistable(this, {
+    this.persistence = makePersistable(this, {
       name: 'STTStore',
-      properties: ['sourcePreference'],
+      properties: ['sourcePreference', 'selectedPackId', 'speechLanguage'],
       storage: AsyncStorage,
     });
   }
 
   /** Idempotent: checks whether the Whisper model is already on disk. */
-  async init(): Promise<void> {
-    if (this.initialized) {
-      return;
+  init(): Promise<void> {
+    if (this.initialization) {
+      return this.initialization;
     }
-    this.initialized = true;
-    const installed = await this.deps.engine.isModelInstalled();
-    runInAction(() => {
-      this.modelState = installed ? 'ready' : 'not-installed';
+    if (this.initialized) {
+      return Promise.resolve();
+    }
+    const task = (async () => {
+      await this.persistence;
+      let id = this.selectedPackId;
+      let language = this.speechLanguage;
+      try {
+        speechPack(id);
+      } catch {
+        id = 'tiny.en';
+      }
+      if (!SPEECH_LANGUAGES.some(item => item.id === language)) {
+        language = 'auto';
+      }
+      this.deps.engine.configure?.(id, language);
+      const installed = await this.deps.engine.isModelInstalled();
+      runInAction(() => {
+        this.selectedPackId = id;
+        this.speechLanguage = language;
+        this.modelState = installed ? 'ready' : 'not-installed';
+        this.initialized = true;
+      });
+    })().finally(() => {
+      this.initialization = null;
     });
+    this.initialization = task;
+    return task;
+  }
+
+  async refreshModelState(): Promise<boolean> {
+    await this.init();
+    const id = this.selectedPackId;
+    const installed = await this.deps.engine.isModelInstalled();
+    if (id === this.selectedPackId) {
+      runInAction(() => {
+        this.modelState = installed ? 'ready' : 'not-installed';
+      });
+    }
+    return installed;
+  }
+
+  async selectSpeechPack(
+    id: string,
+    language = this.speechLanguage,
+  ): Promise<void> {
+    if (!this.initialized) {
+      await this.init();
+    }
+    if (
+      this.isBusy ||
+      (this.deps.microphone ?? microphoneOwnership).currentOwner
+    ) {
+      throw new Error(
+        'Finish recording or transcription before changing the speech pack.',
+      );
+    }
+    speechPack(id);
+    if (!SPEECH_LANGUAGES.some(item => item.id === language)) {
+      throw new Error('Choose a supported language.');
+    }
+    this.deps.engine.configure(id, language);
+    this.selectedPackId = id;
+    this.speechLanguage = language;
+    this.modelState = 'unknown';
+    this.state = 'requesting-permission';
+    try {
+      const installed = await this.deps.engine.isModelInstalled();
+      runInAction(() => {
+        this.modelState = installed ? 'ready' : 'not-installed';
+      });
+    } finally {
+      runInAction(() => {
+        this.state = 'idle';
+      });
+    }
+  }
+
+  async removeSelectedSpeechPack(): Promise<void> {
+    await this.init();
+    if (
+      this.isBusy ||
+      (this.deps.microphone ?? microphoneOwnership).currentOwner
+    ) {
+      throw new Error('Finish the speech operation before removing its pack.');
+    }
+    this.state = 'requesting-permission';
+    try {
+      await this.deps.engine.deleteModel();
+      runInAction(() => {
+        this.modelState = 'not-installed';
+        this.modelProgress = 0;
+      });
+    } finally {
+      runInAction(() => {
+        this.state = 'idle';
+      });
+    }
   }
 
   get isListening(): boolean {
@@ -188,6 +290,9 @@ export class STTStore {
    * after the user has moved on — the partial file is deleted instead.
    */
   async ensureModelDownload(): Promise<boolean> {
+    if (!this.initialized) {
+      await this.init();
+    }
     if (this.modelState === 'ready') {
       return true;
     }
@@ -265,6 +370,7 @@ export class STTStore {
   async startListening(
     rationale: MicPermissionRationale,
     cloudConsent?: CloudVoiceChoice,
+    options: {localOnly?: boolean} = {},
   ): Promise<void> {
     if (this.isBusy) {
       return;
@@ -276,6 +382,20 @@ export class STTStore {
       this.captureCloudChoice = null;
       this.error = null;
     });
+    if (!this.initialized) {
+      try {
+        await this.init();
+      } catch (error) {
+        runInAction(() => {
+          this.state = 'error';
+          this.error = toSttError('init-failed', String(error));
+        });
+        return;
+      }
+    }
+    if (generation !== this.captureGeneration) {
+      return;
+    }
     const permission = await this.deps.requestPermission(rationale);
     if (generation !== this.captureGeneration) {
       return;
@@ -294,8 +414,12 @@ export class STTStore {
     }
 
     // A failed local download preserves the error and offers an explicit retry.
+    const preference =
+      options.localOnly || !isContentNetworkAllowed()
+        ? 'on-device'
+        : this.sourcePreference;
     const cloudTarget = this.deps.getCloudTarget();
-    if (this.sourcePreference !== 'cloud' && this.modelState !== 'ready') {
+    if (preference !== 'cloud' && this.modelState !== 'ready') {
       if (!(await this.ensureModelDownload())) {
         return;
       }
@@ -304,7 +428,7 @@ export class STTStore {
       return;
     }
     const resolution = resolveSttSource({
-      preference: this.sourcePreference,
+      preference,
       modelReady: this.modelState === 'ready',
       cloudTarget,
     });
@@ -347,6 +471,10 @@ export class STTStore {
       runInAction(() => {
         this.state = 'requesting-permission';
       });
+      await stopMeetingPlayback();
+      if (generation !== this.captureGeneration) {
+        return;
+      }
       releaseMicrophone = (this.deps.microphone ?? microphoneOwnership).acquire(
         'dictation',
       );

@@ -1,3 +1,7 @@
+import {
+  assertContentNetworkAllowed,
+  withContentRequest,
+} from '../privacy/contentPolicy';
 /**
  * Cloud STT fallback: record to a file, then POST it to the user's
  * already-connected provider's OpenAI-compatible `/audio/transcriptions`
@@ -61,12 +65,14 @@ export interface CloudSttTarget {
 export async function startCloudRecording(
   deps: CloudSttDeps = {},
 ): Promise<string> {
+  assertContentNetworkAllowed('Cloud dictation');
   const recorder = deps.recorder ?? getDefaultRecorder();
   const dir = getSttDir(
     deps.documentDirectoryPath ?? RNFS.DocumentDirectoryPath,
   );
   await RNFS.mkdir(dir, {NSURLIsExcludedFromBackupKey: true});
   const uri = `${dir}/${CLOUD_RECORDING_FILENAME}`;
+  assertContentNetworkAllowed('Cloud dictation');
   return recorder.startRecorder(
     uri,
     CLOUD_RECORDER_AUDIO_SET as unknown as Record<string, unknown>,
@@ -105,11 +111,14 @@ export async function transcribeCloudAudio(
   if (target.apiKey) {
     headers.Authorization = `Bearer ${target.apiKey}`;
   }
-  const response = await fetchFn(`${baseUrl}${CLOUD_STT_PATH}`, {
-    method: 'POST',
-    headers,
-    body: form,
-  });
+  const response = await withContentRequest('Cloud dictation', signal =>
+    fetchFn(`${baseUrl}${CLOUD_STT_PATH}`, {
+      signal,
+      method: 'POST',
+      headers,
+      body: form,
+    }),
+  );
   if (!response.ok) {
     throw new Error(`Cloud transcription failed: HTTP ${response.status}`);
   }

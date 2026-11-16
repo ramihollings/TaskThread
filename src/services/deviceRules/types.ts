@@ -51,7 +51,12 @@ export interface Classifier {
 
 // Explicit projector reference for a multimodal candidate. The mmproj quant is
 // fixed by the authored hf_filename; the app does no quant-match discovery.
-export interface RuleMmproj {
+export interface FileIdentity {
+  revision?: string; // immutable Hugging Face commit SHA
+  sha256?: string; // expected downloaded bytes, not a local computed hash
+}
+
+export interface RuleMmproj extends FileIdentity {
   hfRepo: string;
   hfFilename: string;
   sizeBytes: number;
@@ -60,7 +65,7 @@ export interface RuleMmproj {
 
 // Unlike mmproj, the draft is usually a DIFFERENT repo, so it does not ride
 // hfAsModel sibling pairing and gets its own download stub.
-export interface RuleDraft {
+export interface RuleDraft extends FileIdentity {
   hfRepo: string;
   hfFilename: string;
   sizeBytes: number;
@@ -69,9 +74,9 @@ export interface RuleDraft {
 // One flat candidate from the wire `tiers[T].candidates[]` array (parsed into
 // the internal `tiers[T].models[]`). The app builds a minimal {hfModel,
 // modelFile} pair from it and feeds the unchanged hfAsModel; HF-derivable data
-// resolves at download. Informational fields (quant/obs_tg/sha256/native_low_bit)
-// are dropped at parse.
-export interface RuleCandidate {
+// resolves at download for legacy records. Pinned catalog candidates retain
+// revision/SHA-256 identity; hardware benchmark claims are not inferred.
+export interface RuleCandidate extends FileIdentity {
   model: string; // stable identity key, not used as the Model id
   displayName?: string; // optional UI name; falls back to the derived name
   hfRepo: string; // "author/repo"
@@ -79,6 +84,9 @@ export interface RuleCandidate {
   params?: number;
   sizeBytes?: number;
   minRamGb?: number;
+  purposes?: string[];
+  languages?: string[];
+  reviewedAt?: string;
   multimodal?: boolean;
   mmproj?: RuleMmproj; // present iff multimodal
   draft?: RuleDraft; // optional speculative-decoding draft model (cross-repo)
@@ -86,6 +94,7 @@ export interface RuleCandidate {
 
 export interface DeviceRules {
   schemaVersion: string;
+  runtime?: string;
   platform: string;
   rulesVersion: string;
   classifier: Classifier;

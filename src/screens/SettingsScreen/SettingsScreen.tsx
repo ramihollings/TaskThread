@@ -65,6 +65,7 @@ import {ConnectedAccountsSection} from './ConnectedAccountsSection';
 import {ComposioSection} from './ComposioSection';
 import {McpSection} from './McpSection';
 import {MemorySection} from './MemorySection';
+import {OfflineReadinessPanel} from '../../components/OfflineReadiness/OfflineReadinessPanel';
 
 import {
   modelStore,
@@ -507,6 +508,16 @@ export const SettingsScreen: React.FC = observer(() => {
             <McpSection embedded />
           </SettingsGroup>
 
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title="On-device workspace"
+            keywords="privacy offline local only readiness downloads">
+            <OfflineReadinessPanel
+              onOpenModels={() => navigation.navigate(ROUTES.MODELS)}
+              onOpenVoice={() => navigation.navigate(ROUTES.CAPTURE)}
+            />
+          </SettingsGroup>
           {/* Memory: durable notes, on-device consolidation */}
           <SettingsGroup
             onToggle={handleOutsidePress}

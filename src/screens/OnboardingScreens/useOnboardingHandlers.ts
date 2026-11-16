@@ -91,9 +91,16 @@ export const useOnboardingHandlers = (step: OnboardingStep) => {
       }
       const palDef = resolvePalForTopic(topic);
       const entry = palDef.models.find(m => entryId(m) === modelId);
-      const picked = entry
-        ? await modelStore.registerOnboardingPalModel(entry)
-        : undefined;
+      // Current onboarding selects the same device-filtered model as Library.
+      // A previously saved legacy onboarding selection still resumes safely.
+      const catalogModel = modelStore.models.find(
+        model => model.id === modelId && model.isRulePreset,
+      );
+      const picked =
+        catalogModel ||
+        (entry
+          ? await modelStore.registerOnboardingPalModel(entry)
+          : undefined);
       const greeting = palDef.greeting
         ? {
             text: palDef.greeting.text,

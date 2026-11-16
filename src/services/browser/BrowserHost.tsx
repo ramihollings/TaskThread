@@ -1,3 +1,8 @@
+import {
+  assertContentNetworkAllowed,
+  isContentNetworkAllowed,
+  subscribeContentPolicy,
+} from '../privacy/contentPolicy';
 import React, {useEffect, useRef, useState} from 'react';
 import {StyleSheet, View} from 'react-native';
 import {WebView} from 'react-native-webview';
@@ -43,18 +48,30 @@ export const BrowserHost: React.FC = () => {
     const runner = getDefaultBrowserRunner();
     const handle: BrowserHostHandle = {
       loadUrl(url) {
+        assertContentNetworkAllowed('Browser tools');
         // Bumping the nonce remounts the WebView, so re-navigating to
         // the URL already showing still performs a real load.
         setPage({uri: url, nonce: Date.now()});
       },
       injectJavaScript(script) {
+        assertContentNetworkAllowed('Browser tools');
         webViewRef.current?.injectJavaScript(script);
       },
     };
-    return runner.registerHost(handle);
+    const unregister = runner.registerHost(handle);
+    const unsubscribe = subscribeContentPolicy(() => {
+      if (!isContentNetworkAllowed()) {
+        webViewRef.current?.stopLoading?.();
+        setPage(null);
+      }
+    });
+    return () => {
+      unsubscribe();
+      unregister();
+    };
   }, []);
 
-  if (!page) {
+  if (!page || !isContentNetworkAllowed()) {
     return null;
   }
 
@@ -74,6 +91,9 @@ export const BrowserHost: React.FC = () => {
         setSupportMultipleWindows={false}
         thirdPartyCookiesEnabled={true}
         onShouldStartLoadWithRequest={req => {
+          if (!isContentNetworkAllowed()) {
+            return false;
+          }
           if (req.url === 'about:blank' || req.url === '') {
             return true;
           }

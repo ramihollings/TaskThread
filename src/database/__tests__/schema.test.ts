@@ -60,3 +60,14 @@ describe('database schema and migrations agree', () => {
     expect(pinned).toEqual({name: 'pinned', type: 'boolean'});
   });
 });
+
+it('migrates existing memories to an optional durable scope without recreating their table', () => {
+  const migration = migrationList.find(item => item.toVersion === 10);
+  expect(migration).toBeDefined();
+  expect(migration.steps).toHaveLength(1);
+  expect(migration.steps[0].type).toBe('add_columns');
+  expect(stepPayload(migration.steps[0])).toEqual({
+    table: 'memories',
+    columns: [{name: 'scope', type: 'string', isOptional: true}],
+  });
+});

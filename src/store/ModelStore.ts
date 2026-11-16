@@ -59,6 +59,8 @@ import {downloadManager, DownloadCancelledError} from '../services/downloads';
 import {classify, ClassifyPlatform} from '../services/deviceRules/classify';
 import {deriveUrl, parseDeviceRules} from '../services/deviceRules/parse';
 import {fetchRules} from '../services/deviceRules/rules';
+import type {CatalogStatus} from '../services/deviceRules/catalog';
+import {verifyCatalogDownload} from '../services/deviceRules/verifyDownload';
 import {readDeviceSignals} from '../services/deviceRules/signals';
 import {
   DeviceRules,
@@ -205,6 +207,16 @@ class ModelStore {
   version: number | undefined = undefined; // Persisted version
   deviceTier: Tier | null = null; // resolved device classification
   rulesVersion: string | null = null; // provenance of the preset list
+  catalogRefreshing = false;
+  private catalogRefreshTask: Promise<void> | null = null;
+  catalogStatus: CatalogStatus | null = null;
+  catalogModelIds: string[] = [];
+  verifyingModelIds = new Set<string>();
+
+  get recommendedModels(): Model[] {
+    const eligible = new Set(this.catalogModelIds);
+    return this.models.filter(model => eligible.has(model.id));
+  }
 
   /**
    * Returns models with projection models filtered out for display purposes
@@ -346,21 +358,7 @@ class ModelStore {
           });
         }
       },
-      onComplete: async modelId => {
-        const model = this.models.find(m => m.id === modelId);
-        if (model) {
-          runInAction(() => {
-            model.progress = 100;
-            model.isDownloaded = true;
-          });
-
-          // Fetch and persist GGUF metadata after download completes
-          // Skip for projection models (CLIP) - they have different metadata structure
-          if (model.modelType !== ModelType.PROJECTION) {
-            await this.fetchAndPersistGGUFMetadata(model);
-          }
-        }
-      },
+      onComplete: this.completeModelDownload,
       onError: (modelId, error) => {
         console.error('Download error for model', modelId, error);
         const model = this.models.find(m => m.id === modelId);
@@ -381,6 +379,62 @@ class ModelStore {
       },
     });
   }
+
+  completeModelDownload = async (modelId: string): Promise<void> => {
+    const model = this.models.find(item => item.id === modelId);
+    if (!model || this.verifyingModelIds.has(modelId)) {
+      return;
+    }
+    this.verifyingModelIds.add(modelId);
+    try {
+      const path = await this.getModelFullPath(model);
+      let verifiedHash: string | undefined;
+      try {
+        verifiedHash = await verifyCatalogDownload(model, path);
+      } catch (error) {
+        // A new downloaded payload that fails identity verification is not a
+        // usable model. Remove it so restart/file scans cannot advertise it as ready.
+        await RNFS.unlink(path).catch(() => {});
+        runInAction(() => {
+          model.isDownloaded = false;
+          model.progress = 0;
+          this.downloadError = createErrorState(
+            error,
+            'download',
+            'huggingface',
+            {modelId},
+          );
+        });
+        return;
+      }
+      if (!this.models.includes(model)) {
+        return;
+      }
+      runInAction(() => {
+        model.progress = 100;
+        model.isDownloaded = true;
+        if (verifiedHash) {
+          model.hash = verifiedHash;
+        }
+      });
+      if (model.modelType !== ModelType.PROJECTION) {
+        await this.fetchAndPersistGGUFMetadata(model);
+      }
+    } catch (error) {
+      runInAction(() => {
+        this.downloadError = createErrorState(
+          error,
+          'download',
+          'huggingface',
+          {modelId},
+        );
+      });
+    } finally {
+      runInAction(() => {
+        this.verifyingModelIds.delete(modelId);
+      });
+    }
+  };
 
   private async initializeThreadCount() {
     try {
@@ -900,8 +954,21 @@ class ModelStore {
   ): {hfModel: HuggingFaceModel; modelFile: ModelFile} => {
     const modelFile: ModelFile = {
       rfilename: candidate.hfFilename,
-      url: deriveUrl(candidate.hfRepo, candidate.hfFilename),
+      url: deriveUrl(
+        candidate.hfRepo,
+        candidate.hfFilename,
+        candidate.revision,
+      ),
       size: candidate.sizeBytes,
+      ...(candidate.sha256 && candidate.sizeBytes
+        ? {
+            lfs: {
+              oid: candidate.sha256,
+              size: candidate.sizeBytes,
+              pointerSize: 0,
+            },
+          }
+        : {}),
     };
     const siblings: ModelFile[] | undefined = candidate.mmproj
       ? [
@@ -911,8 +978,18 @@ class ModelStore {
             url: deriveUrl(
               candidate.mmproj.hfRepo,
               candidate.mmproj.hfFilename,
+              candidate.mmproj.revision,
             ),
             size: candidate.mmproj.sizeBytes,
+            ...(candidate.mmproj.sha256
+              ? {
+                  lfs: {
+                    oid: candidate.mmproj.sha256,
+                    size: candidate.mmproj.sizeBytes,
+                    pointerSize: 0,
+                  },
+                }
+              : {}),
           },
         ]
       : undefined;
@@ -931,8 +1008,11 @@ class ModelStore {
   private draftToStub = (draft: RuleDraft): Model => {
     const modelFile: ModelFile = {
       rfilename: draft.hfFilename,
-      url: deriveUrl(draft.hfRepo, draft.hfFilename),
+      url: deriveUrl(draft.hfRepo, draft.hfFilename, draft.revision),
       size: draft.sizeBytes,
+      ...(draft.sha256
+        ? {lfs: {oid: draft.sha256, size: draft.sizeBytes, pointerSize: 0}}
+        : {}),
     };
     const hfModel = {
       id: draft.hfRepo,
@@ -959,27 +1039,46 @@ class ModelStore {
       rules.classifier,
       Platform.OS as ClassifyPlatform,
     );
-    const flat = rules.tiers[tier].models.flatMap(candidate => {
-      const {hfModel, modelFile} = this.candidateToPair(candidate);
-      const llm = hfAsModel(hfModel, modelFile);
-      let named = candidate.displayName
-        ? {...llm, name: candidate.displayName}
-        : llm;
+    const flat = rules.tiers[tier].models
+      .filter(
+        candidate =>
+          candidate.minRamGb === undefined ||
+          (Number.isFinite(signals.ramBytes) &&
+            signals.ramBytes >= candidate.minRamGb * 1024 ** 3),
+      )
+      .flatMap(candidate => {
+        const {hfModel, modelFile} = this.candidateToPair(candidate);
+        const llm = hfAsModel(hfModel, modelFile);
+        let named = candidate.displayName
+          ? {...llm, name: candidate.displayName}
+          : llm;
 
-      const extras: Model[] = [];
-      if (named.supportsMultimodal) {
-        const projModels = getMmprojFiles(hfModel.siblings || []).map(file =>
-          hfAsModel(hfModel, file),
-        );
-        extras.push(...projModels);
-      }
-      if (candidate.draft) {
-        const draftStub = this.draftToStub(candidate.draft);
-        named = {...named, defaultDraftModel: draftStub.id};
-        extras.push(draftStub);
-      }
-      return [named, ...extras];
-    });
+        named = {
+          ...named,
+          catalog: {
+            rulesVersion: rules.rulesVersion,
+            minRamGb: candidate.minRamGb,
+            purposes: candidate.purposes,
+            languages: candidate.languages,
+            reviewedAt: candidate.reviewedAt,
+            revision: candidate.revision,
+            sha256: candidate.sha256,
+          },
+        };
+        const extras: Model[] = [];
+        if (named.supportsMultimodal) {
+          const projModels = getMmprojFiles(hfModel.siblings || []).map(file =>
+            hfAsModel(hfModel, file),
+          );
+          extras.push(...projModels);
+        }
+        if (candidate.draft) {
+          const draftStub = this.draftToStub(candidate.draft);
+          named = {...named, defaultDraftModel: draftStub.id};
+          extras.push(draftStub);
+        }
+        return [named, ...extras];
+      });
 
     // Dedup on the full model id (author/repo/filename) so two authors sharing a
     // repo name + filename don't collapse. The id also spans origins, matching a
@@ -1013,6 +1112,13 @@ class ModelStore {
       runInAction(() => {
         this.deviceTier = tier;
         this.rulesVersion = rules.rulesVersion;
+        this.catalogStatus = {
+          source: 'bundled',
+          version: rules.rulesVersion,
+          feedUrl: '',
+          message:
+            'Included with this app. Public catalog updates are not configured; Hugging Face discovery remains available.',
+        };
       });
       return this.resolvePresetModels(rules, signals);
     } catch (error) {
@@ -1025,9 +1131,34 @@ class ModelStore {
   // re-classify and reconcile so the list upgrades past the bundled floor. Runs
   // off the first-population path (fire-and-forget); any failure leaves the
   // already-applied bundled presets in place.
-  private upgradeToFetchedRules = async (): Promise<void> => {
+  refreshModelCatalog = (force = true): Promise<void> => {
+    if (this.catalogRefreshTask) {
+      return force
+        ? this.catalogRefreshTask.then(() => this.refreshModelCatalog(true))
+        : this.catalogRefreshTask;
+    }
+    const task = this.applyModelCatalog(force).finally(() => {
+      if (this.catalogRefreshTask === task) {
+        runInAction(() => {
+          this.catalogRefreshTask = null;
+        });
+      }
+    });
+    this.catalogRefreshTask = task;
+    return task;
+  };
+
+  private applyModelCatalog = async (force: boolean): Promise<void> => {
+    this.catalogRefreshing = true;
     try {
-      const fetched = await fetchRules();
+      const fetched = await fetchRules(undefined, {
+        force,
+        onStatus: status => {
+          runInAction(() => {
+            this.catalogStatus = status;
+          });
+        },
+      });
       if (!fetched) {
         return;
       }
@@ -1044,8 +1175,15 @@ class ModelStore {
       this.reconcilePresets(this.resolvePresetModels(fetched, signals));
     } catch (error) {
       console.warn('[ModelStore] fetched-rules upgrade failed:', error);
+    } finally {
+      runInAction(() => {
+        this.catalogRefreshing = false;
+      });
     }
   };
+
+  private upgradeToFetchedRules = (): Promise<void> =>
+    this.refreshModelCatalog(false);
 
   // Reconcile the freshly-resolved rule presets into the model list. Keyed on the
   // full model id (author/repo/filename), which spans origins: a downloaded
@@ -1058,6 +1196,7 @@ class ModelStore {
   //    models of any origin and user-added HF/LOCAL models are never pruned.
   //  - append the fresh presets not already represented by a kept model.
   reconcilePresets = (presets: Model[]) => {
+    this.catalogModelIds = presets.map(model => model.id);
     if (presets.length === 0) {
       return;
     }
@@ -1065,13 +1204,41 @@ class ModelStore {
     const kept = this.models.filter(
       m => !(m.isRulePreset && !m.isDownloaded && !freshIds.has(m.id)),
     );
+    const fresh = new Map(presets.map(model => [model.id, model]));
+    let refreshed = false;
+    const updated = kept.map(model => {
+      const next = fresh.get(model.id);
+      // Never change the identity of bytes already installed or downloading.
+      if (
+        next &&
+        model.isRulePreset &&
+        !model.isDownloaded &&
+        !this.isDownloading(model.id) &&
+        (model.catalog?.rulesVersion !== next.catalog?.rulesVersion ||
+          model.downloadUrl !== next.downloadUrl)
+      ) {
+        refreshed = true;
+        return {
+          ...model,
+          size: next.size,
+          downloadUrl: next.downloadUrl,
+          hfModelFile: next.hfModelFile,
+          catalog: next.catalog,
+        };
+      }
+      return model;
+    });
     const existing = new Set(kept.map(m => m.id));
     const toAdd = presets.filter(p => !existing.has(p.id));
-    if (kept.length === this.models.length && toAdd.length === 0) {
+    if (
+      !refreshed &&
+      kept.length === this.models.length &&
+      toAdd.length === 0
+    ) {
       return;
     }
     runInAction(() => {
-      this.models = [...kept, ...toAdd];
+      this.models = [...updated, ...toAdd];
     });
   };
 
@@ -1504,7 +1671,7 @@ class ModelStore {
     const exists = await RNFS.exists(filePath);
 
     // Don't mark as downloaded if currently downloading
-    if (exists && !downloadManager.isDownloading(model.id)) {
+    if (exists && !this.isDownloading(model.id)) {
       if (!model.isDownloaded) {
         console.log(
           'checkFileExists: marking as downloaded - this should not happen:',
@@ -1662,6 +1829,7 @@ class ModelStore {
     if (
       !model ||
       model.isDownloaded ||
+      this.verifyingModelIds.has(modelId) ||
       model.isLocal ||
       model.origin === ModelOrigin.LOCAL ||
       !model.downloadUrl
@@ -1701,6 +1869,9 @@ class ModelStore {
   };
 
   cancelDownload = async (modelId: string) => {
+    if (this.verifyingModelIds.has(modelId)) {
+      return;
+    }
     await downloadManager.cancelDownload(modelId);
     const model = this.models.find(m => m.id === modelId);
     if (model) {
@@ -1713,7 +1884,9 @@ class ModelStore {
   };
 
   get isDownloading() {
-    return (modelId: string) => downloadManager.isDownloading(modelId);
+    return (modelId: string) =>
+      this.verifyingModelIds.has(modelId) ||
+      downloadManager.isDownloading(modelId);
   }
 
   getDownloadProgress = (modelId: string) => {
@@ -2262,6 +2435,21 @@ class ModelStore {
         await this.resolveMultimodalConfig(model, mmProjPath);
 
       const draftConfig = await this.resolveDraftConfig(model);
+
+      // A persisted local hash cannot prove the current file's contents. Check
+      // the pinned target/projector/draft before the native runtime sees bytes.
+      for (const candidate of [
+        model,
+        projectionModel,
+        pairedDraftModel(draftConfig),
+      ]) {
+        if (candidate) {
+          await verifyCatalogDownload(
+            candidate,
+            await this.getModelFullPath(candidate),
+          );
+        }
+      }
 
       // Check memory and get user confirmation if needed (no mutex - UI interaction)
       const shouldProceed = await this.checkMemoryAndConfirm(
@@ -4085,7 +4273,7 @@ class ModelStore {
    * @returns Promise<void>
    */
   async fetchAndUpdateModelFileDetails(model: Model): Promise<void> {
-    if (!model.hfModel?.id) {
+    if (!model.hfModel?.id || model.catalog?.sha256) {
       return;
     }
 

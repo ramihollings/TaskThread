@@ -1,3 +1,4 @@
+import {assertContentNetworkAllowed} from '../../services/privacy/contentPolicy';
 import React, {useContext, useState} from 'react';
 import {Linking, TouchableOpacity, View} from 'react-native';
 
@@ -41,6 +42,7 @@ export const WebSearchResultsSheet: React.FC<WebSearchResultsSheetProps> = ({
       return;
     }
     try {
+      assertContentNetworkAllowed('Opening a web source');
       await Linking.openURL(url);
     } catch {
       setShowOpenError(true);

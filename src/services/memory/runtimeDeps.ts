@@ -36,6 +36,7 @@ import {
   type ConsolidationRunner,
 } from './consolidationScheduler';
 import type {SessionLogEntry} from './consolidation';
+import {isGlobalMemoryScope, validateMemoryScope} from './types';
 
 export interface MemoryRuntime {
   isBusy: () => boolean;
@@ -44,6 +45,8 @@ export interface MemoryRuntime {
   resolveLocalRunner: () => ConsolidationRunner | undefined;
   resolveCloudRunner: () => ConsolidationRunner | undefined;
   getRecentLogs: () => SessionLogEntry[];
+  prepareForConsolidation?: () => Promise<void>;
+  resolveSourceScope?: (sourceSessionId: string) => Promise<string>;
 }
 
 function getChatSessionStore(): typeof chatSessionStore {
@@ -94,11 +97,67 @@ function messageText(message: MessageType.Any): string | null {
   return null;
 }
 
+function getWorkspaceStore(): typeof import('../../store/WorkspaceStore').workspaceStore {
+  return require('../../store/WorkspaceStore').workspaceStore;
+}
+
+/** Persisted markers keep deleted/unlinked projects out of global consolidation. */
+export function sessionHasProjectContent(session: {
+  messages: MessageType.Any[];
+}): boolean {
+  return session.messages.some(message => {
+    const metadata = message.metadata as Record<string, any> | undefined;
+    return (
+      !isGlobalMemoryScope(metadata?.memoryScope) ||
+      Boolean(metadata?.workspaceContext?.project?.id)
+    );
+  });
+}
+
+export async function resolveSourceMemoryScope(
+  sourceSessionId: string,
+): Promise<string> {
+  const workspace = getWorkspaceStore();
+  await workspace.load();
+  const project = workspace.projectForResource('chat', sourceSessionId);
+  if (project) {
+    return validateMemoryScope(`project:${project.id}`);
+  }
+  const session = getChatSessionStore().sessions.find(
+    item => item.id === sourceSessionId,
+  );
+  const savedScopes = new Set<string>();
+  for (const message of session?.messages ?? []) {
+    const metadata = message.metadata as Record<string, any> | undefined;
+    if (!isGlobalMemoryScope(metadata?.memoryScope)) {
+      savedScopes.add(validateMemoryScope(metadata?.memoryScope));
+    } else if (metadata?.workspaceContext?.project?.id) {
+      savedScopes.add(
+        validateMemoryScope(`project:${metadata.workspaceContext.project.id}`),
+      );
+    }
+  }
+  if (savedScopes.size > 1) {
+    throw new Error(
+      'This conversation includes more than one project. Choose a project explicitly before saving its memory.',
+    );
+  }
+  return [...savedScopes][0] ?? 'global';
+}
+
 /** Last 30 turns from sessions already loaded in memory. */
 export function getRecentLogs(): SessionLogEntry[] {
   const entries: SessionLogEntry[] = [];
+  const workspace = getWorkspaceStore();
+  if (!workspace.loaded) {
+    return [];
+  }
   for (const session of getChatSessionStore().sessions) {
-    if (!session.messagesLoaded) {
+    if (
+      !session.messagesLoaded ||
+      workspace.projectForResource('chat', session.id) ||
+      sessionHasProjectContent(session)
+    ) {
       continue;
     }
     for (const message of session.messages) {
@@ -110,6 +169,8 @@ export function getRecentLogs(): SessionLogEntry[] {
         role: message.type === 'text' ? 'user' : 'assistant',
         text: text.slice(0, 2000),
         createdAt: message.createdAt ?? 0,
+        sourceSessionId: session.id,
+        scope: 'global',
       });
     }
   }
@@ -139,4 +200,8 @@ export const defaultMemoryRuntime: MemoryRuntime = {
     return createEngineRunner(modelStore.engine, 'cloud');
   },
   getRecentLogs,
+  prepareForConsolidation: async () => {
+    await getWorkspaceStore().load();
+  },
+  resolveSourceScope: resolveSourceMemoryScope,
 };

@@ -97,7 +97,10 @@ describe('chat', () => {
       l10n.en.components.sendButton.accessibilityLabel,
     );
     fireEvent.press(button);
-    expect(onSendPress).toHaveBeenCalledWith({text: 'text', type: 'text'});
+    expect(onSendPress).toHaveBeenCalledWith(
+      {text: 'text', type: 'text'},
+      expect.any(Function),
+    );
   });
 
   it('opens file on a file message tap', () => {

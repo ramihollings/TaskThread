@@ -486,6 +486,115 @@ class ChatSessionRepository {
     return newMessage as unknown as Message;
   }
 
+  /** Replace a reviewed user message and its following tail in one SQLite transaction. */
+  async replaceMessageAndFollowing(
+    sessionId: string,
+    messageId: string,
+    replacement: MessageType.Text,
+    beforeCommit?: () => void,
+  ): Promise<{message: Message; removedIds: string[]}> {
+    if (
+      replacement.type !== 'text' ||
+      !replacement.author?.id ||
+      !replacement.text.trim()
+    ) {
+      throw new Error('An edited message needs an author and text.');
+    }
+    // Build all serializable fields before preparing any mutable database model.
+    const metadata = {...replacement.metadata};
+    if (replacement.imageUris?.length) {
+      metadata.imageUris = [...replacement.imageUris];
+    } else {
+      delete metadata.imageUris;
+    }
+    if (
+      replacement.author.firstName ||
+      replacement.author.lastName ||
+      replacement.author.imageUrl
+    ) {
+      metadata.authorData = {
+        firstName: replacement.author.firstName,
+        lastName: replacement.author.lastName,
+        imageUrl: replacement.author.imageUrl,
+        role: replacement.author.role,
+      };
+    }
+    const serializedMetadata = JSON.stringify(metadata);
+    let result: {message: Message; removedIds: string[]} | undefined;
+    await database.write(async () => {
+      const collection = database.collections.get<Message>('messages');
+      const records = await collection
+        .query(Q.where('session_id', sessionId))
+        .fetch();
+      const target = records.find(record => record.id === messageId);
+      if (
+        !target ||
+        target.sessionId !== sessionId ||
+        target.type !== 'text' ||
+        target.author !== replacement.author.id
+      ) {
+        throw new Error(
+          'The edited message is no longer available in this conversation.',
+        );
+      }
+      if (
+        records.some(
+          record =>
+            record.sessionId !== sessionId || !Number.isFinite(record.position),
+        ) ||
+        new Set(records.map(record => record.position)).size !== records.length
+      ) {
+        throw new Error(
+          'Conversation ordering could not be verified. The original messages have been retained.',
+        );
+      }
+      const removed = records.filter(
+        record => record.position >= target.position,
+      );
+      const snapshots = removed.map(record => ({
+        record,
+        raw: {...record._raw},
+        state: record._preparedState,
+        editing: record._isEditing,
+      }));
+      beforeCommit?.();
+      try {
+        const newMessage = collection.prepareCreate(record => {
+          record.sessionId = sessionId;
+          record.author = replacement.author.id;
+          record.text = replacement.text;
+          record.type = 'text';
+          record.metadata = serializedMetadata;
+          record.position = target.position;
+          record.createdAt = replacement.createdAt || Date.now();
+        });
+        const deletes = removed.map(record =>
+          record.prepareDestroyPermanently(),
+        );
+        // There must be no await between preparing records and publishing the batch.
+        await database.batch(...deletes, newMessage);
+        result = {
+          message: newMessage,
+          removedIds: removed.map(record => record.id),
+        };
+      } catch (error) {
+        // Watermelon mutates cached raw status during preparation and clears the
+        // prepared state before adapter success. A rejected transaction must not
+        // poison the cache or make a subsequent edit see already-deleted rows.
+        for (const snapshot of snapshots) {
+          snapshot.record._raw = snapshot.raw;
+          snapshot.record._preparedState = snapshot.state;
+          snapshot.record._isEditing = snapshot.editing;
+        }
+        throw error;
+      }
+    });
+    if (!result) {
+      throw new Error('The edited message could not be saved.');
+    }
+    return result;
+  }
+
   // Update a message. Accepts either a Text-shaped partial (legacy) or
   // an AssistantTurn-shaped partial (new pipeline). The type is wide to
   // support both shapes; both legacy timings/copyable updates and the

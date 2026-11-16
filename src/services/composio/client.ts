@@ -1,3 +1,4 @@
+import {withContentRequest} from '../privacy/contentPolicy';
 /**
  * Composio API client (BYOK).
  *
@@ -37,7 +38,12 @@ export interface ComposioExecuteResult {
 
 type FetchFn = (
   url: string,
-  init: {method: string; headers: Record<string, string>; body?: string},
+  init: {
+    method: string;
+    headers: Record<string, string>;
+    body?: string;
+    signal?: AbortSignal;
+  },
 ) => Promise<{
   ok: boolean;
   status: number;
@@ -100,14 +106,17 @@ export class ComposioClient {
   ): Promise<T> {
     let response;
     try {
-      response = await this.fetchFn(`${this.base}${path}`, {
-        method,
-        headers: {
-          'x-api-key': this.apiKey,
-          'Content-Type': 'application/json',
-        },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
+      response = await withContentRequest('Connected apps', signal =>
+        this.fetchFn(`${this.base}${path}`, {
+          signal,
+          method,
+          headers: {
+            'x-api-key': this.apiKey,
+            'Content-Type': 'application/json',
+          },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        }),
+      );
     } catch (err) {
       throw new ComposioApiError(
         0,
@@ -154,7 +163,9 @@ export class ComposioClient {
     );
     return asArray(payload)
       .map(item => ({
-        connectedAccountId: String(item?.id ?? item?.connected_account_id ?? ''),
+        connectedAccountId: String(
+          item?.id ?? item?.connected_account_id ?? '',
+        ),
         toolkitSlug: toolkitSlugOf(item).toLowerCase(),
         status: String(item?.status ?? 'ACTIVE'),
       }))
@@ -232,10 +243,14 @@ export class ComposioClient {
         `Your Composio project has no sign-in setup for ${toolkitLabel} yet. Open your Composio dashboard, add ${toolkitLabel} under Auth Configs, then try again.`,
       );
     }
-    const payload = await this.request<any>('POST', '/connected_accounts/link', {
-      user_id: userId,
-      auth_config_id: authConfigId,
-    });
+    const payload = await this.request<any>(
+      'POST',
+      '/connected_accounts/link',
+      {
+        user_id: userId,
+        auth_config_id: authConfigId,
+      },
+    );
     const redirectUrl = payload?.redirect_url ?? payload?.redirectUrl;
     if (typeof redirectUrl !== 'string' || !redirectUrl) {
       throw new ComposioApiError(
@@ -255,7 +270,11 @@ export class ComposioClient {
 }
 
 /** Popular toolkits offered in the "Connect an app" list. */
-export const POPULAR_TOOLKITS: Array<{slug: string; label: string; blurb: string}> = [
+export const POPULAR_TOOLKITS: Array<{
+  slug: string;
+  label: string;
+  blurb: string;
+}> = [
   {slug: 'gmail', label: 'Gmail', blurb: 'Read and send email.'},
   {
     slug: 'googlecalendar',

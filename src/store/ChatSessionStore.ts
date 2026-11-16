@@ -49,6 +49,14 @@ export interface SessionMetaData {
   messagesLoaded?: boolean; // Track if messages are loaded for lazy loading
 }
 
+export interface EditedMessageTarget {
+  sessionId: string;
+  messageId: string;
+  revision: number;
+  /** Final synchronous guard for cancellation/provider identity inside the DB writer. */
+  beforeCommit?: () => void;
+}
+
 interface SessionGroup {
   [key: string]: SessionMetaData[];
 }
@@ -415,11 +423,16 @@ class ChatSessionStore {
 
   async setActiveSession(sessionId: string): Promise<void> {
     this.sessionNavigationRevision += 1;
+    const selectionRevision = this.sessionNavigationRevision;
     const session = this.sessions.find(s => s.id === sessionId);
 
     // Lazy-load messages if not already loaded
     if (session && !session.messagesLoaded) {
       await this.loadSessionMessages(sessionId);
+    }
+
+    if (this.sessionNavigationRevision !== selectionRevision) {
+      throw new Error('The conversation changed while it was loading.');
     }
 
     runInAction(() => {
@@ -529,6 +542,81 @@ class ChatSessionStore {
     }
   }
 
+  /** Called only after send preflight/consent; staging an edit never removes history. */
+  async replaceEditedMessage(
+    message: MessageType.Text,
+    expected?: EditedMessageTarget,
+  ): Promise<void> {
+    const target = expected ?? {
+      sessionId: this.activeSessionId ?? '',
+      messageId: this.editingMessageId ?? '',
+      revision: this.sessionNavigationRevision,
+    };
+    const assertCurrent = () => {
+      if (
+        !target.sessionId ||
+        !target.messageId ||
+        this.activeSessionId !== target.sessionId ||
+        this.sessionNavigationRevision !== target.revision ||
+        !this.isEditMode ||
+        this.editingMessageId !== target.messageId
+      ) {
+        throw new Error(
+          'The conversation changed. Review the message before sending again.',
+        );
+      }
+      target.beforeCommit?.();
+    };
+    assertCurrent();
+    const session = this.sessions.find(item => item.id === target.sessionId);
+    const original = session?.messages.find(
+      item => item.id === target.messageId,
+    );
+    if (
+      !session ||
+      original?.type !== 'text' ||
+      original.author.id !== message.author.id
+    ) {
+      throw new Error(
+        'The edited message is no longer available in this conversation.',
+      );
+    }
+    const frozen = JSON.parse(JSON.stringify(message)) as MessageType.Text;
+    const committed = await chatSessionRepository.replaceMessageAndFollowing(
+      target.sessionId,
+      target.messageId,
+      frozen,
+      assertCurrent,
+    );
+    frozen.id = committed.message.id;
+    message.id = committed.message.id;
+    const removed = new Set(committed.removedIds);
+    const stillCurrent =
+      this.activeSessionId === target.sessionId &&
+      this.sessionNavigationRevision === target.revision &&
+      this.editingMessageId === target.messageId;
+    runInAction(() => {
+      // A committed replacement belongs to its original session even if the
+      // user navigated while the native transaction was finishing.
+      session.messages = [
+        frozen,
+        ...session.messages.filter(item => !removed.has(item.id)),
+      ];
+      if (stillCurrent) {
+        this.isEditMode = false;
+        this.editingMessageId = null;
+        this.lastCompletionResult = undefined;
+        this.dismissedBannerVariants = new Set();
+        this.consecutiveFullFailures = 0;
+      }
+    });
+    if (!stillCurrent) {
+      throw new Error(
+        'The conversation changed. The edit was saved in its original conversation.',
+      );
+    }
+  }
+
   get currentSessionMessages(): MessageType.Any[] {
     if (this.activeSessionId) {
       const session = this.sessions.find(s => s.id === this.activeSessionId);
@@ -565,6 +653,9 @@ class ChatSessionStore {
     completionSettings: CompletionParams = defaultCompletionSettings,
   ): Promise<void> {
     this.sessionNavigationRevision += 1;
+    const creationRevision = this.sessionNavigationRevision;
+    const stagedPalId = this.newChatPalId;
+    let superseded = false;
     try {
       // If the user has staged a thinking override for the new-chat path,
       // the resolved snapshot in `completionSettings` already carries it
@@ -582,7 +673,7 @@ class ChatSessionStore {
         title,
         initialMessages,
         completionSettings,
-        this.newChatPalId,
+        stagedPalId,
         birthSource,
       );
 
@@ -618,14 +709,18 @@ class ChatSessionStore {
         messagesLoaded: true, // Mark as loaded since we have the messages
       };
 
-      if (this.newChatPalId) {
-        metaData.activePalId = this.newChatPalId;
+      if (stagedPalId) {
+        metaData.activePalId = stagedPalId;
       }
 
       await this.updateSessionTitle(metaData);
 
       runInAction(() => {
         this.sessions.push(metaData);
+        if (this.sessionNavigationRevision !== creationRevision) {
+          superseded = true;
+          return;
+        }
         this.sessionNavigationRevision += 1;
         this.activeSessionId = newSession.id;
         this.newChatPalId = undefined;
@@ -639,6 +734,11 @@ class ChatSessionStore {
       routerStore.seedSessionFromNewChat(newSession.id);
     } catch (error) {
       console.error('Failed to create new session:', error);
+    }
+    if (superseded) {
+      throw new Error(
+        'The conversation changed. Your new chat was saved in History.',
+      );
     }
   }
 

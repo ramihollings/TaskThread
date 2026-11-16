@@ -1,10 +1,4 @@
-import {Platform} from 'react-native';
-
-const JSDELIVR_BASE =
-  'https://cdn.jsdelivr.net/gh/a-ghorbani/botmind-device-rules@main';
-
-// The advisory rules repo serves one file per platform. iPadOS reports as
-// 'ios', so the iOS rules file covers iPad too.
-export const getRulesUrl = (
-  platform: 'ios' | 'android' = Platform.OS as 'ios' | 'android',
-): string => `${JSDELIVR_BASE}/rules.${platform}.json`;
+// There is no publisher-owned public endpoint yet. Configuration lives in the
+// optional HTTPS feed setting; never point installed apps at a private repo or
+// the retired upstream botmind-device-rules URL.
+export {getCatalogFeed as getRulesUrl} from './catalog';

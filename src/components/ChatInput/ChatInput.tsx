@@ -28,6 +28,10 @@ import {
 import {useTheme, useVoiceInput} from '../../hooks';
 
 import {createStyles} from './styles';
+import {
+  useContentNetworkAllowed,
+  isLocalContentUri,
+} from '../../services/privacy/useContentNetworkAllowed';
 
 import {chatSessionStore, modelStore, palStore, uiStore} from '../../store';
 
@@ -48,7 +52,10 @@ export interface ChatInputTopLevelProps {
   isStreaming?: boolean;
   /** Will be called on {@link SendButton} tap. Has {@link MessageType.PartialText} which can
    * be transformed to {@link MessageType.Text} and added to the messages list. */
-  onSendPress: (message: MessageType.PartialText) => void;
+  onSendPress: (
+    message: MessageType.PartialText,
+    onAccepted?: () => void,
+  ) => void | boolean | Promise<void | boolean>;
   onStopPress?: () => void;
   onCancelEdit?: () => void;
   onPalBtnPress?: () => void;
@@ -166,6 +173,7 @@ export const ChatInput = observer(
 
     // Use `defaultValue` if provided
     const [text, setText] = React.useState(textInputProps?.defaultValue ?? '');
+    const contentNetworkAllowed = useContentNetworkAllowed();
     // State for selected images - use external control when provided
     const [internalSelectedImages, setInternalSelectedImages] = React.useState<
       string[]
@@ -264,14 +272,22 @@ export const ChatInput = observer(
         }
 
         // Include imageUris in the message object
-        onSendPress({
+        const pending = onSendPress({
           text: trimmedValue,
           type: 'text',
           imageUris: selectedImages.length > 0 ? selectedImages : undefined,
         });
-        setText('');
-        // Clear selected images after sending
-        setSelectedImages([]);
+        // A chat may still be asking for content-sharing consent. Its parent
+        // clears controlled text/images only once the message is persisted.
+        if (
+          !(
+            pending && typeof (pending as Promise<unknown>).then === 'function'
+          ) &&
+          pending !== false
+        ) {
+          setText('');
+          setSelectedImages([]);
+        }
       }
     };
 
@@ -440,7 +456,12 @@ export const ChatInput = observer(
                 {selectedImages.map((uri, index) => (
                   <View key={`${uri}-${index}`} style={styles.imageContainer}>
                     <Image
-                      source={{uri}}
+                      source={{
+                        uri:
+                          contentNetworkAllowed || isLocalContentUri(uri)
+                            ? uri
+                            : undefined,
+                      }}
                       style={styles.previewImage}
                       accessibilityLabel={`Image preview ${index + 1} of ${
                         selectedImages.length

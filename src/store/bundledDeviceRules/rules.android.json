@@ -1,7 +1,7 @@
 {
-  "schema_version": "1.2.0-draft",
+  "schema_version": "1.3.0",
   "platform": "android",
-  "rules_version": "2026-06-16.1",
+  "rules_version": "2026-11-16.1",
   "classifier": {
     "ram_bands": [
       {
@@ -256,7 +256,12 @@
           "hf_repo": "ggml-org/gemma-3-1b-it-GGUF",
           "hf_filename": "gemma-3-1b-it-Q4_K_M.gguf",
           "params": 999885952,
-          "size_bytes": 806058240
+          "size_bytes": 806058240,
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "f9c28bcd85737ffc5aef028638d3341d49869c27",
+          "sha256": "8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "bonsai-1.7b",
@@ -264,7 +269,12 @@
           "hf_repo": "prism-ml/Bonsai-1.7B-gguf",
           "hf_filename": "Bonsai-1.7B-Q1_0.gguf",
           "params": 1720028160,
-          "size_bytes": 248302272
+          "size_bytes": 248302272,
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "210a9e99f79cb184909d49595906526eb2b3dd9a",
+          "sha256": "3d7c6c90dd98717a203adb22d5eacd2581850e40aa5327e144b97766cae5f7e3",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "qwen3-0.6b",
@@ -272,7 +282,12 @@
           "hf_repo": "bartowski/Qwen_Qwen3-0.6B-GGUF",
           "hf_filename": "Qwen_Qwen3-0.6B-Q4_K_M.gguf",
           "params": 751632384,
-          "size_bytes": 484220320
+          "size_bytes": 484220320,
+          "purposes": ["chat", "writing", "learning", "coding"],
+          "revision": "60b85c0e3d8fe0f6474f406922a26d12aca4550d",
+          "sha256": "9acfc1e001311f34b4252001b626f2e466d592a42065f66571bff3790d4e1b14",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "lfm2.5-350m",
@@ -280,7 +295,26 @@
           "hf_repo": "LiquidAI/LFM2.5-350M-GGUF",
           "hf_filename": "LFM2.5-350M-Q4_K_M.gguf",
           "params": 354483968,
-          "size_bytes": 229312224
+          "size_bytes": 229312224,
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "657e078c94084481950a2d555a941481f715536b",
+          "sha256": "7e6f72643caafc9a68256686638c4d7916f2cec76d1df478d4c3ddcd95a6aed4",
+          "languages": ["en", "ar", "zh", "fr", "de", "ja", "ko", "es"],
+          "reviewed_at": "2026-11-16"
+        },
+        {
+          "model": "qwen2.5-coder-0.5b",
+          "display_name": "Qwen2.5 Coder 0.5B",
+          "hf_repo": "Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF",
+          "hf_filename": "qwen2.5-coder-0.5b-instruct-q8_0.gguf",
+          "params": 630167424,
+          "min_ram_gb": 2,
+          "size_bytes": 675710848,
+          "purposes": ["coding", "chat", "writing"],
+          "revision": "ebb2015119c907b064c512bf053e945850b5875f",
+          "sha256": "e1a77721fa97d412f121878223eec81fb4ae6f271e18f922d746711f67b344d1",
+          "languages": ["en"],
+          "reviewed_at": "2026-11-16"
         }
       ]
     },
@@ -292,7 +326,12 @@
           "hf_repo": "bartowski/HuggingFaceTB_SmolLM3-3B-GGUF",
           "hf_filename": "HuggingFaceTB_SmolLM3-3B-Q4_0.gguf",
           "params": 3075098624,
-          "size_bytes": 1811455808
+          "size_bytes": 1811455808,
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "86b3536ed1ca0dcb4716745642db4e6804bf3d32",
+          "sha256": "1e0e56d458e6b6d5ea18d0e5fe598cca252450308f1648afab49984fceae47da",
+          "languages": ["en", "fr", "es", "it", "pt", "zh", "ar", "ru"],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "lfm2-2.6b",
@@ -300,7 +339,12 @@
           "hf_repo": "LiquidAI/LFM2-2.6B-GGUF",
           "hf_filename": "LFM2-2.6B-Q4_K_M.gguf",
           "params": 2569272320,
-          "size_bytes": 1563668704
+          "size_bytes": 1563668704,
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "a759abdc5955d4ca97763e5cb7ff3940589ba898",
+          "sha256": "384bc877b6c37064982f96885bef69e4475919f5969218ed4e3b9399ae0340df",
+          "languages": ["en", "ar", "zh", "fr", "de", "ja", "ko", "es"],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "qwen3-1.7b",
@@ -308,7 +352,12 @@
           "hf_repo": "bartowski/Qwen_Qwen3-1.7B-GGUF",
           "hf_filename": "Qwen_Qwen3-1.7B-Q4_K_M.gguf",
           "params": 2031739904,
-          "size_bytes": 1282439584
+          "size_bytes": 1282439584,
+          "purposes": ["chat", "writing", "learning", "coding"],
+          "revision": "dcb19155b962dbb6389f4691a982043a8e651022",
+          "sha256": "72c5c3cb38fa32d5256e2fe30d03e7a64c6c79e668ad84057e3bd66e250b24fb",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "lfm2.5-1.2b",
@@ -316,7 +365,12 @@
           "hf_repo": "LiquidAI/LFM2.5-1.2B-Instruct-GGUF",
           "hf_filename": "LFM2.5-1.2B-Instruct-Q4_K_M.gguf",
           "params": 1170340608,
-          "size_bytes": 730895168
+          "size_bytes": 730895168,
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "8ed288026e23958ad9dfa92d53ed773a8eee7125",
+          "sha256": "b1b3de114215d9507409a662a501a631095a479a419584e8a2ded6304b19b4f5",
+          "languages": ["en", "ar", "zh", "fr", "de", "ja", "ko", "es"],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "lfm2-vl-1.6b",
@@ -330,8 +384,15 @@
             "hf_repo": "LiquidAI/LFM2-VL-1.6B-GGUF",
             "hf_filename": "mmproj-LFM2-VL-1.6B-Q8_0.gguf",
             "size_bytes": 564115648,
-            "modalities": ["vision"]
-          }
+            "modalities": ["vision"],
+            "revision": "6121de267003bb4d4f325fe10abdc735aee06747",
+            "sha256": "65ec437db88d65fff93f472d00c145e09880769ac67fedff5cd1c0f8d8301d87"
+          },
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "6121de267003bb4d4f325fe10abdc735aee06747",
+          "sha256": "ce0d4b122d328d14390ef160785da3a51a527f96844f392a04cb2db96f134e5d",
+          "languages": ["en"],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "bonsai-8b",
@@ -339,7 +400,12 @@
           "hf_repo": "prism-ml/Bonsai-8B-gguf",
           "hf_filename": "Bonsai-8B-Q1_0.gguf",
           "params": 8188548096,
-          "size_bytes": 1158654496
+          "size_bytes": 1158654496,
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "48516770dd04643643e9f9019a2a349cf26c5dbd",
+          "sha256": "284a335aa3fb2ced3b1b01fcb40b08aa783e3b70832767f0dd2e3fdfa134bd54",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "gemma-3-1b",
@@ -347,7 +413,40 @@
           "hf_repo": "ggml-org/gemma-3-1b-it-GGUF",
           "hf_filename": "gemma-3-1b-it-Q4_K_M.gguf",
           "params": 999885952,
-          "size_bytes": 806058240
+          "size_bytes": 806058240,
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "f9c28bcd85737ffc5aef028638d3341d49869c27",
+          "sha256": "8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
+        },
+        {
+          "model": "qwen2.5-coder-0.5b",
+          "display_name": "Qwen2.5 Coder 0.5B",
+          "hf_repo": "Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF",
+          "hf_filename": "qwen2.5-coder-0.5b-instruct-q8_0.gguf",
+          "params": 630167424,
+          "min_ram_gb": 2,
+          "size_bytes": 675710848,
+          "purposes": ["coding", "chat", "writing"],
+          "revision": "ebb2015119c907b064c512bf053e945850b5875f",
+          "sha256": "e1a77721fa97d412f121878223eec81fb4ae6f271e18f922d746711f67b344d1",
+          "languages": ["en"],
+          "reviewed_at": "2026-11-16"
+        },
+        {
+          "model": "qwen3.5-2b",
+          "display_name": "Qwen3.5 2B",
+          "hf_repo": "lmstudio-community/Qwen3.5-2B-GGUF",
+          "hf_filename": "Qwen3.5-2B-Q4_K_M.gguf",
+          "params": 1881825088,
+          "min_ram_gb": 6,
+          "size_bytes": 1270808032,
+          "purposes": ["coding", "chat", "writing"],
+          "revision": "bb84e11355a036e28f080c7793fa6d22b7c4e344",
+          "sha256": "0bfe35afc9f05b7fac3fa04925e051ac7939a42a8a17ea11afc99701bea826cc",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
         }
       ]
     },
@@ -359,7 +458,12 @@
           "hf_repo": "unsloth/gemma-3-4b-it-GGUF",
           "hf_filename": "gemma-3-4b-it-Q4_0.gguf",
           "params": 3880263168,
-          "size_bytes": 2370065536
+          "size_bytes": 2370065536,
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "5a3566e716d80f709ed7b79817eaf7733d2a1fce",
+          "sha256": "a3aa2db653fc95923d76e5d9039861d56f10dfb3c906afe6bcf8f72340ef2cbf",
+          "languages": ["en"],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "gemma-4-e2b",
@@ -367,14 +471,21 @@
           "hf_repo": "unsloth/gemma-4-E2B-it-GGUF",
           "hf_filename": "gemma-4-E2B-it-Q4_0.gguf",
           "params": 4647450147,
-          "size_bytes": 3041376384,
+          "size_bytes": 3041378400,
           "multimodal": true,
           "mmproj": {
             "hf_repo": "unsloth/gemma-4-E2B-it-GGUF",
             "hf_filename": "mmproj-F16.gguf",
             "size_bytes": 985654080,
-            "modalities": ["vision"]
-          }
+            "modalities": ["vision"],
+            "revision": "0314792d7f1f7e229411f620751375812bb9faf2",
+            "sha256": "140be8d7849741f88c50757d529b84373ee8e27052cc2236855b537f4a8215fa"
+          },
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "0314792d7f1f7e229411f620751375812bb9faf2",
+          "sha256": "31d3a3c630d4e71a7416498c42660dd3805066948acaec76a47e1ffac7010132",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "bonsai-8b",
@@ -382,7 +493,12 @@
           "hf_repo": "prism-ml/Bonsai-8B-gguf",
           "hf_filename": "Bonsai-8B-Q1_0.gguf",
           "params": 8188548096,
-          "size_bytes": 1158654496
+          "size_bytes": 1158654496,
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "48516770dd04643643e9f9019a2a349cf26c5dbd",
+          "sha256": "284a335aa3fb2ced3b1b01fcb40b08aa783e3b70832767f0dd2e3fdfa134bd54",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "phi-4-mini-instruct",
@@ -390,7 +506,12 @@
           "hf_repo": "bartowski/microsoft_Phi-4-mini-instruct-GGUF",
           "hf_filename": "microsoft_Phi-4-mini-instruct-Q4_0.gguf",
           "params": 3836021856,
-          "size_bytes": 2331442560
+          "size_bytes": 2331442560,
+          "purposes": ["chat", "writing", "learning", "coding"],
+          "revision": "7ff82c2aaa4dde30121698a973765f39be5288c0",
+          "sha256": "2124412a2d3410dd05c5d01796457283812210633165a2a86c909f815971518e",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "bonsai-4b",
@@ -398,7 +519,12 @@
           "hf_repo": "prism-ml/Bonsai-4B-gguf",
           "hf_filename": "Bonsai-4B-Q1_0.gguf",
           "params": 4021784576,
-          "size_bytes": 572270624
+          "size_bytes": 572270624,
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "78f2c2bacd0904ffaba24b4873ed975e5818354a",
+          "sha256": "4524b3f997f0f06444e568d1f26e2efd69effa3218c7ad3047432fb171e42168",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "gemma-3-1b",
@@ -406,7 +532,54 @@
           "hf_repo": "ggml-org/gemma-3-1b-it-GGUF",
           "hf_filename": "gemma-3-1b-it-Q4_K_M.gguf",
           "params": 999885952,
-          "size_bytes": 806058240
+          "size_bytes": 806058240,
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "f9c28bcd85737ffc5aef028638d3341d49869c27",
+          "sha256": "8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
+        },
+        {
+          "model": "qwen2.5-coder-0.5b",
+          "display_name": "Qwen2.5 Coder 0.5B",
+          "hf_repo": "Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF",
+          "hf_filename": "qwen2.5-coder-0.5b-instruct-q8_0.gguf",
+          "params": 630167424,
+          "min_ram_gb": 2,
+          "size_bytes": 675710848,
+          "purposes": ["coding", "chat", "writing"],
+          "revision": "ebb2015119c907b064c512bf053e945850b5875f",
+          "sha256": "e1a77721fa97d412f121878223eec81fb4ae6f271e18f922d746711f67b344d1",
+          "languages": ["en"],
+          "reviewed_at": "2026-11-16"
+        },
+        {
+          "model": "qwen3.5-2b",
+          "display_name": "Qwen3.5 2B",
+          "hf_repo": "lmstudio-community/Qwen3.5-2B-GGUF",
+          "hf_filename": "Qwen3.5-2B-Q4_K_M.gguf",
+          "params": 1881825088,
+          "min_ram_gb": 6,
+          "size_bytes": 1270808032,
+          "purposes": ["coding", "chat", "writing"],
+          "revision": "bb84e11355a036e28f080c7793fa6d22b7c4e344",
+          "sha256": "0bfe35afc9f05b7fac3fa04925e051ac7939a42a8a17ea11afc99701bea826cc",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
+        },
+        {
+          "model": "qwen3.5-4b",
+          "display_name": "Qwen3.5 4B",
+          "hf_repo": "lmstudio-community/Qwen3.5-4B-GGUF",
+          "hf_filename": "Qwen3.5-4B-Q4_K_M.gguf",
+          "params": 4205751296,
+          "min_ram_gb": 8,
+          "size_bytes": 2707513696,
+          "purposes": ["coding", "chat", "writing"],
+          "revision": "f9f88ac3e234be915e23811a6d28ea287bdb927e",
+          "sha256": "25082a7dd3776cc3c741c6347d3bd04523f05796607b3fbc32fa3a25dfa1418c",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
         }
       ]
     },
@@ -418,7 +591,12 @@
           "hf_repo": "unsloth/gemma-3-4b-it-GGUF",
           "hf_filename": "gemma-3-4b-it-Q4_0.gguf",
           "params": 3880263168,
-          "size_bytes": 2370065536
+          "size_bytes": 2370065536,
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "5a3566e716d80f709ed7b79817eaf7733d2a1fce",
+          "sha256": "a3aa2db653fc95923d76e5d9039861d56f10dfb3c906afe6bcf8f72340ef2cbf",
+          "languages": ["en"],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "gemma-4-e4b",
@@ -426,14 +604,21 @@
           "hf_repo": "unsloth/gemma-4-E4B-it-GGUF",
           "hf_filename": "gemma-4-E4B-it-Q4_0.gguf",
           "params": 7518069290,
-          "size_bytes": 4836000928,
+          "size_bytes": 4836002944,
           "multimodal": true,
           "mmproj": {
             "hf_repo": "unsloth/gemma-4-E4B-it-GGUF",
             "hf_filename": "mmproj-F16.gguf",
             "size_bytes": 990372672,
-            "modalities": ["vision"]
-          }
+            "modalities": ["vision"],
+            "revision": "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
+            "sha256": "ddf46c21d7078e95338cfc22306b19b276a29a5ad089023449dd54d4b6170a51"
+          },
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
+          "sha256": "4a403d2e4d80281063e4f517b1c061ded8476b4011a4fc2ba7dbff707075547e",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "gemma-4-e2b",
@@ -441,14 +626,21 @@
           "hf_repo": "unsloth/gemma-4-E2B-it-GGUF",
           "hf_filename": "gemma-4-E2B-it-Q4_0.gguf",
           "params": 4647450147,
-          "size_bytes": 3041376384,
+          "size_bytes": 3041378400,
           "multimodal": true,
           "mmproj": {
             "hf_repo": "unsloth/gemma-4-E2B-it-GGUF",
             "hf_filename": "mmproj-F16.gguf",
             "size_bytes": 985654080,
-            "modalities": ["vision"]
-          }
+            "modalities": ["vision"],
+            "revision": "0314792d7f1f7e229411f620751375812bb9faf2",
+            "sha256": "140be8d7849741f88c50757d529b84373ee8e27052cc2236855b537f4a8215fa"
+          },
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "0314792d7f1f7e229411f620751375812bb9faf2",
+          "sha256": "31d3a3c630d4e71a7416498c42660dd3805066948acaec76a47e1ffac7010132",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "lfm2.5-8b-a1b",
@@ -456,7 +648,12 @@
           "hf_repo": "LiquidAI/LFM2.5-8B-A1B-GGUF",
           "hf_filename": "LFM2.5-8B-A1B-Q4_0.gguf",
           "params": 8467856832,
-          "size_bytes": 4844678368
+          "size_bytes": 4844678368,
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "49c14831707011e64d70b2ebd8462ba08d608434",
+          "sha256": "48ed1465d761311b2fd57b7fb46cf969a20b3a8281945b04e10f52bd1609e715",
+          "languages": ["en", "ar", "zh", "fr", "de", "ja", "ko", "es"],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "ministral-3-3b",
@@ -464,7 +661,24 @@
           "hf_repo": "bartowski/mistralai_Ministral-3-3B-Instruct-2512-GGUF",
           "hf_filename": "mistralai_Ministral-3-3B-Instruct-2512-Q4_0.gguf",
           "params": 3429006336,
-          "size_bytes": 2046375904
+          "size_bytes": 2046375904,
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "0a9035302dea19872c96076896304552890a73c2",
+          "sha256": "c2993f4b86ddcae94031b2e384169889ceecd51b148ceda30c0f826fcce721c8",
+          "languages": [
+            "en",
+            "fr",
+            "es",
+            "de",
+            "it",
+            "pt",
+            "nl",
+            "zh",
+            "ja",
+            "ko",
+            "ar"
+          ],
+          "reviewed_at": "2026-11-16"
         },
         {
           "model": "gemma-3-1b",
@@ -472,9 +686,57 @@
           "hf_repo": "ggml-org/gemma-3-1b-it-GGUF",
           "hf_filename": "gemma-3-1b-it-Q4_K_M.gguf",
           "params": 999885952,
-          "size_bytes": 806058240
+          "size_bytes": 806058240,
+          "purposes": ["chat", "writing", "learning"],
+          "revision": "f9c28bcd85737ffc5aef028638d3341d49869c27",
+          "sha256": "8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
+        },
+        {
+          "model": "qwen2.5-coder-0.5b",
+          "display_name": "Qwen2.5 Coder 0.5B",
+          "hf_repo": "Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF",
+          "hf_filename": "qwen2.5-coder-0.5b-instruct-q8_0.gguf",
+          "params": 630167424,
+          "min_ram_gb": 2,
+          "size_bytes": 675710848,
+          "purposes": ["coding", "chat", "writing"],
+          "revision": "ebb2015119c907b064c512bf053e945850b5875f",
+          "sha256": "e1a77721fa97d412f121878223eec81fb4ae6f271e18f922d746711f67b344d1",
+          "languages": ["en"],
+          "reviewed_at": "2026-11-16"
+        },
+        {
+          "model": "qwen3.5-2b",
+          "display_name": "Qwen3.5 2B",
+          "hf_repo": "lmstudio-community/Qwen3.5-2B-GGUF",
+          "hf_filename": "Qwen3.5-2B-Q4_K_M.gguf",
+          "params": 1881825088,
+          "min_ram_gb": 6,
+          "size_bytes": 1270808032,
+          "purposes": ["coding", "chat", "writing"],
+          "revision": "bb84e11355a036e28f080c7793fa6d22b7c4e344",
+          "sha256": "0bfe35afc9f05b7fac3fa04925e051ac7939a42a8a17ea11afc99701bea826cc",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
+        },
+        {
+          "model": "qwen3.5-4b",
+          "display_name": "Qwen3.5 4B",
+          "hf_repo": "lmstudio-community/Qwen3.5-4B-GGUF",
+          "hf_filename": "Qwen3.5-4B-Q4_K_M.gguf",
+          "params": 4205751296,
+          "min_ram_gb": 8,
+          "size_bytes": 2707513696,
+          "purposes": ["coding", "chat", "writing"],
+          "revision": "f9f88ac3e234be915e23811a6d28ea287bdb927e",
+          "sha256": "25082a7dd3776cc3c741c6347d3bd04523f05796607b3fbc32fa3a25dfa1418c",
+          "languages": [],
+          "reviewed_at": "2026-11-16"
         }
       ]
     }
-  }
+  },
+  "runtime": "llama.rn@0.13.0-rc.9"
 }

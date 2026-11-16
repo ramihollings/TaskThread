@@ -10,6 +10,7 @@ import androidx.core.view.WindowCompat   // for edge-to-edge pre API 35
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import com.taskthread.app.share.ShareInbox
 
 class MainActivity : ReactActivity() {
 
@@ -36,6 +37,7 @@ class MainActivity : ReactActivity() {
       // See: https://github.com/software-mansion/react-native-screens/issues/17
       // and https://github.com/software-mansion/react-native-screens?tab=readme-ov-file#android
       super.onCreate(null)
+      ShareInbox.accept(this, intent)
 
       fixExternalDisplayDensity()
 
@@ -58,6 +60,7 @@ class MainActivity : ReactActivity() {
   override fun onNewIntent(intent: Intent) {
       super.onNewIntent(intent)
       setIntent(intent)
+      ShareInbox.accept(this, intent)
   }
 
   /**

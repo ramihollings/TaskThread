@@ -10,15 +10,20 @@ import type {HubRunRequest} from '../services/hubRunLink';
  */
 class DeepLinkStore {
   pendingMessage: string | null = null;
+  pendingMessageMode: 'replace' | 'prepend' = 'replace';
   pendingHubRun: HubRunRequest | null = null;
 
   constructor() {
     makeAutoObservable(this);
   }
 
-  setPendingMessage(message: string | null) {
+  setPendingMessage(
+    message: string | null,
+    mode: 'replace' | 'prepend' = 'replace',
+  ) {
     runInAction(() => {
       this.pendingMessage = message;
+      this.pendingMessageMode = mode;
     });
   }
 

@@ -1,6 +1,7 @@
 import React, {useRef} from 'react';
+import {Alert} from 'react-native';
 
-import {toJS, runInAction} from 'mobx';
+import {toJS, runInAction, reaction} from 'mobx';
 import type {JinjaFormattedChatResult} from 'llama.rn';
 
 import {chatSessionRepository} from '../repositories/ChatSessionRepository';
@@ -18,7 +19,13 @@ import {
 import {routerStore} from '../store/RouterStore';
 import {memoryStore} from '../store/MemoryStore';
 import {inferenceOwnership} from '../services/inferenceOwnership';
-import {memorySystemMessage} from '../services/memory/memoryIndex';
+import {workspaceStore} from '../store/WorkspaceStore';
+import {privacyStore} from '../store/PrivacyStore';
+import {assertContentNetworkAllowed} from '../services/privacy/contentPolicy';
+import {chatContextDraft} from '../services/workspace/chatContext';
+import {prepareWorkspaceContext} from '../services/workspace/prepareChatContext';
+import type {ChatContextSnapshot} from '../services/workspace/contextTypes';
+import {fitLocalWorkspaceContext} from '../services/workspace/contextBudget';
 import {
   resolveCloudTargetFromModels,
   resolveLocalTarget,
@@ -83,6 +90,9 @@ const prepareCompletion = async ({
   currentMessages,
   sessionId,
   navigationRevision,
+  workspaceContext,
+  previewOnly = false,
+  completionSettings,
 }: {
   imageUris: string[];
   message: MessageType.PartialText;
@@ -95,9 +105,13 @@ const prepareCompletion = async ({
   currentMessages: MessageType.Any[];
   sessionId: string;
   navigationRevision: number;
+  workspaceContext?: ChatContextSnapshot;
+  previewOnly?: boolean;
+  completionSettings?: CompletionParams;
 }) => {
   const sessionCompletionSettings =
-    await chatSessionStore.getCurrentCompletionSettings();
+    completionSettings ??
+    (await chatSessionStore.getCurrentCompletionSettings());
   const stopWords = toJS(modelStore.activeModel?.stopWords);
 
   // Check if we have images and if multimodal is enabled
@@ -214,6 +228,10 @@ const prepareCompletion = async ({
     };
   }
 
+  if (previewOnly) {
+    return {cleanCompletionParams, messageInfo: undefined};
+  }
+
   // Create the empty AssistantTurn row in the store BEFORE the run
   // flips agentUiState.status to `preparing` so the active-vs-persisted
   // predicate (last message AND status in active set) sees a coherent
@@ -234,6 +252,10 @@ const prepareCompletion = async ({
       // run_finished (success/maxTurns) or at the abort catch path with
       // partial content.
       multimodal: hasImages,
+      workspaceContext,
+      memoryScope: workspaceContext?.project
+        ? `project:${workspaceContext.project.id}`
+        : 'global',
     },
   };
 
@@ -569,7 +591,11 @@ export const useChatSession = (
     await addMessage(textMessage);
   };
 
-  const handleSendPress = async (message: MessageType.PartialText) => {
+  const handleSendPress = async (
+    message: MessageType.PartialText,
+    onAccepted?: () => void,
+  ): Promise<boolean> => {
+    let accepted = false;
     // Reserve before awaited setup; inferencing stays false until model selection finishes.
     let lease;
     try {
@@ -588,10 +614,13 @@ export const useChatSession = (
         recoverable: true,
         severity: 'warning',
       });
-      return;
+      return accepted;
     }
     chatSessionStore.setIsPreparing(true);
     const startingSessionId = chatSessionStore.activeSessionId;
+    const startingEditId = chatSessionStore.isEditMode
+      ? chatSessionStore.editingMessageId
+      : null;
     let navigationRevision = chatSessionStore.sessionNavigationRevision;
     const assertSameSession = () => {
       if (chatSessionStore.sessionNavigationRevision !== navigationRevision) {
@@ -603,7 +632,18 @@ export const useChatSession = (
     currentMessageInfo.current = null;
     let generationStarted = false;
     let keepAwake = false;
+    let disposeMemoryConsent: (() => void) | undefined;
     try {
+      await Promise.all([privacyStore.load(), workspaceStore.load()]);
+      assertSameSession();
+      const projectId = startingSessionId
+        ? (workspaceStore.projectForResource('chat', startingSessionId)?.id ??
+          null)
+        : workspaceStore.activeProjectId;
+      const selectedDocumentIds = chatContextDraft.selectedDocuments(
+        navigationRevision,
+        chatSessionStore.currentSessionMessages,
+      );
       const imageUris = message.imageUris;
       const hasImages = !!(imageUris && imageUris.length > 0);
 
@@ -624,9 +664,9 @@ export const useChatSession = (
           chatSessionStore.activeSessionId ?? undefined,
         ) === 'auto'
       ) {
-        const cloudTarget = resolveCloudTargetFromModels(
-          modelStore.remoteModels,
-        );
+        const cloudTarget = privacyStore.localOnly
+          ? undefined
+          : resolveCloudTargetFromModels(modelStore.remoteModels);
         const localTarget = resolveLocalTarget(
           modelStore.availableModels,
           modelStore.lastUsedModelId,
@@ -675,7 +715,7 @@ export const useChatSession = (
       }
 
       if (controller.signal.aborted) {
-        return;
+        return accepted;
       }
 
       assertSameSession();
@@ -685,16 +725,172 @@ export const useChatSession = (
       const engine = modelStore.engine;
       if (!engine) {
         await addSystemMessage(l10n.chat.modelNotLoaded);
-        return;
+        return accepted;
       }
 
       const contextId = modelStore.contextId;
       if (!contextId) {
         await addSystemMessage(l10n.chat.modelNotLoaded);
-        return;
+        return accepted;
       }
 
       const isMultimodalEnabled = modelStore.activeModelCaps.visionActive;
+
+      const pinnedModelId = modelStore.activeModelId;
+      const pinnedModelName = modelStore.activeModel?.name ?? 'Selected model';
+      const providerBinding = () => {
+        const provider = serverStore.servers.find(
+          server => server.id === modelStore.activeModel?.serverId,
+        );
+        return provider
+          ? JSON.stringify([
+              provider.id,
+              provider.name,
+              provider.url,
+              provider.serverType,
+            ])
+          : '';
+      };
+      const pinnedProvider = providerBinding();
+      let contextUsesMemory = false;
+      const assertSameTarget = () => {
+        assertSameSession();
+        if (
+          modelStore.engine !== engine ||
+          modelStore.activeModelId !== pinnedModelId ||
+          modelStore.contextId !== contextId ||
+          providerBinding() !== pinnedProvider
+        ) {
+          throw new Error(
+            'The selected model or provider changed. Review your draft and send it again.',
+          );
+        }
+        if (contextUsesMemory && !memoryStore.cloudChatMemoryEnabled) {
+          throw new Error(
+            'Cloud memory access changed. Send your draft again to continue without saved memories.',
+          );
+        }
+      };
+
+      const isRemote = modelStore.activeModel?.origin === ModelOrigin.REMOTE;
+      if (isRemote) {
+        assertContentNetworkAllowed('Send this conversation to a cloud model');
+      }
+      const completionSettings = toJS(
+        await chatSessionStore.getCurrentCompletionSettings(),
+      );
+      assertSameTarget();
+      const activePalId = startingSessionId
+        ? chatSessionStore.sessions.find(
+            session => session.id === startingSessionId,
+          )?.activePalId
+        : chatSessionStore.activePalId;
+      const pal = activePalId
+        ? palStore.pals.find(item => item.id === activePalId)
+        : null;
+      const baseSystemMessages = resolveSystemMessages({
+        pal,
+        model: modelStore.activeModel,
+      });
+      const preview = async (
+        context: Awaited<ReturnType<typeof prepareWorkspaceContext>> | null,
+      ) => {
+        const result = await prepareCompletion({
+          imageUris: imageUris ?? [],
+          message: context ? {...message, text: context.text} : message,
+          systemMessages: [
+            ...baseSystemMessages,
+            ...(context?.systemMessages ?? []),
+          ],
+          contextId,
+          assistant,
+          conversationIdRef: conversationIdRef.current,
+          isMultimodalEnabled,
+          l10n,
+          currentMessages,
+          sessionId: startingSessionId ?? '',
+          navigationRevision,
+          completionSettings,
+          previewOnly: true,
+        });
+        assertSameTarget();
+        return result.cleanCompletionParams;
+      };
+      const buildWorkspace = async (maxContextChars: number) => {
+        const context = await prepareWorkspaceContext({
+          query: message.text,
+          projectId,
+          documentIds: selectedDocumentIds,
+          isRemote,
+          maxContextChars,
+        });
+        assertSameTarget();
+        return context;
+      };
+      let workspace: Awaited<ReturnType<typeof prepareWorkspaceContext>>;
+      if (!isRemote && modelStore.context) {
+        const fitted = await fitLocalWorkspaceContext({
+          context: modelStore.context,
+          baseParams: await preview(null),
+          contextLength:
+            modelStore.activeContextSettings?.n_ctx ??
+            modelStore.contextInitParams?.n_ctx ??
+            4096,
+          maxContextChars: 20000,
+          assertCurrent: assertSameTarget,
+          buildCandidate: async maxChars => {
+            const value = await buildWorkspace(maxChars);
+            return {params: await preview(value), value};
+          },
+        });
+        workspace = fitted.value;
+      } else {
+        workspace = await buildWorkspace(20000);
+      }
+      contextUsesMemory = isRemote && workspace.snapshot.memories.length > 0;
+      if (contextUsesMemory) {
+        disposeMemoryConsent = reaction(
+          () => memoryStore.cloudChatMemoryEnabled,
+          allowed => {
+            if (!allowed) {
+              controller.abort();
+            }
+          },
+        );
+      }
+      assertSameTarget();
+      if (controller.signal.aborted) {
+        return accepted;
+      }
+      if (
+        isRemote &&
+        (workspace.snapshot.project ||
+          workspace.documentIds.length ||
+          workspace.snapshot.skill)
+      ) {
+        const approved = await new Promise<boolean>(resolve => {
+          const cancel = () => resolve(false);
+          controller.signal.addEventListener('abort', cancel, {once: true});
+          const finish = (value: boolean) => {
+            controller.signal.removeEventListener('abort', cancel);
+            resolve(value);
+          };
+          Alert.alert(
+            'Send selected context to your provider?',
+            `This reply uses ${pinnedModelName}. Selected project details, document excerpts and skill instructions will be included. You can use a downloaded model to keep this on your device.`,
+            [
+              {text: 'Cancel', style: 'cancel', onPress: () => finish(false)},
+              {text: 'Send context', onPress: () => finish(true)},
+            ],
+            {cancelable: true, onDismiss: () => finish(false)},
+          );
+        });
+        assertSameTarget();
+        if (!approved || controller.signal.aborted) {
+          return accepted;
+        }
+        assertContentNetworkAllowed('Send selected workspace context');
+      }
 
       const textMessage: MessageType.Text = {
         author: user,
@@ -708,9 +904,30 @@ export const useChatSession = (
           conversationId: conversationIdRef.current,
           copyable: true,
           multimodal: hasImages,
+          workspaceDocumentIds: selectedDocumentIds,
+          memoryScope: projectId ? `project:${projectId}` : 'global',
         },
       };
-      await addMessage(textMessage);
+      if (startingEditId && startingSessionId) {
+        await chatSessionStore.replaceEditedMessage(textMessage, {
+          sessionId: startingSessionId,
+          messageId: startingEditId,
+          revision: navigationRevision,
+          beforeCommit: () => {
+            assertSameTarget();
+            if (controller.signal.aborted) {
+              throw new Error('Message cancelled before saving.');
+            }
+            if (isRemote) {
+              assertContentNetworkAllowed(
+                'Send this conversation to a cloud model',
+              );
+            }
+          },
+        });
+      } else {
+        await addMessage(textMessage);
+      }
       // The first user message creates its own session (request + commit).
       if (
         !startingSessionId &&
@@ -730,6 +947,16 @@ export const useChatSession = (
       if (!sessionId) {
         throw new Error('Failed to create chat session');
       }
+      accepted = true;
+      onAccepted?.();
+      if (projectId && !startingSessionId) {
+        await workspaceStore.linkResource(projectId, {
+          kind: 'chat',
+          id: sessionId,
+          title: message.text.slice(0, 100),
+        });
+        assertSameSession();
+      }
       generationStarted = true;
       modelStore.setInferencing(true);
       modelStore.setIsStreaming(false);
@@ -742,37 +969,15 @@ export const useChatSession = (
         console.error('Failed to activate keep awake during chat:', error);
       }
 
-      const activeSession = chatSessionStore.sessions.find(
-        s => s.id === chatSessionStore.activeSessionId,
-      );
-      const pal = activeSession?.activePalId
-        ? palStore.pals.find(p => p.id === activeSession.activePalId)
-        : null;
-
-      const systemMessages = resolveSystemMessages({
-        pal,
-        model: modelStore.activeModel,
-      });
-
-      // Persistent agent memory: the always-loaded index (capped at 200
-      // lines / 25 KB) rides along as a second system message, folded
-      // into the single leading system message by assembleMessages.
-      // Empty index → no message, so sessions without memories behave
-      // exactly as before.
-      const memoryMessage = memorySystemMessage(
-        memoryStore.memoryIndexForChat(
-          modelStore.activeModel
-            ? modelStore.activeModel.origin === ModelOrigin.REMOTE
-            : true,
-        ),
-      );
-      if (memoryMessage) {
-        systemMessages.push(memoryMessage);
-      }
+      assertSameTarget();
+      const systemMessages = [
+        ...baseSystemMessages,
+        ...workspace.systemMessages,
+      ];
 
       const {cleanCompletionParams, messageInfo} = await prepareCompletion({
         imageUris: imageUris || [],
-        message,
+        message: {...message, text: workspace.text},
         systemMessages,
         contextId,
         assistant,
@@ -782,10 +987,15 @@ export const useChatSession = (
         currentMessages,
         sessionId,
         navigationRevision,
+        workspaceContext: workspace.snapshot,
+        completionSettings,
       });
 
+      if (!messageInfo) {
+        throw new Error('Could not prepare the reply.');
+      }
       currentMessageInfo.current = messageInfo;
-      assertSameSession();
+      assertSameTarget();
 
       // Allowed talent names for this Pal. The runner rejects any
       // tool call whose function.name isn't in this list. Declared names
@@ -850,6 +1060,7 @@ export const useChatSession = (
 
       assertSameSession();
       chatSessionStore.setIsPreparing(false);
+      assertSameTarget();
       const events = runAgent({
         engine,
         initialParams: cleanCompletionParams as ApiCompletionParams,
@@ -1073,11 +1284,11 @@ export const useChatSession = (
         }
       }
 
-      if (error instanceof ChatSessionChangedError) {
+      if (!accepted || error instanceof ChatSessionChangedError) {
         uiStore.setChatWarning({
           code: 'unknown',
           context: 'chat',
-          message: error.message,
+          message: errorMessage,
           recoverable: true,
           severity: 'warning',
         });
@@ -1104,6 +1315,7 @@ export const useChatSession = (
         await addSystemMessage(`${l10n.chat.completionFailed}${errorMessage}`);
       }
     } finally {
+      disposeMemoryConsent?.();
       lease.release(() => {
         chatSessionStore.setIsPreparing(false);
         if (generationStarted) {
@@ -1124,6 +1336,7 @@ export const useChatSession = (
         }
       });
     }
+    return accepted;
   };
 
   const handleResetConversation = async () => {

@@ -24,8 +24,15 @@ describe('workspace navigation', () => {
 
   it('exposes routines and memories while respecting the phone agent edition', () => {
     const standard = getWorkspaceDestinations(false).map(item => item.route);
-    expect(standard).toEqual(['Patterns', 'Spaces', 'Memories', 'Routines']);
+    expect(standard).toEqual([
+      'Projects',
+      'Patterns',
+      'Spaces',
+      'Memories',
+      'Routines',
+    ]);
     expect(getWorkspaceDestinations(true).map(item => item.route)).toEqual([
+      'Projects',
       'Patterns',
       'Spaces',
       'Memories',

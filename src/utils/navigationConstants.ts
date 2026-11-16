@@ -5,6 +5,10 @@ export const ROUTES = {
   CAPTURE: 'Capture',
   WORKSPACE: 'Workspace',
   LIBRARY: 'Library',
+  DOCUMENTS: 'Documents',
+  PROJECTS: 'Projects',
+  SKILLS: 'Skills',
+  VOICE_CONVERSATION: 'VoiceConversation',
 
   // Main app routes
   CHAT: 'Chat',

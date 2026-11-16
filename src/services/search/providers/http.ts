@@ -1,3 +1,5 @@
+import {withContentRequest} from '../../privacy/contentPolicy';
+
 /**
  * Body-size cap stops a hostile/oversized response from buffering into JS memory
  * and OOMing a device holding a multi-GB model. Calls throw — never silent-empty.
@@ -22,7 +24,11 @@ const withTimeout = async (
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(input, {...init, signal: controller.signal});
+    return await withContentRequest(
+      'Web search and page reading',
+      signal => fetch(input, {...init, signal}),
+      controller.signal,
+    );
   } catch (e) {
     if (e instanceof Error && e.name === 'AbortError') {
       throw new Error('timed out');

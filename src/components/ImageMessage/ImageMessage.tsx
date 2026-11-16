@@ -1,3 +1,7 @@
+import {
+  useContentNetworkAllowed,
+  isLocalContentUri,
+} from '../../services/privacy/useContentNetworkAllowed';
 import * as React from 'react';
 import {Image, ImageBackground, Text, View} from 'react-native';
 
@@ -19,6 +23,8 @@ export interface ImageMessageProps {
  * if the image is narrow, renders image in form of a file if aspect
  * ratio is very small or very big. */
 export const ImageMessage = ({message, messageWidth}: ImageMessageProps) => {
+  const contentNetworkAllowed = useContentNetworkAllowed();
+  const blocked = !contentNetworkAllowed && !isLocalContentUri(message.uri);
   const theme = useTheme();
   const user = React.useContext(UserContext);
   const defaultHeight = message.height ?? 0;
@@ -46,14 +52,18 @@ export const ImageMessage = ({message, messageWidth}: ImageMessageProps) => {
   });
 
   React.useEffect(() => {
-    if (defaultHeight <= 0 || defaultWidth <= 0) {
+    if (!blocked && (defaultHeight <= 0 || defaultWidth <= 0)) {
       Image.getSize(
         message.uri,
         (width, height) => setSize({height, width}),
         () => setSize({height: 0, width: 0}),
       );
     }
-  }, [defaultHeight, defaultWidth, message.uri]);
+  }, [blocked, defaultHeight, defaultWidth, message.uri]);
+
+  if (blocked) {
+    return <Text>Remote image paused · Stay on this device</Text>;
+  }
 
   const renderImage = () => {
     return (

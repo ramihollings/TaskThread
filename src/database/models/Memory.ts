@@ -17,13 +17,16 @@ export default class Memory extends Model {
   @field('links') links!: string; // JSON stringified string[]
   @field('pinned_to_index') pinnedToIndex!: boolean;
   @text('source_session_id') sourceSessionId?: string;
+  @text('scope') scope?: string;
   @readonly @date('created_at') createdAt!: Date;
   @readonly @date('updated_at') updatedAt!: Date;
 
   get linksArray(): string[] {
     try {
       const parsed = JSON.parse(this.links || '[]');
-      return Array.isArray(parsed) ? parsed.filter(x => typeof x === 'string') : [];
+      return Array.isArray(parsed)
+        ? parsed.filter(x => typeof x === 'string')
+        : [];
     } catch {
       return [];
     }
@@ -38,6 +41,10 @@ export default class Memory extends Model {
       links: this.linksArray,
       pinnedToIndex: this.pinnedToIndex,
       sourceSessionId: this.sourceSessionId || undefined,
+      scope:
+        this.scope === undefined || this.scope === null || this.scope === ''
+          ? 'global'
+          : this.scope,
       createdAt: this.createdAt?.getTime?.() ?? 0,
       updatedAt: this.updatedAt?.getTime?.() ?? 0,
     };

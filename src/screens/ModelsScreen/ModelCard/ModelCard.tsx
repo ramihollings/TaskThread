@@ -129,6 +129,7 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
     const isDraftOnly = isDraftOnlyModel(model);
     const isDownloaded = model.isDownloaded;
     const isDownloading = modelStore.isDownloading(model.id);
+    const isVerifying = modelStore.verifyingModelIds?.has(model.id) === true;
     const isHfModel = model.origin === ModelOrigin.HF;
     const isRemoteModel = model.origin === ModelOrigin.REMOTE;
     const cardId = model.filename || model.id;
@@ -433,6 +434,14 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
         );
       }
 
+      if (isVerifying) {
+        return (
+          <Button loading disabled>
+            Verifying download…
+          </Button>
+        );
+      }
+
       if (isDownloading) {
         // Downloading state - show cancel button
         return (
@@ -697,13 +706,15 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
               <Text style={styles.readinessLabel}>
                 {isActiveModel
                   ? 'IN USE'
-                  : isDownloading
-                    ? 'DOWNLOADING'
-                    : isRemoteModel
-                      ? 'REMOTE PROVIDER'
-                      : isDownloaded
-                        ? 'ON DEVICE · READY TO LOAD'
-                        : 'AVAILABLE TO DOWNLOAD'}
+                  : isVerifying
+                    ? 'VERIFYING DOWNLOAD'
+                    : isDownloading
+                      ? 'DOWNLOADING'
+                      : isRemoteModel
+                        ? 'REMOTE PROVIDER'
+                        : isDownloaded
+                          ? 'ON DEVICE · READY TO LOAD'
+                          : 'AVAILABLE TO DOWNLOAD'}
               </Text>
               <View
                 style={styles.modelTypeIcon}
@@ -762,6 +773,30 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
 
           {/* Content */}
           <View style={styles.cardContent}>
+            {model.catalog && (
+              <View testID="catalog-model-details">
+                <Text style={styles.sizeInfoText}>
+                  {model.catalog.purposes?.join(' · ') || 'General assistance'}
+                  {model.catalog.languages?.length
+                    ? ` · ${model.catalog.languages.join(', ')}`
+                    : ''}
+                </Text>
+                <Text style={styles.sizeInfoText}>
+                  {model.catalog.minRamGb
+                    ? `Suggested device RAM: ${model.catalog.minRamGb} GiB or more · `
+                    : ''}
+                  Fit estimated, not benchmarked
+                </Text>
+                <Text style={styles.sizeInfoText}>
+                  {model.catalog.revision && model.catalog.sha256
+                    ? 'Pinned download identity'
+                    : 'Live upstream file'}
+                  {model.catalog.reviewedAt
+                    ? ` · Metadata checked ${model.catalog.reviewedAt}`
+                    : ''}
+                </Text>
+              </View>
+            )}
             {/* Storage Error Display */}
             {!isRemoteModel && !storageOk && !isDownloaded && (
               <HelperText

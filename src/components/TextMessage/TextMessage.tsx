@@ -1,6 +1,12 @@
+import {assertContentNetworkAllowed} from '../../services/privacy/contentPolicy';
+import {
+  useContentNetworkAllowed,
+  isLocalContentUri,
+} from '../../services/privacy/useContentNetworkAllowed';
 import * as React from 'react';
 import {
   Linking,
+  Alert,
   Text,
   View,
   Image,
@@ -79,6 +85,7 @@ export const TextMessage = ({
     : 'text' in message
       ? message.text
       : '';
+  const contentNetworkAllowed = useContentNetworkAllowed();
   const theme = useTheme();
   const user = React.useContext(UserContext);
   const [previewData, setPreviewData] = React.useState(
@@ -107,13 +114,21 @@ export const TextMessage = ({
   });
 
   // Extract imageUris from the message if available
-  const imageUris = (message as any).imageUris || [];
+  const imageUris: string[] = ((message as any).imageUris || []).filter(
+    (uri: string) => contentNetworkAllowed || isLocalContentUri(uri),
+  );
   const hasImages = imageUris && imageUris.length > 0;
 
   const handleEmailPress = (email: string) => {
     try {
-      Linking.openURL(`mailto:${email}`);
-    } catch {}
+      assertContentNetworkAllowed('Opening a message link');
+      void Linking.openURL(`mailto:${email}`).catch(() => undefined);
+    } catch (error) {
+      Alert.alert(
+        'Stay on this device',
+        error instanceof Error ? error.message : 'Link paused.',
+      );
+    }
   };
 
   const handlePreviewDataFetched = (data: PreviewData) => {
@@ -129,7 +144,15 @@ export const TextMessage = ({
   const handleUrlPress = (url: string) => {
     const uri = url.toLowerCase().startsWith('http') ? url : `https://${url}`;
 
-    Linking.openURL(uri);
+    try {
+      assertContentNetworkAllowed('Opening a message link');
+      void Linking.openURL(uri).catch(() => undefined);
+    } catch (error) {
+      Alert.alert(
+        'Stay on this device',
+        error instanceof Error ? error.message : 'Link paused.',
+      );
+    }
   };
 
   const renderPreviewDescription = (description: string) => {
@@ -200,7 +223,7 @@ export const TextMessage = ({
 
   // Render image preview modal
   const renderImagePreview = () => {
-    if (selectedImageIndex === null) {
+    if (selectedImageIndex === null || !imageUris[selectedImageIndex]) {
       return null;
     }
 
@@ -232,6 +255,7 @@ export const TextMessage = ({
   // user messages, multimodal). AssistantTurn rendering uses the inline
   // markdown path below.
   const linkPreviewEligible =
+    contentNetworkAllowed &&
     !step &&
     usePreviewData &&
     !!onPreviewDataFetched &&

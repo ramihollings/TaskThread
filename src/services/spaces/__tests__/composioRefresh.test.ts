@@ -137,7 +137,11 @@ describe('createComposioSpaceFetcher (mocked Composio tools)', () => {
         parameters: {type: 'object', properties: {}},
       },
       {
-        execute: async () => ({successful: false, data: null, error: 'auth expired'}),
+        execute: async () => ({
+          successful: false,
+          data: null,
+          error: 'auth expired',
+        }),
       },
     );
     talentRegistry.register(engine);
@@ -145,5 +149,30 @@ describe('createComposioSpaceFetcher (mocked Composio tools)', () => {
     const result = await fetcher(space());
     expect(result.rows).toEqual([]);
     expect(result.note).toMatch(/Refresh from Google Calendar failed/);
+  });
+});
+
+describe('safe automatic Space refresh selection', () => {
+  it('never falls back to a mutating or ambiguous tool', () => {
+    expect(
+      composioEngineNameForToolkit('gmail', ['composio_gmail_send_email']),
+    ).toBeNull();
+    expect(
+      composioEngineNameForToolkit('gmail', [
+        'composio_gmail_get_and_delete_email',
+      ]),
+    ).toBeNull();
+    expect(
+      composioEngineNameForToolkit('gmail', [
+        'composio_gmail_delete_recent_email',
+      ]),
+    ).toBeNull();
+  });
+  it('marks disconnected and failed refreshes as preserving saved content', async () => {
+    talentRegistry.reset();
+    const fetcher = createComposioSpaceFetcher(() => []);
+    expect(await fetcher(space({data: [{title: 'Keep me'}]}))).toEqual(
+      expect.objectContaining({preserveData: true}),
+    );
   });
 });

@@ -1,3 +1,8 @@
+import {
+  assertContentNetworkAllowed,
+  ContentNetworkBlockedError,
+  withContentRequest,
+} from '../services/privacy/contentPolicy';
 import {publicLegal} from '../config/publicLegal';
 
 export type ContentReportData = {
@@ -192,6 +197,7 @@ export function createReportAdapter(
     } catch {
       throw new Error('Reporting configuration is invalid. Nothing was sent.');
     }
+    assertContentNetworkAllowed('Sending a report');
     const body = JSON.stringify({
       version: 1,
       kind,
@@ -204,17 +210,22 @@ export function createReportAdapter(
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const delivery = async () => {
-        const response = await fetcher(url.href, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body,
-          signal: controller.signal,
-          redirect: 'error',
-          credentials: 'omit',
-        });
+        const response = await withContentRequest(
+          'Sending a report',
+          signal =>
+            fetcher(url.href, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+              },
+              body,
+              signal,
+              redirect: 'error',
+              credentials: 'omit',
+            }),
+          controller.signal,
+        );
         if (!response.ok) {
           throw new Error(failure);
         }
@@ -249,6 +260,9 @@ export function createReportAdapter(
         }),
       ]);
     } catch (error) {
+      if (error instanceof ContentNetworkBlockedError) {
+        throw error;
+      }
       if (
         error instanceof Error &&
         error.message.startsWith('Delivery timed out.')

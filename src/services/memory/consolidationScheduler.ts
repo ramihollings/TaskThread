@@ -26,10 +26,11 @@ import {
   applyConsolidationOps,
   buildConsolidationPrompt,
   parseConsolidationResponse,
+  CONSOLIDATION_MAX_MEMORIES_IN_PROMPT,
   type ConsolidationOp,
   type SessionLogEntry,
 } from './consolidation';
-import type {MemoryRecord} from './types';
+import {isGlobalMemoryScope, type MemoryRecord} from './types';
 
 export interface ConsolidationRunner {
   kind: 'local' | 'cloud';
@@ -75,7 +76,7 @@ export type ConsolidationOutcome =
       note: string;
     }
   | {status: 'skipped'; reason: ConsolidationSkipReason; note: string}
-  | {status: 'failed'; error: string; note: string };
+  | {status: 'failed'; error: string; note: string};
 
 export interface ConsolidationRunDeps {
   consolidationEnabled: boolean;
@@ -112,7 +113,9 @@ export async function runConsolidationIfIdle(
     };
   }
 
-  const logs = deps.getRecentLogs();
+  const logs = deps
+    .getRecentLogs()
+    .filter(entry => isGlobalMemoryScope(entry.scope));
   if (logs.length === 0) {
     return {
       status: 'skipped',
@@ -163,7 +166,12 @@ export async function runConsolidationIfIdle(
     };
   }
 
-  const memories = deps.getMemories();
+  const memories = deps
+    .getMemories()
+    .filter(memory => isGlobalMemoryScope(memory.scope))
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, CONSOLIDATION_MAX_MEMORIES_IN_PROMPT);
+  const allowedIds = new Set(memories.map(memory => memory.id));
   const prompt = buildConsolidationPrompt({recentLogs: logs, memories});
 
   let response: string;
@@ -200,7 +208,22 @@ export async function runConsolidationIfIdle(
 
   let appliedResult;
   try {
-    appliedResult = await deps.applyOps(parsed.ops);
+    const allowedOps = parsed.ops.filter(
+      op =>
+        op.op === 'add' ||
+        (op.op === 'merge'
+          ? op.ids.every(id => allowedIds.has(id))
+          : allowedIds.has(op.id)),
+    );
+    appliedResult = await deps.applyOps(allowedOps);
+    const rejected = parsed.ops.filter(op => !allowedOps.includes(op));
+    appliedResult.skipped = [
+      ...appliedResult.skipped,
+      ...rejected.map(op => ({
+        op,
+        reason: 'Memory is outside this consolidation scope.',
+      })),
+    ];
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return {
@@ -221,7 +244,9 @@ export async function runConsolidationIfIdle(
         ? `, ${appliedResult.skipped.length} skipped`
         : '') +
       '.' +
-      (usedCloud ? ' (Cloud consolidation is on — this run used the cloud model.)' : ''),
+      (usedCloud
+        ? ' (Cloud consolidation is on — this run used the cloud model.)'
+        : ''),
   };
 }
 

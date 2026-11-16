@@ -34,6 +34,8 @@ import {fadeInEntering} from '../../theme/transitions';
 // providerAuthStore: stores pulled in during the index's own evaluation
 // can resolve to undefined through the index re-export.
 import {memoryStore} from '../../store/MemoryStore';
+import {workspaceStore} from '../../store/WorkspaceStore';
+import {ProjectPicker} from '../../components/ProjectPicker';
 import type {MemoryKind, MemoryRecord} from '../../services/memory/types';
 import {createMemoriesStyles} from './styles';
 
@@ -46,7 +48,9 @@ const KIND_LABELS: Record<MemoryKind, string> = {
 
 const KIND_ORDER: MemoryKind[] = ['fact', 'preference', 'decision', 'page'];
 
-export const MemoriesScreen: React.FC = observer(() => {
+export const MemoriesScreen: React.FC<{
+  route?: {params?: {memoryId?: string}};
+}> = observer(({route}) => {
   const theme = useTheme();
   const styles = createMemoriesStyles(theme);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -58,11 +62,29 @@ export const MemoriesScreen: React.FC = observer(() => {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [kindFilter, setKindFilter] = useState<MemoryKind | null>(null);
+  const [draftProjectId, setDraftProjectId] = useState<string | null>(null);
+  const selectedMemoryId = route?.params?.memoryId;
 
   useFocusEffect(
     useCallback(() => {
-      void memoryStore.loadMemories();
-    }, []),
+      void Promise.all([memoryStore.loadMemories(), workspaceStore.load()])
+        .then(() => {
+          if (selectedMemoryId) {
+            const selected = memoryStore.memories.find(
+              item => item.id === selectedMemoryId,
+            );
+            if (selected) {
+              setQuery(selected.title);
+              setKindFilter(null);
+            } else {
+              setError(
+                'This memory has been deleted. Its earlier excerpt may still appear in conversation history.',
+              );
+            }
+          }
+        })
+        .catch(reason => setError(String(reason.message ?? reason)));
+    }, [selectedMemoryId]),
   );
 
   const startEdit = (memory: MemoryRecord) => {
@@ -73,6 +95,20 @@ export const MemoriesScreen: React.FC = observer(() => {
     setDraftContent(memory.content);
     setDraftKind(memory.kind);
     setDraftPinned(memory.pinnedToIndex);
+    setDraftProjectId(
+      memory.scope?.startsWith('project:')
+        ? memory.scope.slice(8)
+        : memory.scope === 'global'
+          ? null
+          : (workspaceStore.projectForResource('memory', memory.id)?.id ??
+            (memory.sourceSessionId
+              ? workspaceStore.projectForResource(
+                  'chat',
+                  memory.sourceSessionId,
+                )?.id
+              : null) ??
+            null),
+    );
   };
 
   const startAdd = () => {
@@ -83,6 +119,7 @@ export const MemoriesScreen: React.FC = observer(() => {
     setDraftKind('fact');
     setDraftPinned(false);
     setAdding(true);
+    setDraftProjectId(workspaceStore.activeProjectId);
   };
 
   const cancelEdit = () => {
@@ -99,8 +136,18 @@ export const MemoriesScreen: React.FC = observer(() => {
         content: draftContent,
         kind: draftKind,
         pinnedToIndex: draftPinned,
+        scope: draftProjectId ? `project:${draftProjectId}` : 'global',
       });
       setEditingId(null);
+      if (draftProjectId) {
+        await workspaceStore.linkResource(draftProjectId, {
+          kind: 'memory',
+          id,
+          title: draftTitle,
+        });
+      } else {
+        await workspaceStore.unlinkResource('memory', id);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -109,13 +156,29 @@ export const MemoriesScreen: React.FC = observer(() => {
   const saveAdd = async () => {
     setError(null);
     try {
-      await memoryStore.addMemory({
+      const created = await memoryStore.addMemory({
         kind: draftKind,
         title: draftTitle,
         content: draftContent,
         pinnedToIndex: draftPinned,
+        scope: draftProjectId ? `project:${draftProjectId}` : 'global',
       });
       setAdding(false);
+      if (draftProjectId) {
+        try {
+          await workspaceStore.linkResource(draftProjectId, {
+            kind: 'memory',
+            id: created.id,
+            title: created.title,
+          });
+        } catch (reason) {
+          // Scope is stored atomically with the note; a failed navigation link
+          // cannot broaden access or discard the user's saved content.
+          setError(
+            `Memory saved with its scope, but the project link needs retrying: ${(reason as Error).message}`,
+          );
+        }
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -170,8 +233,18 @@ export const MemoriesScreen: React.FC = observer(() => {
         testID="memory-pinned-toggle"
         mode={draftPinned ? 'contained' : 'outlined'}
         onPress={() => setDraftPinned(!draftPinned)}>
-        {draftPinned ? 'Pinned to every chat ✓' : 'Pin to every chat'}
+        {draftPinned ? 'Pinned within its scope ✓' : 'Pin within its scope'}
       </Button>
+      <ProjectPicker
+        value={draftProjectId}
+        onChange={setDraftProjectId}
+        label="Memory scope"
+      />
+      <Text>
+        A project limits this memory to conversations in that project.
+        Unassigned memories can be used across projects. Removing a project does
+        not broaden the scope of its saved memories.
+      </Text>
       {error ? <Text style={{color: theme.colors.error}}>{error}</Text> : null}
       <View style={styles.editorActions}>
         <Button testID="memory-save-button" mode="contained" onPress={onSave}>
@@ -192,7 +265,7 @@ export const MemoriesScreen: React.FC = observer(() => {
           <View style={styles.cardCopy}>
             <Text variant="labelSmall" style={styles.kindLabel}>
               {KIND_LABELS[item.kind]}
-              {item.pinnedToIndex ? ' · Pinned to every chat' : ''}
+              {item.pinnedToIndex ? ' · Pinned within scope' : ''}
             </Text>
             <Text variant="titleLarge">{item.title}</Text>
           </View>
@@ -218,6 +291,15 @@ export const MemoriesScreen: React.FC = observer(() => {
         ) : (
           <>
             <Text style={styles.content}>{item.content}</Text>
+            <Text variant="labelSmall">
+              {item.scope?.startsWith('project:')
+                ? (workspaceStore.projects.find(
+                    project => project.id === item.scope!.slice(8),
+                  )?.name ?? 'Archived project · excluded from other chats')
+                : item.scope && item.scope !== 'global'
+                  ? 'Scope needs review · excluded from chats'
+                  : 'Available across projects'}
+            </Text>
             {item.links.length > 0 ? (
               <Text style={styles.links}>
                 See also: {item.links.join(', ')}
@@ -286,6 +368,13 @@ export const MemoriesScreen: React.FC = observer(() => {
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
             <View style={styles.listHeader}>
+              {error && !adding && editingId === null ? (
+                <Text
+                  accessibilityRole="alert"
+                  style={{color: theme.colors.error}}>
+                  {error}
+                </Text>
+              ) : null}
               <TextInput
                 testID="memory-search"
                 label="Find a memory"

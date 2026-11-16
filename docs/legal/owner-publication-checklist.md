@@ -13,6 +13,12 @@
 
 ## Verify the exact release behavior
 
+- [ ] Verify Stay on this device at transport boundaries, including startup, failed preference reads/writes, mid-request toggles, hidden browser teardown, system-voice queues, message images, reports and native phone/Routine actions. Verify model/voice downloads, sign-in, billing, explicit exports and OS backups remain accurately distinguished from content requests.
+- [ ] Verify local document extraction/search and cloud-context disclosure, project/task links, meeting timestamps/bookmarks and reviewed task creation, personal skill invocation, and Space revision restore/export. Confirm that stored chat context excerpts remain after their source is edited/deleted and that project deletion keeps linked content and moves its tasks to Inbox.
+- [ ] Verify Android share intake on cold and warm app starts, after onboarding, and after source-file permission expiry. Confirm sharing creates a temporary private cache copy before review, text only opens an editable draft, documents import only on request, and audio is retained without automatic transcription. Verify five pending items/five scheduled operations, the 512 MiB copied-file budget, 20 MiB document/256 MiB audio/100,000-character text limits, provider timeout/cancellation, damaged-record handling, successful-import cleanup and retryable dismissal errors. Confirm entries older than 24 hours are cleaned when the inbox is read or receives another share, rather than promising a timed deletion; Android cache eviction and imported copies have separate lifecycles. No iOS share extension is included.
+- [ ] Verify the additive memory-scope database migration preserves old notes as global, new project scopes persist across restart and project deletion, and scope changes require an explicit edit. Test a failed native database batch followed by a new read to ensure uncommitted scope/content changes do not remain in the record cache. Confirm global consolidation excludes project memories, project-linked chats and retained project-context markers, including after project deletion; it must not use a source deletion as permission to broaden scope.
+- [ ] Verify document/project/meeting directory backup exclusions on supported platforms; skills, Spaces/revisions, chat excerpts and eligible settings may still be backed up. The content-local setting does not override OS backup policy.
+
 - [ ] Compare this policy with the actual signed Google Play release and separate sideload release. The production-readiness review is based on source; published binaries and their flavor isolation have not been verified.
 - [ ] Confirm Play excludes the autonomous Phone Agent and sideload preserves it. Validate Routines' Accessibility behavior, recording masks, screen matching, local storage, cloud-visible summaries/errors, and disable controls in both editions.
 - [ ] Verify the independent, default-off cloud-chat memory choice and the separate cloud-consolidation choice on the signed release, including Auto routing. Confirm the policy and translated in-app disclosures match these controls.
@@ -50,12 +56,16 @@
 
 ## Source basis for review
 
-The draft was prepared from the source checkout and `docs/production-readiness-review.md` reviewed at commit `a80ab842313dfc91b4780e6487a29582d729958d`. These references are an owner-review aid; they do not prove runtime or published-binary behavior. Recheck them after release changes.
+The draft was prepared from the source checkout and `docs/production-readiness-review.md` reviewed at commit `a80ab842313dfc91b4780e6487a29582d729958d`. The policy was additionally updated against the local-workspace implementation source on 2026-11-16 for content-local mode, documents, projects/tasks, durable memory scopes, global consolidation boundaries, skills, meeting review, Android share intake and Space revisions. These references are an owner-review aid; they do not prove runtime or published-binary behavior. Recheck them after release changes.
 
 | Policy topic | Relevant sources |
 | --- | --- |
+| Content-local preference and dispatch boundaries | `src/services/privacy/`; `src/store/PrivacyStore.ts`; `src/components/OfflineReadiness/` |
+| Documents, project/task workspace, skills and revisions | `src/services/documents/`; `src/services/workspace/`; `src/store/WorkspaceStore.ts`; `src/store/SkillStore.ts`; `src/services/spaces/store.ts`; `src/services/meetings/` |
+| Android share intake, temporary copies and cleanup | `android/app/src/main/java/com/taskthread/app/share/`; `src/services/share/`; `src/components/ShareIntakeReview/`; `src/services/files/boundedCopy.ts` |
 | Local chats, exports, files, and memories | `src/repositories/ChatSessionRepository.ts`; `src/utils/exportUtils.ts`; `src/services/documentIngestion.ts`; `src/services/memory/MemoryRepository.ts`; `src/store/MemoryStore.ts` |
-| Ordinary cloud-memory context and remote requests | `src/hooks/useChatSession.ts` (memory injection near line 679); `src/api/completionEngines.ts`; `src/api/openai.ts`; `src/api/responsesEngine.ts`; `src/services/router/` |
+| Durable memory scope and additive database migration | `src/database/migrations.ts`; `src/database/models/Memory.ts`; `src/services/memory/types.ts`; `src/services/workspace/prepareChatContext.ts`; `src/screens/MemoriesScreen/MemoriesScreen.tsx` |
+| Ordinary cloud-memory context and remote requests | `src/hooks/useChatSession.ts`; `src/api/completionEngines.ts`; `src/api/openai.ts`; `src/api/responsesEngine.ts`; `src/services/router/` |
 | Optional cloud consolidation | `src/services/memory/consolidation.ts`; `src/services/memory/consolidationScheduler.ts`; `src/services/memory/runtimeDeps.ts` |
 | Voice, camera, speech, and cloud-audio choices | `src/store/STTStore.ts`; `src/services/stt/cloudStt.ts`; `src/services/stt/selectSource.ts`; `src/components/ChatInput/ChatInput.tsx`; `src/components/EmbeddedVideoView/EmbeddedVideoView.tsx`; `src/services/tts/engines/` |
 | Model hosts, app/version user-agent, recommendation updates | `src/api/hf.ts`; `src/utils/hfUserAgent.ts`; `src/services/deviceRules/rulesUrls.ts`; `src/services/downloads/`; `android/app/src/main/java/com/taskthread/app/download/` |

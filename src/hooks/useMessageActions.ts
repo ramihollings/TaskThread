@@ -3,6 +3,7 @@ import {useCallback} from 'react';
 import Clipboard from '@react-native-clipboard/clipboard';
 
 import {chatSessionStore, modelStore} from '../store';
+import {inferenceOwnership} from '../services/inferenceOwnership';
 
 import {derivedText} from '../utils/chat';
 import {MessageType, User} from '../utils/types';
@@ -18,7 +19,9 @@ type CopyableMessage = MessageType.Text | MessageType.AssistantTurn;
 interface UseMessageActionsProps {
   user: User;
   messages: MessageType.Any[];
-  handleSendPress: (message: MessageType.PartialText) => Promise<void>;
+  handleSendPress: (
+    message: MessageType.PartialText,
+  ) => Promise<void | boolean>;
   setInputText?: (text: string) => void;
   setInputImages?: (images: string[]) => void;
 }
@@ -41,7 +44,14 @@ export const useMessageActions = ({
     async (message: CopyableMessage) => {
       // Edit is intentionally disallowed on assistant_turn — this is
       // the single source of truth (no store-level guard).
-      if (message.type !== 'text' || message.author.id !== user.id) {
+      if (
+        message.type !== 'text' ||
+        message.author.id !== user.id ||
+        chatSessionStore.isGenerating ||
+        chatSessionStore.isPreparing ||
+        modelStore.inferencing ||
+        inferenceOwnership.currentOwner
+      ) {
         return;
       }
 
@@ -55,7 +65,13 @@ export const useMessageActions = ({
 
   const handleTryAgain = useCallback(
     async (message: CopyableMessage) => {
-      if (message.type !== 'text' && message.type !== 'assistant_turn') {
+      if (
+        (message.type !== 'text' && message.type !== 'assistant_turn') ||
+        chatSessionStore.isGenerating ||
+        chatSessionStore.isPreparing ||
+        modelStore.inferencing ||
+        inferenceOwnership.currentOwner
+      ) {
         return;
       }
 
@@ -65,7 +81,11 @@ export const useMessageActions = ({
         const messageText = message.text;
         const relatedImages = message.imageUris;
 
-        await chatSessionStore.removeMessagesFromId(message.id, true);
+        // A retry is a staged edit. Original rows remain durable until the
+        // normal send path passes privacy consent and atomically replaces them.
+        chatSessionStore.enterEditMode(message.id);
+        setInputText?.(messageText);
+        setInputImages?.(relatedImages ? [...relatedImages] : []);
         await handleSendPress({
           text: messageText,
           type: 'text',
@@ -85,13 +105,14 @@ export const useMessageActions = ({
       const previousMessage = messages
         .slice(messageIndex + 1)
         .find(msg => msg.author.id === user.id && msg.type === 'text') as
-        | MessageType.Text
-        | undefined;
+        MessageType.Text | undefined;
 
       if (previousMessage && previousMessage.text) {
         const messageText = previousMessage.text;
         const relatedImages = previousMessage.imageUris;
-        await chatSessionStore.removeMessagesFromId(previousMessage.id, true);
+        chatSessionStore.enterEditMode(previousMessage.id);
+        setInputText?.(messageText);
+        setInputImages?.(relatedImages ? [...relatedImages] : []);
         await handleSendPress({
           text: messageText,
           type: 'text',
@@ -102,11 +123,20 @@ export const useMessageActions = ({
         });
       }
     },
-    [messages, handleSendPress, user.id],
+    [messages, handleSendPress, setInputText, setInputImages, user.id],
   );
 
   const handleTryAgainWith = useCallback(
     async (modelId: string, message: CopyableMessage) => {
+      if (
+        chatSessionStore.isGenerating ||
+        chatSessionStore.isPreparing ||
+        modelStore.inferencing ||
+        inferenceOwnership.currentOwner
+      ) {
+        return;
+      }
+      const navigationRevision = chatSessionStore.sessionNavigationRevision;
       if (modelId === modelStore.activeModelId) {
         await handleTryAgain(message);
         return;
@@ -114,6 +144,9 @@ export const useMessageActions = ({
       const model = modelStore.availableModels.find(m => m.id === modelId);
       if (model) {
         await modelStore.selectModel(model);
+        if (chatSessionStore.sessionNavigationRevision !== navigationRevision) {
+          return;
+        }
         await handleTryAgain(message);
       }
     },

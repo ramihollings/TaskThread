@@ -9,7 +9,17 @@ import {
 
 import {MemoriesScreen} from '../MemoriesScreen';
 import {memoryStore} from '../../../store/MemoryStore';
-import {__resetMockMemories} from '../../../../__mocks__/database';
+
+// Exercise the real store's CRUD and atomic batch contract. The broad native
+// database mock is intentionally incomplete; native transaction/cache rollback
+// behavior has focused coverage in services/memory/__tests__/MemoryRepository.
+jest.mock('../../../store/MemoryStore', () => {
+  const actual = jest.requireActual('../../../store/MemoryStore');
+  return {
+    ...actual,
+    memoryStore: new actual.MemoryStore(new actual.InMemoryMemoryBackend()),
+  };
+});
 
 jest.mock('mobx-persist-store', () => ({
   makePersistable: jest.fn().mockReturnValue(Promise.resolve()),
@@ -20,10 +30,10 @@ const render = (ui: React.ReactElement) =>
 
 describe('MemoriesScreen', () => {
   beforeEach(async () => {
-    // The mocked DB collection is shared across tests in this file;
-    // clear it and reload the singleton store so each test starts empty.
-    __resetMockMemories();
     await memoryStore.loadMemories();
+    for (const memory of [...memoryStore.memories]) {
+      await memoryStore.deleteMemory(memory.id);
+    }
   });
 
   it('shows the empty state when there are no memories', async () => {

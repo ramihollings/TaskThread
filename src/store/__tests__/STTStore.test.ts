@@ -493,3 +493,16 @@ describe('STTStore', () => {
     expect(store.error).toBeNull();
   });
 });
+
+it('forces local voice even when cloud preference and consent were previously selected', async () => {
+  const deps = makeDeps({
+    getCloudTarget: jest.fn().mockReturnValue(cloudTarget),
+  });
+  const store = new STTStore(deps);
+  await store.init();
+  store.setSourcePreference('cloud');
+  await store.startListening(rationale, undefined, {localOnly: true});
+  expect(deps.engine.startCapture).toHaveBeenCalled();
+  expect(deps.startCloudRecordingFn).not.toHaveBeenCalled();
+  await store.cancelListening();
+});

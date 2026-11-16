@@ -230,6 +230,12 @@ android {
 }
 
 dependencies {
+    // Apache-2.0; local PDF text extraction on API 24+, no rendering/web service.
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    // PDFBox's old 1.72 crypto transitives are replaced with the maintained line.
+    implementation("org.bouncycastle:bcprov-jdk15to18:1.87")
+    implementation("org.bouncycastle:bcpkix-jdk15to18:1.87")
+    implementation("org.bouncycastle:bcutil-jdk15to18:1.87")
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
 

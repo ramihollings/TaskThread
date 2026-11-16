@@ -129,3 +129,13 @@ Workspace exposes memory, user-authored routines and the sideload Phone Agent;
 Library groups models and assistant modes; Capture owns dictation and meetings.
 The shared scaffold and reviewed migrations are recorded in the token-consumer
 invariant so intentional use does not remove protection against unrelated drift.
+# Local workspace expansion — November 2026
+
+The document library and Capture speech-pack picker deliberately use the shared
+Thread typography tokens for section labels and source/pack status. They follow
+the existing charcoal/champagne surfaces and ThreadScaffold spacing. Projects,
+skills, document sources and voice keep the same personal avatar and navigation
+structure; new controls expose source provenance and review actions without
+introducing a separate visual identity. Long document text is windowed and the
+project/task editors scroll on narrow screens. Context and import review sheets
+retain clear close/cancel actions and accessible labels.

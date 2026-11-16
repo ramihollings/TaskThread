@@ -44,8 +44,11 @@ const isHuggingFaceUrl = (url: unknown): url is string => {
 const isSafePathSegment = (v: unknown): v is string =>
   typeof v === 'string' &&
   v.length > 0 &&
+  v.length <= 255 &&
   !v.includes('/') &&
   !v.includes('\\') &&
+  !/[?#%]/.test(v) &&
+  Array.from(v).every(char => char.charCodeAt(0) >= 32) &&
   // With separators already disallowed, only an exact "."/".." segment can
   // traverse — reject those, but allow a literal ".." inside a longer name.
   v !== '.' &&
@@ -183,8 +186,12 @@ const parseClassifier = (v: unknown): Classifier => {
 
 // Deterministic public download URL. Shared with stub-build so parse and the
 // consumer agree on the exact shape; the host is hard-coded here.
-export const deriveUrl = (repo: string, filename: string): string =>
-  `https://huggingface.co/${repo}/resolve/main/${filename}`;
+export const deriveUrl = (
+  repo: string,
+  filename: string,
+  revision = 'main',
+): string =>
+  `https://huggingface.co/${repo}/resolve/${revision}/${encodeURIComponent(filename)}`;
 
 // Split "author/repo" and return the two parts only if there are exactly two
 // non-empty ones. Anything else (zero or ≥2 slashes, empty part) → null.
@@ -227,12 +234,36 @@ const guardRepoFilename = (repo: unknown, filename: unknown): string | null => {
   return repo as string;
 };
 
+const identity = (v: Record<string, unknown>) => ({
+  revision:
+    typeof v.revision === 'string' && /^[a-f0-9]{40}$/i.test(v.revision)
+      ? v.revision
+      : undefined,
+  sha256:
+    typeof v.sha256 === 'string' && /^[a-f0-9]{64}$/i.test(v.sha256)
+      ? v.sha256.toLowerCase()
+      : undefined,
+});
+const labels = (v: unknown): string[] | undefined =>
+  Array.isArray(v)
+    ? v
+        .filter(
+          (item): item is string =>
+            typeof item === 'string' && item.length <= 50,
+        )
+        .slice(0, 16)
+    : undefined;
+
 const parseMmproj = (v: unknown, candidateRepo: string): RuleMmproj | null => {
   if (!isObject(v)) {
     return null;
   }
   const sizeBytes = asNumber(v.size_bytes);
-  if (sizeBytes === undefined) {
+  if (
+    sizeBytes === undefined ||
+    sizeBytes <= 0 ||
+    !Number.isSafeInteger(sizeBytes)
+  ) {
     return null;
   }
   if (!guardRepoFilename(v.hf_repo, v.hf_filename)) {
@@ -255,6 +286,7 @@ const parseMmproj = (v: unknown, candidateRepo: string): RuleMmproj | null => {
     ? (v.modalities.filter(m => typeof m === 'string') as string[])
     : undefined;
   return {
+    ...identity(v),
     hfRepo: v.hf_repo as string,
     hfFilename: v.hf_filename as string,
     sizeBytes,
@@ -267,13 +299,18 @@ const parseDraft = (v: unknown): RuleDraft | null => {
     return null;
   }
   const sizeBytes = asNumber(v.size_bytes);
-  if (sizeBytes === undefined) {
+  if (
+    sizeBytes === undefined ||
+    sizeBytes <= 0 ||
+    !Number.isSafeInteger(sizeBytes)
+  ) {
     return null;
   }
   if (!guardRepoFilename(v.hf_repo, v.hf_filename)) {
     return null;
   }
   return {
+    ...identity(v),
     hfRepo: v.hf_repo as string,
     hfFilename: v.hf_filename as string,
     sizeBytes,
@@ -291,7 +328,19 @@ const parseCandidate = (v: unknown): RuleCandidate | null => {
   // hasEnoughSpace() returns false — an undownloadable card. Drop the candidate
   // (mmproj enforces the same for the projector).
   const sizeBytes = asNumber(v.size_bytes);
-  if (sizeBytes === undefined) {
+  if (
+    sizeBytes === undefined ||
+    sizeBytes <= 0 ||
+    !Number.isSafeInteger(sizeBytes)
+  ) {
+    return null;
+  }
+  if (
+    v.min_ram_gb !== undefined &&
+    (typeof v.min_ram_gb !== 'number' ||
+      !Number.isFinite(v.min_ram_gb) ||
+      v.min_ram_gb <= 0)
+  ) {
     return null;
   }
   const multimodal = v.multimodal === true;
@@ -311,11 +360,20 @@ const parseCandidate = (v: unknown): RuleCandidate | null => {
   return {
     model: v.model,
     displayName: asString(v.display_name),
+    ...identity(v),
     hfRepo: v.hf_repo as string,
     hfFilename: v.hf_filename as string,
     params: asNumber(v.params),
     sizeBytes,
-    minRamGb: asNumber(v.min_ram_gb),
+    minRamGb:
+      typeof v.min_ram_gb === 'number' &&
+      Number.isFinite(v.min_ram_gb) &&
+      v.min_ram_gb > 0
+        ? v.min_ram_gb
+        : undefined,
+    purposes: labels(v.purposes),
+    languages: labels(v.languages),
+    reviewedAt: asString(v.reviewed_at),
     multimodal: multimodal || undefined,
     mmproj,
     draft: draft ?? undefined,
@@ -354,6 +412,7 @@ export function parseDeviceRules(raw: unknown): DeviceRules {
     platform,
     rulesVersion,
     schemaVersion,
+    runtime: asString(raw.runtime),
     classifier: parseClassifier(raw.classifier),
     tiers: parseTiers(raw.tiers),
   };

@@ -1,0 +1,24 @@
+name: Model catalog metadata proposal
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 8 * * 1'
+permissions:
+  contents: read
+jobs:
+  proposal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned metadata for existing curated choices
+        run: python scripts/refresh-model-catalog.py --output catalog-proposal --version "$(date -u +%Y-%m-%d).1"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model-catalog-proposal
+          path: catalog-proposal/
+          retention-days: 30
+      - name: Explain review boundary
+        run: echo 'Review file/revision/license and test the pinned inference runtime on devices before promoting this proposal. This job never changes installed catalogs.' >> "$GITHUB_STEP_SUMMARY"

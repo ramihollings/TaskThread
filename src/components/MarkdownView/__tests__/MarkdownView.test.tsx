@@ -1,3 +1,4 @@
+import {applyContentPolicy} from '../../../services/privacy/contentPolicy';
 import React from 'react';
 import {ScrollView, StyleSheet} from 'react-native';
 
@@ -312,4 +313,31 @@ describe('MarkdownView Component', () => {
       expect(getByText('Second')).toBeTruthy();
     });
   });
+});
+
+it('pauses remote markdown images in local-only mode while preserving on-device sources', () => {
+  applyContentPolicy({hydrated: true, localOnly: true});
+  const screen = render(
+    <MarkdownView
+      markdownText={'![private](https://example.com/private)'}
+      maxMessageWidth={300}
+    />,
+  );
+  expect(
+    screen.getByText('Remote image paused · Stay on this device'),
+  ).toBeTruthy();
+  expect(screen.queryByTestId('img')).toBeNull();
+});
+
+it('keeps the real image renderer for online mode', () => {
+  const screen = render(
+    <MarkdownView
+      markdownText={'![image](https://example.com/image.png)'}
+      maxMessageWidth={300}
+    />,
+  );
+  expect(
+    screen.queryByText('Remote image paused · Stay on this device'),
+  ).toBeNull();
+  expect(screen.getByTestId('img')).toBeTruthy();
 });

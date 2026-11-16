@@ -1,3 +1,4 @@
+import {assertContentNetworkAllowed} from '../services/privacy/contentPolicy';
 /**
  * Lane A — AutomationBridge: typed wrapper around the NativeAutomation
  * TurboModule spec (`src/specs/NativeAutomation.ts`).
@@ -217,7 +218,9 @@ export class AutomationBridge {
 
   /** Executes one typed action; returns the typed ActionResult. */
   async performAction(action: ActionInput): Promise<ActionResult> {
+    assertContentNetworkAllowed('Routines in other apps');
     await this.requireEnabled();
+    assertContentNetworkAllowed('Routines in other apps');
     const raw = await this.native.performAction(JSON.stringify(action));
     return parseActionResult(raw);
   }
@@ -227,7 +230,9 @@ export class AutomationBridge {
    * package is not found (not an error — the runner turns it into one).
    */
   async openApp(packageName: string): Promise<boolean> {
+    assertContentNetworkAllowed('Routines in other apps');
     await this.requireEnabled();
+    assertContentNetworkAllowed('Routines in other apps');
     return this.native.openApp(packageName);
   }
 

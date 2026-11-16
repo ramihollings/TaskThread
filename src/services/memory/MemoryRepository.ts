@@ -8,13 +8,56 @@
  */
 
 import {database, Memory} from '../../database';
-import type {MemoryInput, MemoryPatch, MemoryRecord} from './types';
+import {
+  validateMemoryScope,
+  type MemoryInput,
+  type MemoryPatch,
+  type MemoryRecord,
+} from './types';
+
+export type MemoryChange =
+  | {op: 'create'; input: MemoryInput}
+  | {op: 'update'; id: string; patch: MemoryPatch}
+  | {op: 'delete'; id: string};
+
+function assignInput(record: Memory, input: MemoryInput): void {
+  record.kind = input.kind;
+  record.title = input.title;
+  record.content = input.content;
+  record.scope = validateMemoryScope(input.scope);
+  record.links = JSON.stringify(input.links ?? []);
+  record.pinnedToIndex = input.pinnedToIndex ?? false;
+  if (input.sourceSessionId) {
+    record.sourceSessionId = input.sourceSessionId;
+  }
+}
+function assignPatch(record: Memory, patch: MemoryPatch): void {
+  if (patch.scope !== undefined) {
+    record.scope = validateMemoryScope(patch.scope);
+  }
+  if (patch.kind !== undefined) {
+    record.kind = patch.kind;
+  }
+  if (patch.title !== undefined) {
+    record.title = patch.title;
+  }
+  if (patch.content !== undefined) {
+    record.content = patch.content;
+  }
+  if (patch.links !== undefined) {
+    record.links = JSON.stringify(patch.links);
+  }
+  if (patch.pinnedToIndex !== undefined) {
+    record.pinnedToIndex = patch.pinnedToIndex;
+  }
+}
 
 export interface MemoryBackend {
   list(): Promise<MemoryRecord[]>;
   create(input: MemoryInput): Promise<MemoryRecord>;
   update(id: string, patch: MemoryPatch): Promise<MemoryRecord>;
   delete(id: string): Promise<void>;
+  applyChanges(changes: MemoryChange[]): Promise<void>;
 }
 
 export class WatermelonMemoryBackend implements MemoryBackend {
@@ -28,12 +71,14 @@ export class WatermelonMemoryBackend implements MemoryBackend {
   }
 
   async create(input: MemoryInput): Promise<MemoryRecord> {
+    const scope = validateMemoryScope(input.scope);
     let created: Memory | undefined;
     await database.write(async () => {
       created = await this.collection().create((record: any) => {
         record.kind = input.kind;
         record.title = input.title;
         record.content = input.content;
+        record.scope = scope;
         record.links = JSON.stringify(input.links ?? []);
         record.pinnedToIndex = input.pinnedToIndex ?? false;
         if (input.sourceSessionId) {
@@ -48,33 +93,66 @@ export class WatermelonMemoryBackend implements MemoryBackend {
   }
 
   async update(id: string, patch: MemoryPatch): Promise<MemoryRecord> {
-    const record = await this.collection().find(id);
-    await database.write(async () => {
-      await record.update((draft: any) => {
-        if (patch.kind !== undefined) {
-          draft.kind = patch.kind;
-        }
-        if (patch.title !== undefined) {
-          draft.title = patch.title;
-        }
-        if (patch.content !== undefined) {
-          draft.content = patch.content;
-        }
-        if (patch.links !== undefined) {
-          draft.links = JSON.stringify(patch.links);
-        }
-        if (patch.pinnedToIndex !== undefined) {
-          draft.pinnedToIndex = patch.pinnedToIndex;
-        }
-      });
-    });
-    return record.toMemoryRecord();
+    await this.applyChanges([{op: 'update', id, patch}]);
+    return (await this.collection().find(id)).toMemoryRecord();
   }
 
   async delete(id: string): Promise<void> {
-    const record = await this.collection().find(id);
+    await this.applyChanges([{op: 'delete', id}]);
+  }
+
+  async applyChanges(changes: MemoryChange[]): Promise<void> {
+    // Validate before preparing any records; Watermelon commits one adapter batch.
+    for (const change of changes) {
+      if (change.op === 'create') {
+        validateMemoryScope(change.input.scope);
+      }
+      if (change.op === 'update' && change.patch.scope !== undefined) {
+        validateMemoryScope(change.patch.scope);
+      }
+    }
+    if (!changes.length) {
+      return;
+    }
     await database.write(async () => {
-      await record.destroyPermanently();
+      const records = new Map<string, Memory>();
+      for (const change of changes) {
+        if (change.op !== 'create') {
+          if (records.has(change.id)) {
+            throw new Error(
+              'A memory can only be changed once per transaction.',
+            );
+          }
+          records.set(change.id, await this.collection().find(change.id));
+        }
+      }
+      const rawBefore = new Map(
+        [...records].map(([id, record]) => [id, {...record._raw}]),
+      );
+      try {
+        const batch = changes.map(change => {
+          if (change.op === 'create') {
+            return this.collection().prepareCreate(record =>
+              assignInput(record, change.input),
+            );
+          }
+          const record = records.get(change.id)!;
+          return change.op === 'update'
+            ? record.prepareUpdate(draft => assignPatch(draft, change.patch))
+            : record.prepareDestroyPermanently();
+        });
+        await database.batch(...batch);
+      } catch (error) {
+        // Watermelon 0.28 mutates _raw during prepareUpdate but does not roll
+        // cached records back after a rejected adapter batch. Restore them
+        // before a later list() can expose an uncommitted scope/content edit.
+        for (const [id, record] of records) {
+          record._raw = rawBefore.get(id)!;
+          record._isEditing = false;
+          record._preparedState = null;
+        }
+        throw error;
+      }
     });
   }
 }
@@ -86,7 +164,11 @@ export class InMemoryMemoryBackend implements MemoryBackend {
 
   constructor(seed: MemoryRecord[] = []) {
     for (const record of seed) {
-      this.records.set(record.id, {...record, links: [...record.links]});
+      this.records.set(record.id, {
+        ...record,
+        scope: record.scope ?? 'global',
+        links: [...record.links],
+      });
     }
   }
 
@@ -104,6 +186,7 @@ export class InMemoryMemoryBackend implements MemoryBackend {
       links: [...(input.links ?? [])],
       pinnedToIndex: input.pinnedToIndex ?? false,
       sourceSessionId: input.sourceSessionId,
+      scope: validateMemoryScope(input.scope),
       createdAt: now,
       updatedAt: now,
     };
@@ -119,6 +202,10 @@ export class InMemoryMemoryBackend implements MemoryBackend {
     const updated: MemoryRecord = {
       ...existing,
       ...patch,
+      scope:
+        patch.scope === undefined
+          ? (existing.scope ?? 'global')
+          : validateMemoryScope(patch.scope),
       links: patch.links ? [...patch.links] : [...existing.links],
       updatedAt: Date.now(),
     };
@@ -128,5 +215,20 @@ export class InMemoryMemoryBackend implements MemoryBackend {
 
   async delete(id: string): Promise<void> {
     this.records.delete(id);
+  }
+  async applyChanges(changes: MemoryChange[]): Promise<void> {
+    const draft = new InMemoryMemoryBackend(await this.list());
+    draft.counter = this.counter;
+    for (const change of changes) {
+      if (change.op === 'create') {
+        await draft.create(change.input);
+      } else if (change.op === 'update') {
+        await draft.update(change.id, change.patch);
+      } else {
+        await draft.delete(change.id);
+      }
+    }
+    this.records = draft.records;
+    this.counter = draft.counter;
   }
 }

@@ -9,7 +9,13 @@ export {
   whisperEngine,
   pcmChunksToFloat32,
 } from './whisperEngine';
-export type {WhisperEngineDeps, WhisperEngineFs} from './whisperEngine';
+export type {
+  WhisperEngineDeps,
+  WhisperEngineFs,
+  SpeechTranscript,
+  SpeechSegment,
+} from './whisperEngine';
+export {SPEECH_PACKS, SPEECH_LANGUAGES, speechPack} from './speechPacks';
 export {
   startCloudRecording,
   stopCloudRecording,

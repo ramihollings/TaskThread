@@ -53,6 +53,15 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="taskthread" android:host="hub" />
         </intent-filter>
+        <!-- Shared content is copied to a bounded local inbox and reviewed before use. -->
+        <intent-filter>
+            <action android:name="android.intent.action.SEND" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:mimeType="text/plain" />
+            <data android:mimeType="application/pdf" />
+            <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+            <data android:mimeType="audio/*" />
+        </intent-filter>
       </activity>
 
         <!-- Optional native library for OpenCL (GPU acceleration) -->

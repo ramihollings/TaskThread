@@ -1,48 +1,44 @@
-/**
- * SpaceStore — persistence for Spaces (pin/unpin/rename/delete/create).
- *
- * Storage is a plain key/value adapter (AsyncStorage by default, injectable
- * in-memory storage in tests) holding ONE JSON array under a versioned key,
- * the same pattern RoutineStore uses for the `global_settings` table —
- * no schema change, no migration. Pinned Spaces persist across restarts
- * because the whole list is re-read on load.
- *
- * Deleting a Space removes it and its schedule: the refresher re-reads the
- * store list on every tick, so a deleted id is never refreshed again.
- */
+/** Serialized, atomic key/value persistence. New state becomes visible only after a successful save. */
 import {makeAutoObservable, runInAction} from 'mobx';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {v4 as uuidv4} from 'uuid';
 import 'react-native-get-random-values';
-
-import type {Space, SpaceDataRow, SpaceKind, SpaceSource} from './types';
+import type {
+  Space,
+  SpaceDataRow,
+  SpaceKind,
+  SpaceRevision,
+  SpaceSnapshot,
+  SpaceSource,
+} from './types';
 import {
   MAX_SPACE_ROWS,
   SPACES_STORAGE_KEY,
   normalizeRefreshMinutes,
   validateSpace,
 } from './types';
+import {utf8Size} from '../skills/types';
 
 export interface SpaceStorage {
   getItem(key: string): Promise<string | null>;
   setItem(key: string, value: string): Promise<void>;
   removeItem(key: string): Promise<void>;
 }
-
-export const inMemorySpaceStorage = (): SpaceStorage & {map: Map<string, string>} => {
+export const inMemorySpaceStorage = (): SpaceStorage & {
+  map: Map<string, string>;
+} => {
   const map = new Map<string, string>();
   return {
     map,
-    getItem: async (key: string) => map.get(key) ?? null,
-    setItem: async (key: string, value: string) => {
+    getItem: async key => map.get(key) ?? null,
+    setItem: async (key, value) => {
       map.set(key, value);
     },
-    removeItem: async (key: string) => {
+    removeItem: async key => {
       map.delete(key);
     },
   };
 };
-
 export interface CreateSpaceInput {
   name: string;
   kind: SpaceKind;
@@ -52,193 +48,320 @@ export interface CreateSpaceInput {
   pinned?: boolean;
   data?: SpaceDataRow[];
 }
+export const MAX_SPACE_REVISIONS = 10;
+const MAX_HISTORY_BYTES = 256 * 1024;
+const MAX_STORED_SPACES_BYTES = 1536 * 1024;
 
+function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value));
+}
+function snapshot(space: Space): SpaceSnapshot {
+  return clone({
+    name: space.name,
+    kind: space.kind,
+    description: space.description,
+    data: space.data,
+  });
+}
+function boundedText(value: unknown, max: number, label: string): string {
+  if (typeof value !== 'string' || value.length > max) {
+    throw new Error(`${label} must be text no longer than ${max} characters.`);
+  }
+  return value;
+}
+function normalizeRows(rows: SpaceDataRow[]): SpaceDataRow[] {
+  if (!Array.isArray(rows)) {
+    throw new Error('Space rows must be a list.');
+  }
+  return rows.slice(0, MAX_SPACE_ROWS).map(row => ({
+    title: boundedText(row?.title, 500, 'Item title'),
+    ...(row.detail !== undefined
+      ? {detail: boundedText(row.detail, 2000, 'Item details')}
+      : {}),
+    ...(row.status !== undefined
+      ? {status: boundedText(row.status, 200, 'Item status')}
+      : {}),
+  }));
+}
+function recordRevision(space: Space, reason: string, previous?: Space): void {
+  const current = snapshot(space);
+  if (
+    previous &&
+    JSON.stringify(current) === JSON.stringify(snapshot(previous))
+  ) {
+    return;
+  }
+  const history = [...(space.revisions || [])];
+  if (previous && !history.length) {
+    history.push({
+      id: uuidv4(),
+      savedAt: previous.updatedAt || previous.createdAt,
+      reason: 'Before first edit',
+      snapshot: snapshot(previous),
+    });
+  }
+  history.unshift({
+    id: uuidv4(),
+    savedAt: Date.now(),
+    reason,
+    snapshot: current,
+  });
+  history.splice(MAX_SPACE_REVISIONS);
+  while (
+    history.length > 1 &&
+    utf8Size(JSON.stringify(history)) > MAX_HISTORY_BYTES
+  ) {
+    history.pop();
+  }
+  space.revisions = history;
+}
 function parseStored(raw: string | null): Space[] {
   if (!raw) {
     return [];
   }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return [];
+  if (utf8Size(raw) > 8 * 1024 * 1024) {
+    throw new Error(
+      'Saved Spaces exceed the readable storage limit. Existing data has been preserved.',
+    );
   }
+  const parsed: unknown = JSON.parse(raw);
   if (!Array.isArray(parsed)) {
-    return [];
+    throw new Error('Saved Spaces are not a readable list.');
   }
-  return parsed.filter(
-    (item): item is Space => validateSpace(item) === null,
-  ) as Space[];
+  const ids = new Set<string>();
+  for (const value of parsed) {
+    const error = validateSpace(value);
+    if (error || ids.has(value.id)) {
+      throw new Error(
+        'Saved Spaces contain an invalid or duplicate record. Existing data has been preserved.',
+      );
+    }
+    ids.add(value.id);
+    if (
+      value.revisions !== undefined &&
+      (!Array.isArray(value.revisions) ||
+        value.revisions.some(
+          (revision: SpaceRevision) =>
+            !revision ||
+            typeof revision.id !== 'string' ||
+            !Number.isFinite(revision.savedAt) ||
+            typeof revision.reason !== 'string' ||
+            !revision.snapshot ||
+            validateSpace({
+              ...value,
+              ...revision.snapshot,
+              revisions: undefined,
+            }) !== null,
+        ))
+    ) {
+      throw new Error(
+        'A Space has unreadable history. Existing data has been preserved.',
+      );
+    }
+  }
+  return parsed;
 }
 
 export class SpaceStore {
   spaces: Space[] = [];
   loaded = false;
-
+  error: string | null = null;
+  private loadError: string | null = null;
   private readonly storage: SpaceStorage;
+  private queue: Promise<unknown> = Promise.resolve();
 
   constructor(storage: SpaceStorage = AsyncStorage) {
     this.storage = storage;
-    makeAutoObservable(this);
+    makeAutoObservable<this, 'storage' | 'queue'>(
+      this,
+      {storage: false, queue: false},
+      {autoBind: true},
+    );
     void this.load();
   }
-
-  async load(): Promise<void> {
+  private async read(): Promise<void> {
     try {
-      const stored = parseStored(await this.storage.getItem(SPACES_STORAGE_KEY));
+      const stored = parseStored(
+        await this.storage.getItem(SPACES_STORAGE_KEY),
+      );
       runInAction(() => {
-        if (this.loaded) {
-          // Reload from disk (e.g. screen refocus): stored state wins.
-          this.spaces = stored;
-        } else {
-          // First load: merge, don't overwrite — a Space created before
-          // this async load settled (a fast create after app start, or
-          // in tests) must survive; only stored Spaces not already
-          // present are added.
-          const known = new Set(this.spaces.map(s => s.id));
-          this.spaces = [
-            ...this.spaces,
-            ...stored.filter(s => !known.has(s.id)),
-          ];
-        }
+        this.spaces = stored;
         this.loaded = true;
+        this.loadError = null;
+        this.error = null;
       });
-    } catch {
+    } catch (error) {
       runInAction(() => {
-        this.spaces = [];
         this.loaded = true;
+        this.loadError = error instanceof Error ? error.message : String(error);
+        this.error = this.loadError;
       });
     }
   }
-
-  private async persist(): Promise<void> {
-    await this.storage.setItem(
-      SPACES_STORAGE_KEY,
-      JSON.stringify(this.spaces),
-    );
+  load(): Promise<void> {
+    const result = this.queue.then(() => this.read());
+    this.queue = result.catch(() => undefined);
+    return result;
   }
-
+  private mutate<T>(
+    operation: (spaces: Space[]) => {spaces: Space[]; result: T},
+  ): Promise<T> {
+    const result = this.queue.then(async () => {
+      if (!this.loaded) {
+        await this.read();
+      }
+      if (this.loadError) {
+        throw new Error(this.loadError);
+      }
+      const changed = operation(clone(this.spaces));
+      const raw = JSON.stringify(changed.spaces);
+      if (utf8Size(raw) > MAX_STORED_SPACES_BYTES) {
+        throw new Error(
+          'Spaces storage is full. Export and remove an older Space before adding more. Your last saved version is safe.',
+        );
+      }
+      await this.storage.setItem(SPACES_STORAGE_KEY, raw);
+      runInAction(() => {
+        this.spaces = changed.spaces;
+        this.error = null;
+      });
+      return changed.result;
+    });
+    this.queue = result.catch(error => {
+      runInAction(() => {
+        this.error = error instanceof Error ? error.message : String(error);
+      });
+    });
+    return result;
+  }
   get pinnedSpaces(): Space[] {
-    return this.spaces.filter(s => s.pinned);
+    return this.spaces.filter(space => space.pinned);
   }
-
   getById(id: string): Space | undefined {
-    return this.spaces.find(s => s.id === id);
+    return this.spaces.find(space => space.id === id);
+  }
+  getRevisions(id: string): SpaceRevision[] {
+    return this.getById(id)?.revisions || [];
   }
 
-  async create(input: CreateSpaceInput): Promise<Space> {
-    const now = Date.now();
-    const space: Space = {
-      id: uuidv4(),
-      name: input.name.trim() || 'My Space',
-      kind: input.kind,
-      description: input.description,
-      source: input.source,
-      refreshMinutes: normalizeRefreshMinutes(input.refreshMinutes),
-      pinned: input.pinned ?? true,
-      createdAt: now,
-      updatedAt: now,
-      lastRefreshedAt: null,
-      lastRefreshNote: null,
-      data: (input.data ?? []).slice(0, MAX_SPACE_ROWS),
-    };
-    runInAction(() => {
-      this.spaces = [space, ...this.spaces];
+  create(input: CreateSpaceInput): Promise<Space> {
+    return this.mutate(spaces => {
+      if (spaces.length >= 100) {
+        throw new Error('You can keep up to 100 Spaces.');
+      }
+      const now = Date.now();
+      const space: Space = {
+        id: uuidv4(),
+        name: boundedText(input.name.trim() || 'My Space', 120, 'Space name'),
+        kind: input.kind,
+        description: boundedText(input.description, 4000, 'Description'),
+        source: clone(input.source),
+        refreshMinutes: normalizeRefreshMinutes(input.refreshMinutes),
+        pinned: input.pinned ?? true,
+        createdAt: now,
+        updatedAt: now,
+        lastRefreshedAt: null,
+        lastRefreshNote: null,
+        data: normalizeRows(input.data || []),
+      };
+      const validation = validateSpace(space);
+      if (validation) {
+        throw new Error(validation);
+      }
+      recordRevision(space, 'Created');
+      return {spaces: [space, ...spaces], result: space};
     });
-    await this.persist();
-    return space;
   }
-
-  async rename(id: string, name: string): Promise<Space | null> {
-    const trimmed = name.trim();
-    if (!trimmed) {
-      return null;
-    }
-    const space = this.getById(id);
-    if (!space) {
-      return null;
-    }
-    runInAction(() => {
-      space.name = trimmed;
+  private update(
+    id: string,
+    reason: string | null,
+    edit: (space: Space) => void,
+  ): Promise<Space | null> {
+    return this.mutate(spaces => {
+      const space = spaces.find(item => item.id === id);
+      if (!space) {
+        return {spaces, result: null};
+      }
+      const previous = clone(space);
+      edit(space);
       space.updatedAt = Date.now();
+      if (reason) {
+        recordRevision(space, reason, previous);
+      }
+      return {spaces, result: space};
     });
-    await this.persist();
-    return space;
   }
-
-  async setPinned(id: string, pinned: boolean): Promise<Space | null> {
-    const space = this.getById(id);
-    if (!space) {
-      return null;
+  rename(id: string, name: string): Promise<Space | null> {
+    if (!name.trim()) {
+      return Promise.resolve(null);
     }
-    runInAction(() => {
+    return this.update(id, 'Renamed', space => {
+      space.name = boundedText(name.trim(), 120, 'Space name');
+    });
+  }
+  setPinned(id: string, pinned: boolean): Promise<Space | null> {
+    return this.update(id, null, space => {
       space.pinned = pinned;
-      space.updatedAt = Date.now();
     });
-    await this.persist();
-    return space;
   }
-
-  async setRefreshMinutes(id: string, minutes: number): Promise<Space | null> {
-    const space = this.getById(id);
-    if (!space) {
-      return null;
-    }
-    runInAction(() => {
+  setRefreshMinutes(id: string, minutes: number): Promise<Space | null> {
+    return this.update(id, null, space => {
       space.refreshMinutes = normalizeRefreshMinutes(minutes);
-      space.updatedAt = Date.now();
     });
-    await this.persist();
-    return space;
   }
-
-  /** Replace a Space's rows after a refresh. Returns null when gone. */
-  async applyRefresh(
+  applyRefresh(
     id: string,
     rows: SpaceDataRow[],
     note: string | null,
-    refreshedAt: number = Date.now(),
+    refreshedAt = Date.now(),
+    expectedData?: string,
   ): Promise<Space | null> {
-    const space = this.getById(id);
-    if (!space) {
-      return null;
-    }
-    runInAction(() => {
-      space.data = rows.slice(0, MAX_SPACE_ROWS);
+    return this.update(id, 'Refreshed data', space => {
+      if (
+        expectedData !== undefined &&
+        JSON.stringify(space.data) !== expectedData
+      ) {
+        space.lastRefreshNote =
+          'Refresh skipped because you edited this Space while it was loading. Your edits are saved; refresh again when ready.';
+        return;
+      }
+      space.data = normalizeRows(rows);
       space.lastRefreshedAt = refreshedAt;
-      space.lastRefreshNote = note;
-      space.updatedAt = refreshedAt;
+      space.lastRefreshNote = note?.slice(0, 2000) ?? null;
     });
-    await this.persist();
-    return space;
   }
-
-  /** Add one manual/on-device row (used when no app is connected). */
-  async addRow(id: string, row: SpaceDataRow): Promise<Space | null> {
-    const space = this.getById(id);
-    if (!space || !row.title.trim()) {
-      return null;
-    }
-    runInAction(() => {
-      space.data = [row, ...space.data].slice(0, MAX_SPACE_ROWS);
-      space.updatedAt = Date.now();
+  recordRefreshFailure(id: string, note: string): Promise<Space | null> {
+    return this.update(id, null, space => {
+      space.lastRefreshNote = note.slice(0, 2000);
     });
-    await this.persist();
-    return space;
   }
-
-  /** Delete is total: the Space and its refresh schedule are gone. */
-  async delete(id: string): Promise<boolean> {
-    if (!this.getById(id)) {
-      return false;
+  addRow(id: string, row: SpaceDataRow): Promise<Space | null> {
+    if (!row.title.trim()) {
+      return Promise.resolve(null);
     }
-    runInAction(() => {
-      this.spaces = this.spaces.filter(s => s.id !== id);
+    return this.update(id, 'Added an item', space => {
+      space.data = normalizeRows([row, ...space.data]);
     });
-    await this.persist();
-    return true;
+  }
+  restoreRevision(id: string, revisionId: string): Promise<Space | null> {
+    return this.update(id, 'Restored a version', space => {
+      const revision = space.revisions?.find(item => item.id === revisionId);
+      if (!revision) {
+        throw new Error('This version is no longer in the local history.');
+      }
+      const restored = clone(revision.snapshot);
+      space.name = restored.name;
+      space.kind = restored.kind;
+      space.description = restored.description;
+      space.data = restored.data;
+      // Restoring content deliberately keeps current pinning, source connection and refresh settings.
+    });
+  }
+  delete(id: string): Promise<boolean> {
+    return this.mutate(spaces => ({
+      spaces: spaces.filter(space => space.id !== id),
+      result: spaces.some(space => space.id === id),
+    }));
   }
 }
-
-/** App singleton (AsyncStorage-backed). Screens and the talent engine share it. */
 export const spaceStore = new SpaceStore();

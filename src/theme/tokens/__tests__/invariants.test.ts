@@ -152,6 +152,10 @@ describe('design-token grep invariants', () => {
       'components/ThreadScaffold/ThreadScaffold.tsx',
       'components/VisionDownloadSheet/styles.ts',
       'screens/CaptureScreen/CaptureScreen.tsx',
+      // Local workspace expansion: reviewed source/pack labels share the
+      // Thread typography, described in DESIGN_LANGUAGE.md.
+      'screens/CaptureScreen/components/SpeechPackPicker.tsx',
+      'screens/DocumentsScreen/DocumentsScreen.tsx',
     ];
     const files = listFiles(SRC).filter(f => {
       const rel = path.relative(SRC, f).replace(/\\/g, '/');

@@ -17,6 +17,7 @@ import {L10nContext} from '../../utils';
 import {derivedText} from '../../utils/chat';
 import {MessageType} from '../../utils/types';
 import {t} from '../../locales';
+import {ContextUsedButton} from '../WorkspaceContext/ContextUsedButton';
 
 const hapticOptions = {
   enableVibrateFallback: true,
@@ -42,7 +43,13 @@ export const AssistantTurnFooter: React.FC<AssistantTurnFooterProps> = observer(
       routerCloudUnavailable,
     } = message.metadata || {};
 
-    if (!timings && !copyable && !interrupted && !routerTier) {
+    if (
+      !timings &&
+      !copyable &&
+      !interrupted &&
+      !routerTier &&
+      !message.metadata?.workspaceContext
+    ) {
       return null;
     }
 
@@ -105,6 +112,9 @@ export const AssistantTurnFooter: React.FC<AssistantTurnFooterProps> = observer(
     return (
       <View style={componentStyles.container} testID="assistant-turn-footer">
         <PlayButton message={message} />
+        {message.metadata?.workspaceContext ? (
+          <ContextUsedButton context={message.metadata.workspaceContext} />
+        ) : null}
         {copyable && (
           <TouchableOpacity onPress={copyToClipboard} testID="footer-copy">
             <CopyIcon

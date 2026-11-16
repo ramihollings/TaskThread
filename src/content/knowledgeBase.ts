@@ -48,15 +48,64 @@ export interface KnowledgeArticle {
 
 export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
   {
+    id: 'projects-tasks',
+    category: 'Workspace',
+    title: 'Projects: keep the idea and its next steps together',
+    body: [
+      'Open Workspace → Projects & tasks to create a project, write a short brief and organize tasks as To do, Doing or Done. Unassigned tasks stay in your Inbox. Dates organize your list; they do not schedule notifications.',
+      'Use the project picker in chat, Documents, Capture, Memories and Spaces to connect your work. A project conversation can use its open tasks and matching document excerpts. Moving a conversation does not remove text already in its history.',
+      'Review meeting action proposals before saving tasks. A source link takes you back to the original meeting or conversation. Removing a project keeps the original content and moves its tasks to Inbox. Saved project memories retain their restricted scope until you explicitly change it.',
+    ].join('\n\n'),
+  },
+  {
+    id: 'local-documents',
+    category: 'Library',
+    title: 'Documents: ask a question and check its sources',
+    body: [
+      'Open Library → Documents to import PDF, TXT or DOCX files. Text extraction and search run locally. PDFs retain page numbers; TXT and DOCX use a text section. Scanned PDFs without selectable text need OCR, which is not included yet.',
+      'Ask a specific question about a selected document, or request a partial overview of sampled excerpts. Search uses text matching, not semantic embeddings. No match means there is no supporting excerpt. Open Context used beneath a reply to inspect exactly what was supplied and return to its source page; a citation does not guarantee a correct answer.',
+      'The library allows 100 documents, 20 MiB per file, 500 MiB of originals, 500 PDF pages and one million extracted characters per document. The loaded model has a separate context limit, so it receives only selected excerpts. Removing a source does not erase excerpts already saved in conversation history.',
+    ].join('\n\n'),
+  },
+  {
+    id: 'instruction-skills',
+    category: 'Library',
+    title: 'Skills: reuse a brief with a /command',
+    body: [
+      'Open Library → Skills to create reusable instructions, choose a starting template, or preview an imported SKILL.md. Give the skill a unique command. In chat, the Skills button inserts /command at the start of your draft while retaining your text.',
+      'A skill is used only when you explicitly invoke its command for a turn. It cannot install tools, execute scripts or grant permissions. Context used shows the instructions supplied. A long skill may need a larger model context window; shorten it if the app cannot fit the complete instructions.',
+    ].join('\n\n'),
+  },
+  {
+    id: 'offline-workspace',
+    category: 'Privacy',
+    title: 'Stay on this device and check offline readiness',
+    body: [
+      'Settings → On-device workspace shows downloaded chat, Whisper and spoken-reply readiness. Turn on Stay on this device to pause content connections, including cloud chat/transcription, web tools, connected apps and remote message images. Auto routing cannot select cloud replies in this mode.',
+      'Download a compatible model and any speech packs before going offline. Downloaded Kitten, Kokoro and Supertonic voices run locally. System voices pause because their network eligibility cannot be verified. Model and voice downloads, catalog checks, sign-in, purchases and explicit exports are separate network/sharing actions. This control is not airplane mode and does not control device backups.',
+      'Library → Models uses a bundled, device-filtered recommendation catalog. An optional HTTPS Update source can supply reviewed metadata; there is no hosted Task Thread feed yet. Checks retain a validated last-good catalog. Catalog recommendations do not guarantee that a model will fit or perform well on every phone.',
+    ].join('\n\n'),
+  },
+  {
+    id: 'voice-and-sharing',
+    category: 'Capture',
+    title: 'Talk to your Thread and share into your workspace',
+    body: [
+      'Open Talk to your Thread from Capture for a short local voice conversation. Record, review the words, ask your downloaded model and listen with a downloaded neural voice. Up to six turns stay in this screen; export them or open an editable chat draft to keep them. Leaving the screen stops its active audio/model work.',
+      'On Android, Share text, PDF, DOCX or audio to Task Thread from another app. A temporary local copy is made while access is granted. Review it before opening an unsent draft, adding a document, or saving audio in Capture. Shared audio is not automatically transcribed. The temporary inbox holds five items and a 512 MiB copied-file budget; copies are cleaned after handoff/dismissal, and expired items are removed when checked after 24 hours.',
+    ].join('\n\n'),
+  },
+  {
     id: 'meeting-capture',
     category: 'Capture',
     title: 'Meetings: record, import, and find next steps',
     body: [
-      'Open Capture to record a meeting or import WAV, MP3, M4A or AAC audio. English Whisper tiny.en transcribes it on your device after a one-time download of about 78 MB. Imported audio is decoded with your device codecs, so support depends on the device.',
+      'Open Capture to record a meeting or import WAV, MP3, M4A or AAC audio. Choose a fast or larger English/multilingual Whisper pack, about 78 or 148 MB, for on-device transcription. Imported audio is decoded with your device codecs, so support depends on the device.',
       'Keep Task Thread open while recording. Leaving the foreground stops recording and retains its audio for later transcription; background and locked-screen recording are not available. Recording and import are limited to 60 minutes, with a 256 MiB import limit. Audio is written in three-minute WAV pieces rather than held for an entire meeting in memory.',
       'Review the transcript, correct any mistakes, and choose Save to workspace. Capture history holds up to 100 records. Retained audio can be transcribed again after an error. Completed pieces from an interrupted recording can be recovered, but an unfinished piece may be lost. Unsaved text edits can be lost when the app closes.',
       'Summary & action items uses the model currently selected in Library. Audio stays on your phone. If the model is remote, you must explicitly share the transcript text with the named model/provider. The app processes bounded sections and combines their notes; review names, decisions and deadlines before relying on the result. Speakers are not automatically identified.',
       'Save to Memory and Open text in chat are separate choices and use the summary when present, otherwise the transcript. Opening chat saves a local text copy without sending a request. Delete a capture to remove its owned audio and text; delete separate Memory notes or chats through their own controls. Storage and deletion errors are shown so you can retry.',
+      'Review timed transcript segments, play retained audio, seek to a moment, save bookmarks and export the text. Timing is approximate; edited words are not automatically realigned. Select and edit proposed actions before saving them as source-linked project tasks.',
     ].join('\n\n'),
   },
   {

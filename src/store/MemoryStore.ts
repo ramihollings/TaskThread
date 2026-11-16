@@ -23,6 +23,7 @@ import {makePersistable} from 'mobx-persist-store';
 
 import {isDatabaseDegraded} from '../database/setupHealth';
 import {buildMemoryIndex} from '../services/memory/memoryIndex';
+import {retrieveMemoryContext} from '../services/memory/retrieval';
 import {
   applyConsolidationOps,
   type ConsolidationOp,
@@ -39,11 +40,14 @@ import {
   InMemoryMemoryBackend,
   WatermelonMemoryBackend,
   type MemoryBackend,
+  type MemoryChange,
 } from '../services/memory/MemoryRepository';
-import type {
-  MemoryInput,
-  MemoryPatch,
-  MemoryRecord,
+import {
+  isGlobalMemoryScope,
+  validateMemoryScope,
+  type MemoryInput,
+  type MemoryPatch,
+  type MemoryRecord,
 } from '../services/memory/types';
 
 /** Idle for this long with no chat turn running before consolidating. */
@@ -71,6 +75,8 @@ export class MemoryStore {
   private runtime: MemoryRuntime;
   private idleTimer: ReturnType<typeof setInterval> | null = null;
   private lastBusyAt = 0;
+  private queue: Promise<unknown> = Promise.resolve();
+  private loadError: string | null = null;
 
   constructor(
     backend: MemoryBackend = new WatermelonMemoryBackend(),
@@ -78,7 +84,7 @@ export class MemoryStore {
   ) {
     this.backend = backend;
     this.runtime = runtime;
-    makeAutoObservable(this);
+    makeAutoObservable<this, 'queue'>(this, {queue: false});
     makePersistable(this, {
       name: 'MemoryStore',
       properties: [
@@ -95,11 +101,28 @@ export class MemoryStore {
 
   /** The always-loaded index, capped at 200 lines / 25 KB. */
   get memoryIndexText(): string {
-    return buildMemoryIndex(this.memories);
+    return buildMemoryIndex(
+      this.memories.filter(memory => isGlobalMemoryScope(memory.scope)),
+    );
   }
 
   memoryIndexForChat(isRemote: boolean): string {
     return !isRemote || this.cloudChatMemoryEnabled ? this.memoryIndexText : '';
+  }
+
+  memoryContextForChat(
+    query: string,
+    isRemote: boolean,
+    eligibleIds?: string[],
+  ) {
+    if (isRemote && !this.cloudChatMemoryEnabled) {
+      return {text: '', sources: []};
+    }
+    const memories =
+      eligibleIds === undefined
+        ? this.memories.filter(memory => isGlobalMemoryScope(memory.scope))
+        : this.memories;
+    return retrieveMemoryContext(memories, query, {eligibleIds});
   }
 
   setCloudChatMemoryEnabled(value: boolean): void {
@@ -120,7 +143,17 @@ export class MemoryStore {
     return 'On-device consolidation is ready.';
   }
 
-  async loadMemories(): Promise<void> {
+  private exclusive<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.queue.then(operation);
+    this.queue = result.catch(() => undefined);
+    return result;
+  }
+
+  loadMemories(): Promise<void> {
+    return this.exclusive(() => this.readMemories());
+  }
+
+  private async readMemories(): Promise<void> {
     if (isDatabaseDegraded()) {
       // DB setup/migration failed and no fresh DB could be created:
       // memory degrades to off (empty, loaded) rather than retrying a
@@ -136,49 +169,106 @@ export class MemoryStore {
       runInAction(() => {
         this.memories = memories;
         this.loaded = true;
+        this.loadError = null;
       });
     } catch (error) {
+      runInAction(() => {
+        this.loadError = error instanceof Error ? error.message : String(error);
+      });
       console.error('Failed to load memories:', error);
     }
   }
 
-  async addMemory(input: MemoryInput): Promise<MemoryRecord> {
-    const title = input.title.trim();
-    const content = input.content.trim();
-    if (!title || !content) {
-      throw new Error('A memory needs both a title and text.');
+  private async ensureLoaded(): Promise<void> {
+    if (!this.loaded) {
+      await this.readMemories();
     }
-    const created = await this.backend.create({...input, title, content});
-    runInAction(() => {
-      this.memories = [...this.memories, created];
-    });
-    return created;
+    if (!this.loaded || this.loadError) {
+      throw new Error(
+        this.loadError ??
+          'Memories could not be loaded. Existing data has been preserved.',
+      );
+    }
+    if (isDatabaseDegraded()) {
+      throw new Error(
+        'Memory storage is unavailable. Your note has not been saved.',
+      );
+    }
   }
 
-  async updateMemory(id: string, patch: MemoryPatch): Promise<MemoryRecord> {
-    const title = patch.title?.trim();
-    const content = patch.content?.trim();
-    if (title !== undefined && title.length === 0) {
-      throw new Error('A memory needs a title.');
-    }
-    if (content !== undefined && content.length === 0) {
-      throw new Error('A memory needs text.');
-    }
-    const updated = await this.backend.update(id, {
+  addMemory(input: MemoryInput): Promise<MemoryRecord> {
+    const frozen = {
+      ...input,
+      links: input.links ? [...input.links] : undefined,
+    };
+    return this.exclusive(async () => {
+      await this.ensureLoaded();
+      const title = frozen.title.trim();
+      const content = frozen.content.trim();
+      if (!title || !content) {
+        throw new Error('A memory needs both a title and text.');
+      }
+      const scope = validateMemoryScope(
+        frozen.scope ??
+          (frozen.sourceSessionId
+            ? await (
+                this.runtime.resolveSourceScope ??
+                defaultMemoryRuntime.resolveSourceScope!
+              )(frozen.sourceSessionId)
+            : 'global'),
+      );
+      const created = await this.backend.create({
+        ...frozen,
+        title,
+        content,
+        scope,
+      });
+      runInAction(() => {
+        this.memories = [...this.memories, created];
+      });
+      return created;
+    });
+  }
+
+  updateMemory(id: string, patch: MemoryPatch): Promise<MemoryRecord> {
+    const frozen = {
       ...patch,
-      ...(title !== undefined ? {title} : {}),
-      ...(content !== undefined ? {content} : {}),
+      ...(patch.links ? {links: [...patch.links]} : {}),
+    };
+    return this.exclusive(async () => {
+      await this.ensureLoaded();
+      const title = frozen.title?.trim();
+      const content = frozen.content?.trim();
+      if (title !== undefined && !title.length) {
+        throw new Error('A memory needs a title.');
+      }
+      if (content !== undefined && !content.length) {
+        throw new Error('A memory needs text.');
+      }
+      const updated = await this.backend.update(id, {
+        ...frozen,
+        ...(title !== undefined ? {title} : {}),
+        ...(content !== undefined ? {content} : {}),
+        ...(frozen.scope !== undefined
+          ? {scope: validateMemoryScope(frozen.scope)}
+          : {}),
+      });
+      runInAction(() => {
+        this.memories = this.memories.map(memory =>
+          memory.id === id ? updated : memory,
+        );
+      });
+      return updated;
     });
-    runInAction(() => {
-      this.memories = this.memories.map(m => (m.id === id ? updated : m));
-    });
-    return updated;
   }
 
-  async deleteMemory(id: string): Promise<void> {
-    await this.backend.delete(id);
-    runInAction(() => {
-      this.memories = this.memories.filter(m => m.id !== id);
+  deleteMemory(id: string): Promise<void> {
+    return this.exclusive(async () => {
+      await this.ensureLoaded();
+      await this.backend.delete(id);
+      runInAction(() => {
+        this.memories = this.memories.filter(memory => memory.id !== id);
+      });
     });
   }
 
@@ -212,6 +302,9 @@ export class MemoryStore {
       this.isConsolidating = true;
     });
     try {
+      await this.loadMemories();
+      await this.ensureLoaded();
+      await this.runtime.prepareForConsolidation?.();
       const outcome = await runConsolidationIfIdle({
         consolidationEnabled: this.consolidationEnabled,
         cloudConsolidationEnabled: this.cloudConsolidationEnabled,
@@ -232,6 +325,16 @@ export class MemoryStore {
         }
       });
       return outcome;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      runInAction(() => {
+        this.lastConsolidationNote = `Consolidation failed: ${message}`;
+      });
+      return {
+        status: 'failed',
+        error: message,
+        note: `Consolidation failed: ${message}`,
+      };
     } finally {
       runInAction(() => {
         this.isConsolidating = false;
@@ -249,49 +352,62 @@ export class MemoryStore {
     applied: number;
     skipped: Array<{op: ConsolidationOp; reason: string}>;
   }> {
-    const before = this.memories;
-    const result = applyConsolidationOps(before, ops);
-    const beforeById = new Map(before.map(m => [m.id, m]));
-    const afterById = new Map(result.memories.map(m => [m.id, m]));
+    return this.exclusive(async () => {
+      await this.ensureLoaded();
+      const before = this.memories;
+      const result = applyConsolidationOps(before, ops);
+      const beforeById = new Map(before.map(m => [m.id, m]));
+      const afterById = new Map(result.memories.map(m => [m.id, m]));
 
-    for (const memory of result.memories) {
-      const previous = beforeById.get(memory.id);
-      if (!previous) {
-        await this.backend.create({
-          kind: memory.kind,
-          title: memory.title,
-          content: memory.content,
-          links: memory.links,
-          pinnedToIndex: memory.pinnedToIndex,
-          sourceSessionId: memory.sourceSessionId,
-        });
-      } else if (
-        previous.title !== memory.title ||
-        previous.content !== memory.content ||
-        previous.kind !== memory.kind ||
-        previous.pinnedToIndex !== memory.pinnedToIndex ||
-        JSON.stringify(previous.links) !== JSON.stringify(memory.links)
-      ) {
-        await this.backend.update(memory.id, {
-          kind: memory.kind,
-          title: memory.title,
-          content: memory.content,
-          links: memory.links,
-          pinnedToIndex: memory.pinnedToIndex,
-        });
+      const changes: MemoryChange[] = [];
+      for (const memory of result.memories) {
+        const previous = beforeById.get(memory.id);
+        if (!previous) {
+          changes.push({
+            op: 'create',
+            input: {
+              kind: memory.kind,
+              title: memory.title,
+              content: memory.content,
+              links: memory.links,
+              pinnedToIndex: memory.pinnedToIndex,
+              sourceSessionId: memory.sourceSessionId,
+              scope: memory.scope ?? 'global',
+            },
+          });
+        } else if (
+          previous.title !== memory.title ||
+          previous.content !== memory.content ||
+          previous.kind !== memory.kind ||
+          previous.pinnedToIndex !== memory.pinnedToIndex ||
+          JSON.stringify(previous.links) !== JSON.stringify(memory.links)
+        ) {
+          changes.push({
+            op: 'update',
+            id: memory.id,
+            patch: {
+              kind: memory.kind,
+              title: memory.title,
+              content: memory.content,
+              links: memory.links,
+              pinnedToIndex: memory.pinnedToIndex,
+            },
+          });
+        }
       }
-    }
-    for (const memory of before) {
-      if (!afterById.has(memory.id)) {
-        await this.backend.delete(memory.id);
+      for (const memory of before) {
+        if (!afterById.has(memory.id)) {
+          changes.push({op: 'delete', id: memory.id});
+        }
       }
-    }
 
-    const fresh = await this.backend.list();
-    runInAction(() => {
-      this.memories = fresh;
+      await this.backend.applyChanges(changes);
+      const fresh = await this.backend.list();
+      runInAction(() => {
+        this.memories = fresh;
+      });
+      return {applied: result.applied, skipped: result.skipped};
     });
-    return {applied: result.applied, skipped: result.skipped};
   }
 
   /** Start the idle scheduler. Called once from App startup. */

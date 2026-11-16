@@ -1,3 +1,7 @@
+import {
+  isContentNetworkAllowed,
+  subscribeContentPolicy,
+} from '../privacy/contentPolicy';
 import {getSpeech} from './speechModule';
 import type {Engine, EngineId} from './types';
 
@@ -21,6 +25,18 @@ class TTSRuntime {
   private activeEngineId: EngineId | null = null;
   /** FIFO chain of pending operations — guarantees no concurrent swaps. */
   private opMutex: Promise<unknown> = Promise.resolve();
+
+  constructor() {
+    // OS speak can resolve on dispatch while its native queue keeps speaking.
+    // Keep this lifetime subscription so a later privacy change still stops it.
+    subscribeContentPolicy(() => {
+      if (!isContentNetworkAllowed() && this.activeEngineId === 'system') {
+        void getSpeech()
+          .stop()
+          .catch(() => undefined);
+      }
+    });
+  }
 
   /**
    * Run `fn` with `engineId` guaranteed to be the active native engine.

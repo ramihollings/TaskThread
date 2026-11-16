@@ -1,3 +1,8 @@
+import {
+  assertContentNetworkAllowed,
+  ContentNetworkBlockedError,
+  registerContentRequest,
+} from '../services/privacy/contentPolicy';
 /**
  * Responses-API completion engine — the transport for plan
  * connections (ChatGPT plan via Sign in with ChatGPT, Grok plan via
@@ -248,7 +253,10 @@ export function streamResponsesCompletion(
 ): Promise<CompletionResult> {
   const url = `${baseUrl.replace(/\/+$/, '')}/responses`;
 
+  let disposePolicy: () => void = () => undefined;
+  let disposeAbort: () => void = () => undefined;
   return new Promise<CompletionResult>((resolve, reject) => {
+    assertContentNetworkAllowed('Cloud chat');
     const xhr = new XMLHttpRequest();
     xhr.open('POST', url);
     xhr.setRequestHeader('Content-Type', 'application/json');
@@ -374,7 +382,9 @@ export function streamResponsesCompletion(
         reject(new Error('Completion aborted'));
         return;
       }
-      signal.addEventListener('abort', () => xhr.abort(), {once: true});
+      const onAbort = () => xhr.abort();
+      signal.addEventListener('abort', onAbort, {once: true});
+      disposeAbort = () => signal.removeEventListener('abort', onAbort);
     }
 
     xhr.onreadystatechange = () => {
@@ -406,7 +416,7 @@ export function streamResponsesCompletion(
     };
 
     xhr.onprogress = () => {
-      if (signal?.aborted) {
+      if (settled || signal?.aborted) {
         lastProcessedLength = xhr.responseText.length;
         return;
       }
@@ -469,7 +479,18 @@ export function streamResponsesCompletion(
       });
     };
 
+    disposePolicy = registerContentRequest('Cloud chat', () => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      xhr.abort();
+      reject(new ContentNetworkBlockedError('Cloud chat'));
+    });
     xhr.send(JSON.stringify(body));
+  }).finally(() => {
+    disposePolicy();
+    disposeAbort();
   });
 }
 

@@ -17,6 +17,22 @@ export const LibraryHomeScreen: React.FC = observer(() => {
       description="Shape how your Thread helps. Keep a model on your phone, connect a provider, or give an assistant a purpose.">
       <View style={styles.grid}>
         <WorkspaceLink
+          title="Documents"
+          label="Answers with a source"
+          icon="file-document-outline"
+          description="Keep PDFs and notes on your device. Search their text and bring excerpts into a conversation."
+          testID={`library-link-${ROUTES.DOCUMENTS}`}
+          onPress={() => navigation.navigate(ROUTES.DOCUMENTS)}
+        />
+        <WorkspaceLink
+          title="Skills"
+          label="Your reusable know-how"
+          icon="slash-forward"
+          description="Save a useful brief once, then call it with a /command when you need it."
+          testID={`library-link-${ROUTES.SKILLS}`}
+          onPress={() => navigation.navigate(ROUTES.SKILLS)}
+        />
+        <WorkspaceLink
           title="Assistants"
           label="A little personality"
           icon="creation"

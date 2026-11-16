@@ -1,3 +1,8 @@
+import {
+  assertContentNetworkAllowed,
+  ContentNetworkBlockedError,
+  registerContentRequest,
+} from '../services/privacy/contentPolicy';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 
 import {SSEParser} from './sseParser';
@@ -28,8 +33,7 @@ export interface RemoteModelInfo {
 export interface OpenAIChatMessage {
   role: string;
   content?:
-    | string
-    | Array<{type: string; text?: string; image_url?: {url?: string}}>;
+    string | Array<{type: string; text?: string; image_url?: {url?: string}}>;
 }
 
 /** OpenAI-style function tool definition. Mirrors the shape PACT
@@ -46,10 +50,7 @@ export interface OpenAIToolDefinition {
 /** OpenAI tool_choice — `'auto' | 'none' | 'required'` for the simple
  * case, or `{type:'function', function:{name}}` to pin a single tool. */
 export type OpenAIToolChoice =
-  | 'auto'
-  | 'none'
-  | 'required'
-  | {type: 'function'; function: {name: string}};
+  'auto' | 'none' | 'required' | {type: 'function'; function: {name: string}};
 
 /** OpenAI-compatible response_format. `json_schema` is the structured-output
  * mode supported by OpenAI, llama.cpp server, LM Studio, Ollama, and most
@@ -223,7 +224,10 @@ function normalizeUrl(serverUrl: string): string {
  * already versioned — appending `/v1` again would 404, so only the
  * endpoint name is appended there.
  */
-export function versionedEndpointUrl(serverUrl: string, endpoint: string): string {
+export function versionedEndpointUrl(
+  serverUrl: string,
+  endpoint: string,
+): string {
   const base = normalizeUrl(serverUrl);
   return /\/(v\d+(?:beta)?|openai)$/.test(base)
     ? `${base}/${endpoint}`
@@ -697,6 +701,7 @@ export async function streamChatCompletion(
   timeoutMs?: number,
   serverType?: string,
 ): Promise<CompletionResult> {
+  assertContentNetworkAllowed('Cloud chat');
   const url = versionedEndpointUrl(serverUrl, 'chat/completions');
   const connectionTimeoutMs = resolveTimeout(timeoutMs, CONNECTION_TIMEOUT_MS);
   const idleTimeoutMs = resolveTimeout(timeoutMs, IDLE_TIMEOUT_MS);
@@ -707,7 +712,9 @@ export async function streamChatCompletion(
     ? await encodeMessagesForRemote(params.messages)
     : params.messages;
 
+  let disposePolicy: () => void = () => undefined;
   return new Promise<CompletionResult>((resolve, reject) => {
+    assertContentNetworkAllowed('Cloud chat');
     const xhr = new XMLHttpRequest();
     xhr.open('POST', url);
 
@@ -735,6 +742,7 @@ export async function streamChatCompletion(
     const connectionTimer = setTimeout(() => {
       if (!settled) {
         settled = true;
+        cleanup();
         xhr.abort();
         reject(new Error('Connection timed out'));
       }
@@ -762,6 +770,7 @@ export async function streamChatCompletion(
     };
     if (signal) {
       if (signal.aborted) {
+        clearTimeout(connectionTimer);
         reject(new Error('Completion aborted'));
         return;
       }
@@ -902,7 +911,7 @@ export async function streamChatCompletion(
       // queued in the receive buffer via further onprogress firings.
       // Drop them — but consume the offset so onload (if it ever
       // fires) doesn't double-process them.
-      if (signal?.aborted) {
+      if (settled || signal?.aborted) {
         lastProcessedLength = xhr.responseText.length;
         return;
       }
@@ -1118,6 +1127,20 @@ export async function streamChatCompletion(
         requestBody[key] = value;
       }
     }
-    xhr.send(JSON.stringify(requestBody));
-  });
+    try {
+      disposePolicy = registerContentRequest('Cloud chat', () => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        cleanup();
+        xhr.abort();
+        reject(new ContentNetworkBlockedError('Cloud chat'));
+      });
+      xhr.send(JSON.stringify(requestBody));
+    } catch (error) {
+      cleanup();
+      reject(error);
+    }
+  }).finally(() => disposePolicy());
 }

@@ -44,6 +44,33 @@ describe('chatSessionStore', () => {
     chatSessionStore.selectedSessionIds.clear();
   });
 
+  it('retains a newly saved chat without activating it after navigation changes', async () => {
+    let finish!: (value: any) => void;
+    (chatSessionRepository.createSession as jest.Mock).mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve;
+        }),
+    );
+    (chatSessionRepository.getSessionById as jest.Mock).mockResolvedValueOnce({
+      messages: [],
+      completionSettings: {getSettings: () => defaultCompletionSettings},
+    });
+    chatSessionStore.newChatPalId = 'original-assistant';
+    const pending = chatSessionStore.createNewSession('Created from a meeting');
+    chatSessionStore.resetActiveSession();
+    chatSessionStore.newChatPalId = 'new-choice';
+    finish({id: 'saved-background-chat', date: new Date().toISOString()});
+    await expect(pending).rejects.toThrow('conversation changed');
+    expect(chatSessionStore.activeSessionId).toBeNull();
+    expect(chatSessionStore.newChatPalId).toBe('new-choice');
+    expect(
+      chatSessionStore.sessions.find(
+        session => session.id === 'saved-background-chat',
+      )?.activePalId,
+    ).toBe('original-assistant');
+  });
+
   describe('loadSessionList', () => {
     it('loads session list from database successfully', async () => {
       const mockSession = {

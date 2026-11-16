@@ -172,5 +172,15 @@ export default schemaMigrations({
         }),
       ],
     },
+    // Preserve existing rows; null legacy scope is interpreted as global.
+    {
+      toVersion: 10,
+      steps: [
+        addColumns({
+          table: 'memories',
+          columns: [{name: 'scope', type: 'string', isOptional: true}],
+        }),
+      ],
+    },
   ],
 });

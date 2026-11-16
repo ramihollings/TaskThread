@@ -235,6 +235,7 @@ export const useHubRunSheet = () => {
 export const usePendingMessage = () => {
   return {
     pendingMessage: deepLinkStore.pendingMessage,
+    pendingMessageMode: deepLinkStore.pendingMessageMode,
     clearPendingMessage: () => {
       deepLinkStore.clearPendingMessage();
     },

@@ -97,6 +97,20 @@ class ChatSessionRepository {
   }
 
   // Update a message
+  async replaceMessageAndFollowing(
+    sessionId,
+    messageId,
+    message,
+    beforeCommit,
+  ) {
+    beforeCommit?.();
+    return {
+      message: await this.addMessageToSession(sessionId, message),
+      removedIds: [messageId],
+    };
+  }
+
+  // Update a message
   async updateMessage(id, update) {
     return; // Mock: do nothing
   }

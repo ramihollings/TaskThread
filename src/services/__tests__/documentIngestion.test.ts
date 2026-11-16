@@ -1,12 +1,24 @@
 /**
  * Tests for documentIngestion (M3): TXT/DOCX extraction, truncation,
- * injection formatting, and the PDF "coming soon" path.
+ * injection formatting, bounded staging and PDF source text.
  *
  * The DOCX tests build a real minimal .docx zip in-memory with jszip, so
  * they exercise the genuine unzip + XML-parse path — no binary fixtures.
  */
 import JSZip from 'jszip';
 import * as RNFS from '@dr.pogodin/react-native-fs';
+import nativePdf from '../../specs/NativeDocumentExtractor';
+import {copyFileBounded} from '../files/boundedCopy';
+jest.mock('../files/boundedCopy', () => ({
+  copyFileBounded: jest.fn().mockResolvedValue(100),
+}));
+jest.mock('../../specs/NativeDocumentExtractor', () => ({
+  __esModule: true,
+  default: {
+    extractPdf: jest.fn(),
+    cancelExtraction: jest.fn().mockResolvedValue(undefined),
+  },
+}));
 
 import {
   detectDocKind,
@@ -57,7 +69,9 @@ async function expectExtractionError(
 }
 
 beforeEach(() => {
+  jest.clearAllMocks();
   mockReadFile.mockReset();
+  (RNFS.exists as jest.Mock).mockResolvedValue(false);
 });
 
 describe('detectDocKind', () => {
@@ -109,7 +123,7 @@ describe('extractDocumentText', () => {
       'text/plain',
     );
     expect(mockReadFile).toHaveBeenCalledWith(
-      'content://docs/notes.txt',
+      expect.stringMatching(/\/documents\/attachment-[^/]+\/original\.txt$/),
       'utf8',
     );
     expect(attachment).toEqual({
@@ -127,7 +141,7 @@ describe('extractDocumentText', () => {
       'report.docx',
     );
     expect(mockReadFile).toHaveBeenCalledWith(
-      'content://docs/report.docx',
+      expect.stringMatching(/\/documents\/attachment-[^/]+\/original\.docx$/),
       'base64',
     );
     expect(attachment.filename).toBe('report.docx');
@@ -154,12 +168,42 @@ describe('extractDocumentText', () => {
     expect(attachment.text).toHaveLength(MAX_ATTACHMENT_CHARS);
   });
 
-  it('rejects PDFs with the coming-soon code', async () => {
+  it('extracts PDF text with real page labels through bounded staging', async () => {
+    (nativePdf!.extractPdf as jest.Mock).mockResolvedValue({
+      pages: [
+        {page: 1, text: 'First page'},
+        {page: 2, text: 'Second page'},
+      ],
+    });
+    const attachment = await extractDocumentText(
+      'content://docs/test.pdf',
+      'test.pdf',
+      'application/pdf',
+    );
+    expect(attachment.text).toBe(
+      '--- Page 1 ---\nFirst page\n\n--- Page 2 ---\nSecond page',
+    );
+    expect(copyFileBounded).toHaveBeenCalledWith(
+      'content://docs/test.pdf',
+      expect.stringMatching(/original\.pdf$/),
+      MAX_ATTACHMENT_BYTES,
+      expect.stringMatching(/^attachment-/),
+      undefined,
+    );
+    expect(RNFS.unlink).toHaveBeenCalledWith(
+      expect.stringMatching(/\/documents\/attachment-[^/]+$/),
+    );
+  });
+
+  it('explains that scanned PDFs need selectable text instead of pretending OCR', async () => {
+    (nativePdf!.extractPdf as jest.Mock).mockResolvedValue({
+      pages: [{page: 1, text: ''}],
+    });
     const error = await expectExtractionError(
       extractDocumentText('uri', 'scan.pdf', 'application/pdf'),
-      'pdf-coming-soon',
+      'extraction-failed',
     );
-    expect(error.message).toMatch(/coming soon/i);
+    expect(error.message).toMatch(/no selectable text/i);
     expect(mockReadFile).not.toHaveBeenCalled();
   });
 
@@ -208,6 +252,7 @@ describe('extractDocumentText', () => {
       extractDocumentText('uri', 'notes.txt'),
       'extraction-failed',
     );
+    expect(RNFS.unlink).toHaveBeenCalled();
   });
 });
 

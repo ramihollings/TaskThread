@@ -29,6 +29,8 @@ export interface MemoryRecord {
   pinnedToIndex: boolean;
   /** Chat session this note was distilled from, if any. */
   sourceSessionId?: string;
+  /** Durable privacy boundary. Missing legacy values mean global; links never broaden it. */
+  scope?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -40,10 +42,15 @@ export interface MemoryInput {
   links?: string[];
   pinnedToIndex?: boolean;
   sourceSessionId?: string;
+  /** Durable privacy boundary. Missing legacy values mean global; links never broaden it. */
+  scope?: string;
 }
 
 export type MemoryPatch = Partial<
-  Pick<MemoryRecord, 'kind' | 'title' | 'content' | 'links' | 'pinnedToIndex'>
+  Pick<
+    MemoryRecord,
+    'kind' | 'title' | 'content' | 'links' | 'pinnedToIndex' | 'scope'
+  >
 >;
 
 /**
@@ -56,8 +63,25 @@ export const MEMORY_INDEX_MAX_LINES = 200;
 export const MEMORY_INDEX_MAX_BYTES = 25 * 1024;
 
 /** Outcome of the most recent consolidation attempt, for Settings. */
-export type ConsolidationStatus =
-  | 'never-run'
-  | 'ran'
-  | 'skipped'
-  | 'failed';
+export type ConsolidationStatus = 'never-run' | 'ran' | 'skipped' | 'failed';
+
+/** Empty/null are the v9 database migration's legacy representation only. */
+export function isGlobalMemoryScope(scope: unknown): boolean {
+  return (
+    scope === undefined || scope === null || scope === '' || scope === 'global'
+  );
+}
+
+export function validateMemoryScope(scope: unknown): string {
+  if (scope === undefined || scope === null) {
+    return 'global';
+  }
+  if (
+    scope === 'global' ||
+    (typeof scope === 'string' &&
+      /^project:[^\s\u0000-\u001f]{1,200}$/u.test(scope))
+  ) {
+    return scope as string;
+  }
+  throw new Error('Choose a valid memory scope: global or a project.');
+}

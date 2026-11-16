@@ -1,3 +1,7 @@
+import {
+  isContentNetworkAllowed,
+  registerContentRequest,
+} from '../privacy/contentPolicy';
 import type SpeechType from '@pocketpalai/react-native-speech';
 import type {SpeechStreamOptions} from '@pocketpalai/react-native-speech';
 
@@ -41,6 +45,7 @@ export function createEngineStreamingHandle(
   // loaded, causing synthesis on the wrong engine.
   let stream: ReturnType<typeof SpeechType.createSpeechStream> | null = null;
 
+  let disposePolicy: () => void = () => undefined;
   let acquired = false;
   let dead = false;
   const pending: string[] = [];
@@ -59,6 +64,20 @@ export function createEngineStreamingHandle(
         if (dead) {
           return;
         }
+        if (engine.id === 'system') {
+          disposePolicy = registerContentRequest(
+            'System voice (offline status unknown)',
+            () => {
+              dead = true;
+              pending.length = 0;
+              void stream?.cancel().catch(() => undefined);
+              void getSpeech()
+                .stop()
+                .catch(() => undefined);
+              disposePolicy();
+            },
+          );
+        }
         stream = getSpeech().createSpeechStream(voiceId, {
           targetChars: STREAM_TARGET_CHARS,
           ...options,
@@ -71,13 +90,27 @@ export function createEngineStreamingHandle(
       });
     })
     .catch(err => {
+      disposePolicy();
       console.warn(`[${engine.id}] streaming acquire failed:`, err);
       throw err;
     });
 
+  // A model load can fail before finalize() is reached; keep that failure
+  // observable to finalize without creating an unhandled promise rejection.
+  ready.catch(() => undefined);
+
   return {
     appendText(chunk: string) {
       if (dead) {
+        return;
+      }
+      if (engine.id === 'system' && !isContentNetworkAllowed()) {
+        dead = true;
+        pending.length = 0;
+        disposePolicy();
+        if (stream) {
+          void stream.cancel().catch(() => undefined);
+        }
         return;
       }
       if (acquired && stream) {
@@ -90,14 +123,19 @@ export function createEngineStreamingHandle(
       if (dead) {
         return;
       }
-      await ready;
-      await stream?.finalize();
+      try {
+        await ready;
+        await stream?.finalize();
+      } finally {
+        disposePolicy();
+      }
     },
     async cancel() {
       if (dead) {
         return;
       }
       dead = true;
+      disposePolicy();
       pending.length = 0;
       if (stream) {
         await stream.cancel();

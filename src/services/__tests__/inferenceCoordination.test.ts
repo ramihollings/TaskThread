@@ -62,6 +62,18 @@ function chat() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // Preflight can reject before a queued write/settings implementation is used.
+  // Reset those queues, not just call counts, so one cancelled send cannot
+  // supply a stale persistence callback to the next scenario.
+  (chatSessionStore.addMessageToCurrentSession as jest.Mock)
+    .mockReset()
+    .mockResolvedValue(undefined);
+  (chatSessionStore.getCurrentCompletionSettings as jest.Mock)
+    .mockReset()
+    .mockResolvedValue(mockDefaultCompletionParams);
+  (chatSessionStore.resolveCompletionSettings as jest.Mock)
+    .mockReset()
+    .mockResolvedValue(mockDefaultCompletionParams);
   modelStore.setInferencing(false);
   modelStore.setIsStreaming(false);
   modelStore.models = modelsList as any;
@@ -156,8 +168,12 @@ it('reserves chat before awaiting user persistence, preventing simultaneous chat
     expect(() =>
       inferenceOwnership.acquire('meeting-summary', () => false),
     ).toThrow(MODEL_TASK_BUSY_MESSAGE);
-    expect(chatSessionStore.addMessageToCurrentSession).toHaveBeenCalledTimes(
-      1,
+    // The lease is already held synchronously; persistence follows privacy,
+    // settings and native token-budget preflight. Wait for that specific gate.
+    await waitFor(() =>
+      expect(chatSessionStore.addMessageToCurrentSession).toHaveBeenCalledTimes(
+        1,
+      ),
     );
     expect(chatSessionStore.createNewSession).not.toHaveBeenCalled();
   } finally {
@@ -224,7 +240,13 @@ it('cleans chat flags when completion preparation throws, preserving the previou
     await hook.current.handleSendPress(textMessage);
   });
   expect(modelStore.inferencing).toBe(false);
-  expect(chatSessionStore.setIsGenerating).toHaveBeenLastCalledWith(false);
+  expect(chatSessionStore.isGenerating).toBe(false);
+  expect(chatSessionStore.setIsGenerating).not.toHaveBeenCalledWith(true);
+  expect(chatSessionStore.addMessageToCurrentSession).not.toHaveBeenCalled();
+  expect(modelStore.engine!.completion).not.toHaveBeenCalled();
+  expect(uiStore.setChatWarning).toHaveBeenCalledWith(
+    expect.objectContaining({message: 'settings failed'}),
+  );
   expect(deleteSpy).not.toHaveBeenCalled();
   expect(inferenceOwnership.currentOwner).toBeNull();
 });
@@ -291,7 +313,7 @@ it('reserves Auto model selection without setting inferencing, and cancels befor
   const hook = chat();
   const send = hook.current.handleSendPress(textMessage);
   try {
-    expect(select).toHaveBeenCalledWith(remote);
+    await waitFor(() => expect(select).toHaveBeenCalledWith(remote));
     expect(inferenceOwnership.currentOwner).toBe('chat');
     expect(chatSessionStore.addMessageToCurrentSession).not.toHaveBeenCalled();
     await chat().current.handleSendPress(textMessage);
@@ -348,9 +370,10 @@ it.each(['selection', 'fresh-chat reset'])(
     await act(async () => {
       await send;
     });
-    expect(chatSessionStore.addMessageToCurrentSession).toHaveBeenCalledTimes(
-      1,
-    );
+    // Settings are resolved before the user row is admitted. A navigation
+    // change at this gate must leave both the source and destination untouched.
+    expect(chatSessionStore.addMessageToCurrentSession).not.toHaveBeenCalled();
+    expect(chatSessionStore.createNewSession).not.toHaveBeenCalled();
     expect(modelStore.engine!.completion).not.toHaveBeenCalled();
     expect(uiStore.setChatWarning).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -385,6 +408,13 @@ it('does not adopt a different session when an older selection commits during us
   ).mockImplementationOnce(() => pending.promise);
   const hook = chat();
   const send = hook.current.handleSendPress(textMessage);
+  await waitFor(() =>
+    expect(chatSessionStore.addMessageToCurrentSession).toHaveBeenCalledTimes(
+      1,
+    ),
+  );
+  expect(chatSessionStore.isPreparing).toBe(true);
+  expect(inferenceOwnership.currentOwner).toBe('chat');
   chatSessionStore.activeSessionId = 'session-2';
   pending.resolve();
   await act(async () => {
@@ -403,9 +433,22 @@ it('permits the first user message to create its own session and pin the assista
     chatSessionStore.activeSessionId = 'session-1';
   });
   const hook = chat();
+  const accepted = jest.fn();
   await act(async () => {
-    await hook.current.handleSendPress(textMessage);
+    expect(await hook.current.handleSendPress(textMessage, accepted)).toBe(
+      true,
+    );
   });
+  expect(accepted).toHaveBeenCalledTimes(1);
+  expect(chatSessionStore.activeSessionId).toBe('session-1');
   expect(chatSessionStore.addMessageToCurrentSession).toHaveBeenCalledTimes(2);
+  const writes = (chatSessionStore.addMessageToCurrentSession as jest.Mock).mock
+    .calls;
+  expect(writes[0][0]).toMatchObject({type: 'text', text: textMessage.text});
+  expect(writes[1][0]).toMatchObject({
+    type: 'assistant_turn',
+    metadata: {memoryScope: 'global'},
+  });
   expect(modelStore.engine!.completion).toHaveBeenCalledTimes(1);
+  expect(uiStore.setChatWarning).not.toHaveBeenCalled();
 });

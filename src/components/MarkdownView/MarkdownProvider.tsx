@@ -1,3 +1,9 @@
+import {Alert, Linking, Text} from 'react-native';
+import {assertContentNetworkAllowed} from '../../services/privacy/contentPolicy';
+import {
+  useContentNetworkAllowed,
+  isLocalContentUri,
+} from '../../services/privacy/useContentNetworkAllowed';
 import React, {useMemo} from 'react';
 
 import {
@@ -43,7 +49,35 @@ const DEFAULT_TEXT_PROPS = {
 // reference changes between renders). Component functions inside the
 // map can still call hooks — they're rendered as part of the React tree,
 // not stored as data.
+const PrivacyImage = (props: any) => {
+  const allowed = useContentNetworkAllowed();
+  if (!allowed && !isLocalContentUri(props.tnode.attributes.src)) {
+    return <Text>Remote image paused · Stay on this device</Text>;
+  }
+  const DefaultRenderer = props.InternalRenderer;
+  return <DefaultRenderer {...props} />;
+};
+
+const rendererProps = {
+  a: {
+    onPress: (_event: unknown, href: string) => {
+      try {
+        assertContentNetworkAllowed('Opening a message link');
+        void Linking.openURL(href).catch(() =>
+          Alert.alert('Could not open this link'),
+        );
+      } catch (error) {
+        Alert.alert(
+          'Stay on this device',
+          error instanceof Error ? error.message : 'Link paused.',
+        );
+      }
+    },
+  },
+};
+
 const renderers = {
+  img: PrivacyImage,
   code: (props: any) => <CodeRenderer {...props} />,
   ...tableRenderers,
 };
@@ -61,7 +95,8 @@ export const MarkdownProvider: React.FC<React.PropsWithChildren> = ({
       systemFonts={SYSTEM_FONTS}>
       <RenderHTMLConfigProvider
         defaultTextProps={DEFAULT_TEXT_PROPS}
-        renderers={renderers}>
+        renderers={renderers}
+        renderersProps={rendererProps}>
         {children}
       </RenderHTMLConfigProvider>
     </TRenderEngineProvider>

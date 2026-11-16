@@ -1,3 +1,4 @@
+import {applyContentPolicy} from '../../services/privacy/contentPolicy';
 import {AppState} from 'react-native';
 import DeviceInfo from 'react-native-device-info';
 
@@ -492,6 +493,14 @@ describe('TTSStore', () => {
       store.setAutoSpeak(true);
       return store;
     };
+
+    it('keeps local text chat working when the selected system voice is paused by privacy mode', async () => {
+      const store = await setupEligible();
+      applyContentPolicy({hydrated: true, localOnly: true});
+      expect(() => store.onAssistantMessageStart('msg-local')).not.toThrow();
+      expect(mockSystemPlayStreaming).not.toHaveBeenCalled();
+      expect(store.playbackState.mode).toBe('idle');
+    });
 
     it('onAssistantMessageStart opens a streaming handle when gating passes', async () => {
       const store = await setupEligible();

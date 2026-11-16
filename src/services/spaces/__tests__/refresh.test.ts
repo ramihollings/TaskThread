@@ -40,8 +40,12 @@ async function seededStore() {
 
 describe('isSpaceDue', () => {
   it('is due when never refreshed, not due when manual, due after the interval', () => {
-    expect(isSpaceDue({refreshMinutes: 60, lastRefreshedAt: null}, 1000)).toBe(true);
-    expect(isSpaceDue({refreshMinutes: 0, lastRefreshedAt: null}, 1000)).toBe(false);
+    expect(isSpaceDue({refreshMinutes: 60, lastRefreshedAt: null}, 1000)).toBe(
+      true,
+    );
+    expect(isSpaceDue({refreshMinutes: 0, lastRefreshedAt: null}, 1000)).toBe(
+      false,
+    );
     expect(
       isSpaceDue({refreshMinutes: 60, lastRefreshedAt: 0}, 59 * 60 * 1000),
     ).toBe(false);
@@ -135,4 +139,40 @@ describe('SpaceRefresher (foreground-only, timer-driven)', () => {
     await expect(refresher.refreshOne('missing')).resolves.toBe(false);
     expect(fetcher).not.toHaveBeenCalled();
   });
+});
+
+describe('Refresh failure retention', () => {
+  it('retains manual and previously refreshed rows when a connection fails', async () => {
+    const {store, due} = await seededStore();
+    await store.addRow(due.id, {title: 'Important saved work'});
+    const refresher = new SpaceRefresher({
+      store,
+      fetcher: async () => {
+        throw new Error('Offline mode');
+      },
+    });
+    await refresher.refreshOne(due.id);
+    expect(store.getById(due.id)?.data).toEqual([
+      {title: 'Important saved work'},
+    ]);
+    expect(store.getById(due.id)?.lastRefreshNote).toContain('Offline mode');
+    expect(store.getRevisions(due.id)).toHaveLength(2);
+  });
+});
+
+it('does not replace edits made while a refresh is in flight', async () => {
+  const {store, due} = await seededStore();
+  let finish!: (value: {rows: {title: string}[]; note: string}) => void;
+  const pending = new Promise<{rows: {title: string}[]; note: string}>(
+    resolve => {
+      finish = resolve;
+    },
+  );
+  const refresher = new SpaceRefresher({store, fetcher: () => pending});
+  const running = refresher.refreshOne(due.id);
+  await store.addRow(due.id, {title: 'My new thought'});
+  finish({rows: [{title: 'Remote result'}], note: 'Updated'});
+  await running;
+  expect(store.getById(due.id)?.data).toEqual([{title: 'My new thought'}]);
+  expect(store.getById(due.id)?.lastRefreshNote).toMatch(/edited this Space/);
 });

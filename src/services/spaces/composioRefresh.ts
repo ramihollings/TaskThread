@@ -11,7 +11,7 @@
  * untrusted remote data; rows are escaped at render time.
  *
  * When the toolkit is not connected (or no list-style tool is registered),
- * the fetcher returns an empty result with a plain note instead of failing —
+ * the fetcher returns a preserve-data result with a plain note —
  * the Space keeps working on on-device/manual data.
  */
 import {talentRegistry} from '../talents/TalentRegistry';
@@ -21,13 +21,17 @@ import type {Space, SpaceDataRow} from './types';
 
 export interface SpaceFetchResult {
   rows: SpaceDataRow[];
+  /** Skipped or failed reads never replace saved/manual rows. */
+  preserveData?: boolean;
   /** Plain-language note for the Space (shown under the rendered page). */
   note: string;
 }
 
 export type SpaceFetcher = (space: Space) => Promise<SpaceFetchResult>;
 
-const LIST_LIKE = /(list|fetch|get|search|find|read|recent)/i;
+const LIST_LIKE = /^(list|fetch|get|search|find|read)_/i;
+const MUTATING_WORD =
+  /(?:^|_)(create|delete|remove|update|send|post|archive|add|set|insert|patch|write|mark|trash|move|execute|run)(?:_|$)/i;
 
 /** Pick the best registered composio_* engine for a toolkit, if any. */
 export function composioEngineNameForToolkit(
@@ -40,8 +44,10 @@ export function composioEngineNameForToolkit(
     return null;
   }
   return (
-    candidates.find(n => LIST_LIKE.test(n.replace(prefix, ''))) ??
-    candidates[0]
+    candidates.find(name => {
+      const operation = name.slice(prefix.length);
+      return LIST_LIKE.test(operation) && !MUTATING_WORD.test(operation);
+    }) ?? null
   );
 }
 
@@ -64,6 +70,7 @@ export function createComposioSpaceFetcher(
     if (!connected) {
       return {
         rows: [],
+        preserveData: true,
         note: `${space.source.label} is not connected, so this Space was not refreshed from an app. ${space.source.enrichmentNote}`,
       };
     }
@@ -74,18 +81,24 @@ export function createComposioSpaceFetcher(
     if (!engineName) {
       return {
         rows: [],
+        preserveData: true,
         note: `No ${space.source.label} tool is available right now, so this Space was not refreshed. Try reconnecting ${space.source.label} in Settings.`,
       };
     }
     const engine = talentRegistry.get(engineName);
     if (!engine) {
-      return {rows: [], note: `No ${space.source.label} tool is available right now.`};
+      return {
+        rows: [],
+        preserveData: true,
+        note: `No ${space.source.label} tool is available right now.`,
+      };
     }
     try {
       const result = await engine.execute({});
       if (result.type === 'error') {
         return {
           rows: [],
+          preserveData: true,
           note: `Refresh from ${space.source.label} failed: ${result.errorMessage}`,
         };
       }
@@ -125,6 +138,7 @@ export function createComposioSpaceFetcher(
       const msg = e instanceof Error ? e.message : String(e);
       return {
         rows: [],
+        preserveData: true,
         note: `Refresh from ${space.source.label} failed: ${msg}`,
       };
     }

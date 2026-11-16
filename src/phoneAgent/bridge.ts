@@ -1,3 +1,4 @@
+import {assertContentNetworkAllowed} from '../services/privacy/contentPolicy';
 import {TurboModuleRegistry} from 'react-native';
 import type {Spec as AutomationSpec} from '../specs/NativeAutomation';
 
@@ -148,6 +149,7 @@ export class PhoneAgentBridge implements PhoneAgentBridgeLike {
 
   /** Executes one bridge action; resolves to the parsed ActionResult. */
   async performAction(action: BridgeAction): Promise<ActionResult> {
+    assertContentNetworkAllowed('Phone actions in other apps');
     assertPhoneAgentBuild();
     const json = await this.impl().performAction(JSON.stringify(action));
     return JSON.parse(json) as ActionResult;
@@ -155,6 +157,7 @@ export class PhoneAgentBridge implements PhoneAgentBridgeLike {
 
   /** Launches the given package's main activity. False when not found. */
   async openApp(packageName: string): Promise<boolean> {
+    assertContentNetworkAllowed('Phone actions in other apps');
     assertPhoneAgentBuild();
     return this.impl().openApp(packageName);
   }

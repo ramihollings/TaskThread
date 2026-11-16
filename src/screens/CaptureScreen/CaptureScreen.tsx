@@ -3,9 +3,12 @@ import React, {useEffect, useState} from 'react';
 import {Alert, AppState, Pressable, StyleSheet, View} from 'react-native';
 import {Button, ProgressBar, Text, TextInput} from 'react-native-paper';
 import {observer} from 'mobx-react';
-import {useNavigation} from '@react-navigation/native';
+import {useIsFocused, useNavigation} from '@react-navigation/native';
 import {pick, types} from '@react-native-documents/picker';
 
+import {SpeechPackPicker} from './components/SpeechPackPicker';
+import {MeetingReviewPanel} from './components/MeetingReviewPanel';
+import {MeetingTaskPanel} from './components/MeetingTaskPanel';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {useTheme} from '../../hooks/useTheme';
@@ -19,9 +22,16 @@ function duration(milliseconds: number): string {
 }
 
 export const CaptureScreen = observer(
-  ({store = meetingStore}: {store?: MeetingStore}) => {
+  ({
+    store = meetingStore,
+    route,
+  }: {
+    store?: MeetingStore;
+    route?: {params?: {meetingId?: string}};
+  }) => {
     const theme = useTheme();
     const navigation = useNavigation<any>();
+    const isFocused = useIsFocused();
     const [now, setNow] = useState(Date.now());
     const [pickerError, setPickerError] = useState<string | null>(null);
     const isRecording = store.state === 'recording';
@@ -70,6 +80,20 @@ export const CaptureScreen = observer(
     }, [store]);
 
     useEffect(() => {
+      if (isFocused) {
+        return;
+      }
+      if (store.state === 'recording') {
+        void store.stopRecording(
+          false,
+          'Recording retained when you left Capture. Choose Transcribe when ready.',
+        );
+      } else if (store.isBusy) {
+        void store.cancel();
+      }
+    }, [isFocused, store]);
+
+    useEffect(() => {
       if (!isRecording) {
         return;
       }
@@ -98,6 +122,17 @@ export const CaptureScreen = observer(
         ],
       );
     };
+
+    useEffect(() => {
+      const requested = route?.params?.meetingId;
+      if (store.loaded && requested && requested !== store.selectedId) {
+        preserveDraft(() => {
+          void store.select(requested);
+        });
+      }
+      // Route changes intentionally request a selection; ordinary edits do not.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [route?.params?.meetingId, store.loaded]);
 
     const importAudio = async () => {
       setPickerError(null);
@@ -164,7 +199,7 @@ export const CaptureScreen = observer(
     const status = isRecording
       ? `Recording · ${duration(now - (store.recordingStartedAt ?? now))}`
       : store.state === 'downloading-model'
-        ? `Downloading English Whisper · ${Math.round(store.progress * 100)}%`
+        ? `Downloading selected Whisper pack · ${Math.round(store.progress * 100)}%`
         : store.state === 'importing'
           ? 'Preparing local audio…'
           : store.state === 'transcribing'
@@ -205,8 +240,8 @@ export const CaptureScreen = observer(
               styles.center,
               {color: theme.colors.textSecondary},
             ]}>
-            Local Whisper turns English speech into editable text. Audio stays
-            on your device.
+            Local Whisper turns spoken thoughts into editable text. Choose a
+            speech pack below; audio stays on your device.
           </Text>
           {store.isBusy && !isRecording ? (
             <ProgressBar
@@ -306,10 +341,14 @@ export const CaptureScreen = observer(
               theme.typography.bodyS,
               {color: theme.colors.textSecondary},
             ]}>
-            Import WAV, MP3, M4A or AAC. A one-time English Whisper download
-            (about 78 MB) is needed to transcribe. Speaker identification and
-            background recording are not available.
+            Import WAV, MP3, M4A or AAC. The selected speech pack downloads once
+            before transcription. Speaker identification and background
+            recording are not available.
           </Text>
+        </ThreadSection>
+
+        <ThreadSection title="Your local speech engine">
+          <SpeechPackPicker disabled={store.isBusy} />
         </ThreadSection>
 
         {store.error || pickerError ? (
@@ -469,6 +508,13 @@ export const CaptureScreen = observer(
           </ThreadSection>
         ) : null}
 
+        {selected ? (
+          <>
+            <MeetingReviewPanel store={store} />
+            <MeetingTaskPanel store={store} />
+          </>
+        ) : null}
+
         <ThreadSection
           title="Capture history"
           description={`${store.meetings.length} of 100 captures · saved text and recoverable audio`}>
@@ -540,6 +586,13 @@ export const CaptureScreen = observer(
         <ThreadSection
           title="Just a quick thought?"
           description="Dictate into a chat, edit the words, then send when you are ready.">
+          <Button
+            disabled={store.isBusy}
+            icon="waveform"
+            mode="contained-tonal"
+            onPress={() => navigation.navigate(ROUTES.VOICE_CONVERSATION)}>
+            Talk to Thread
+          </Button>
           <Button
             testID="capture-dictation"
             icon="message-text-outline"

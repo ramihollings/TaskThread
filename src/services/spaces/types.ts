@@ -34,6 +34,20 @@ export interface SpaceSource {
   enrichmentNote: string;
 }
 
+export interface SpaceSnapshot {
+  name: string;
+  kind: SpaceKind;
+  description: string;
+  data: SpaceDataRow[];
+}
+
+export interface SpaceRevision {
+  id: string;
+  savedAt: number;
+  reason: string;
+  snapshot: SpaceSnapshot;
+}
+
 export interface Space {
   id: string;
   name: string;
@@ -51,6 +65,8 @@ export interface Space {
   lastRefreshNote: string | null;
   /** On-device / manual rows shown when no connected app feeds the Space. */
   data: SpaceDataRow[];
+  /** Local content snapshots; old records gain history on their next edit. */
+  revisions?: SpaceRevision[];
 }
 
 export const SPACE_KINDS: SpaceKind[] = ['tracker', 'planner', 'board'];
@@ -62,7 +78,9 @@ export const KIND_LABELS: Record<SpaceKind, string> = {
 };
 
 /** Allowed refresh cadences (minutes). 0 = refresh only when the user asks. */
-export const REFRESH_INTERVALS_MINUTES = [0, 15, 30, 60, 180, 360, 1440] as const;
+export const REFRESH_INTERVALS_MINUTES = [
+  0, 15, 30, 60, 180, 360, 1440,
+] as const;
 export const DEFAULT_REFRESH_MINUTES = 60;
 
 export const SPACES_STORAGE_KEY = 'taskthread.spaces.v1';
@@ -72,10 +90,7 @@ export const SPACES_STORAGE_KEY = 'taskthread.spaces.v1';
 export const MAX_SPACE_ROWS = 50;
 
 export function isSpaceKind(value: unknown): value is SpaceKind {
-  return (
-    typeof value === 'string' &&
-    (SPACE_KINDS as string[]).includes(value)
-  );
+  return typeof value === 'string' && (SPACE_KINDS as string[]).includes(value);
 }
 
 export function normalizeRefreshMinutes(value: unknown): number {
@@ -135,6 +150,26 @@ export function validateSpace(space: unknown): string | null {
   }
   if (!Array.isArray(s.data)) {
     return 'space data must be an array';
+  }
+  if (
+    s.data.some(
+      row =>
+        !row ||
+        typeof row !== 'object' ||
+        typeof row.title !== 'string' ||
+        (row.detail !== undefined && typeof row.detail !== 'string') ||
+        (row.status !== undefined && typeof row.status !== 'string'),
+    )
+  ) {
+    return 'space data contains an unreadable item';
+  }
+  if (
+    typeof s.createdAt !== 'number' ||
+    !Number.isFinite(s.createdAt) ||
+    typeof s.updatedAt !== 'number' ||
+    !Number.isFinite(s.updatedAt)
+  ) {
+    return 'space dates are invalid';
   }
   return null;
 }

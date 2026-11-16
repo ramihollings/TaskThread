@@ -1,0 +1,1 @@
+export {ShareIntakeReview} from './ShareIntakeReview';

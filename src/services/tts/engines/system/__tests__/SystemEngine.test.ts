@@ -1,3 +1,4 @@
+import {applyContentPolicy} from '../../../../privacy/contentPolicy';
 import Speech from '@pocketpalai/react-native-speech';
 
 import {SystemEngine} from '..';
@@ -103,4 +104,39 @@ describe('SystemEngine streaming', () => {
     const handle = new SystemEngine().playStreaming(VOICE);
     await expect(handle.cancel()).resolves.toBeUndefined();
   });
+});
+
+it('stops the native system queue after speak has already resolved on dispatch', async () => {
+  ttsRuntime._resetForTests();
+  await new SystemEngine().play('Private words', VOICE);
+  applyContentPolicy({hydrated: true, localOnly: true});
+  expect(Speech.stop).toHaveBeenCalled();
+});
+
+it('cancels a live system speech stream and refuses later words', async () => {
+  ttsRuntime._resetForTests();
+  __resetCreatedStreams();
+  const handle = new SystemEngine().playStreaming(VOICE);
+  await flush();
+  const [stream] = __getCreatedStreams();
+  applyContentPolicy({hydrated: true, localOnly: true});
+  handle.appendText('Never send this');
+  expect(stream.cancel).toHaveBeenCalled();
+  expect(stream.append).not.toHaveBeenCalled();
+});
+
+it('does not let a privacy change during queued acquisition interrupt local text deltas', async () => {
+  ttsRuntime._resetForTests();
+  __resetCreatedStreams();
+  let resume!: () => void;
+  const waiting = new Promise<void>(resolve => {
+    resume = resolve;
+  });
+  const handle = new SystemEngine().playStreaming(VOICE, waiting);
+  applyContentPolicy({hydrated: true, localOnly: true});
+  expect(() => handle.appendText('Private words')).not.toThrow();
+  resume();
+  await flush();
+  expect(__getCreatedStreams()).toHaveLength(0);
+  await expect(handle.finalize()).resolves.toBeUndefined();
 });

@@ -1,5 +1,6 @@
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import {Buffer} from 'buffer';
+import {validateReview, EMPTY_REVIEW, type MeetingReview} from './review';
 
 export const MAX_SAVED_MEETINGS = 100;
 export const MAX_TRANSCRIPT_CHARS = 500_000;
@@ -16,6 +17,7 @@ export interface MeetingRecord {
   originalPath?: string;
   transcriptPath?: string;
   summaryPath?: string;
+  reviewPath?: string;
 }
 
 export interface MeetingFiles {
@@ -152,6 +154,7 @@ export class MeetingRepository {
         item.originalPath,
         item.transcriptPath,
         item.summaryPath,
+        item.reviewPath,
       ].filter(Boolean)) {
         this.assertOwned(item, path);
       }
@@ -341,6 +344,7 @@ export class MeetingRepository {
     id: string,
     text: string,
     field: 'transcriptPath' | 'summaryPath',
+    review?: MeetingReview,
   ): Promise<MeetingRecord> {
     if (text.length > MAX_TRANSCRIPT_CHARS) {
       return Promise.reject(
@@ -354,16 +358,35 @@ export class MeetingRepository {
         // storage write never destroys the previous saved text.
         const path = `${item.directory}/${field}-${Date.now()}-${++this.serial}.txt`;
         await this.deps.fs.writeFile(path, text, 'utf8');
+        let reviewPath =
+          field === 'transcriptPath' ? undefined : item.reviewPath;
+        if (field === 'transcriptPath' && review) {
+          const checked = validateReview(
+            review ?? EMPTY_REVIEW,
+            item.durationMs,
+          );
+          reviewPath = `${item.directory}/review-${Date.now()}-${++this.serial}.json`;
+          await this.deps.fs.writeFile(
+            reviewPath,
+            JSON.stringify(checked),
+            'utf8',
+          );
+        }
         return {
           ...item,
           [field]: path,
-          ...(field === 'transcriptPath' ? {summaryPath: undefined} : {}),
+          ...(field === 'transcriptPath'
+            ? {summaryPath: undefined, reviewPath}
+            : {}),
         };
       },
       async previous => {
         const oldPath = previous[field];
         if (oldPath) {
           await this.deps.fs.unlink(oldPath);
+        }
+        if (field === 'transcriptPath' && previous.reviewPath) {
+          await this.deps.fs.unlink(previous.reviewPath);
         }
         if (field === 'transcriptPath' && previous.summaryPath) {
           await this.deps.fs.unlink(previous.summaryPath);
@@ -372,8 +395,12 @@ export class MeetingRepository {
     );
   }
 
-  saveTranscript(id: string, text: string): Promise<MeetingRecord> {
-    return this.saveText(id, text, 'transcriptPath');
+  saveTranscript(
+    id: string,
+    text: string,
+    review?: MeetingReview,
+  ): Promise<MeetingRecord> {
+    return this.saveText(id, text, 'transcriptPath', review);
   }
 
   saveSummary(id: string, text: string): Promise<MeetingRecord> {
@@ -398,6 +425,21 @@ export class MeetingRepository {
 
   readSummary(id: string): Promise<string> {
     return this.readText(id, 'summaryPath');
+  }
+
+  async readReview(id: string): Promise<MeetingReview> {
+    const item = (await this.list()).find(record => record.id === id);
+    if (!item) {
+      throw new Error('This capture could not be found.');
+    }
+    if (!item.reviewPath) {
+      return {...EMPTY_REVIEW, segments: [], bookmarks: []};
+    }
+    const raw = await this.deps.fs.readFile(item.reviewPath, 'utf8');
+    if (raw.length > 2000000) {
+      throw new Error('Saved transcript timing is too large.');
+    }
+    return validateReview(JSON.parse(raw), item.durationMs);
   }
 
   remove(id: string): Promise<void> {

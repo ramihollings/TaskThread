@@ -25,5 +25,6 @@ export const createStyles = (theme: Theme) =>
     },
     stat: {flex: 1, minWidth: 90, gap: 4},
     sourceActions: {flexDirection: 'row', flexWrap: 'wrap', gap: 12},
+    catalogChoice: {gap: 8, paddingVertical: 8},
     inventoryTitle: {paddingHorizontal: 4},
   });

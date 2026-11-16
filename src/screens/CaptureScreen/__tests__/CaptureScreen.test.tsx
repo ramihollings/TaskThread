@@ -5,9 +5,15 @@ import {CaptureScreen} from '../CaptureScreen';
 import type {MeetingStore} from '../../../store/MeetingStore';
 
 const mockNavigate = jest.fn();
+let mockFocused = true;
+beforeEach(() => {
+  mockFocused = true;
+  jest.spyOn(AppState, 'addEventListener').mockReturnValue({remove: jest.fn()});
+});
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
   useNavigation: () => ({navigate: mockNavigate}),
+  useIsFocused: () => mockFocused,
 }));
 jest.mock('../../../components/ThreadAvatar', () => ({
   ThreadAvatar: () => null,
@@ -22,6 +28,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
     summaryTarget: undefined,
     transcriptDraft: '',
     summaryDraft: '',
+    review: {segments: [], bookmarks: [], edited: false},
     dirty: false,
     progress: 0,
     error: null,
@@ -116,4 +123,19 @@ it('cancels pending microphone startup when Capture unmounts', () => {
   screen.unmount();
   expect(store.cancel).toHaveBeenCalledTimes(1);
   subscription.mockRestore();
+});
+
+it('retains recording when drawer navigation blurs Capture without unmounting', () => {
+  const store = fixture({
+    state: 'recording',
+    isBusy: true,
+    recordingStartedAt: Date.now(),
+  });
+  const screen = render(<CaptureScreen store={store} />);
+  mockFocused = false;
+  screen.rerender(<CaptureScreen store={store} route={{params: {}}} />);
+  expect(store.stopRecording).toHaveBeenCalledWith(
+    false,
+    expect.stringContaining('left Capture'),
+  );
 });

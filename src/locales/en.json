@@ -1695,10 +1695,10 @@
       "runFailed": "Pattern run failed: {{message}}",
       "resultHint": "The result opens as a new chat so you can keep asking follow-ups.",
       "attachButton": "Attach document",
-      "attachHint": "Attach a TXT or DOCX file — its text is added to the run. PDF support is coming soon.",
+      "attachHint": "Attach a PDF, TXT or DOCX file — selectable text is extracted on this device and added to the run. Scanned PDFs need a text-enabled copy.",
       "attachedTruncatedNote": "Document truncated to the first {{count}} characters.",
       "unsupportedType": "That file type isn't supported yet — please pick a TXT or DOCX file.",
-      "pdfComingSoon": "PDF attachments are coming soon — please pick a TXT or DOCX file for now.",
+      "pdfComingSoon": "PDF text extraction requires an updated native app build and a PDF with selectable text.",
       "fileTooLarge": "That file is too large to attach (max {{maxMb}} MB).",
       "extractionFailed": "Couldn't read that file: {{message}}"
     }

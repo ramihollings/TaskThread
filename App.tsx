@@ -3,7 +3,10 @@ import {StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 
 import {observer} from 'mobx-react';
 import {isHydrated} from 'mobx-persist-store';
-import {NavigationContainer} from '@react-navigation/native';
+import {
+  NavigationContainer,
+  useNavigationContainerRef,
+} from '@react-navigation/native';
 import {Provider as PaperProvider} from 'react-native-paper';
 import {BottomSheetModalProvider} from '@gorhom/bottom-sheet';
 import {createDrawerNavigator} from '@react-navigation/drawer';
@@ -29,6 +32,13 @@ import {ThreadHomeScreen} from './src/screens/ThreadHome';
 import {WorkspaceHomeScreen} from './src/screens/WorkspaceHome';
 import {LibraryHomeScreen} from './src/screens/LibraryHome';
 import {CaptureScreen} from './src/screens/CaptureScreen';
+import {DocumentsScreen} from './src/screens/DocumentsScreen';
+import {SkillsScreen} from './src/screens/SkillsScreen';
+import {VoiceConversationScreen} from './src/screens/VoiceConversationScreen';
+import {ProjectsRoute} from './src/navigation/ProjectsRoute';
+import {privacyStore} from './src/store/PrivacyStore';
+import {workspaceStore} from './src/store/WorkspaceStore';
+import {ShareIntakeReview} from './src/components/ShareIntakeReview';
 
 import {
   SidebarContent,
@@ -116,6 +126,8 @@ const SwitchPoint: React.FC<SwitchPointProps> = observer(({drawer}) => {
 });
 
 const App = observer(() => {
+  const navigationRef = useNavigationContainerRef<any>();
+  const [navigationReady, setNavigationReady] = React.useState(false);
   const {width: screenWidth} = useWindowDimensions();
   const theme = useTheme();
   const styles = createStyles(theme);
@@ -152,6 +164,14 @@ const App = observer(() => {
   // Idempotent: a second start is a no-op.
   React.useEffect(() => {
     memoryStore.startIdleScheduler();
+    void Promise.all([privacyStore.load(), workspaceStore.load()]).catch(
+      error => {
+        console.warn(
+          'Workspace initialization requires attention:',
+          error.message,
+        );
+      },
+    );
   }, []);
 
   // Connect Play Billing and refresh the Pro entitlement from on-device
@@ -173,8 +193,10 @@ const App = observer(() => {
             <L10nContext.Provider value={currentL10n}>
               <MarkdownProvider>
                 <NavigationContainer
+                  ref={navigationRef}
                   theme={navigationTheme}
                   onReady={() => {
+                    setNavigationReady(true);
                     void recordStartupStage('navigation-ready');
                   }}
                   onStateChange={state => {
@@ -243,6 +265,40 @@ const App = observer(() => {
                             component={gestureHandlerRootHOC(ChatScreen)}
                             options={{
                               headerShown: false,
+                            }}
+                          />
+                          <Drawer.Screen
+                            name={ROUTES.DOCUMENTS}
+                            component={gestureHandlerRootHOC(DocumentsScreen)}
+                            options={{
+                              title: 'Documents',
+                              drawerItemStyle: {display: 'none'},
+                            }}
+                          />
+                          <Drawer.Screen
+                            name={ROUTES.PROJECTS}
+                            component={gestureHandlerRootHOC(ProjectsRoute)}
+                            options={{
+                              title: 'Projects & tasks',
+                              drawerItemStyle: {display: 'none'},
+                            }}
+                          />
+                          <Drawer.Screen
+                            name={ROUTES.SKILLS}
+                            component={gestureHandlerRootHOC(SkillsScreen)}
+                            options={{
+                              title: 'Skills',
+                              drawerItemStyle: {display: 'none'},
+                            }}
+                          />
+                          <Drawer.Screen
+                            name={ROUTES.VOICE_CONVERSATION}
+                            component={gestureHandlerRootHOC(
+                              VoiceConversationScreen,
+                            )}
+                            options={{
+                              title: 'Talk to your Thread',
+                              drawerItemStyle: {display: 'none'},
                             }}
                           />
                           <Drawer.Screen
@@ -427,6 +483,18 @@ const App = observer(() => {
                       <DownloadOverlay floating />
                     ) : null}
                     <HubRunSheetHost />
+                    {navigationReady && uiStore.hasCompletedOnboarding ? (
+                      <ShareIntakeReview
+                        navigate={(route, params) => {
+                          if (!navigationRef.isReady()) {
+                            throw new Error(
+                              'Navigation is not ready. Try again.',
+                            );
+                          }
+                          navigationRef.navigate(route, params);
+                        }}
+                      />
+                    ) : null}
                   </BottomSheetModalProvider>
                 </NavigationContainer>
               </MarkdownProvider>

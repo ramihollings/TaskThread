@@ -1,3 +1,7 @@
+import {
+  assertContentNetworkAllowed,
+  registerContentRequest,
+} from '../../../privacy/contentPolicy';
 import {ttsRuntime} from '../../runtime';
 import {getSpeech, getTTSEngine} from '../../speechModule';
 import {createEngineStreamingHandle} from '../../streamingHandle';
@@ -10,6 +14,7 @@ import {getSystemVoices} from './voices';
  */
 export class SystemEngine implements Engine {
   readonly id = 'system' as const;
+  private disposePolicy: () => void = () => undefined;
 
   async isInstalled(): Promise<boolean> {
     return true;
@@ -31,7 +36,27 @@ export class SystemEngine implements Engine {
   }
 
   async play(text: string, voice: Voice): Promise<void> {
-    await ttsRuntime.acquire(this, () => getSpeech().speak(text, voice.id));
+    assertContentNetworkAllowed('System voice (offline status unknown)');
+    await ttsRuntime.acquire(this, async () => {
+      this.disposePolicy();
+      this.disposePolicy = registerContentRequest(
+        'System voice (offline status unknown)',
+        () => {
+          this.disposePolicy();
+          if (ttsRuntime.getActiveEngineId() === 'system') {
+            void getSpeech()
+              .stop()
+              .catch(() => undefined);
+          }
+        },
+      );
+      try {
+        await getSpeech().speak(text, voice.id);
+      } catch (error) {
+        this.disposePolicy();
+        throw error;
+      }
+    });
   }
 
   /**
@@ -42,10 +67,12 @@ export class SystemEngine implements Engine {
    * `onFinish` loop and we inherit the library's CJK sentence handling.
    */
   playStreaming(voice: Voice, waitFor?: Promise<void>): StreamingHandle {
+    assertContentNetworkAllowed('System voice (offline status unknown)');
     return createEngineStreamingHandle(this, voice.id, undefined, waitFor);
   }
 
   async stop(): Promise<void> {
+    this.disposePolicy();
     await getSpeech().stop();
   }
 }

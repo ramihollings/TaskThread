@@ -2,6 +2,8 @@
 import {makeAutoObservable, runInAction} from 'mobx';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import {AppState} from 'react-native';
+import {stopMeetingPlayback} from '../services/meetings/playback';
+import {copyFileBounded} from '../services/files/boundedCopy';
 
 import {
   meetingRepository,
@@ -28,6 +30,13 @@ import {
   type MicPermissionRationale,
   type MicPermissionResult,
 } from '../services/stt';
+import {
+  offsetSegments,
+  EMPTY_REVIEW,
+  exportMeetingText,
+  type MeetingReview,
+} from '../services/meetings/review';
+import type {SpeechTranscript} from '../services/stt/whisperEngine';
 import type {MemoryInput} from '../services/memory/types';
 import {ModelOrigin} from '../utils/types';
 import {inferenceOwnership} from '../services/inferenceOwnership';
@@ -69,6 +78,10 @@ export interface MeetingStoreDeps {
     isModelInstalled(): Promise<boolean>;
     downloadModel(onProgress?: (progress: number) => void): Promise<void>;
     cancelModelDownload(): void;
+    transcribeFileDetailed?(
+      path: string,
+      options: {signal?: AbortSignal; onProgress?: (progress: number) => void},
+    ): Promise<SpeechTranscript>;
     transcribeFile(
       path: string,
       options: {signal?: AbortSignal; onProgress?: (progress: number) => void},
@@ -80,13 +93,19 @@ export interface MeetingStoreDeps {
   copyImport(
     file: ImportedMeetingAudio,
     capture: MeetingRecord,
+    signal?: AbortSignal,
   ): Promise<string>;
   normalize: typeof normalizeAudio;
   cancelNormalize: typeof cancelAudioNormalization;
   summaryRuntime: MeetingSummaryRuntime;
   stopSpeaking(): Promise<void>;
   addMemory(input: MemoryInput): Promise<unknown>;
-  openChat(title: string, text: string): Promise<void>;
+  resolveMemoryScope?(meetingId: string): Promise<MemoryInput['scope']>;
+  openChat(
+    title: string,
+    text: string,
+    source?: {id: string; title: string},
+  ): Promise<void>;
 }
 
 function runtimeStores(): typeof import('./index') {
@@ -150,37 +169,92 @@ export function createMeetingRuntimeDeps(): MeetingStoreDeps {
     isForeground: () => AppState.currentState === 'active',
     microphone: microphoneOwnership,
     recorder: meetingPcmRecorder,
-    engine: whisperEngine,
+    engine: {
+      async isModelInstalled() {
+        await (
+          require('./STTStore') as typeof import('./STTStore')
+        ).sttStore.init();
+        return (
+          require('./STTStore') as typeof import('./STTStore')
+        ).sttStore.refreshModelState();
+      },
+      async downloadModel(progress) {
+        await whisperEngine.downloadModel(progress);
+        await (
+          require('./STTStore') as typeof import('./STTStore')
+        ).sttStore.refreshModelState();
+      },
+      cancelModelDownload: () => whisperEngine.cancelModelDownload(),
+      transcribeFile: (path, options) =>
+        whisperEngine.transcribeFile(path, options),
+      transcribeFileDetailed: (path, options) =>
+        whisperEngine.transcribeFileDetailed(path, options),
+    },
     requestPermission: requestMicPermission,
     normalize: normalizeAudio,
     cancelNormalize: cancelAudioNormalization,
     summaryRuntime,
-    async copyImport(file, capture) {
+    async copyImport(file, capture, signal) {
       if (file.size && file.size > MAX_IMPORTED_AUDIO_BYTES) {
         throw new Error('Audio import is limited to 256 MiB and 60 minutes.');
       }
-      const source = await RNFS.stat(file.uri);
-      if (source.size <= 0 || source.size > MAX_IMPORTED_AUDIO_BYTES) {
-        throw new Error('Choose a nonempty audio file no larger than 256 MiB.');
-      }
       const extension = file.name?.match(/\.([a-z0-9]{1,8})$/i)?.[1] ?? 'audio';
       const path = `${capture.directory}/original.${extension.toLowerCase()}`;
-      await RNFS.copyFile(file.uri, path);
+      const bytes = await copyFileBounded(
+        file.uri,
+        path,
+        MAX_IMPORTED_AUDIO_BYTES,
+        `meeting-import-${capture.id}`,
+        signal,
+      );
+      if (bytes <= 0) {
+        await RNFS.unlink(path).catch(() => {});
+        throw new Error('Choose a nonempty audio file.');
+      }
       return path;
     },
     async stopSpeaking() {
+      await stopMeetingPlayback();
       await runtimeStores().ttsStore.stop();
+    },
+    async resolveMemoryScope(meetingId) {
+      const {workspaceStore} =
+        require('./WorkspaceStore') as typeof import('./WorkspaceStore');
+      await workspaceStore.load();
+      const projectId = workspaceStore.projectForResource(
+        'meeting',
+        meetingId,
+      )?.id;
+      return projectId ? `project:${projectId}` : 'global';
     },
     async addMemory(input) {
       return runtimeMemory().addMemory(input);
     },
-    async openChat(title, text) {
+    async openChat(title, text, source) {
       const {chatSessionStore, modelStore} = runtimeStores();
       const lease = inferenceOwnership.acquire(
         'chat',
-        () => chatSessionStore.isGenerating || modelStore.inferencing,
+        () =>
+          chatSessionStore.isGenerating ||
+          chatSessionStore.isPreparing ||
+          modelStore.inferencing ||
+          runtimeMemory().isConsolidating,
       );
+      const revision = chatSessionStore.sessionNavigationRevision;
       try {
+        const workspace = source
+          ? (require('./WorkspaceStore') as typeof import('./WorkspaceStore'))
+              .workspaceStore
+          : undefined;
+        await workspace?.load();
+        if (chatSessionStore.sessionNavigationRevision !== revision) {
+          throw new Error(
+            'The conversation changed. Open the meeting text again.',
+          );
+        }
+        const projectId = source
+          ? workspace?.projectForResource('meeting', source.id)?.id
+          : undefined;
         const {user} = require('../utils/chat');
         const previous = chatSessionStore.activeSessionId;
         await chatSessionStore.createNewSession(title, [
@@ -190,6 +264,14 @@ export function createMeetingRuntimeDeps(): MeetingStoreDeps {
             text,
             author: user,
             createdAt: Date.now(),
+            ...(source
+              ? {
+                  metadata: {
+                    meetingSource: {id: source.id, title: source.title},
+                    memoryScope: projectId ? `project:${projectId}` : 'global',
+                  },
+                }
+              : {}),
           },
         ]);
         if (
@@ -199,6 +281,31 @@ export function createMeetingRuntimeDeps(): MeetingStoreDeps {
           throw new Error(
             'The chat could not be created. Your capture is unchanged.',
           );
+        }
+        const createdId = chatSessionStore.activeSessionId;
+        const committedRevision = chatSessionStore.sessionNavigationRevision;
+        if (
+          typeof revision === 'number' &&
+          committedRevision !== revision + 2
+        ) {
+          throw new Error(
+            'The conversation changed while meeting text was being saved. The new chat is retained in history.',
+          );
+        }
+        if (projectId && workspace) {
+          await workspace.linkResource(projectId, {
+            kind: 'chat',
+            id: createdId,
+            title,
+          });
+          if (
+            chatSessionStore.activeSessionId !== createdId ||
+            chatSessionStore.sessionNavigationRevision !== committedRevision
+          ) {
+            throw new Error(
+              'The conversation changed. The meeting chat is retained in its project.',
+            );
+          }
         }
       } finally {
         lease.release();
@@ -223,6 +330,7 @@ export class MeetingStore {
   notice: string | null = null;
   transcriptDraft = '';
   summaryDraft = '';
+  review: MeetingReview = {...EMPTY_REVIEW, segments: [], bookmarks: []};
   dirty = false;
   loaded = false;
   recordingStartedAt: number | null = null;
@@ -301,11 +409,18 @@ export class MeetingStore {
     this.state = 'importing';
     this.transcriptDraft = '';
     this.summaryDraft = '';
+    this.review = {...EMPTY_REVIEW, segments: [], bookmarks: []};
     this.dirty = false;
     try {
-      const [text, summary] = await Promise.all([
+      let reviewWarning: string | undefined;
+      const [text, summary, review] = await Promise.all([
         this.deps.repository.readTranscript(id),
         this.deps.repository.readSummary(id),
+        this.deps.repository.readReview(id).catch(() => {
+          reviewWarning =
+            'Original timestamps could not be opened. Your saved transcript and audio are still available.';
+          return {...EMPTY_REVIEW, segments: [], bookmarks: []};
+        }),
       ]);
       if (generation !== this.selectionGeneration) {
         return;
@@ -313,6 +428,10 @@ export class MeetingStore {
       runInAction(() => {
         this.transcriptDraft = text;
         this.summaryDraft = summary;
+        this.review = review;
+        if (reviewWarning) {
+          this.notice = reviewWarning;
+        }
         this.dirty = false;
       });
     } catch (error) {
@@ -344,6 +463,9 @@ export class MeetingStore {
       this.summaryDraft = '';
       this.notice =
         'Transcript changed. Generate a new summary to reflect your edits.';
+    }
+    if (text !== this.transcriptDraft && this.review.segments.length) {
+      this.review = {...this.review, edited: true};
     }
     this.transcriptDraft = text;
     this.dirty = true;
@@ -448,6 +570,7 @@ export class MeetingStore {
         this.selectedId = capture.id;
         this.transcriptDraft = '';
         this.summaryDraft = '';
+        this.review = {...EMPTY_REVIEW, segments: [], bookmarks: []};
         this.dirty = false;
       });
       checkForeground();
@@ -523,6 +646,53 @@ export class MeetingStore {
     );
   }
 
+  /** Share intake handoff: commit the owned original before releasing the sender's file. */
+  async importSharedAudio(file: ImportedMeetingAudio): Promise<string> {
+    if (this.isBusy) {
+      throw new Error(
+        'Finish the current capture before importing shared audio.',
+      );
+    }
+    if (this.dirty) {
+      throw new Error('Save your capture edits before importing shared audio.');
+    }
+    let retainedId: string | undefined;
+    await this.run('importing', async signal => {
+      if (file.size && file.size > MAX_IMPORTED_AUDIO_BYTES) {
+        throw new Error('Audio import is limited to 256 MiB and 60 minutes.');
+      }
+      checkCancelled(signal);
+      const capture = await this.deps.repository.create(
+        file.name?.replace(/\.[^.]+$/, '') || 'Shared audio',
+      );
+      await this.refresh();
+      runInAction(() => {
+        this.selectedId = capture.id;
+        this.transcriptDraft = '';
+        this.summaryDraft = '';
+        this.review = {...EMPTY_REVIEW, segments: [], bookmarks: []};
+        this.dirty = false;
+      });
+      checkCancelled(signal);
+      const originalPath = await this.deps.copyImport(file, capture, signal);
+      // Once copied, publish its reference even if cancellation arrives; this is recoverable work.
+      await this.deps.repository.setAudio(capture.id, [], 0, originalPath);
+      await this.refresh();
+      retainedId = capture.id;
+      runInAction(() => {
+        this.notice =
+          'Shared audio saved on this device. Choose Transcribe when ready.';
+      });
+    });
+    if (!retainedId) {
+      throw new Error(
+        this.error ??
+          'The audio import was cancelled. Its shared file has been retained.',
+      );
+    }
+    return retainedId;
+  }
+
   importAudio(file: ImportedMeetingAudio): Promise<void> {
     return this.run('importing', async (signal, operationId) => {
       if (file.size && file.size > MAX_IMPORTED_AUDIO_BYTES) {
@@ -536,10 +706,11 @@ export class MeetingStore {
         this.selectedId = capture.id;
         this.transcriptDraft = '';
         this.summaryDraft = '';
+        this.review = {...EMPTY_REVIEW, segments: [], bookmarks: []};
         this.dirty = false;
       });
       checkCancelled(signal);
-      const originalPath = await this.deps.copyImport(file, capture);
+      const originalPath = await this.deps.copyImport(file, capture, signal);
       await this.deps.repository.setAudio(capture.id, [], 0, originalPath);
       await this.refresh();
       checkCancelled(signal);
@@ -630,21 +801,42 @@ export class MeetingStore {
       this.state = 'transcribing';
       this.progress = 0;
       this.summaryDraft = '';
+      this.review = {...this.review, segments: [], edited: false};
     });
     const parts: string[] = [];
     for (let i = 0; i < paths.length; i++) {
       checkCancelled(signal);
-      const text = await this.deps.engine.transcribeFile(paths[i], {
+      const options = {
         signal,
-        onProgress: progress => {
+        onProgress: (progress: number) => {
           if (!signal.aborted) {
             runInAction(() => {
               this.progress = (i + progress) / paths.length;
             });
           }
         },
-      });
+      };
+      const detailed = this.deps.engine.transcribeFileDetailed
+        ? await this.deps.engine.transcribeFileDetailed(paths[i], options)
+        : {
+            text: await this.deps.engine.transcribeFile(paths[i], options),
+            segments: [],
+          };
       checkCancelled(signal);
+      const text = detailed.text;
+      runInAction(() => {
+        this.review = {
+          ...this.review,
+          segments: [
+            ...this.review.segments,
+            ...offsetSegments(
+              detailed.segments,
+              i,
+              this.selected?.durationMs ?? 0,
+            ),
+          ].slice(0, 5000),
+        };
+      });
       if (text.trim()) {
         parts.push(text.trim());
       }
@@ -735,6 +927,7 @@ export class MeetingStore {
       await this.deps.repository.saveTranscript(
         capture.id,
         this.transcriptDraft,
+        this.review,
       );
       if (this.summaryDraft.trim()) {
         await this.deps.repository.saveSummary(capture.id, this.summaryDraft);
@@ -747,6 +940,54 @@ export class MeetingStore {
           'Saved to your workspace on this device.';
       });
     });
+  }
+
+  addBookmark(positionMs: number, label: string): void {
+    if (
+      this.isBusy ||
+      !this.selected ||
+      !Number.isFinite(positionMs) ||
+      positionMs < 0 ||
+      positionMs > this.selected.durationMs
+    ) {
+      return;
+    }
+    if (this.review.bookmarks.length >= 100) {
+      this.error = 'This capture already has 100 bookmarks.';
+      return;
+    }
+    this.review = {
+      ...this.review,
+      bookmarks: [
+        ...this.review.bookmarks,
+        {
+          id: `b-${Date.now().toString(36)}-${(++this.sequence).toString(36)}`,
+          positionMs,
+          label: label.trim().slice(0, 160) || 'Moment to revisit',
+        },
+      ],
+    };
+    this.dirty = true;
+  }
+
+  removeBookmark(id: string): void {
+    if (this.isBusy) {
+      return;
+    }
+    this.review = {
+      ...this.review,
+      bookmarks: this.review.bookmarks.filter(item => item.id !== id),
+    };
+    this.dirty = true;
+  }
+
+  get exportText(): string {
+    return exportMeetingText(
+      this.selected?.title ?? 'Meeting',
+      this.transcriptDraft,
+      this.summaryDraft,
+      this.review,
+    );
   }
 
   generateSummary(options: {cloudConsentKey?: string} = {}): Promise<void> {
@@ -771,20 +1012,32 @@ export class MeetingStore {
   }
 
   saveToMemory(): Promise<void> {
-    return this.run('transcribing', async () => {
+    return this.run('transcribing', async signal => {
       const text = this.summaryDraft.trim() || this.transcriptDraft.trim();
-      if (!text || !this.selected) {
+      const capture = this.selected;
+      if (!text || !capture) {
         throw new Error('Choose a capture with text to save to Memory.');
+      }
+      const scope =
+        (await this.deps.resolveMemoryScope?.(capture.id)) ?? 'global';
+      checkCancelled(signal);
+      if (this.selectedId !== capture.id) {
+        throw new Error(
+          'The selected capture changed. Save its text to Memory again.',
+        );
       }
       await this.deps.addMemory({
         kind: 'page',
-        title: this.selected.title,
+        title: capture.title,
         content: text,
         pinnedToIndex: false,
+        scope,
       });
       runInAction(() => {
         this.notice =
-          'Saved to Memory. Its existing chat and consolidation settings apply.';
+          scope === 'global'
+            ? 'Saved to Memory. Its existing chat and consolidation settings apply.'
+            : 'Saved to this project’s Memory. It stays separate from global memories.';
       });
     });
   }
@@ -801,7 +1054,10 @@ export class MeetingStore {
           'This transcript is too long for a new chat. Generate a summary, or shorten the text to 12,000 characters.',
         );
       }
-      await this.deps.openChat(this.selected.title, text);
+      await this.deps.openChat(this.selected.title, text, {
+        id: this.selected.id,
+        title: this.selected.title,
+      });
       opened = true;
     });
     return opened;

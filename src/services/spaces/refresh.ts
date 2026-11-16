@@ -27,10 +27,13 @@ export interface SpaceRefresherDeps {
 
 export const SPACE_REFRESH_TICK_MS = 60 * 1000;
 
-export function isSpaceDue(space: {
-  refreshMinutes: number;
-  lastRefreshedAt: number | null;
-}, nowMs: number): boolean {
+export function isSpaceDue(
+  space: {
+    refreshMinutes: number;
+    lastRefreshedAt: number | null;
+  },
+  nowMs: number,
+): boolean {
   if (space.refreshMinutes <= 0) {
     return false;
   }
@@ -89,18 +92,36 @@ export class SpaceRefresher {
     }
     this.refreshing.add(id);
     try {
-      const {rows, note} = await this.deps.fetcher(space);
+      const expectedData = JSON.stringify(space.data);
+      const {rows, note, preserveData} = await this.deps.fetcher(space);
       // Re-check existence after the await: the user may have deleted
       // the Space while the fetch was in flight.
       if (!this.deps.store.getById(id)) {
         return false;
       }
-      await this.deps.store.applyRefresh(id, rows, note);
+      if (preserveData) {
+        await this.deps.store.recordRefreshFailure(id, note);
+        return false;
+      }
+      await this.deps.store.applyRefresh(
+        id,
+        rows,
+        note,
+        Date.now(),
+        expectedData,
+      );
       return true;
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       if (this.deps.store.getById(id)) {
-        await this.deps.store.applyRefresh(id, [], `Refresh failed: ${msg}`);
+        try {
+          await this.deps.store.recordRefreshFailure(
+            id,
+            `Refresh failed: ${msg}`,
+          );
+        } catch {
+          // The store exposes its save error; keep the last successfully saved content.
+        }
       }
       return false;
     } finally {

@@ -1,13 +1,11 @@
 import React from 'react';
 import {runInAction} from 'mobx';
-
 import {render, waitFor} from '../../../../../jest/test-utils';
-
 import {L10nContext} from '../../../../utils';
 import {l10n} from '../../../../locales';
-import {uiStore} from '../../../../store';
-import {TOPIC_TO_PAL} from '../../../../store/onboarding/onboardingPals';
-
+import {uiStore, modelStore} from '../../../../store';
+import {ModelOrigin} from '../../../../utils/types';
+import {createModel} from '../../../../../jest/fixtures/models';
 import {Onboarding6Screen} from '../Onboarding6Screen';
 
 jest.mock('@react-navigation/native', () => ({
@@ -18,51 +16,51 @@ jest.mock('@react-navigation/native', () => ({
     canGoBack: () => true,
   }),
 }));
-
 const renderScreen = () =>
   render(
     <L10nContext.Provider value={l10n.en}>
       <Onboarding6Screen />
     </L10nContext.Provider>,
   );
-
-describe('Onboarding6Screen picker', () => {
-  beforeEach(() => {
-    runInAction(() => {
-      uiStore.onboardingState = {
-        currentStep: 6,
-        selectedTopic: 'education',
-        selectedModelId: null,
-      };
-    });
+const originalModels = modelStore.models;
+afterEach(() => {
+  runInAction(() => {
+    modelStore.models = originalModels;
   });
-
-  it('renders the three Mentor tier rows from entry fields (no defaultModels lookup)', async () => {
-    const mentor = TOPIC_TO_PAL.education;
-    const {getByText} = renderScreen();
-
-    await waitFor(() => {
-      for (const entry of mentor.models) {
-        // Subtitle composes displayName with a size segment; match a
-        // substring so the size suffix can flex later.
-        const escaped = entry.displayName.replace(
-          /[.*+?^${}()|[\]\\]/g,
-          '\\$&',
-        );
-        expect(getByText(new RegExp(escaped))).toBeTruthy();
-      }
-    });
+});
+beforeEach(() => {
+  runInAction(() => {
+    uiStore.onboardingState = {
+      currentStep: 6,
+      selectedTopic: 'education',
+      selectedModelId: null,
+    };
+    modelStore.models = [
+      createModel({
+        id: 'curated/small/model.gguf',
+        name: 'Device-sized model',
+        size: 123000000,
+        origin: ModelOrigin.HF,
+        isRulePreset: true,
+        catalog: {rulesVersion: '2026-11-16.1', purposes: ['learning']},
+      }),
+    ];
   });
-
-  it('pre-selects the balanced tier on mount via setOnboardingModelId(entryId(recommended))', async () => {
-    const mentor = TOPIC_TO_PAL.education;
-    const recommended = mentor.models.find(m => m.recommended)!;
-    const expectedId = `${recommended.repo}/${recommended.filename}`;
-
-    renderScreen();
-
-    await waitFor(() => {
-      expect(uiStore.setOnboardingModelId).toHaveBeenCalledWith(expectedId);
-    });
+});
+it('uses the device-filtered Library catalog for onboarding and selects its first fit', async () => {
+  const {getByText} = renderScreen();
+  await waitFor(() => {
+    expect(getByText(/Device-sized model/)).toBeTruthy();
+    expect(uiStore.setOnboardingModelId).toHaveBeenCalledWith(
+      'curated/small/model.gguf',
+    );
   });
+});
+it('shows preparation while catalog hydration is pending and does not fall back to unrelated hardcoded recommendations', () => {
+  runInAction(() => {
+    modelStore.models = [];
+  });
+  const {getByText, queryByText} = renderScreen();
+  expect(getByText('Preparing recommendations for this device…')).toBeTruthy();
+  expect(queryByText(/Gemma 3 1B/)).toBeNull();
 });

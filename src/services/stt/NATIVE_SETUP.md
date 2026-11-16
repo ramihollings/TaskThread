@@ -14,7 +14,7 @@ unrelated to this workstream (`@dr.pogodin/react-native-fs` pulls
 |---|---|---|
 | `whisper.rn` | 0.7.4 (latest; 2026-08-27) | whisper.cpp bindings: `initWhisper`, `WhisperContext.transcribeData`, `AudioPcmStreamAdapter` |
 | `@fugood/react-native-audio-pcm-stream` | 1.1.4 (latest) | Mic PCM stream feeding the whisper adapter (16 kHz mono int16) |
-| `react-native-nitro-sound` | 0.2.20 (latest) | Cloud-path recorder only (AAC/.m4a). Chosen over `react-native-audio-recorder-player@4.5.0`, which npm reports as deprecated in favour of this package. Requires `react-native-nitro-modules` (already present, 0.37.1). |
+| `react-native-nitro-sound` | 0.2.20 (latest) | Cloud-path recorder (AAC/.m4a) and an independently owned local meeting player. Chosen over `react-native-audio-recorder-player@4.5.0`, which npm reports as deprecated in favour of this package. Requires `react-native-nitro-modules` (already present, 0.37.1). |
 
 Notes from verifying the installed 0.7.4 sources (the npm README is
 stale — crawled 2025-07-29 — and documents a `transcribeRealtime` API
@@ -61,3 +61,13 @@ that no longer exists on `WhisperContext`):
   RECORD_AUDIO runtime prompt flow.
 - Cloud fallback end-to-end against a real provider
   (`POST {server}/audio/transcriptions`, `whisper-1`).
+
+## Premium workspace update (2026-11-16)
+
+`speechPacks.ts` now owns four verified immutable pack identities (tiny/base,
+English/multilingual). Existing tiny.en downloads and preferences migrate without
+redownloading. STTStore persists pack and language; the shared engine prevents
+reconfiguration while capture/transcription/download owns it. Detailed file
+transcription returns native timestamps while `transcribeFile` retains its string
+API. Meeting review and the local voice screen are documented in
+`../meetings/README.md`. No new speech native dependency was required.

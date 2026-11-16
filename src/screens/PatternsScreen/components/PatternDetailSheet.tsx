@@ -1,4 +1,4 @@
-import React, {useContext, useRef, useState} from 'react';
+import React, {useContext, useEffect, useRef, useState} from 'react';
 import {View} from 'react-native';
 import {Text, Button, Chip, HelperText} from 'react-native-paper';
 import {observer} from 'mobx-react-lite';
@@ -53,6 +53,17 @@ export const PatternDetailSheet: React.FC<PatternDetailSheetProps> = observer(
     const [attachBusy, setAttachBusy] = useState(false);
     const [showPaywall, setShowPaywall] = useState(false);
     const abortRef = useRef<AbortController | null>(null);
+    const attachmentAbortRef = useRef<AbortController | null>(null);
+    useEffect(() => {
+      attachmentAbortRef.current?.abort();
+      attachmentAbortRef.current = null;
+      setAttachBusy(false);
+      setAttachment(null);
+      setAttachError(null);
+      return () => {
+        attachmentAbortRef.current?.abort();
+      };
+    }, [isVisible, pattern?.id]);
 
     if (!pattern) {
       return null;
@@ -68,6 +79,7 @@ export const PatternDetailSheet: React.FC<PatternDetailSheetProps> = observer(
         return;
       }
       setInputText('');
+      attachmentAbortRef.current?.abort();
       setError(null);
       setShowPaywall(false);
       setAttachment(null);
@@ -103,15 +115,16 @@ export const PatternDetailSheet: React.FC<PatternDetailSheetProps> = observer(
       }
       setAttachError(null);
       setAttachBusy(true);
+      const operation = new AbortController();
+      attachmentAbortRef.current = operation;
       try {
-        // PDF is in the filter so users get an explicit "coming soon"
-        // message instead of a silently missing file type.
+        // All supported attachments use bounded local extraction before a run.
         const results = await pick({
           type: [types.plainText, types.docx, types.pdf],
           allowMultiSelection: false,
         });
         const file = Array.isArray(results) ? results[0] : results;
-        if (!file) {
+        if (!file || operation.signal.aborted) {
           return;
         }
         const doc = await extractDocumentText(
@@ -119,9 +132,21 @@ export const PatternDetailSheet: React.FC<PatternDetailSheetProps> = observer(
           file.name ?? 'document',
           file.type ?? undefined,
           file.size ?? undefined,
+          operation.signal,
         );
-        setAttachment(doc);
+        if (
+          !operation.signal.aborted &&
+          attachmentAbortRef.current === operation
+        ) {
+          setAttachment(doc);
+        }
       } catch (err) {
+        if (
+          operation.signal.aborted ||
+          attachmentAbortRef.current !== operation
+        ) {
+          return;
+        }
         if (
           isErrorWithCode(err) &&
           err.code === errorCodes.OPERATION_CANCELED
@@ -130,7 +155,10 @@ export const PatternDetailSheet: React.FC<PatternDetailSheetProps> = observer(
         }
         setAttachError(attachErrorFor(err));
       } finally {
-        setAttachBusy(false);
+        if (attachmentAbortRef.current === operation) {
+          setAttachBusy(false);
+          attachmentAbortRef.current = null;
+        }
       }
     };
 

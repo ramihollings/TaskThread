@@ -19,6 +19,7 @@ import {
 import {ModelsHeaderRight} from '../../components/ModelsHeaderRight';
 import {ModelCard} from './ModelCard';
 import {createStyles} from './styles';
+import {CatalogPanel} from './CatalogPanel/CatalogPanel';
 import {HFModelSearch} from './HFModelSearch';
 import {ModelAccordion} from './ModelAccordion';
 import {
@@ -501,6 +502,7 @@ export const ModelsScreen: React.FC = observer(() => {
                 )}
               </View>
             </ThreadSection>
+            <CatalogPanel />
             <Text variant="titleMedium" style={styles.inventoryTitle}>
               Your inventory
             </Text>

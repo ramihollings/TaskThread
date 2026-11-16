@@ -4,10 +4,7 @@ import {observer} from 'mobx-react';
 
 import {modelStore, uiStore} from '../../../store';
 import {useTheme} from '../../../hooks';
-import {
-  entryId,
-  resolvePalForTopic,
-} from '../../../store/onboarding/onboardingPals';
+import {resolvePalForTopic} from '../../../store/onboarding/onboardingPals';
 import {OnboardingScaffold} from '../components/OnboardingScaffold';
 import {OnboardingBottomBar} from '../components/OnboardingBottomBar';
 import {ItalicAccentTitle} from '../components/ItalicAccentTitle';
@@ -19,6 +16,7 @@ import {
 } from '../../../components/ThreadAvatar';
 import {useOnboardingHandlers} from '../useOnboardingHandlers';
 import {createStyles} from './styles';
+import {getOnboardingModelOptions} from '../../../services/deviceRules/recommendations';
 
 const formatSize = (bytes: number | undefined): string => {
   if (!bytes || bytes <= 0) {
@@ -40,48 +38,45 @@ export const Onboarding6Screen: React.FC = observer(() => {
   const pal = resolvePalForTopic(topic);
   const selectedId = uiStore.onboardingState.selectedModelId;
 
-  // Pre-select the Recommended (Balanced) tier on first arrival so the
-  // Download CTA is enabled immediately. Re-seed when the topic (and
-  // thus the pal) changes — the previously-picked model belongs to a
-  // different pal's list and would otherwise leave the radio in an
-  // unselectable state. User taps after that override the seed.
+  const choices = getOnboardingModelOptions(
+    modelStore.recommendedModels ?? modelStore.models,
+    topic,
+  );
+  const choiceKey = choices.map(choice => choice.model.id).join('|');
   useEffect(() => {
-    const inPalList = pal.models.some(m => entryId(m) === selectedId);
-    if (!inPalList) {
-      const recommended = pal.models.find(m => m.recommended);
+    if (!choices.some(choice => choice.model.id === selectedId)) {
+      const recommended = choices.find(choice => choice.recommended);
       if (recommended) {
-        uiStore.setOnboardingModelId(entryId(recommended));
+        uiStore.setOnboardingModelId(recommended.model.id);
       }
     }
+    // Catalog hydration may finish after this screen first appears.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pal.key]);
+  }, [choiceKey, selectedId]);
 
-  const canFinish = selectedId !== null && !isFinishing;
+  const pickedEntry = choices.find(
+    choice => choice.model.id === selectedId,
+  )?.model;
+  const canFinish = !!pickedEntry && !isFinishing;
   const isDownloaded = (id: string): boolean =>
     !!modelStore.models.find(m => m.id === id)?.isDownloaded;
-  const options: ModelOption[] = pal.models.map(entry => {
-    const id = entryId(entry);
-    const sizeSegment = formatSize(entry.sizeBytes);
-    const downloaded = isDownloaded(id);
-    const segments = [entry.displayName];
-    if (sizeSegment) {
-      segments.push(sizeSegment);
-    }
-    if (downloaded) {
-      segments.push(t.screen6.downloaded);
-    }
-    return {
-      id,
-      title: t.screen6.modelTier[entry.tier],
-      subtitle: segments.join(' · '),
-      recommended: entry.recommended,
-    };
-  });
-  const pickedEntry = selectedId
-    ? pal.models.find(m => entryId(m) === selectedId)
-    : undefined;
+  const options: ModelOption[] = choices.map(
+    ({model, recommended, label, reason}) => ({
+      id: model.id,
+      title: label,
+      subtitle: [
+        model.name,
+        formatSize(model.size),
+        reason,
+        model.isDownloaded ? t.screen6.downloaded : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      recommended,
+    }),
+  );
   const pickedDownloaded = selectedId ? isDownloaded(selectedId) : false;
-  const sizeLabel = formatSize(pickedEntry?.sizeBytes);
+  const sizeLabel = formatSize(pickedEntry?.size);
   const palBody = t.screen6.pal[pal.key].body;
   const primaryLabel = pickedDownloaded
     ? t.screen6.useTemplate.replace('{{name}}', pal.name)
@@ -109,6 +104,11 @@ export const Onboarding6Screen: React.FC = observer(() => {
           />
           <View style={styles.options}>
             <Text style={styles.subtitle}>{subtitle}</Text>
+            <Text style={styles.subtitle}>
+              {choices.length
+                ? 'The same device-aware choices you will find in your Library. Memory fit is an estimate; you can change models later.'
+                : 'Preparing recommendations for this device…'}
+            </Text>
             <ModelRadioGroup
               options={options}
               selectedId={selectedId}

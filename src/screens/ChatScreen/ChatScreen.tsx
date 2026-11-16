@@ -32,6 +32,7 @@ import {user, assistant} from '../../utils/chat';
 import {recordStartupStage} from '../../services/startupDiagnostic';
 
 import {VideoPalScreen} from './VideoPalScreen';
+import {ChatWorkspaceControls} from '../../components/WorkspaceContext/ChatWorkspaceControls';
 
 const renderBubble = ({
   child,
@@ -86,7 +87,8 @@ export const ChatScreen: React.FC = observer(() => {
   );
 
   // Handle deep linking for message prefill
-  const {pendingMessage, clearPendingMessage} = usePendingMessage();
+  const {pendingMessage, pendingMessageMode, clearPendingMessage} =
+    usePendingMessage();
 
   // Callback handler for opening pal sheet
   const handleOpenPalSheet = React.useCallback((_pal: Pal) => {
@@ -265,6 +267,7 @@ export const ChatScreen: React.FC = observer(() => {
     <>
       <ChatView
         renderBubble={renderBubble}
+        customContent={<ChatWorkspaceControls />}
         messages={chatSessionStore.currentSessionMessages}
         activePal={activePal}
         onSendPress={handleSendPress}
@@ -277,6 +280,7 @@ export const ChatScreen: React.FC = observer(() => {
         showImageUpload={true}
         isVisionEnabled={visionEnabled}
         initialInputText={pendingMessage || undefined}
+        initialInputMode={pendingMessageMode}
         onInitialTextConsumed={clearPendingMessage}
         inputProps={{
           showThinkingToggle: thinkingSupported,

@@ -1,3 +1,8 @@
+import {
+  assertContentNetworkAllowed,
+  isContentNetworkAllowed,
+  subscribeContentPolicy,
+} from '../privacy/contentPolicy';
 /**
  * RN-side browser controller.
  *
@@ -67,7 +72,21 @@ export class WebViewBrowserRunner implements BrowserRunner {
   /** Called by `BrowserHost` on mount; returns an unregister function. */
   registerHost(handle: BrowserHostHandle): () => void {
     this.host = handle;
+    const disposePolicy = subscribeContentPolicy(() => {
+      if (!isContentNetworkAllowed()) {
+        this.pendingLoad?.resolve('Browser paused by Stay on this device.');
+        this.pendingLoad = null;
+        this.pendingScript?.resolve(
+          errorResult('Browser paused by Stay on this device.'),
+        );
+        this.pendingScript = null;
+        this.hasPage = false;
+        this.currentUrl = null;
+        this.currentTitle = '';
+      }
+    });
     return () => {
+      disposePolicy();
       if (this.host === handle) {
         this.host = null;
       }
@@ -168,7 +187,10 @@ export class WebViewBrowserRunner implements BrowserRunner {
   // -- Internals ----------------------------------------------------------
 
   private enqueue<T>(task: () => Promise<T>): Promise<T> {
-    const run = this.queue.then(task);
+    const run = this.queue.then(() => {
+      assertContentNetworkAllowed('Browser tools');
+      return task();
+    });
     // Keep the queue alive regardless of individual outcomes.
     this.queue = run.then(
       () => undefined,
@@ -261,6 +283,11 @@ export class WebViewBrowserRunner implements BrowserRunner {
   private runScript(
     action: Parameters<typeof buildBrowserScript>[1],
   ): Promise<BrowserRunResult> {
+    if (!isContentNetworkAllowed()) {
+      return Promise.resolve(
+        errorResult('Browser paused by Stay on this device.'),
+      );
+    }
     const host = this.host;
     if (!host) {
       return Promise.resolve(errorResult(NO_HOST_ERROR));

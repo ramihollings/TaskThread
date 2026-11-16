@@ -1,3 +1,11 @@
+jest.mock('../WorkspaceStore', () => ({
+  workspaceStore: {
+    load: jest.fn(async () => {}),
+    projectForResource: jest.fn(() => undefined),
+    linkResource: jest.fn(async () => ({})),
+  },
+}));
+
 import {
   MeetingStore,
   createMeetingRuntimeDeps,
@@ -244,6 +252,7 @@ it('reserves chat ownership until opening captured text has finished creating it
     .mockImplementationOnce(async () => {
       await pending;
       chatSessionStore.activeSessionId = 'new-capture-chat';
+      chatSessionStore.sessionNavigationRevision += 2;
     });
   try {
     const opening = createMeetingRuntimeDeps().openChat(
@@ -264,4 +273,175 @@ it('reserves chat ownership until opening captured text has finished creating it
     chatSessionStore.isGenerating = oldGenerating;
     modelStore.inferencing = oldInferencing;
   }
+});
+
+it('retains timestamp provenance across chunks, edits and reloads', async () => {
+  const f = fixture();
+  (f.deps.normalize as jest.Mock).mockImplementation(
+    async (_path, directory) => ({
+      segments: [`${directory}/one.wav`, `${directory}/two.wav`],
+      durationMs: 182000,
+    }),
+  );
+  f.deps.engine.transcribeFileDetailed = jest.fn(async () => ({
+    text: 'A thought',
+    segments: [{text: 'A thought', startMs: 1000, endMs: 2000}],
+  }));
+  await f.store.importAudio({uri: '/input.wav', name: 'Review.wav'});
+  expect(f.store.review.segments.map(s => s.startMs)).toEqual([1000, 181000]);
+  f.store.addBookmark(181000, 'Decision');
+  f.store.updateTranscript('Corrected thought');
+  await f.store.saveTranscript();
+  const id = f.store.selectedId!;
+  await f.store.select(id);
+  expect(f.store.review.edited).toBe(true);
+  expect(f.store.review.bookmarks[0].positionMs).toBe(181000);
+  expect(f.store.transcriptDraft).toBe('Corrected thought');
+});
+
+it('still opens saved text when timestamp metadata is damaged', async () => {
+  const f = fixture();
+  await f.store.importAudio({uri: '/input.wav', name: 'Review.wav'});
+  await f.store.saveTranscript();
+  jest
+    .spyOn(f.repository, 'readReview')
+    .mockRejectedValueOnce(new Error('Corrupt timings'));
+  await f.store.select(f.store.selectedId!);
+  expect(f.store.transcriptDraft).toBe('Meeting transcript');
+  expect(f.store.notice).toContain('timestamps could not');
+});
+
+it('commits shared audio without normalizing or transcribing before explicit review', async () => {
+  const f = fixture();
+  const id = await f.store.importSharedAudio({
+    uri: '/shared.wav',
+    name: 'Shared.wav',
+  });
+  const capture = (await f.repository.list()).find(item => item.id === id);
+  expect(capture?.originalPath).toContain('/original.wav');
+  expect(f.deps.normalize).not.toHaveBeenCalled();
+  expect(f.deps.engine.transcribeFile).not.toHaveBeenCalled();
+  await f.store.retryTranscription();
+  expect(f.deps.engine.transcribeFile).toHaveBeenCalled();
+});
+it('rejects unsuccessful shared intake and protects an existing unsaved draft', async () => {
+  const f = fixture();
+  f.store.updateTranscript('Unsaved');
+  await expect(f.store.importSharedAudio({uri: '/shared.wav'})).rejects.toThrow(
+    'Save',
+  );
+  f.store.dirty = false;
+  (f.deps.copyImport as jest.Mock).mockRejectedValueOnce(
+    new Error('Copy failed'),
+  );
+  await expect(f.store.importSharedAudio({uri: '/shared.wav'})).rejects.toThrow(
+    'Copy failed',
+  );
+  expect(f.store.selected?.originalPath).toBeUndefined();
+});
+
+it('does not create a meeting chat after another conversation opens during project hydration', async () => {
+  const {workspaceStore} =
+    require('../WorkspaceStore') as typeof import('../WorkspaceStore');
+  const previousRevision = chatSessionStore.sessionNavigationRevision;
+  let ready!: () => void;
+  const load = jest.spyOn(workspaceStore, 'load').mockImplementationOnce(
+    () =>
+      new Promise<void>(resolve => {
+        ready = resolve;
+      }),
+  );
+  const create = jest.spyOn(chatSessionStore, 'createNewSession');
+  chatSessionStore.sessionNavigationRevision = 20;
+  try {
+    const opening = createMeetingRuntimeDeps().openChat('Meeting', 'Text', {
+      id: 'capture',
+      title: 'Meeting',
+    });
+    chatSessionStore.sessionNavigationRevision = 21;
+    ready();
+    await expect(opening).rejects.toThrow('conversation changed');
+    expect(create).not.toHaveBeenCalled();
+  } finally {
+    load.mockRestore();
+    create.mockRestore();
+    chatSessionStore.sessionNavigationRevision = previousRevision;
+  }
+});
+it('links a saved meeting chat to the source project and retains source identity', async () => {
+  const {workspaceStore} =
+    require('../WorkspaceStore') as typeof import('../WorkspaceStore');
+  const previousRevision = chatSessionStore.sessionNavigationRevision;
+  const previousId = chatSessionStore.activeSessionId;
+  chatSessionStore.sessionNavigationRevision = 30;
+  const load = jest.spyOn(workspaceStore, 'load').mockResolvedValue();
+  const lookup = jest
+    .spyOn(workspaceStore, 'projectForResource')
+    .mockReturnValue({id: 'project'} as any);
+  const link = jest
+    .spyOn(workspaceStore, 'linkResource')
+    .mockResolvedValue({} as any);
+  const create = jest
+    .spyOn(chatSessionStore, 'createNewSession')
+    .mockImplementationOnce(async () => {
+      chatSessionStore.activeSessionId = 'meeting-chat';
+      chatSessionStore.sessionNavigationRevision += 2;
+    });
+  try {
+    await createMeetingRuntimeDeps().openChat('Planning', 'Approved text', {
+      id: 'capture',
+      title: 'Planning',
+    });
+    expect(lookup).toHaveBeenCalledWith('meeting', 'capture');
+    expect(link).toHaveBeenCalledWith('project', {
+      kind: 'chat',
+      id: 'meeting-chat',
+      title: 'Planning',
+    });
+    expect(create).toHaveBeenCalledWith('Planning', [
+      expect.objectContaining({
+        text: 'Approved text',
+        metadata: {
+          meetingSource: {id: 'capture', title: 'Planning'},
+          memoryScope: 'project:project',
+        },
+      }),
+    ]);
+  } finally {
+    load.mockRestore();
+    lookup.mockRestore();
+    link.mockRestore();
+    create.mockRestore();
+    chatSessionStore.sessionNavigationRevision = previousRevision;
+    chatSessionStore.activeSessionId = previousId;
+  }
+});
+
+it('publishes meeting memory with its project scope in the original write', async () => {
+  const f = fixture();
+  f.deps.resolveMemoryScope = jest.fn(async () => 'project:private');
+  await f.store.importAudio({uri: '/input.wav', name: 'Private meeting.wav'});
+  await f.store.saveToMemory();
+  expect(f.deps.addMemory).toHaveBeenCalledWith(
+    expect.objectContaining({
+      scope: 'project:private',
+      content: 'Meeting transcript',
+    }),
+  );
+});
+it('does not save a meeting memory after cancellation during scope resolution', async () => {
+  const f = fixture();
+  let resolved!: (value: string) => void;
+  f.deps.resolveMemoryScope = jest.fn(
+    () =>
+      new Promise(resolve => {
+        resolved = resolve;
+      }),
+  );
+  await f.store.importAudio({uri: '/input.wav', name: 'Private meeting.wav'});
+  const saving = f.store.saveToMemory();
+  const cancelling = f.store.cancel();
+  resolved('project:private');
+  await Promise.all([saving, cancelling]);
+  expect(f.deps.addMemory).not.toHaveBeenCalled();
 });

@@ -1,3 +1,4 @@
+import {isContentNetworkAllowed} from '../services/privacy/contentPolicy';
 import {AppState, AppStateStatus} from 'react-native';
 
 import {makeAutoObservable, reaction, runInAction} from 'mobx';
@@ -44,10 +45,7 @@ export type TTSPlaybackState =
  * persisted; the source of truth is the file system.
  */
 export type NeuralDownloadState =
-  | 'not_installed'
-  | 'downloading'
-  | 'ready'
-  | 'error';
+  'not_installed' | 'downloading' | 'ready' | 'error';
 
 /** Alias preserved for external consumers that imported the v1.2 name. */
 export type SupertonicDownloadState = NeuralDownloadState;
@@ -531,6 +529,7 @@ export class TTSStore {
       !this.isTTSAvailable ||
       !this.autoSpeakEnabled ||
       this.currentVoice == null ||
+      (this.currentVoice.engine === 'system' && !isContentNetworkAllowed()) ||
       messageId === this.lastSpokenMessageId
     ) {
       return;
@@ -642,6 +641,7 @@ export class TTSStore {
       !this.isTTSAvailable ||
       !this.autoSpeakEnabled ||
       this.currentVoice == null ||
+      (this.currentVoice.engine === 'system' && !isContentNetworkAllowed()) ||
       messageId === this.lastSpokenMessageId
     ) {
       return;
@@ -675,9 +675,7 @@ export class TTSStore {
     });
 
     const engine = getEngine(id) as
-      | SupertonicEngine
-      | KokoroEngine
-      | KittenEngine;
+      SupertonicEngine | KokoroEngine | KittenEngine;
 
     // Reclaim engine-specific legacy files BEFORE the disk-space preflight,
     // so a borderline device upgrading from an older engine layout (e.g.
@@ -753,9 +751,7 @@ export class TTSStore {
       return;
     }
     const engine = getEngine(id) as
-      | SupertonicEngine
-      | KokoroEngine
-      | KittenEngine;
+      SupertonicEngine | KokoroEngine | KittenEngine;
     // If this engine is currently active, stop in-flight audio AND
     // release the native resources BEFORE unlinking files. Skipping
     // either step risks a native crash from the engine touching files

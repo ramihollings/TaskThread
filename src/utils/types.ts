@@ -84,10 +84,7 @@ export namespace MessageType {
   export type DerivedAny = DateHeader | DerivedMessage;
 
   export type PartialAny =
-    | PartialCustom
-    | PartialFile
-    | PartialImage
-    | PartialText;
+    PartialCustom | PartialFile | PartialImage | PartialText;
 
   interface Base {
     author: User;
@@ -97,12 +94,7 @@ export namespace MessageType {
     roomId?: string;
     status?: 'delivered' | 'error' | 'seen' | 'sending' | 'sent';
     type:
-      | 'assistant_turn'
-      | 'custom'
-      | 'file'
-      | 'image'
-      | 'text'
-      | 'unsupported';
+      'assistant_turn' | 'custom' | 'file' | 'image' | 'text' | 'unsupported';
     updatedAt?: number;
   }
 
@@ -115,8 +107,7 @@ export namespace MessageType {
   }
 
   export interface DerivedAssistantTurn
-    extends DerivedMessageProps,
-      AssistantTurn {
+    extends DerivedMessageProps, AssistantTurn {
     type: AssistantTurn['type'];
   }
 
@@ -479,12 +470,7 @@ export interface ServerConfig {
   // User-selectable server type; gates the per-server reasoning wire payload.
   // detectServerType seeds it best-effort; user selection wins. undefined = unknown.
   serverType?:
-    | 'llama.cpp'
-    | 'LM Studio'
-    | 'Ollama'
-    | 'OpenAI'
-    | 'vLLM'
-    | string;
+    'llama.cpp' | 'LM Studio' | 'Ollama' | 'OpenAI' | 'vLLM' | string;
 }
 
 /**
@@ -603,6 +589,15 @@ export interface Model {
   // list. Lets reconcile prune stale, non-downloaded rule stubs without touching
   // user-added HF/LOCAL or downloaded models.
   isRulePreset?: boolean;
+  catalog?: {
+    rulesVersion: string;
+    minRamGb?: number;
+    purposes?: string[];
+    languages?: string[];
+    reviewedAt?: string;
+    revision?: string;
+    sha256?: string;
+  };
 
   // Remote model fields (for models from OpenAI-compatible servers)
   serverId?: string; // Reference to ServerConfig.id for remote models
@@ -716,7 +711,8 @@ type RequiredContextFields =
  * This ensures type safety and eliminates the need for fallback values in UI components
  */
 export interface ContextInitParams
-  extends Omit<
+  extends
+    Omit<
       ContextParams,
       'model' | 'use_mmap' | 'flash_attn' | RequiredContextFields
     >,
@@ -766,23 +762,9 @@ export interface LegacyContextInitParams {
   n_threads: number;
   flash_attn: boolean;
   cache_type_k:
-    | 'f16'
-    | 'f32'
-    | 'q8_0'
-    | 'q4_0'
-    | 'q4_1'
-    | 'iq4_nl'
-    | 'q5_0'
-    | 'q5_1';
+    'f16' | 'f32' | 'q8_0' | 'q4_0' | 'q4_1' | 'iq4_nl' | 'q5_0' | 'q5_1';
   cache_type_v:
-    | 'f16'
-    | 'f32'
-    | 'q8_0'
-    | 'q4_0'
-    | 'q4_1'
-    | 'iq4_nl'
-    | 'q5_0'
-    | 'q5_1';
+    'f16' | 'f32' | 'q8_0' | 'q4_0' | 'q4_1' | 'iq4_nl' | 'q5_0' | 'q5_1';
   n_gpu_layers: number;
   use_mlock?: boolean;
   use_mmap?: boolean;

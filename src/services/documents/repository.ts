@@ -1,0 +1,466 @@
+import * as RNFS from '@dr.pogodin/react-native-fs';
+import {v4 as uuid} from 'uuid';
+import {detectDocKind} from '../documentIngestion';
+import {extractPages} from './extraction';
+import {copyFileBounded} from '../files/boundedCopy';
+import {activeDocumentStages} from './temporaryFiles';
+import {chunkPages, formatDocumentContext, rankSources} from './retrieval';
+import {
+  assertDocumentId,
+  checkDocumentCancelled,
+  MAX_DOCUMENT_BYTES,
+  MAX_DOCUMENT_CHARS,
+  MAX_DOCUMENT_PAGES,
+  MAX_DOCUMENTS,
+  type DocumentContent,
+  type DocumentContextOptions,
+  type DocumentImport,
+  type DocumentRecord,
+  type DocumentSource,
+} from './types';
+
+export interface DocumentFiles {
+  exists(path: string): Promise<boolean>;
+  mkdir(
+    path: string,
+    options?: {NSURLIsExcludedFromBackupKey?: boolean},
+  ): Promise<unknown>;
+  readdir(path: string): Promise<string[]>;
+  readFile(path: string, encoding: 'utf8'): Promise<string>;
+  writeFile(path: string, text: string, encoding: 'utf8'): Promise<unknown>;
+  moveFile(from: string, to: string): Promise<unknown>;
+  copyFile(from: string, to: string): Promise<unknown>;
+  unlink(path: string): Promise<unknown>;
+  stat(path: string): Promise<{size: number}>;
+}
+interface Index {
+  version: 1;
+  documents: DocumentRecord[];
+  trash: string[];
+}
+interface Dependencies {
+  fs: DocumentFiles;
+  root: string;
+  extract: typeof extractPages;
+  copy: typeof copyFileBounded;
+  newId?: () => string;
+  now?: () => number;
+}
+
+export class DocumentRepository {
+  warning: string | null = null;
+  private readonly deps: Dependencies;
+  private queue: Promise<unknown> = Promise.resolve();
+  private revision = 0;
+  constructor(deps?: Dependencies) {
+    this.deps = deps ?? {
+      fs: RNFS,
+      root: `${RNFS.DocumentDirectoryPath}/documents`,
+      extract: extractPages,
+      copy: copyFileBounded,
+    };
+  }
+  private exclusive<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.queue.then(operation);
+    this.queue = result.catch(() => {});
+    return result;
+  }
+  private directory(id: string): string {
+    assertDocumentId(id);
+    return `${this.deps.root}/${id}`;
+  }
+  private async names(): Promise<string[]> {
+    if (!(await this.deps.fs.exists(this.deps.root))) {
+      return [];
+    }
+    return (await this.deps.fs.readdir(this.deps.root))
+      .filter(name => /^index-\d{1,16}\.json$/.test(name))
+      .sort((a, b) => Number(b.slice(6, -5)) - Number(a.slice(6, -5)));
+  }
+  private async index(): Promise<Index> {
+    const names = await this.names();
+    if (!names.length) {
+      return {version: 1, documents: [], trash: []};
+    }
+    this.revision = Math.max(this.revision, Number(names[0].slice(6, -5)));
+    const path = `${this.deps.root}/${names[0]}`;
+    if ((await this.deps.fs.stat(path)).size > 256 * 1024) {
+      throw new Error(
+        'Document library index is oversized. Saved files have been retained.',
+      );
+    }
+    const value: Index = JSON.parse(await this.deps.fs.readFile(path, 'utf8'));
+    if (
+      value.version !== 1 ||
+      !Array.isArray(value.documents) ||
+      value.documents.length > MAX_DOCUMENTS ||
+      !Array.isArray(value.trash) ||
+      value.trash.length > MAX_DOCUMENTS
+    ) {
+      throw new Error(
+        'Document library index is invalid. Saved files have been retained.',
+      );
+    }
+    const ids = new Set<string>();
+    for (const record of value.documents) {
+      assertDocumentId(record?.id);
+      if (
+        ids.has(record.id) ||
+        typeof record.title !== 'string' ||
+        !record.title.trim() ||
+        record.title.length > 180 ||
+        !['pdf', 'txt', 'docx'].includes(record.kind) ||
+        !['ready', 'no-text'].includes(record.status) ||
+        !Number.isSafeInteger(record.size) ||
+        record.size < 1 ||
+        record.size > MAX_DOCUMENT_BYTES ||
+        !Number.isSafeInteger(record.pageCount) ||
+        record.pageCount < 1 ||
+        record.pageCount > MAX_DOCUMENT_PAGES ||
+        !Number.isSafeInteger(record.charCount) ||
+        record.charCount < 0 ||
+        record.charCount > MAX_DOCUMENT_CHARS ||
+        !Number.isSafeInteger(record.chunkCount) ||
+        record.chunkCount < 0 ||
+        record.chunkCount > 3000 ||
+        !Number.isFinite(record.createdAt)
+      ) {
+        throw new Error(
+          'Document library metadata is invalid. Saved files have been retained.',
+        );
+      }
+      ids.add(record.id);
+    }
+    value.trash.forEach(id => {
+      assertDocumentId(id);
+      if (ids.has(id)) {
+        throw new Error('Document deletion metadata is invalid.');
+      }
+    });
+    return value;
+  }
+  private async save(index: Index): Promise<void> {
+    await this.deps.fs.mkdir(this.deps.root, {
+      NSURLIsExcludedFromBackupKey: true,
+    });
+    const previous = await this.names();
+    this.revision = Math.max((this.deps.now ?? Date.now)(), this.revision + 1);
+    const path = `${this.deps.root}/index-${this.revision}.json`;
+    await this.deps.fs.writeFile(`${path}.part`, JSON.stringify(index), 'utf8');
+    await this.deps.fs.moveFile(`${path}.part`, path);
+    this.warning = null;
+    for (const old of previous) {
+      try {
+        await this.deps.fs.unlink(`${this.deps.root}/${old}`);
+      } catch {
+        this.warning =
+          'Saved, but older document metadata could not be removed. Free storage and reopen Documents to retry.';
+      }
+    }
+  }
+  private async purge(index: Index): Promise<void> {
+    const pending: string[] = [];
+    for (const id of index.trash) {
+      try {
+        const path = this.directory(id);
+        if (await this.deps.fs.exists(path)) {
+          await this.deps.fs.unlink(path);
+        }
+      } catch {
+        pending.push(id);
+      }
+    }
+    if (pending.length !== index.trash.length) {
+      index.trash = pending;
+      await this.save(index);
+    }
+    if (pending.length) {
+      this.warning =
+        'Some deleted document files remain on this device. Free storage and reopen Documents to retry removal.';
+    }
+  }
+  private async cleanupInterruptedImports(index: Index): Promise<void> {
+    if (!(await this.deps.fs.exists(this.deps.root))) {
+      return;
+    }
+    const retained = new Set([
+      ...index.documents.map(item => item.id),
+      ...index.trash,
+    ]);
+    const latestIndex = (await this.names())[0];
+    for (const name of await this.deps.fs.readdir(this.deps.root)) {
+      const orphan = /^doc-[a-z0-9-]{1,100}$/.test(name) && !retained.has(name);
+      const abandonedAttachment =
+        /^attachment-[a-z0-9-]{1,100}$/.test(name) &&
+        !activeDocumentStages.has(name);
+      const partial = /^index-\d{1,16}\.json\.part$/.test(name);
+      const obsolete =
+        /^index-\d{1,16}\.json$/.test(name) && name !== latestIndex;
+      if (orphan || abandonedAttachment || partial || obsolete) {
+        try {
+          await this.deps.fs.unlink(`${this.deps.root}/${name}`);
+        } catch {
+          this.warning =
+            'Some interrupted import files or old metadata could not be removed. Free storage and reopen Documents to retry.';
+        }
+      }
+    }
+  }
+  async list(): Promise<DocumentRecord[]> {
+    return this.exclusive(async () => {
+      const index = await this.index();
+      this.warning = null;
+      await this.purge(index);
+      await this.cleanupInterruptedImports(index);
+      return index.documents;
+    });
+  }
+  async importDocument(
+    file: DocumentImport,
+    options: {signal?: AbortSignal} = {},
+  ): Promise<DocumentRecord> {
+    return this.exclusive(async () => {
+      const {signal} = options;
+      checkDocumentCancelled(signal);
+      const kind = detectDocKind(file.name ?? '', file.type ?? undefined);
+      if (!kind) {
+        throw new Error('Choose a PDF, TXT or DOCX document.');
+      }
+      if (
+        !/^(?:content:\/\/|file:\/\/|\/)/.test(file.uri) ||
+        file.uri.includes('\0')
+      ) {
+        throw new Error('Only a file selected on this device can be imported.');
+      }
+      if (
+        file.size != null &&
+        (!Number.isFinite(file.size) ||
+          file.size < 0 ||
+          file.size > MAX_DOCUMENT_BYTES)
+      ) {
+        throw new Error('Documents must be no larger than 20 MiB.');
+      }
+      const index = await this.index();
+      await this.purge(index);
+      if (index.documents.length >= MAX_DOCUMENTS) {
+        throw new Error(
+          'The library holds up to 100 documents. Remove a document before importing another.',
+        );
+      }
+      const metadata = await this.deps.fs.stat(file.uri);
+      if (
+        !Number.isFinite(metadata.size) ||
+        metadata.size < 1 ||
+        metadata.size > MAX_DOCUMENT_BYTES
+      ) {
+        throw new Error('Choose a nonempty document no larger than 20 MiB.');
+      }
+      if (
+        index.documents.reduce((sum, record) => sum + record.size, 0) +
+          metadata.size >
+        500 * 1024 * 1024
+      ) {
+        throw new Error(
+          'The document library is limited to 500 MiB. Remove a document to free space.',
+        );
+      }
+      const id = this.deps.newId?.() ?? `doc-${uuid()}`;
+      const directory = this.directory(id);
+      if (await this.deps.fs.exists(directory)) {
+        throw new Error(
+          'Document import identifier already exists. Try again.',
+        );
+      }
+      await this.deps.fs.mkdir(directory, {NSURLIsExcludedFromBackupKey: true});
+      let published = false;
+      try {
+        const path = `${directory}/original.${kind}`;
+        await this.deps.copy(file.uri, path, MAX_DOCUMENT_BYTES, id, signal);
+        const actual = await this.deps.fs.stat(path);
+        if (
+          actual.size < 1 ||
+          actual.size > MAX_DOCUMENT_BYTES ||
+          actual.size !== metadata.size
+        ) {
+          throw new Error(
+            'Document size changed during import. Choose the file again.',
+          );
+        }
+        checkDocumentCancelled(signal);
+        const pages = await this.deps.extract(path, kind, id, signal);
+        checkDocumentCancelled(signal);
+        const chunks = chunkPages(pages);
+        const record: DocumentRecord = {
+          id,
+          title:
+            (file.name ?? `Untitled ${kind.toUpperCase()}`)
+              .replace(/[\u0000-\u001f]/g, ' ')
+              .trim()
+              .slice(0, 180) || 'Untitled document',
+          kind,
+          createdAt: (this.deps.now ?? Date.now)(),
+          size: actual.size,
+          pageCount: pages.length,
+          charCount: pages.reduce((sum, page) => sum + page.text.length, 0),
+          chunkCount: chunks.length,
+          status: chunks.length ? 'ready' : 'no-text',
+        };
+        const content: DocumentContent = {pages, chunks};
+        await this.deps.fs.writeFile(
+          `${directory}/content.json.part`,
+          JSON.stringify(content),
+          'utf8',
+        );
+        await this.deps.fs.moveFile(
+          `${directory}/content.json.part`,
+          `${directory}/content.json`,
+        );
+        checkDocumentCancelled(signal);
+        index.documents.unshift(record);
+        await this.save(index);
+        published = true;
+        return record;
+      } finally {
+        if (!published) {
+          try {
+            await this.deps.fs.unlink(directory);
+          } catch {
+            this.warning =
+              'Import did not finish and a partial file could not be removed. Reopen Documents to retry cleanup.';
+          }
+        }
+      }
+    });
+  }
+  async read(id: string): Promise<DocumentContent> {
+    await this.queue;
+    const index = await this.index();
+    const record = index.documents.find(item => item.id === id);
+    if (!record) {
+      throw new Error('This document is no longer in the library.');
+    }
+    const path = `${this.directory(id)}/content.json`;
+    if ((await this.deps.fs.stat(path)).size > 16 * 1024 * 1024) {
+      throw new Error('Saved document text is oversized.');
+    }
+    const content: DocumentContent = JSON.parse(
+      await this.deps.fs.readFile(path, 'utf8'),
+    );
+    if (
+      !Array.isArray(content.pages) ||
+      content.pages.length !== record.pageCount ||
+      content.pages.some(
+        (page, position) =>
+          page.page !== position + 1 || typeof page.text !== 'string',
+      ) ||
+      content.pages.reduce((sum, page) => sum + page.text.length, 0) >
+        MAX_DOCUMENT_CHARS
+    ) {
+      throw new Error(
+        'Saved document text is invalid. Import the source again.',
+      );
+    }
+    // Rebuild source IDs from validated pages instead of trusting stored chunk provenance.
+    return {pages: content.pages, chunks: chunkPages(content.pages)};
+  }
+  async remove(id: string): Promise<void> {
+    return this.exclusive(async () => {
+      const index = await this.index();
+      assertDocumentId(id);
+      if (!index.documents.some(item => item.id === id)) {
+        await this.purge(index);
+        return;
+      }
+      index.documents = index.documents.filter(item => item.id !== id);
+      index.trash = [...new Set([...index.trash, id])];
+      await this.save(index);
+      await this.purge(index);
+      if (index.trash.length) {
+        throw new Error(
+          this.warning ?? 'Some document files could not be removed.',
+        );
+      }
+    });
+  }
+  async search(
+    query: string,
+    options: DocumentContextOptions = {},
+  ): Promise<DocumentSource[]> {
+    const records = await this.list();
+    const selected = options.documentIds
+      ? records.filter(record => options.documentIds!.includes(record.id))
+      : records;
+    const candidates: DocumentSource[] = [];
+    for (const record of selected) {
+      if (record.status !== 'ready') {
+        continue;
+      }
+      const content = await this.read(record.id);
+      candidates.push(
+        ...rankSources(
+          query,
+          content.chunks.map(chunk => ({
+            ...chunk,
+            documentId: record.id,
+            title: record.title,
+          })),
+          options.limit ?? 8,
+        ),
+      );
+    }
+    return rankSources(query, candidates, options.limit ?? 8);
+  }
+  async getContext(
+    query: string,
+    options: DocumentContextOptions = {},
+  ): Promise<{text: string; sources: DocumentSource[]}> {
+    if (options.mode === 'overview') {
+      if (!options.documentIds?.length) {
+        return {text: '', sources: []};
+      }
+      const records = (await this.list()).filter(
+        record =>
+          options.documentIds!.includes(record.id) && record.status === 'ready',
+      );
+      const groups: DocumentSource[][] = [];
+      for (const record of records) {
+        const {chunks} = await this.read(record.id);
+        const positions = [
+          ...new Set([0, Math.floor(chunks.length / 2), chunks.length - 1]),
+        ];
+        groups.push(
+          positions
+            .filter(position => position >= 0)
+            .map(position => ({
+              ...chunks[position],
+              documentId: record.id,
+              title: record.title,
+            })),
+        );
+      }
+      const samples: DocumentSource[] = [];
+      for (let depth = 0; depth < 3; depth += 1) {
+        for (const group of groups) {
+          if (group[depth]) {
+            samples.push(group[depth]);
+          }
+        }
+      }
+      const note =
+        'Partial overview: these are selected excerpts, not the complete documents. Limit conclusions to the quoted text.\n\n';
+      const budget = Math.max(0, Math.min(16000, options.maxChars ?? 8000));
+      const context = formatDocumentContext(
+        samples.slice(0, Math.max(1, Math.min(20, options.limit ?? 8))),
+        Math.max(0, budget - note.length),
+      );
+      return context.sources.length
+        ? {text: note + context.text, sources: context.sources}
+        : {text: '', sources: []};
+    }
+    return formatDocumentContext(
+      await this.search(query, options),
+      options.maxChars ?? 8000,
+    );
+  }
+}
+export const documentRepository = new DocumentRepository();

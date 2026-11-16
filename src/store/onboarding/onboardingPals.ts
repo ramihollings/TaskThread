@@ -1,24 +1,8 @@
 /**
- * Hardcoded onboarding pals — one per topic chosen on screen 5, with
- * three model tiers each. `else` falls back to the Pip (smartchat) pal.
- *
- * The Balanced tier is universally `recommended: true` for now; a
- * future device-aware tier picker (taskthread-device-rules) will adjust
- * this per phone. Until then, the same tier is pre-selected on every
- * device.
- *
- * Each entry is self-describing: it carries the HF repo / filename,
- * display name, size, and params used by the screen-6 picker pre-
- * registration. Entries are lazy-registered into `modelStore.models`
- * at Finish via `ModelStore.registerOnboardingPalModel`.
- *
- * Two pals MAY share an `entry.id` (e.g. Echo and Pip both reference
- * `gemma-3-1b-it-Q8_0`); `addHFModel` idempotency collapses them to a
- * single `modelStore.models` row.
- *
- * The pal-facing copy (display name, body text shown on screen 6) is
- * l10n-keyed at `onboarding.screen6.pal.<key>`; system prompts stay
- * here in code (technical, low-translation value, easy to iterate).
+ * Topic-specific assistant styles and legacy onboarding model selections.
+ * New model choices come from the same device-filtered catalog as Library via
+ * services/deviceRules/recommendations. These entries only resume a previously
+ * saved onboarding selection and preserve existing assistant defaults.
  */
 
 import type {TopicKey} from './types';

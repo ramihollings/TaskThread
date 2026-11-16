@@ -12,7 +12,7 @@
  * partials to reconcile.
  *
  * The Whisper context is created per utterance and released after the
- * transcription: `tiny.en` is small, but holding its context resident
+ * transcription: selected speech packs are small, but holding their context resident
  * between utterances would pin native memory for the whole chat session.
  *
  * Model files are downloaded on demand (never bundled in the APK) with
@@ -36,16 +36,27 @@ function getDefaultAudioStream(): AudioStreamInterface {
 }
 
 import {
-  STT_LANGUAGE,
   STT_MAX_RECORDING_MS,
   STT_MIN_RECORDING_MS,
   STT_SAMPLE_RATE_HZ,
-  WHISPER_MODEL_URL,
-  WHISPER_MODEL_BYTES,
-  WHISPER_MODEL_SHA256,
   getSttDir,
-  getWhisperModelPath,
 } from './constants';
+import {
+  speechPack,
+  speechPackUrl,
+  SPEECH_LANGUAGES,
+  type SpeechPack,
+} from './speechPacks';
+
+export interface SpeechSegment {
+  text: string;
+  startMs: number;
+  endMs: number;
+}
+export interface SpeechTranscript {
+  text: string;
+  segments: SpeechSegment[];
+}
 
 export interface WhisperEngineFs {
   exists: (path: string) => Promise<boolean>;
@@ -116,6 +127,8 @@ export class WhisperEngine {
     Pick<WhisperEngineDeps, 'initWhisperFn' | 'createAudioStream' | 'fs'>
   > &
     Pick<WhisperEngineDeps, 'setTimeoutFn' | 'clearTimeoutFn'>;
+  private pack: SpeechPack = speechPack('tiny.en');
+  private language = 'en';
   private context: WhisperContext | null = null;
   private stream: AudioStreamInterface | null = null;
   private chunks: Uint8Array[] = [];
@@ -145,7 +158,25 @@ export class WhisperEngine {
   }
 
   getModelPath(): string {
-    return getWhisperModelPath(this.deps.fs.DocumentDirectoryPath);
+    return `${getSttDir(this.deps.fs.DocumentDirectoryPath)}/${this.pack.filename}`;
+  }
+
+  configure(packId: string, language = 'auto'): void {
+    if (this.operation || this.download) {
+      throw new Error(
+        'Finish the current speech operation before changing packs.',
+      );
+    }
+    const pack = speechPack(packId);
+    if (!SPEECH_LANGUAGES.some(item => item.id === language)) {
+      throw new Error('Choose a supported speech language.');
+    }
+    this.pack = pack;
+    this.language = pack.multilingual ? language : 'en';
+  }
+
+  get selectedPack(): SpeechPack {
+    return this.pack;
   }
 
   async isModelInstalled(): Promise<boolean> {
@@ -163,8 +194,8 @@ export class WhisperEngine {
     }
     const info = await this.deps.fs.stat(path);
     return (
-      info?.size === WHISPER_MODEL_BYTES &&
-      (await this.deps.fs.hash(path, 'sha256')) === WHISPER_MODEL_SHA256
+      info?.size === this.pack.bytes &&
+      (await this.deps.fs.hash(path, 'sha256')) === this.pack.sha256
     );
   }
 
@@ -173,6 +204,9 @@ export class WhisperEngine {
    * Throws on a non-200 response or a network failure.
    */
   async downloadModel(onProgress?: (progress: number) => void): Promise<void> {
+    if (this.operation) {
+      throw new Error('Finish speech transcription before downloading a pack.');
+    }
     if (this.download) {
       throw new Error('Whisper model is already downloading.');
     }
@@ -194,7 +228,7 @@ export class WhisperEngine {
         throw new Error('Whisper model download cancelled.');
       }
       const job = this.deps.fs.downloadFile({
-        fromUrl: WHISPER_MODEL_URL,
+        fromUrl: speechPackUrl(this.pack),
         toFile: partialPath,
         background: false,
         discretionary: false,
@@ -226,6 +260,10 @@ export class WhisperEngine {
         throw new Error('Whisper model download cancelled.');
       }
       if (await this.deps.fs.exists(this.getModelPath())) {
+        if (await this.validModel(this.getModelPath())) {
+          onProgress?.(1);
+          return;
+        }
         await this.deps.fs.unlink(this.getModelPath());
       }
       await this.deps.fs.moveFile(partialPath, this.getModelPath());
@@ -253,10 +291,11 @@ export class WhisperEngine {
 
   /** Delete the model file (e.g. after a cancelled download). */
   async deleteModel(): Promise<void> {
-    try {
+    if (this.operation || this.download) {
+      throw new Error('Finish the speech operation before removing its pack.');
+    }
+    if (await this.deps.fs.exists(this.getModelPath())) {
       await this.deps.fs.unlink(this.getModelPath());
-    } catch {
-      // Already gone — nothing to clean up.
     }
   }
 
@@ -348,7 +387,7 @@ export class WhisperEngine {
       const {promise, stop} = this.context.transcribeData(
         pcm.buffer as ArrayBuffer,
         {
-          language: STT_LANGUAGE,
+          language: this.language,
         },
       );
       this.transcriptionStop = stop;
@@ -389,6 +428,16 @@ export class WhisperEngine {
       onProgress?: (progress: number) => void;
     } = {},
   ): Promise<string> {
+    return (await this.transcribeFileDetailed(path, options)).text;
+  }
+
+  async transcribeFileDetailed(
+    path: string,
+    options: {
+      signal?: AbortSignal;
+      onProgress?: (progress: number) => void;
+    } = {},
+  ): Promise<SpeechTranscript> {
     if (this.operation) {
       throw new Error(
         'Whisper is busy. Finish dictation before transcribing a meeting.',
@@ -411,7 +460,7 @@ export class WhisperEngine {
         throw new Error('Transcription cancelled.');
       }
       const task = this.context.transcribe(path, {
-        language: STT_LANGUAGE,
+        language: this.language,
         onProgress: progress => options.onProgress?.(progress / 100),
       });
       this.transcriptionStop = task.stop;
@@ -420,7 +469,23 @@ export class WhisperEngine {
       if (result.isAborted || options.signal?.aborted) {
         throw new Error('Transcription cancelled.');
       }
-      return result.result.trim();
+      return {
+        text: result.result.trim(),
+        segments: (result.segments ?? [])
+          .filter(
+            segment =>
+              Number.isFinite(segment.t0) &&
+              Number.isFinite(segment.t1) &&
+              segment.t0 >= 0 &&
+              segment.t1 >= segment.t0 &&
+              typeof segment.text === 'string',
+          )
+          .map(segment => ({
+            text: segment.text.trim(),
+            startMs: segment.t0 * 10,
+            endMs: segment.t1 * 10,
+          })),
+      };
     } finally {
       options.signal?.removeEventListener('abort', onAbort);
       await stopPromise;

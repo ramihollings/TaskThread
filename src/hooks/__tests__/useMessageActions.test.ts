@@ -128,10 +128,8 @@ describe('useMessageActions', () => {
         await result.current.handleTryAgain(userMessage);
       });
 
-      expect(chatSessionStore.removeMessagesFromId).toHaveBeenCalledWith(
-        '1',
-        true,
-      );
+      expect(chatSessionStore.enterEditMode).toHaveBeenCalledWith('1');
+      expect(chatSessionStore.removeMessagesFromId).not.toHaveBeenCalled();
       expect(mockHandleSendPress).toHaveBeenCalledWith({
         text: 'Try again with this',
         type: 'text',
@@ -169,10 +167,8 @@ describe('useMessageActions', () => {
         await result.current.handleTryAgain(_messages[1]);
       });
 
-      expect(chatSessionStore.removeMessagesFromId).toHaveBeenCalledWith(
-        '1',
-        true,
-      );
+      expect(chatSessionStore.enterEditMode).toHaveBeenCalledWith('1');
+      expect(chatSessionStore.removeMessagesFromId).not.toHaveBeenCalled();
       expect(mockHandleSendPress).toHaveBeenCalledWith({
         text: 'User message',
         type: 'text',
@@ -198,7 +194,8 @@ describe('useMessageActions', () => {
       });
 
       expect(modelStore.selectModel).not.toHaveBeenCalled();
-      expect(chatSessionStore.removeMessagesFromId).toHaveBeenCalled();
+      expect(chatSessionStore.enterEditMode).toHaveBeenCalled();
+      expect(chatSessionStore.removeMessagesFromId).not.toHaveBeenCalled();
       expect(mockHandleSendPress).toHaveBeenCalled();
     });
 
@@ -222,7 +219,8 @@ describe('useMessageActions', () => {
       });
 
       expect(modelStore.selectModel).toHaveBeenCalled();
-      expect(chatSessionStore.removeMessagesFromId).toHaveBeenCalled();
+      expect(chatSessionStore.enterEditMode).toHaveBeenCalled();
+      expect(chatSessionStore.removeMessagesFromId).not.toHaveBeenCalled();
       expect(mockHandleSendPress).toHaveBeenCalled();
     });
   });
@@ -336,10 +334,8 @@ describe('useMessageActions', () => {
       await act(async () => {
         await result.current.handleTryAgain(turnMulti);
       });
-      expect(chatSessionStore.removeMessagesFromId).toHaveBeenCalledWith(
-        'u-1',
-        true,
-      );
+      expect(chatSessionStore.enterEditMode).toHaveBeenCalledWith('u-1');
+      expect(chatSessionStore.removeMessagesFromId).not.toHaveBeenCalled();
       expect(mockHandleSendPress).toHaveBeenCalledWith({
         text: 'What is 2+2?',
         type: 'text',
@@ -360,10 +356,8 @@ describe('useMessageActions', () => {
       await act(async () => {
         await result.current.handleTryAgainWith('model-1', turnMulti);
       });
-      expect(chatSessionStore.removeMessagesFromId).toHaveBeenCalledWith(
-        'u-1',
-        true,
-      );
+      expect(chatSessionStore.enterEditMode).toHaveBeenCalledWith('u-1');
+      expect(chatSessionStore.removeMessagesFromId).not.toHaveBeenCalled();
       expect(mockHandleSendPress).toHaveBeenCalledWith({
         text: 'What is 2+2?',
         type: 'text',

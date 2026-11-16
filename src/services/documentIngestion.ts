@@ -1,27 +1,14 @@
-/**
- * DocumentIngestion — on-device text extraction for pattern-run attachments.
- *
- * v1 scope: TXT and DOCX only. Everything runs in JS on-device; no server,
- * no vector DB, no chunking, no embeddings.
- *
- * PDF: there is no viable pure-JS PDF text-extraction library for React
- * Native (pdfjs-dist needs a browser/Node worker environment and breaks on
- * Hermes; native PDF text APIs would add native build risk). PDFs therefore
- * surface a "coming soon" error (see PDF_COMING_SOON below) until a
- * native- or WebView-based extractor lands. TODO(M3-followup): evaluate
- * react-native-pdf text APIs or a WebView-hosted pdfjs-dist worker.
- *
- * Dependencies (both pure JS, zero native code / native build risk):
- * - jszip — unzips the DOCX (OOXML) container. Dual-licensed MIT *or*
- *   GPLv3; we use it under the MIT license. (package.json "license" field
- *   reads "(MIT OR GPL-3.0-or-later)"; LICENSE.markdown confirms the MIT
- *   option. No GPL code is incorporated — the GPLv3 option is not exercised.)
- * - fast-xml-parser (MIT) — parses word/document.xml.
- */
+/** Local pattern attachments. PDF uses the native text extractor; TXT/DOCX preserve
+ * their existing formatting and 12k-character context limit. All source reads are
+ * staged through a native 10 MiB byte cap and deleted after extraction. */
 
-import JSZip from 'jszip';
 import {XMLParser} from 'fast-xml-parser';
 import * as RNFS from '@dr.pogodin/react-native-fs';
+import {v4 as uuid} from 'uuid';
+import {copyFileBounded} from './files/boundedCopy';
+import {boundedDocxXml, extractPages} from './documents/extraction';
+import {activeDocumentStages} from './documents/temporaryFiles';
+import {checkDocumentCancelled} from './documents/types';
 
 /** Max characters of extracted text injected into a pattern run. */
 export const MAX_ATTACHMENT_CHARS = 12000;
@@ -29,7 +16,7 @@ export const MAX_ATTACHMENT_CHARS = 12000;
 /** Refuse to read files larger than this (bytes) — guards against OOM. */
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
-export type SupportedDocKind = 'txt' | 'docx';
+export type SupportedDocKind = 'txt' | 'docx' | 'pdf';
 
 export interface DocumentAttachment {
   /** Original file name, e.g. "report.docx". */
@@ -182,25 +169,22 @@ export function docxXmlToText(xml: string): string {
     .join('\n\n');
 }
 
-async function extractDocxText(base64: string): Promise<string> {
-  let zip: JSZip;
+async function extractDocxText(
+  base64: string,
+  signal?: AbortSignal,
+): Promise<string> {
+  return docxXmlToText(await boundedDocxXml(base64, signal));
+}
+
+async function removeAttachmentStage(directory: string): Promise<void> {
   try {
-    zip = await JSZip.loadAsync(base64, {base64: true});
-  } catch (error) {
+    await RNFS.unlink(directory);
+  } catch {
     throw new DocumentExtractionError(
       'extraction-failed',
-      `Not a readable .docx archive: ${error instanceof Error ? error.message : String(error)}`,
+      'The temporary attachment copy could not be removed. Free storage and reopen Documents to retry cleanup.',
     );
   }
-  const docFile = zip.file('word/document.xml');
-  if (!docFile) {
-    throw new DocumentExtractionError(
-      'extraction-failed',
-      'The .docx archive has no word/document.xml',
-    );
-  }
-  const xml = await docFile.async('string');
-  return docxXmlToText(xml);
 }
 
 /**
@@ -215,14 +199,9 @@ export async function extractDocumentText(
   filename: string,
   mimeType?: string,
   sizeBytes?: number,
+  signal?: AbortSignal,
 ): Promise<DocumentAttachment> {
   const kind = detectDocKind(filename, mimeType);
-  if (kind === 'pdf') {
-    throw new DocumentExtractionError(
-      'pdf-coming-soon',
-      'PDF attachments are coming soon',
-    );
-  }
   if (kind === null) {
     throw new DocumentExtractionError(
       'unsupported-type',
@@ -237,13 +216,38 @@ export async function extractDocumentText(
   }
 
   let raw: string;
+  const operationId = `attachment-${uuid()}`;
+  const directory = `${RNFS.DocumentDirectoryPath}/documents/${operationId}`;
+  activeDocumentStages.add(operationId);
+  let created = false;
   try {
-    if (kind === 'txt') {
-      raw = await RNFS.readFile(uri, 'utf8');
-    } else {
-      const base64 = await RNFS.readFile(uri, 'base64');
-      raw = await extractDocxText(base64);
+    checkDocumentCancelled(signal);
+    if (await RNFS.exists(directory)) {
+      throw new Error(
+        'Attachment staging identifier already exists. Try again.',
+      );
     }
+    await RNFS.mkdir(directory, {NSURLIsExcludedFromBackupKey: true});
+    created = true;
+    const path = `${directory}/original.${kind}`;
+    await copyFileBounded(uri, path, MAX_ATTACHMENT_BYTES, operationId, signal);
+    checkDocumentCancelled(signal);
+    if (kind === 'txt') {
+      raw = await RNFS.readFile(path, 'utf8');
+    } else if (kind === 'docx') {
+      raw = await extractDocxText(await RNFS.readFile(path, 'base64'), signal);
+    } else {
+      const pages = await extractPages(path, 'pdf', operationId, signal);
+      if (!pages.some(page => page.text.trim())) {
+        throw new Error(
+          'This PDF has no selectable text. Import a text-enabled copy; OCR is not included yet.',
+        );
+      }
+      raw = pages
+        .map(page => `--- Page ${page.page} ---\n${page.text}`)
+        .join('\n\n');
+    }
+    checkDocumentCancelled(signal);
   } catch (error) {
     if (error instanceof DocumentExtractionError) {
       throw error;
@@ -252,6 +256,14 @@ export async function extractDocumentText(
       'extraction-failed',
       error instanceof Error ? error.message : String(error),
     );
+  } finally {
+    try {
+      if (created) {
+        await removeAttachmentStage(directory);
+      }
+    } finally {
+      activeDocumentStages.delete(operationId);
+    }
   }
 
   const originalCharCount = raw.length;

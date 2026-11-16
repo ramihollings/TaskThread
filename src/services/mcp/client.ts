@@ -1,3 +1,4 @@
+import {withContentRequest} from '../privacy/contentPolicy';
 /**
  * Minimal Streamable HTTP MCP client, hand-rolled for React Native.
  *
@@ -76,6 +77,7 @@ export type McpFetchFn = (
     method: string;
     headers: Record<string, string>;
     body?: string;
+    signal?: AbortSignal;
   },
 ) => Promise<{
   ok: boolean;
@@ -269,11 +271,14 @@ export class McpClient {
     params: Record<string, any>,
   ): Promise<void> {
     const headers = await this.buildHeaders();
-    const response = await this.fetchFn(this.url, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({jsonrpc: '2.0', method, params}),
-    });
+    const response = await withContentRequest('MCP tools', signal =>
+      this.fetchFn(this.url, {
+        signal,
+        method: 'POST',
+        headers,
+        body: JSON.stringify({jsonrpc: '2.0', method, params}),
+      }),
+    );
     // Notifications get no result; drain the body so the connection
     // is released, then ignore the status entirely.
     await response.text().catch(() => '');
@@ -288,11 +293,14 @@ export class McpClient {
     const headers = await this.buildHeaders();
     let response: Awaited<ReturnType<McpFetchFn>>;
     try {
-      response = await this.fetchFn(this.url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({jsonrpc: '2.0', id, method, params}),
-      });
+      response = await withContentRequest('MCP tools', signal =>
+        this.fetchFn(this.url, {
+          signal,
+          method: 'POST',
+          headers,
+          body: JSON.stringify({jsonrpc: '2.0', id, method, params}),
+        }),
+      );
     } catch (err) {
       throw new McpError(
         `Could not reach the MCP server (${this.url}): ${

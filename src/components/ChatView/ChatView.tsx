@@ -41,6 +41,10 @@ import {
 } from '../../hooks';
 
 import ImageView from './ImageView';
+import {
+  useContentNetworkAllowed,
+  isLocalContentUri,
+} from '../../services/privacy/useContentNetworkAllowed';
 import {BannerRow} from './BannerRow';
 import {createStyles} from './styles';
 
@@ -169,6 +173,7 @@ export interface ChatProps extends ChatTopLevelProps {
   isVisionEnabled?: boolean;
   /** Initial text to prefill the input (e.g., from deep linking) */
   initialInputText?: string;
+  initialInputMode?: 'replace' | 'prepend';
   /** Callback when initial text is consumed */
   onInitialTextConsumed?: () => void;
   /**
@@ -232,6 +237,7 @@ export const ChatView = observer(
     showImageUpload = false,
     isVisionEnabled = false,
     initialInputText,
+    initialInputMode = 'replace',
     onInitialTextConsumed,
     textInputProps,
     timeFormat,
@@ -252,6 +258,7 @@ export const ChatView = observer(
     // ============ COMPONENT STATE ============
     // Input state
     const [inputText, setInputText] = React.useState('');
+    const contentNetworkAllowed = useContentNetworkAllowed();
     const inputTextRef = React.useRef(inputText);
     inputTextRef.current = inputText;
     const [inputImages, setInputImages] = React.useState<string[]>([]);
@@ -263,7 +270,9 @@ export const ChatView = observer(
 
     // Image viewer state
     const [isImageViewVisible, setIsImageViewVisible] = React.useState(false);
-    const [imageViewIndex, setImageViewIndex] = React.useState(0);
+    const [selectedImageUri, setSelectedImageUri] = React.useState<
+      string | null
+    >(null);
     const [stackEntry, setStackEntry] = React.useState<StatusBarProps>({});
 
     // Context menu state
@@ -357,15 +366,6 @@ export const ChatView = observer(
       return height;
     }, [chatInputHeight.height]);
 
-    // ============ INITIAL INPUT TEXT HANDLING ============
-    // Handle initial input text from deep linking
-    React.useEffect(() => {
-      if (initialInputText && initialInputText.trim()) {
-        setInputText(initialInputText);
-        onInitialTextConsumed?.();
-      }
-    }, [initialInputText, onInitialTextConsumed]);
-
     // ============ DRAFT AUTOSAVE ============
     // Save draft on session switch, restore draft for new session
     const prevSessionId = usePrevious(chatSessionStore.activeSessionId);
@@ -384,6 +384,19 @@ export const ChatView = observer(
       setInputText(draft);
       // eslint-disable-next-line react-hooks/exhaustive-deps -- MobX observer makes activeSessionId reactive
     }, [chatSessionStore.activeSessionId]);
+
+    // Apply reviewed intake after restoring the session draft. Skill commands
+    // prepend to the draft so choosing one never discards unwritten text.
+    React.useEffect(() => {
+      if (initialInputText && initialInputText.trim()) {
+        setInputText(previous =>
+          initialInputMode === 'prepend'
+            ? initialInputText + previous
+            : initialInputText,
+        );
+        onInitialTextConsumed?.();
+      }
+    }, [initialInputText, initialInputMode, onInitialTextConsumed]);
 
     // ============ ACTIVE PAL MODEL INITIALIZATION ============
     // Initialize model context when active pal changes.
@@ -512,15 +525,29 @@ export const ChatView = observer(
     // ============ MESSAGE INPUT HANDLERS ============
     const wrappedOnSendPress = React.useCallback(
       async (message: MessageType.PartialText) => {
-        if (chatSessionStore.isEditMode) {
-          await chatSessionStore.commitEdit();
+        const draftKey = chatSessionStore.activeSessionId ?? '__new_chat__';
+        let accepted = false;
+        const accept = () => {
+          if (accepted) {
+            return;
+          }
+          accepted = true;
+          if (inputTextRef.current.trim() === message.text.trim()) {
+            setInputText('');
+            chatSessionStore.clearDraft(
+              chatSessionStore.activeSessionId ?? '__new_chat__',
+            );
+            chatSessionStore.clearDraft(draftKey);
+          }
+          setInputImages(previous =>
+            previous.filter(uri => !message.imageUris?.includes(uri)),
+          );
+          Keyboard.dismiss();
+        };
+        const result = await onSendPress(message, accept);
+        if (result !== false) {
+          accept();
         }
-        onSendPress(message);
-        setInputText('');
-        if (chatSessionStore.activeSessionId) {
-          chatSessionStore.clearDraft(chatSessionStore.activeSessionId);
-        }
-        Keyboard.dismiss();
       },
       [onSendPress],
     );
@@ -600,11 +627,10 @@ export const ChatView = observer(
     // ============ IMAGE VIEWER HANDLERS ============
     const handleImagePress = React.useCallback(
       (message: MessageType.Image) => {
-        setImageViewIndex(
-          gallery.findIndex(
-            image => image.id === message.id && image.uri === message.uri,
-          ),
-        );
+        if (!contentNetworkAllowed && !isLocalContentUri(message.uri)) {
+          return;
+        }
+        setSelectedImageUri(message.uri);
         setIsImageViewVisible(true);
         setStackEntry(
           StatusBar.pushStackEntry({
@@ -613,7 +639,7 @@ export const ChatView = observer(
           }),
         );
       },
-      [gallery],
+      [contentNetworkAllowed],
     );
 
     // TODO: Tapping on a close button results in the next warning:
@@ -1221,10 +1247,22 @@ export const ChatView = observer(
 
           {/* Image viewer */}
           <ImageView
-            imageIndex={imageViewIndex}
-            images={gallery}
+            imageIndex={Math.max(
+              0,
+              gallery
+                .filter(
+                  item => contentNetworkAllowed || isLocalContentUri(item.uri),
+                )
+                .findIndex(item => item.uri === selectedImageUri),
+            )}
+            images={gallery.filter(
+              item => contentNetworkAllowed || isLocalContentUri(item.uri),
+            )}
             onRequestClose={handleRequestClose}
-            visible={isImageViewVisible}
+            visible={
+              isImageViewVisible &&
+              (contentNetworkAllowed || isLocalContentUri(selectedImageUri))
+            }
           />
 
           {/* Context menu */}

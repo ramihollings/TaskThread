@@ -1,5 +1,6 @@
 /** A reservation covers async preparation as well as the completion itself. */
-export type InferenceOwner = 'chat' | 'pattern' | 'meeting-summary' | 'vision';
+export type InferenceOwner =
+  'chat' | 'pattern' | 'meeting-summary' | 'vision' | 'voice' | 'workspace';
 
 export const MODEL_TASK_BUSY_MESSAGE =
   'A model task is already running. Finish it before starting another.';

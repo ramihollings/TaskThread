@@ -1,3 +1,4 @@
+import {applyContentPolicy} from '../../privacy/contentPolicy';
 import React from 'react';
 import {act, render} from '@testing-library/react-native';
 
@@ -84,4 +85,24 @@ describe('BrowserHost', () => {
     // then stamps the requested URL once the load settles.
     expect(runner.getCurrentUrl()).toBe('https://example.com');
   });
+});
+
+it('tears down an already loaded browser when content-local mode is enabled', async () => {
+  resetDefaultBrowserRunner();
+  const screen = render(<BrowserHost />);
+  let pending!: ReturnType<
+    ReturnType<typeof getDefaultBrowserRunner>['navigate']
+  >;
+  await act(async () => {
+    pending = getDefaultBrowserRunner().navigate('https://example.com');
+  });
+  expect(screen.queryByTestId('browser-webview')).not.toBeNull();
+  await act(async () => {
+    applyContentPolicy({hydrated: true, localOnly: true});
+  });
+  expect(screen.queryByTestId('browser-webview')).toBeNull();
+  await expect(pending).resolves.toEqual(expect.objectContaining({ok: false}));
+  await expect(
+    getDefaultBrowserRunner().type('input', 'private'),
+  ).rejects.toThrow('Stay on this device');
 });

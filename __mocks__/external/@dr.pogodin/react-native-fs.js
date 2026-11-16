@@ -2,6 +2,8 @@
 const deletedFiles = new Set();
 export const stat = jest.fn();
 export const mkdir = jest.fn();
+export const readdir = jest.fn().mockResolvedValue([]);
+export const moveFile = jest.fn().mockResolvedValue(undefined);
 export const unlink = jest.fn().mockImplementation(path => {
   deletedFiles.add(path);
   console.log('deleting: ', path);
@@ -66,6 +68,8 @@ export const __resetMockState = () => {
 // Add namespace export for compatibility
 const RNFS = {
   mkdir,
+  readdir,
+  moveFile,
   stat,
   unlink,
   exists,

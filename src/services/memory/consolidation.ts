@@ -12,13 +12,15 @@
  * what makes it unit-testable without a device.
  */
 
-import type {MemoryKind, MemoryRecord} from './types';
+import {isGlobalMemoryScope, type MemoryKind, type MemoryRecord} from './types';
 
 /** One turn of recent session history, as consolidation sees it. */
 export interface SessionLogEntry {
   role: 'user' | 'assistant';
   text: string;
   createdAt: number;
+  sourceSessionId?: string;
+  scope?: string;
 }
 
 export type ConsolidationOp =
@@ -109,7 +111,8 @@ export function buildConsolidationPrompt(input: {
   recentLogs: SessionLogEntry[];
   memories: MemoryRecord[];
 }): string {
-  const logs = [...input.recentLogs]
+  const logs = input.recentLogs
+    .filter(entry => isGlobalMemoryScope(entry.scope))
     .sort((a, b) => a.createdAt - b.createdAt)
     .slice(-40);
   let logChars = 0;
@@ -123,13 +126,14 @@ export function buildConsolidationPrompt(input: {
     logChars += line.length + 1;
   }
 
-  const memories = [...input.memories]
+  const memories = input.memories
+    .filter(memory => isGlobalMemoryScope(memory.scope))
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, CONSOLIDATION_MAX_MEMORIES_IN_PROMPT);
   const duplicates = findDuplicateGroups(memories);
 
   return [
-    'You maintain the user\'s durable notes. Review the recent chat below against the existing notes and decide what to change.',
+    "You maintain the user's durable notes. Review the recent chat below against the existing notes and decide what to change.",
     '',
     'Rules:',
     '- Correct a note when the chat contradicts it; never keep a note you now know is wrong.',
@@ -179,7 +183,11 @@ export function parseConsolidationResponse(
   } catch {
     return {ops: [], error: 'Consolidation response was not valid JSON.'};
   }
-  if (!parsed || typeof parsed !== 'object' || !Array.isArray((parsed as any).ops)) {
+  if (
+    !parsed ||
+    typeof parsed !== 'object' ||
+    !Array.isArray((parsed as any).ops)
+  ) {
     return {ops: [], error: 'Consolidation response has no ops array.'};
   }
   const ops: ConsolidationOp[] = [];
@@ -212,7 +220,11 @@ function parseOp(raw: unknown): ConsolidationOp | null {
   const r = raw as Record<string, unknown>;
   switch (r.op) {
     case 'add':
-      if (!isMemoryKind(r.kind) || !isNonEmptyString(r.title) || !isNonEmptyString(r.content)) {
+      if (
+        !isMemoryKind(r.kind) ||
+        !isNonEmptyString(r.title) ||
+        !isNonEmptyString(r.content)
+      ) {
         return null;
       }
       return {
@@ -290,6 +302,19 @@ export function applyConsolidationOps(
   let applied = 0;
 
   for (const op of ops) {
+    const targetIds =
+      op.op === 'add' ? [] : op.op === 'merge' ? op.ids : [op.id];
+    if (
+      targetIds.some(
+        id => byId.has(id) && !isGlobalMemoryScope(byId.get(id)?.scope),
+      )
+    ) {
+      skipped.push({
+        op,
+        reason: 'Memory is outside this global consolidation scope.',
+      });
+      continue;
+    }
     switch (op.op) {
       case 'add': {
         const record: MemoryRecord = {
@@ -299,6 +324,7 @@ export function applyConsolidationOps(
           content: op.content,
           links: op.links ?? [],
           pinnedToIndex: op.pinnedToIndex ?? false,
+          scope: 'global',
           createdAt: now,
           updatedAt: now,
         };

@@ -1,3 +1,9 @@
+import {applyContentPolicy} from '../src/services/privacy/contentPolicy';
+
+// Existing suites exercise the normal, hydrated app. Privacy regressions
+// explicitly override this baseline to test blocked and unhydrated states.
+beforeEach(() => applyContentPolicy({hydrated: true, localOnly: false}));
+
 /**
  * Jest setup file for test lifecycle hooks
  * This runs after the test environment is set up, so lifecycle hooks like afterEach are available

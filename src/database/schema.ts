@@ -1,7 +1,7 @@
 import {appSchema, tableSchema} from '@nozbe/watermelondb';
 
 export default appSchema({
-  version: 9,
+  version: 10,
   tables: [
     tableSchema({
       name: 'chat_sessions',
@@ -143,6 +143,7 @@ export default appSchema({
         {name: 'links', type: 'string'}, // JSON stringified string[]
         {name: 'pinned_to_index', type: 'boolean'},
         {name: 'source_session_id', type: 'string', isOptional: true},
+        {name: 'scope', type: 'string', isOptional: true},
         {name: 'created_at', type: 'number'},
         {name: 'updated_at', type: 'number'},
       ],

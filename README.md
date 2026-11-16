@@ -8,13 +8,13 @@
 
 **A pocket AI that turns words into finished work.**
 
-Chat with a local model, give an assistant a personality, connect your favorite tools, and turn a good idea into something you can use.
+Chat with a local model, explore your documents, turn a meeting into next steps, and give every idea a place to grow. Your personal Thread brings the pieces together.
 
 [![Download Android](https://img.shields.io/badge/Download-Android-FFE5B4?style=for-the-badge&logo=android&logoColor=0A0C10)](#get-task-thread)
 [![Explore features](https://img.shields.io/badge/Explore-The%20Features-8A94A6?style=for-the-badge&logoColor=0A0C10)](#feature-tour)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F4F4F6?style=for-the-badge)](LICENSE)
 
-**Local AI · Optional cloud power · Voice · Memory · Connected tools**
+**Local AI · Projects · Document sources · Meetings · Voice · Memory**
 
 </div>
 
@@ -30,6 +30,8 @@ Choose a **model** to power the conversation, then pick a **Thread** to give it 
 
 Keep useful context in **memory**, ask a Thread with the right tools to create a tracker or planner and pin it as a **Space · Pro**, or author repeatable Android steps in **Routines · Pro**. A Thread with routine tools can list and run the routines you've created. Start with a conversation, then add the pieces your work needs.
 
+Now bring those pieces into a **Project**: the conversation, its reference documents, the meeting that started it and the tasks that come next. Call a reusable **Skill** with `/command`, and open **Context used** beneath a reply to see the document excerpts, memories and project details supplied to the model.
+
 _A writing partner today, a study companion tonight, a project workspace tomorrow—one app, with room to make it yours._
 
 ## Feature tour
@@ -44,6 +46,9 @@ Run compatible **GGUF models on your device**, connect a cloud provider, or poin
 - Connect your own provider credentials or a compatible self-hosted endpoint.
 - Let **Auto routing** choose between your configured local and cloud models.
 - Use compatible vision models and manage their projector files for image-based conversations.
+- Get device-aware recommendations in both onboarding and Library, with RAM requirements, intended uses and language hints. Recommendations are guidance; actual performance depends on your phone.
+- Download curated models from pinned upstream revisions with expected SHA-256 verification. The catalog includes small everyday, multilingual, reasoning and coding candidates alongside larger choices for capable devices.
+- Refresh an optional HTTPS catalog source, keep a validated last-known-good copy, or use the bundled catalog offline. There is no hosted Task Thread update feed yet; new catalog candidates require review and runtime compatibility checks.
 
 CPU inference and optional GPU/Hexagon backends support different devices and models. The available acceleration depends on your hardware and build.
 
@@ -76,7 +81,7 @@ _A patient study partner, a picky editor, a curious camera companion—your cast
 Patterns give recurring tasks a useful starting point. Browse **100 bundled Patterns** across **Writing, Creativity, Analysis, Research, Study, Summarize and Productivity**.
 
 - Search by name, explore a category, and favorite the ones you reach for most.
-- Run a Pattern on pasted text or a **TXT/DOCX attachment**.
+- Run a Pattern on pasted text or a **PDF, TXT or DOCX attachment**. Scanned PDFs need selectable text; attachments retain the 10 MiB and 12,000-character limits.
 - Open the result in its own chat, ask follow-up questions, and stop a run when you need to change direction. Patterns use the selected model and their suggested tools rather than the Thread staged for another chat.
 - Start with **15 free Patterns**; the full library is part of **Task Thread Pro**.
 
@@ -87,12 +92,48 @@ _Try turning rough notes into an action plan, simplifying a tricky passage, or g
 Give useful facts, preferences and decisions a place to live between conversations.
 
 - Add, edit and delete saved memories yourself.
-- Pin important memories for use across chats.
-- Let idle consolidation tidy memory, or run **Tidy now** when you want a clean-up.
+- Pin important memories within their scope. Other notes are selected by relevance to your question, rather than filling every reply with unrelated history.
+- Assign a memory to a project; notes saved from a project conversation keep that scope until you explicitly change it, even if the project is later removed.
+- Inspect the exact memory excerpt supplied to a reply in **Context used**.
+- Let idle consolidation tidy global memories, or run **Tidy now** when you want a clean-up. Project notes stay out of this global pass and remain directly editable.
 - Control whether saved memories can be included in cloud chat.
 - Choose cloud consolidation separately—both cloud-memory permissions start off.
 
 Saved memories are local records you can manage; deleting a conversation and deleting its memories are separate actions.
+
+### 📚 Ask your own documents
+
+Give your Thread something real to work with. Import **PDF, TXT or DOCX** files into a local document library, search their text, and open a conversation about the files you select.
+
+- Extract PDF text on your device, with page boundaries preserved.
+- Bring matching excerpts into chat and open their original source pages from **Context used**.
+- Link documents to a project so its conversations can find relevant passages.
+- Remove a document and its owned copy from the library when you are finished.
+
+Search uses local text matching. Scanned PDFs need OCR, which is not included yet. Excerpts cover only part of a document; check citations and ask specific questions when you need detail. Deleting a source does not remove excerpts already saved in chat history.
+
+### 🗂️ Give every idea a next step
+
+Create a **Project** for a trip, a course, a client brief or your next big thing. Keep its conversations, documents, meetings, memories and Spaces together without copying them into separate silos.
+
+- Write a project brief, choose it for a conversation and include its open tasks as context.
+- Create and edit tasks, move them between **To do**, **Doing** and **Done**, and organize them by date or project.
+- Review meeting action proposals before turning them into tasks, with a link back to their source.
+- Use an Inbox for unassigned tasks and open a task’s original conversation or meeting.
+- Remove a project without deleting the linked conversations, documents or saved work.
+
+Task dates organize your list; they do not schedule background notifications.
+
+### ✨ Bottle your best instructions
+
+Create reusable **Skills** for the way you like to write, plan or review. A thoughtful brief becomes a little shortcut you can use again.
+
+- Create a skill from scratch or start from a template.
+- Preview and import an instruction-only `SKILL.md`, edit it, or export your own.
+- Choose a skill in chat to prepend its `/command` while keeping your existing draft.
+- Invoke it explicitly for a turn and inspect the instructions used afterward.
+
+Skills supply text instructions. They cannot install tools, execute scripts or grant extra access. Patterns remain available for ready-made workflows.
 
 ### 📌 Give your ideas a Space · Pro
 
@@ -102,6 +143,8 @@ Describe a tracker, planner or board, then pin the resulting **Space** where you
 - Pin, rename and remove Spaces; add local items manually.
 - Bring in data through supported connected apps.
 - Refresh on demand or choose a refresh cadence while the Spaces screen is open.
+- Review up to ten saved revisions and restore an earlier version while preserving the version you replaced.
+- Export a Space as local HTML or text, and link it to a project.
 
 _“Build a tracker for my workouts” is a good place to start._
 
@@ -114,19 +157,33 @@ Speak a thought while it's fresh, review the transcript, and send it when you're
 - Hear replies with downloaded **Kitten, Kokoro or Supertonic** neural voices.
 - Download, preview, select and remove voices from the app.
 - Use automatic reading or per-message playback, with a stop control when you need quiet.
+- Choose fast or larger **English and multilingual Whisper packs**, with pinned, verified downloads and language controls.
+- Open **Talk to your Thread** for a short on-device voice conversation: record, review, reply and listen. Keep up to six turns, then export them or continue from an editable chat draft.
 
 Voice and vision features depend on the chosen models and device resources. Cloud transcription asks for a provider/server choice before uploading a recording.
 
 ### 📝 Turn meetings into next steps
 
-Open **Capture** to record a meeting or import WAV, MP3, M4A or AAC audio. English **Whisper tiny.en** turns it into editable text on your device. Review the words, save the transcript to your workspace, then ask your selected model for a summary and agreed action items.
+Open **Capture** to record a meeting or import WAV, MP3, M4A or AAC audio. Your chosen **Whisper speech pack** turns it into editable text on your device. Review the words, save the transcript to your workspace, then ask your selected model for a summary and proposed action items.
 
 - Keep the app open while recording: Capture stops when the app leaves the foreground. Recordings and imports are limited to **60 minutes**; imported files must be no larger than **256 MiB**.
 - Audio is written in small WAV pieces. Retained recordings can be retried after a transcription failure; completed pieces from an interrupted recording can be recovered. An unfinished piece may be lost.
 - Audio stays on your device. A cloud summary requires an explicit text-sharing choice naming the selected model/provider. Local transcription needs a one-time model download of about **78 MB**.
 - Save to **Memory** or open the text in a new chat only when you choose. Delete a capture to remove its owned audio and saved text; separately saved Memory/chat copies have their own delete controls.
+- Review timestamped transcript segments, play the retained audio, jump to a segment and bookmark a useful moment.
+- Export reviewed text and turn selected, editable actions into project tasks. Correct names and dates before saving; a model suggestion is not an agreed commitment.
 
 Capture keeps up to 100 records. Import codecs, transcription quality, speed and resource use depend on your device. Speaker identification and background/locked-screen recording are not available. Review summaries before relying on names, decisions or deadlines.
+
+### 📥 Bring a thought into Thread
+
+Use Android’s **Share** sheet to send text, a PDF, a document or an audio file to Task Thread. Review the item first: text opens an editable draft, documents go to your local library, and audio goes to Capture for transcription when you choose. Nothing is automatically sent to a model.
+
+### 🔒 Make room for offline focus
+
+Turn on **Settings → On-device workspace → Stay on this device** to pause content connections, including cloud chat and transcription, web tools and connected apps. A readiness panel helps you check your downloaded model and speech packs before you go offline.
+
+Model and voice downloads, catalog checks, sign-in, purchases and exports you explicitly choose remain separate internet or sharing actions. This setting does not control Android backups or other apps. Downloaded neural voices work locally; system voices pause because their offline eligibility cannot be verified.
 
 ### 📷 Give your Thread a view
 
@@ -185,7 +242,7 @@ Tap or long-press the chat avatar to try a new look:
 - **Pattern:** Solid, Dashed, Data Stream or Braided.
 - **Dimension:** Glowing Fibers or Origami Ribbon.
 - **Motion:** dial the movement from 0 to 1.
-- **Geometry:** 3:5 Signature, 2:3 Trefoil or 4:7 Star.
+- **Geometry:** six-loop Signature aperture, Classic weave, Open trefoil or Star knot.
 
 Preview changes as you make them; your choices save automatically. Reset whenever you want to start again. Light/dark themes, a searchable language picker, guided onboarding, tutorials and searchable offline Help round out the workspace.
 

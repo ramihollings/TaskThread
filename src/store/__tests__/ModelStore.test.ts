@@ -752,6 +752,22 @@ describe('ModelStore', () => {
       expect(m.hfModelFile?.lfs).toBeUndefined();
     });
 
+    it('enforces the candidate minimum RAM even when the chip resolves to a higher tier', () => {
+      const presets = modelStore.resolvePresetModels(
+        makeRules([
+          {...llmCandidate, minRamGb: 8},
+          {
+            ...llmCandidate,
+            model: 'small',
+            hfFilename: 'small.gguf',
+            minRamGb: 2,
+          },
+        ]) as any,
+        {ramBytes: 6 * 1024 ** 3, socModel: 'Tensor G3'},
+      );
+      expect(presets.map(model => model.filename)).toEqual(['small.gguf']);
+    });
+
     it('applies the optional display_name, else derives it', () => {
       const named = {...llmCandidate, displayName: 'My Curated Gemma'};
       const [withName] = modelStore.resolvePresetModels(
@@ -873,6 +889,67 @@ describe('ModelStore', () => {
     });
   });
 
+  describe('pinned catalog download admission', () => {
+    const expected = 'a'.repeat(64);
+    const pinned = () =>
+      createModel({
+        id: 'catalog/test/pinned.gguf',
+        filename: 'pinned.gguf',
+        size: 123,
+        origin: ModelOrigin.HF,
+        isDownloaded: false,
+        modelType: ModelType.PROJECTION,
+        downloadUrl: `https://huggingface.co/catalog/test/resolve/${'b'.repeat(40)}/pinned.gguf`,
+        catalog: {rulesVersion: '2026-11-16.1', sha256: expected},
+      });
+    beforeEach(() => {
+      (RNFS.stat as jest.Mock).mockResolvedValue({size: 123});
+      (RNFS as any).hash = jest.fn().mockResolvedValue(expected);
+      (downloadManager.isDownloading as jest.Mock).mockReturnValue(false);
+      modelStore.verifyingModelIds.clear();
+    });
+    it('holds new downloads and file scans until verification settles', async () => {
+      let finish!: (value: string) => void;
+      (RNFS.hash as jest.Mock).mockImplementation(
+        () =>
+          new Promise(resolve => {
+            finish = resolve;
+          }),
+      );
+      modelStore.models = [pinned()];
+      const pending = modelStore.completeModelDownload(
+        'catalog/test/pinned.gguf',
+      );
+      for (let i = 0; i < 20 && !finish; i++) {
+        await Promise.resolve();
+      }
+      expect(modelStore.isDownloading('catalog/test/pinned.gguf')).toBe(true);
+      await modelStore.checkSpaceAndDownload('catalog/test/pinned.gguf');
+      expect(downloadManager.startDownload).not.toHaveBeenCalled();
+      await modelStore.checkFileExists(modelStore.models[0]);
+      expect(modelStore.models[0].isDownloaded).toBe(false);
+      finish(expected);
+      await pending;
+      expect(modelStore.models[0].isDownloaded).toBe(true);
+      expect(modelStore.models[0].hash).toBe(expected);
+      expect(modelStore.verifyingModelIds.size).toBe(0);
+    });
+    it('removes a corrupt newly downloaded payload and refuses native inference for wrong bytes', async () => {
+      (RNFS.hash as jest.Mock).mockResolvedValue('c'.repeat(64));
+      modelStore.models = [pinned()];
+      await modelStore.completeModelDownload('catalog/test/pinned.gguf');
+      expect(modelStore.models[0].isDownloaded).toBe(false);
+      expect(RNFS.unlink).toHaveBeenCalled();
+      expect(modelStore.downloadError).not.toBeNull();
+      expect(modelStore.verifyingModelIds.size).toBe(0);
+      (initializeLlama as jest.Mock).mockClear();
+      await expect(
+        modelStore.initContext({...pinned(), modelType: undefined}),
+      ).rejects.toThrow('SHA-256');
+      expect(initializeLlama).not.toHaveBeenCalled();
+    });
+  });
+
   describe('bundled offline floor (committed rules.<platform>.json)', () => {
     let savedOS: typeof Platform.OS;
     afterEach(() => {
@@ -900,7 +977,7 @@ describe('ModelStore', () => {
       expect(presets.length).toBeGreaterThan(0);
       for (const m of presets) {
         expect(m.origin).toBe(ModelOrigin.HF);
-        expect(m.downloadUrl).toContain('/resolve/main/');
+        expect(m.downloadUrl).toMatch(/\/resolve\/[a-f0-9]{40}\//);
       }
     });
 
@@ -916,7 +993,7 @@ describe('ModelStore', () => {
       expect(presets.length).toBeGreaterThan(0);
       for (const m of presets) {
         expect(m.origin).toBe(ModelOrigin.HF);
-        expect(m.downloadUrl).toContain('/resolve/main/');
+        expect(m.downloadUrl).toMatch(/\/resolve\/[a-f0-9]{40}\//);
       }
     });
 
@@ -941,14 +1018,14 @@ describe('ModelStore', () => {
         const presets = modelStore.resolvePresetModels(rules, signals as any);
         for (const m of presets.filter(p => isProjection(p.id))) {
           sawProjection = true;
-          expect(m.downloadUrl).toContain('/resolve/main/');
+          expect(m.downloadUrl).toMatch(/\/resolve\/[a-f0-9]{40}\//);
           expect(m.downloadUrl).not.toBe('');
         }
       }
       expect(sawProjection).toBe(true);
     });
 
-    it('android: resolved LLMs defer oid/lfs to download (none baked)', () => {
+    it('android: resolved LLMs carry pinned expected file identities', () => {
       Platform.OS = 'android';
       const rules = parseDeviceRules(androidBundledRules);
       const signals = {ramBytes: 16 * 1e9, socModel: 'SM8850'};
@@ -958,7 +1035,8 @@ describe('ModelStore', () => {
       for (const m of llms) {
         // Thin stubs carry no baked oid/lfs; they self-heal at download.
         expect(m.hfModelFile?.oid).toBeUndefined();
-        expect(m.hfModelFile?.lfs).toBeUndefined();
+        expect(m.hfModelFile?.lfs?.oid).toMatch(/^[a-f0-9]{64}$/);
+        expect(m.hfModelFile?.lfs?.size).toBe(m.size);
       }
     });
 
@@ -1232,6 +1310,38 @@ describe('ModelStore', () => {
       const ids = modelStore.models.map(m => m.id);
       expect(ids).toContain('ggml-org/repo-b/b.gguf');
       expect(ids).not.toContain('ggml-org/repo-a/a.gguf');
+    });
+
+    it('refreshes an undownloaded identity but never repoints installed bytes', () => {
+      const oldCatalog = {rulesVersion: '2026-06-16.1', sha256: 'a'.repeat(64)};
+      const next = {
+        ...ruleA,
+        isRulePreset: true,
+        downloadUrl: 'new-pinned-url',
+        catalog: {rulesVersion: '2026-11-16.1', sha256: 'b'.repeat(64)},
+      };
+      modelStore.models = [
+        {
+          ...ruleA,
+          isRulePreset: true,
+          downloadUrl: 'old-pinned-url',
+          catalog: oldCatalog,
+        },
+      ];
+      modelStore.reconcilePresets([next]);
+      expect(modelStore.models[0].downloadUrl).toBe('new-pinned-url');
+      modelStore.models = [
+        {
+          ...ruleA,
+          isRulePreset: true,
+          isDownloaded: true,
+          downloadUrl: 'installed-url',
+          catalog: oldCatalog,
+        },
+      ];
+      modelStore.reconcilePresets([next]);
+      expect(modelStore.models[0].downloadUrl).toBe('installed-url');
+      expect(modelStore.models[0].catalog?.sha256).toBe('a'.repeat(64));
     });
 
     it('never prunes a downloaded rule preset even if dropped from the set', () => {
