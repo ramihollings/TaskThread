@@ -1,0 +1,813 @@
+{
+  "checkedAt": "2026-11-16T10:55:15.570Z",
+  "scope": "Actual DEBUG APK DEX audio wiring and compiled backup policy; no device/codec/production-release certification",
+  "expected": {
+    "versionName": "1.19.0",
+    "versionCode": "4",
+    "certificateSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
+  },
+  "buildLog": "/workspace/.taskthread-tools/premium/android-build.log",
+  "buildLogSha256": "f13f794c2bc05d9d21d6c5037e651a8cd04c4e1387ba53405bfefbb4f771da8c",
+  "editions": [
+    {
+      "edition": "prod",
+      "artifact": "/workspace/TaskThread/android/app/build/outputs/apk/prod/debug/app-prod-debug.apk",
+      "failures": [],
+      "bytes": 392324455,
+      "sha256": "55b0254e4facfbc2d501512cea29e84ae2e020a82a876d6018df6fc1d311b03d",
+      "modifiedAt": "2026-11-16T10:53:07.779Z",
+      "manifestEvidence": "/workspace/.taskthread-tools/premium/audio-prod-manifest-tree.txt",
+      "badgingEvidence": "/workspace/.taskthread-tools/premium/audio-prod-badging.txt",
+      "identity": {
+        "package": "com.taskthread.app",
+        "versionCode": "4",
+        "versionName": "1.19.0"
+      },
+      "productionReleaseGate": {
+        "expectedRejection": "Artifact is debuggable or value unreadable",
+        "acceptedForProduction": false
+      },
+      "signingEvidence": "/workspace/.taskthread-tools/premium/audio-prod-signing.txt",
+      "dex": [
+        {
+          "entry": "classes.dex",
+          "bytes": 13470576,
+          "sha256": "752b41f18e8c8678c587d9024d7292b540a23b2590eb2977d55ab197aa977e33",
+          "definedClasses": 7348
+        },
+        {
+          "entry": "classes10.dex",
+          "bytes": 190196,
+          "sha256": "3810606360e40a7ae2512e15e76db31d2eca8dbf0b6f6b299d6026ef92f41f18",
+          "definedClasses": 108
+        },
+        {
+          "entry": "classes11.dex",
+          "bytes": 67476,
+          "sha256": "0a2b319b3e3052dd3fbfd04c4fc9021a58c0bdbf765184c1bb605ca11afbed53",
+          "definedClasses": 29
+        },
+        {
+          "entry": "classes12.dex",
+          "bytes": 796568,
+          "sha256": "7736587be7cf91a0274c57426106d048e3c81fc904cd5bd9dbccfdc718cf7865",
+          "definedClasses": 566
+        },
+        {
+          "entry": "classes13.dex",
+          "bytes": 210780,
+          "sha256": "30e5232d99a0fde9609ac365650163e60e1c0c5c308e55fb81d5cf14fbb02ae0",
+          "definedClasses": 147
+        },
+        {
+          "entry": "classes14.dex",
+          "bytes": 134124,
+          "sha256": "2db59d988c9569154261b87a081d56708c89b487d94912e36f1cf735e665ddcc",
+          "definedClasses": 92
+        },
+        {
+          "entry": "classes15.dex",
+          "bytes": 126392,
+          "sha256": "9f34560a3239171fea1a912f2c63049814f90f4696324ea255a6db0017ae15ac",
+          "definedClasses": 88
+        },
+        {
+          "entry": "classes16.dex",
+          "bytes": 653788,
+          "sha256": "315f44dc7930ec680f94d91f29aca2c9439f48c5632e7d0d08ae4bfc666e3965",
+          "definedClasses": 430
+        },
+        {
+          "entry": "classes17.dex",
+          "bytes": 662308,
+          "sha256": "cecce6ef3948f6be2dc09ba87f08ec526bcae147243406cbdd8224a706f03082",
+          "definedClasses": 520
+        },
+        {
+          "entry": "classes18.dex",
+          "bytes": 30472,
+          "sha256": "6c79a10429310665fd0260687d3ba7f6cf38da9356928c997551d928bd73f81b",
+          "definedClasses": 14
+        },
+        {
+          "entry": "classes19.dex",
+          "bytes": 39756,
+          "sha256": "30fbf712aa3bab923d31d630f686e4dbec6f5185ee70069314dc9836e900c96e",
+          "definedClasses": 14
+        },
+        {
+          "entry": "classes2.dex",
+          "bytes": 235196,
+          "sha256": "4341f66b57e06aec00aaa42c0a53a522a77604cab2a568c1ee529e91c1afc41f",
+          "definedClasses": 157
+        },
+        {
+          "entry": "classes20.dex",
+          "bytes": 34244,
+          "sha256": "4ab7d9f1500c38ae2a24da9e11d3d04dea0f0f820a5f3beb8815d14744d74511",
+          "definedClasses": 9
+        },
+        {
+          "entry": "classes21.dex",
+          "bytes": 29388,
+          "sha256": "5b436cb88dc99a0c84a910c2cc498e7d9a755eaa62d3df4d351b0993823be2fc",
+          "definedClasses": 12
+        },
+        {
+          "entry": "classes22.dex",
+          "bytes": 6036,
+          "sha256": "8b044de252c5cb0d739414592e8967f6ce26e7b3c0e8867df5856f16c638887a",
+          "definedClasses": 8
+        },
+        {
+          "entry": "classes23.dex",
+          "bytes": 110108,
+          "sha256": "b296537995171dc86c4b25711245e4bfb1486fab563bcc364f471cd8a3e87e51",
+          "definedClasses": 62
+        },
+        {
+          "entry": "classes24.dex",
+          "bytes": 40608,
+          "sha256": "799f386fcc7765b12a346307c0e259f5ec9b3058700ec0793461c2c455923f11",
+          "definedClasses": 16
+        },
+        {
+          "entry": "classes25.dex",
+          "bytes": 11031000,
+          "sha256": "53275c8451af442bcf01bca20cee15022812985b00ec5aab4582344148389de9",
+          "definedClasses": 7916
+        },
+        {
+          "entry": "classes26.dex",
+          "bytes": 10612720,
+          "sha256": "b2e88993fa3f0f258ffed5d8cbca89731299c2aeae5b7d448a2d920ddbe36607",
+          "definedClasses": 8514
+        },
+        {
+          "entry": "classes27.dex",
+          "bytes": 11322848,
+          "sha256": "20c1c0048570b9201ab0adfbd626fb0306cebfc0f3d7824164a5eb37bb2caf6e",
+          "definedClasses": 10186
+        },
+        {
+          "entry": "classes28.dex",
+          "bytes": 2762956,
+          "sha256": "65ccf0d061d28dc90fca648da99b8cac96d74365fc44bf5a3b539f6562c6113a",
+          "definedClasses": 2630
+        },
+        {
+          "entry": "classes3.dex",
+          "bytes": 300644,
+          "sha256": "bf5f2520f8092c7aca717560c5e718549958e75e1596b8e0b12b30bfa742fead",
+          "definedClasses": 215
+        },
+        {
+          "entry": "classes4.dex",
+          "bytes": 179844,
+          "sha256": "816b2448f9716fc9eaa27bf5279adfd81f265b954ed3b586fe1efad1137b27ed",
+          "definedClasses": 111
+        },
+        {
+          "entry": "classes5.dex",
+          "bytes": 45196,
+          "sha256": "1517d26e5683009b2e1807c93fcc0c29f41dcd37ef1c9b1ecd05118575e72304",
+          "definedClasses": 36
+        },
+        {
+          "entry": "classes6.dex",
+          "bytes": 322472,
+          "sha256": "c467e2538b2dc3df359e1d42771634d10bd6f402107ce9c8c029ef0e1a39cae7",
+          "definedClasses": 191
+        },
+        {
+          "entry": "classes7.dex",
+          "bytes": 64040,
+          "sha256": "c9d2066c8ecb2e49912e59b5df40d3ba0db79cca9f0b44a2b27f261fbb59b412",
+          "definedClasses": 43
+        },
+        {
+          "entry": "classes8.dex",
+          "bytes": 101320,
+          "sha256": "9cb9aaf49103a1f91747e6909dc0aaa23d72ed2bae572ac134c6fc445fdcd166",
+          "definedClasses": 51
+        },
+        {
+          "entry": "classes9.dex",
+          "bytes": 150080,
+          "sha256": "59d7f59d103b46bee1101e42109d4c4ed28c4cc5ae53ec6584bb9e540165c477",
+          "definedClasses": 115
+        }
+      ],
+      "methods": [
+        {
+          "signature": "normalizeAudio(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/facebook/react/bridge/Promise;)V",
+          "implementationDex": "classes20.dex",
+          "specificationDex": "classes22.dex"
+        },
+        {
+          "signature": "cancelAudioNormalization(Ljava/lang/String;Lcom/facebook/react/bridge/Promise;)V",
+          "implementationDex": "classes20.dex",
+          "specificationDex": "classes22.dex"
+        }
+      ],
+      "registration": {
+        "host": "Lcom/taskthread/app/MainApplication$reactNativeHost$1;",
+        "packageDex": "classes20.dex",
+        "evidence": "/workspace/.taskthread-tools/premium/audio-prod-application-host.smali",
+        "module": "Lcom/taskthread/app/audio/AudioNormalizerModule;",
+        "generatedSpec": "Lcom/taskthread/app/specs/NativeAudioNormalizerSpec;"
+      },
+      "classEvidence": {
+        "module": "/workspace/.taskthread-tools/premium/audio-prod-module.smali",
+        "package": "/workspace/.taskthread-tools/premium/audio-prod-package.smali",
+        "spec": "/workspace/.taskthread-tools/premium/audio-prod-spec.smali"
+      },
+      "backup": {
+        "cloud-backup": {
+          "exclusions": [
+            {
+              "domain": "database",
+              "path": "downloads.db"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-wal"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-shm"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-journal"
+            },
+            {
+              "domain": "file",
+              "path": "models/"
+            },
+            {
+              "domain": "file",
+              "path": "tts/"
+            },
+            {
+              "domain": "file",
+              "path": "stt/"
+            },
+            {
+              "domain": "file",
+              "path": "meetings/"
+            },
+            {
+              "domain": "file",
+              "path": "documents/"
+            },
+            {
+              "domain": "file",
+              "path": "workspace/"
+            },
+            {
+              "domain": "file",
+              "path": "BridgeReactNativeDevBundle.js"
+            },
+            {
+              "domain": "file",
+              "path": "ReactNativeDevBundle.js"
+            },
+            {
+              "domain": "root",
+              "path": "code_cache/"
+            }
+          ]
+        },
+        "device-transfer": {
+          "exclusions": [
+            {
+              "domain": "database",
+              "path": "downloads.db"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-wal"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-shm"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-journal"
+            },
+            {
+              "domain": "file",
+              "path": "models/"
+            },
+            {
+              "domain": "file",
+              "path": "tts/"
+            },
+            {
+              "domain": "file",
+              "path": "stt/"
+            },
+            {
+              "domain": "file",
+              "path": "meetings/"
+            },
+            {
+              "domain": "file",
+              "path": "documents/"
+            },
+            {
+              "domain": "file",
+              "path": "workspace/"
+            },
+            {
+              "domain": "file",
+              "path": "BridgeReactNativeDevBundle.js"
+            },
+            {
+              "domain": "file",
+              "path": "ReactNativeDevBundle.js"
+            },
+            {
+              "domain": "root",
+              "path": "code_cache/"
+            }
+          ]
+        },
+        "legacy": {
+          "effectivePolicy": "meetings/ and stt/ excluded (explicitly or by include-only policy)",
+          "includes": [
+            {
+              "domain": "sharedpref",
+              "path": ".",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "database",
+              "path": ".",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "file",
+              "path": "profileInstalled",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "file",
+              "path": "db-migration-complete.flag",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "root",
+              "path": "taskthread.db",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "root",
+              "path": "taskthread.db-wal",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "root",
+              "path": "taskthread.db-shm",
+              "requireFlags": "clientSideEncryption"
+            }
+          ],
+          "excludes": [
+            {
+              "domain": "database",
+              "path": "downloads.db"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-wal"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-shm"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-journal"
+            }
+          ]
+        },
+        "manifestLinkedResources": {
+          "legacy": {
+            "id": "0x7f140002",
+            "file": "res/xml/backup_rules_legacy.xml"
+          },
+          "modern": {
+            "id": "0x7f140001",
+            "file": "res/xml/backup_rules_12_plus.xml"
+          }
+        },
+        "legacyEvidence": "/workspace/.taskthread-tools/premium/audio-prod-backup-legacy-tree.txt",
+        "modernEvidence": "/workspace/.taskthread-tools/premium/audio-prod-backup-modern-tree.txt"
+      },
+      "passed": true
+    },
+    {
+      "edition": "sideload",
+      "artifact": "/workspace/TaskThread/android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk",
+      "failures": [],
+      "bytes": 392416039,
+      "sha256": "ab94968123f1b70e9a963617bbd14cc68eddb29e105d7f6aac934087e8e023e8",
+      "modifiedAt": "2026-11-16T10:54:59.112Z",
+      "manifestEvidence": "/workspace/.taskthread-tools/premium/audio-sideload-manifest-tree.txt",
+      "badgingEvidence": "/workspace/.taskthread-tools/premium/audio-sideload-badging.txt",
+      "identity": {
+        "package": "com.taskthread.app.sideload",
+        "versionCode": "4",
+        "versionName": "1.19.0"
+      },
+      "productionReleaseGate": {
+        "expectedRejection": "Artifact is debuggable or value unreadable",
+        "acceptedForProduction": false
+      },
+      "signingEvidence": "/workspace/.taskthread-tools/premium/audio-sideload-signing.txt",
+      "dex": [
+        {
+          "entry": "classes.dex",
+          "bytes": 13470576,
+          "sha256": "752b41f18e8c8678c587d9024d7292b540a23b2590eb2977d55ab197aa977e33",
+          "definedClasses": 7348
+        },
+        {
+          "entry": "classes10.dex",
+          "bytes": 190196,
+          "sha256": "3810606360e40a7ae2512e15e76db31d2eca8dbf0b6f6b299d6026ef92f41f18",
+          "definedClasses": 108
+        },
+        {
+          "entry": "classes11.dex",
+          "bytes": 67476,
+          "sha256": "0a2b319b3e3052dd3fbfd04c4fc9021a58c0bdbf765184c1bb605ca11afbed53",
+          "definedClasses": 29
+        },
+        {
+          "entry": "classes12.dex",
+          "bytes": 796568,
+          "sha256": "7736587be7cf91a0274c57426106d048e3c81fc904cd5bd9dbccfdc718cf7865",
+          "definedClasses": 566
+        },
+        {
+          "entry": "classes13.dex",
+          "bytes": 210780,
+          "sha256": "30e5232d99a0fde9609ac365650163e60e1c0c5c308e55fb81d5cf14fbb02ae0",
+          "definedClasses": 147
+        },
+        {
+          "entry": "classes14.dex",
+          "bytes": 134124,
+          "sha256": "2db59d988c9569154261b87a081d56708c89b487d94912e36f1cf735e665ddcc",
+          "definedClasses": 92
+        },
+        {
+          "entry": "classes15.dex",
+          "bytes": 126392,
+          "sha256": "9f34560a3239171fea1a912f2c63049814f90f4696324ea255a6db0017ae15ac",
+          "definedClasses": 88
+        },
+        {
+          "entry": "classes16.dex",
+          "bytes": 653788,
+          "sha256": "315f44dc7930ec680f94d91f29aca2c9439f48c5632e7d0d08ae4bfc666e3965",
+          "definedClasses": 430
+        },
+        {
+          "entry": "classes17.dex",
+          "bytes": 662308,
+          "sha256": "cecce6ef3948f6be2dc09ba87f08ec526bcae147243406cbdd8224a706f03082",
+          "definedClasses": 520
+        },
+        {
+          "entry": "classes18.dex",
+          "bytes": 30476,
+          "sha256": "5117a5bd7e5d032bbd31f9fed527ce374ef76eba3c8bb280d0156de558098c3d",
+          "definedClasses": 14
+        },
+        {
+          "entry": "classes19.dex",
+          "bytes": 39760,
+          "sha256": "150c6f2fd974f6b5035fe7fc08e83ca9faa75fda7ee4d152841e7bed80d7a6a2",
+          "definedClasses": 14
+        },
+        {
+          "entry": "classes2.dex",
+          "bytes": 235196,
+          "sha256": "4341f66b57e06aec00aaa42c0a53a522a77604cab2a568c1ee529e91c1afc41f",
+          "definedClasses": 157
+        },
+        {
+          "entry": "classes20.dex",
+          "bytes": 34248,
+          "sha256": "358dacd4a34d6cdff5cad2a6b7e7cca1fa5b04dc14d57fb28fc85f481555fe66",
+          "definedClasses": 9
+        },
+        {
+          "entry": "classes21.dex",
+          "bytes": 41700,
+          "sha256": "ee88aa240721faca8b895cc40b17c98f18d053ce8c4c9f9badf0351dc103aaf3",
+          "definedClasses": 19
+        },
+        {
+          "entry": "classes22.dex",
+          "bytes": 6544,
+          "sha256": "66482467aea73fd1cedc2e1c87138186c91a94eec39b80d51c83dba4c8b2f46e",
+          "definedClasses": 9
+        },
+        {
+          "entry": "classes23.dex",
+          "bytes": 110112,
+          "sha256": "473f6bda30b3d3904ddd6a50774dfb4179172da93884c535a0d5c0a570d1d1b6",
+          "definedClasses": 62
+        },
+        {
+          "entry": "classes24.dex",
+          "bytes": 40612,
+          "sha256": "736f97fef6befbd0ef390e05126cdaa4c5a9b54208f5fd50fd1609a42a1ba73e",
+          "definedClasses": 16
+        },
+        {
+          "entry": "classes25.dex",
+          "bytes": 11031000,
+          "sha256": "53275c8451af442bcf01bca20cee15022812985b00ec5aab4582344148389de9",
+          "definedClasses": 7916
+        },
+        {
+          "entry": "classes26.dex",
+          "bytes": 10612720,
+          "sha256": "b2e88993fa3f0f258ffed5d8cbca89731299c2aeae5b7d448a2d920ddbe36607",
+          "definedClasses": 8514
+        },
+        {
+          "entry": "classes27.dex",
+          "bytes": 11322848,
+          "sha256": "20c1c0048570b9201ab0adfbd626fb0306cebfc0f3d7824164a5eb37bb2caf6e",
+          "definedClasses": 10186
+        },
+        {
+          "entry": "classes28.dex",
+          "bytes": 2762956,
+          "sha256": "65ccf0d061d28dc90fca648da99b8cac96d74365fc44bf5a3b539f6562c6113a",
+          "definedClasses": 2630
+        },
+        {
+          "entry": "classes3.dex",
+          "bytes": 300644,
+          "sha256": "bf5f2520f8092c7aca717560c5e718549958e75e1596b8e0b12b30bfa742fead",
+          "definedClasses": 215
+        },
+        {
+          "entry": "classes4.dex",
+          "bytes": 179844,
+          "sha256": "816b2448f9716fc9eaa27bf5279adfd81f265b954ed3b586fe1efad1137b27ed",
+          "definedClasses": 111
+        },
+        {
+          "entry": "classes5.dex",
+          "bytes": 45196,
+          "sha256": "1517d26e5683009b2e1807c93fcc0c29f41dcd37ef1c9b1ecd05118575e72304",
+          "definedClasses": 36
+        },
+        {
+          "entry": "classes6.dex",
+          "bytes": 322472,
+          "sha256": "c467e2538b2dc3df359e1d42771634d10bd6f402107ce9c8c029ef0e1a39cae7",
+          "definedClasses": 191
+        },
+        {
+          "entry": "classes7.dex",
+          "bytes": 64040,
+          "sha256": "c9d2066c8ecb2e49912e59b5df40d3ba0db79cca9f0b44a2b27f261fbb59b412",
+          "definedClasses": 43
+        },
+        {
+          "entry": "classes8.dex",
+          "bytes": 101320,
+          "sha256": "9cb9aaf49103a1f91747e6909dc0aaa23d72ed2bae572ac134c6fc445fdcd166",
+          "definedClasses": 51
+        },
+        {
+          "entry": "classes9.dex",
+          "bytes": 150080,
+          "sha256": "59d7f59d103b46bee1101e42109d4c4ed28c4cc5ae53ec6584bb9e540165c477",
+          "definedClasses": 115
+        }
+      ],
+      "methods": [
+        {
+          "signature": "normalizeAudio(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/facebook/react/bridge/Promise;)V",
+          "implementationDex": "classes20.dex",
+          "specificationDex": "classes22.dex"
+        },
+        {
+          "signature": "cancelAudioNormalization(Ljava/lang/String;Lcom/facebook/react/bridge/Promise;)V",
+          "implementationDex": "classes20.dex",
+          "specificationDex": "classes22.dex"
+        }
+      ],
+      "registration": {
+        "host": "Lcom/taskthread/app/MainApplication$reactNativeHost$1;",
+        "packageDex": "classes20.dex",
+        "evidence": "/workspace/.taskthread-tools/premium/audio-sideload-application-host.smali",
+        "module": "Lcom/taskthread/app/audio/AudioNormalizerModule;",
+        "generatedSpec": "Lcom/taskthread/app/specs/NativeAudioNormalizerSpec;"
+      },
+      "classEvidence": {
+        "module": "/workspace/.taskthread-tools/premium/audio-sideload-module.smali",
+        "package": "/workspace/.taskthread-tools/premium/audio-sideload-package.smali",
+        "spec": "/workspace/.taskthread-tools/premium/audio-sideload-spec.smali"
+      },
+      "backup": {
+        "cloud-backup": {
+          "exclusions": [
+            {
+              "domain": "database",
+              "path": "downloads.db"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-wal"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-shm"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-journal"
+            },
+            {
+              "domain": "file",
+              "path": "models/"
+            },
+            {
+              "domain": "file",
+              "path": "tts/"
+            },
+            {
+              "domain": "file",
+              "path": "stt/"
+            },
+            {
+              "domain": "file",
+              "path": "meetings/"
+            },
+            {
+              "domain": "file",
+              "path": "documents/"
+            },
+            {
+              "domain": "file",
+              "path": "workspace/"
+            },
+            {
+              "domain": "file",
+              "path": "BridgeReactNativeDevBundle.js"
+            },
+            {
+              "domain": "file",
+              "path": "ReactNativeDevBundle.js"
+            },
+            {
+              "domain": "root",
+              "path": "code_cache/"
+            }
+          ]
+        },
+        "device-transfer": {
+          "exclusions": [
+            {
+              "domain": "database",
+              "path": "downloads.db"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-wal"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-shm"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-journal"
+            },
+            {
+              "domain": "file",
+              "path": "models/"
+            },
+            {
+              "domain": "file",
+              "path": "tts/"
+            },
+            {
+              "domain": "file",
+              "path": "stt/"
+            },
+            {
+              "domain": "file",
+              "path": "meetings/"
+            },
+            {
+              "domain": "file",
+              "path": "documents/"
+            },
+            {
+              "domain": "file",
+              "path": "workspace/"
+            },
+            {
+              "domain": "file",
+              "path": "BridgeReactNativeDevBundle.js"
+            },
+            {
+              "domain": "file",
+              "path": "ReactNativeDevBundle.js"
+            },
+            {
+              "domain": "root",
+              "path": "code_cache/"
+            }
+          ]
+        },
+        "legacy": {
+          "effectivePolicy": "meetings/ and stt/ excluded (explicitly or by include-only policy)",
+          "includes": [
+            {
+              "domain": "sharedpref",
+              "path": ".",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "database",
+              "path": ".",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "file",
+              "path": "profileInstalled",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "file",
+              "path": "db-migration-complete.flag",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "root",
+              "path": "taskthread.db",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "root",
+              "path": "taskthread.db-wal",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "root",
+              "path": "taskthread.db-shm",
+              "requireFlags": "clientSideEncryption"
+            }
+          ],
+          "excludes": [
+            {
+              "domain": "database",
+              "path": "downloads.db"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-wal"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-shm"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-journal"
+            }
+          ]
+        },
+        "manifestLinkedResources": {
+          "legacy": {
+            "id": "0x7f140002",
+            "file": "res/xml/backup_rules_legacy.xml"
+          },
+          "modern": {
+            "id": "0x7f140001",
+            "file": "res/xml/backup_rules_12_plus.xml"
+          }
+        },
+        "legacyEvidence": "/workspace/.taskthread-tools/premium/audio-sideload-backup-legacy-tree.txt",
+        "modernEvidence": "/workspace/.taskthread-tools/premium/audio-sideload-backup-modern-tree.txt"
+      },
+      "passed": true
+    }
+  ],
+  "failures": [],
+  "passed": true
+}

@@ -1,0 +1,2154 @@
+{
+  "checkedAt": "2026-11-16T10:56:35.953Z",
+  "scope": "Actual DEBUG APK native document/bounded-file/share wiring, PDFBox resources and attributions, compiled share filters and backup policy; no device/performance/production-release certification",
+  "expected": {
+    "versionName": "1.19.0",
+    "versionCode": "4",
+    "certificateSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
+  },
+  "buildLog": "/workspace/.taskthread-tools/premium/android-build.log",
+  "buildLogSha256": "f13f794c2bc05d9d21d6c5037e651a8cd04c4e1387ba53405bfefbb4f771da8c",
+  "verifierSha256": "981c076550370ca312f9f29e0fbb18cd813dcedded2c03a34e0bf0746118d564",
+  "editions": [
+    {
+      "edition": "prod",
+      "artifact": "/workspace/TaskThread/android/app/build/outputs/apk/prod/debug/app-prod-debug.apk",
+      "bytes": 392324455,
+      "sha256": "55b0254e4facfbc2d501512cea29e84ae2e020a82a876d6018df6fc1d311b03d",
+      "modifiedAt": "2026-11-16T10:53:07.779Z",
+      "modules": [
+        {
+          "name": "DocumentExtractor",
+          "implementation": {
+            "type": "Lcom/taskthread/app/documents/DocumentExtractorModule;",
+            "dex": "classes18.dex"
+          },
+          "generatedSpec": {
+            "type": "Lcom/taskthread/app/specs/NativeDocumentExtractorSpec;",
+            "dex": "classes22.dex"
+          },
+          "signatures": [
+            "extractPdf(Ljava/lang/String;Ljava/lang/String;Lcom/facebook/react/bridge/Promise;)V",
+            "cancelExtraction(Ljava/lang/String;Lcom/facebook/react/bridge/Promise;)V"
+          ],
+          "registrationEvidence": "/workspace/.taskthread-tools/premium/workspace-prod-application-host.smali",
+          "classEvidence": [
+            "/workspace/.taskthread-tools/premium/workspace-prod-DocumentExtractor-module.smali",
+            "/workspace/.taskthread-tools/premium/workspace-prod-DocumentExtractor-package.smali",
+            "/workspace/.taskthread-tools/premium/workspace-prod-DocumentExtractor-spec.smali"
+          ]
+        },
+        {
+          "name": "BoundedFile",
+          "implementation": {
+            "type": "Lcom/taskthread/app/documents/BoundedFileModule;",
+            "dex": "classes18.dex"
+          },
+          "generatedSpec": {
+            "type": "Lcom/taskthread/app/specs/NativeBoundedFileSpec;",
+            "dex": "classes22.dex"
+          },
+          "signatures": [
+            "copyFile(Ljava/lang/String;Ljava/lang/String;DLjava/lang/String;Lcom/facebook/react/bridge/Promise;)V",
+            "cancelCopy(Ljava/lang/String;Lcom/facebook/react/bridge/Promise;)V"
+          ],
+          "registrationEvidence": "/workspace/.taskthread-tools/premium/workspace-prod-application-host.smali",
+          "classEvidence": [
+            "/workspace/.taskthread-tools/premium/workspace-prod-BoundedFile-module.smali",
+            "/workspace/.taskthread-tools/premium/workspace-prod-BoundedFile-package.smali",
+            "/workspace/.taskthread-tools/premium/workspace-prod-BoundedFile-spec.smali"
+          ]
+        },
+        {
+          "name": "ShareInbox",
+          "implementation": {
+            "type": "Lcom/taskthread/app/share/ShareInboxModule;",
+            "dex": "classes19.dex"
+          },
+          "generatedSpec": {
+            "type": "Lcom/taskthread/app/specs/NativeShareInboxSpec;",
+            "dex": "classes22.dex"
+          },
+          "signatures": [
+            "getPendingShares(Lcom/facebook/react/bridge/Promise;)V",
+            "dismissShare(Ljava/lang/String;Lcom/facebook/react/bridge/Promise;)V"
+          ],
+          "registrationEvidence": "/workspace/.taskthread-tools/premium/workspace-prod-application-host.smali",
+          "classEvidence": [
+            "/workspace/.taskthread-tools/premium/workspace-prod-ShareInbox-module.smali",
+            "/workspace/.taskthread-tools/premium/workspace-prod-ShareInbox-package.smali",
+            "/workspace/.taskthread-tools/premium/workspace-prod-ShareInbox-spec.smali"
+          ]
+        }
+      ],
+      "dex": [
+        {
+          "entry": "classes.dex",
+          "bytes": 13470576,
+          "sha256": "752b41f18e8c8678c587d9024d7292b540a23b2590eb2977d55ab197aa977e33",
+          "definedClasses": 7348
+        },
+        {
+          "entry": "classes10.dex",
+          "bytes": 190196,
+          "sha256": "3810606360e40a7ae2512e15e76db31d2eca8dbf0b6f6b299d6026ef92f41f18",
+          "definedClasses": 108
+        },
+        {
+          "entry": "classes11.dex",
+          "bytes": 67476,
+          "sha256": "0a2b319b3e3052dd3fbfd04c4fc9021a58c0bdbf765184c1bb605ca11afbed53",
+          "definedClasses": 29
+        },
+        {
+          "entry": "classes12.dex",
+          "bytes": 796568,
+          "sha256": "7736587be7cf91a0274c57426106d048e3c81fc904cd5bd9dbccfdc718cf7865",
+          "definedClasses": 566
+        },
+        {
+          "entry": "classes13.dex",
+          "bytes": 210780,
+          "sha256": "30e5232d99a0fde9609ac365650163e60e1c0c5c308e55fb81d5cf14fbb02ae0",
+          "definedClasses": 147
+        },
+        {
+          "entry": "classes14.dex",
+          "bytes": 134124,
+          "sha256": "2db59d988c9569154261b87a081d56708c89b487d94912e36f1cf735e665ddcc",
+          "definedClasses": 92
+        },
+        {
+          "entry": "classes15.dex",
+          "bytes": 126392,
+          "sha256": "9f34560a3239171fea1a912f2c63049814f90f4696324ea255a6db0017ae15ac",
+          "definedClasses": 88
+        },
+        {
+          "entry": "classes16.dex",
+          "bytes": 653788,
+          "sha256": "315f44dc7930ec680f94d91f29aca2c9439f48c5632e7d0d08ae4bfc666e3965",
+          "definedClasses": 430
+        },
+        {
+          "entry": "classes17.dex",
+          "bytes": 662308,
+          "sha256": "cecce6ef3948f6be2dc09ba87f08ec526bcae147243406cbdd8224a706f03082",
+          "definedClasses": 520
+        },
+        {
+          "entry": "classes18.dex",
+          "bytes": 30472,
+          "sha256": "6c79a10429310665fd0260687d3ba7f6cf38da9356928c997551d928bd73f81b",
+          "definedClasses": 14
+        },
+        {
+          "entry": "classes19.dex",
+          "bytes": 39756,
+          "sha256": "30fbf712aa3bab923d31d630f686e4dbec6f5185ee70069314dc9836e900c96e",
+          "definedClasses": 14
+        },
+        {
+          "entry": "classes2.dex",
+          "bytes": 235196,
+          "sha256": "4341f66b57e06aec00aaa42c0a53a522a77604cab2a568c1ee529e91c1afc41f",
+          "definedClasses": 157
+        },
+        {
+          "entry": "classes20.dex",
+          "bytes": 34244,
+          "sha256": "4ab7d9f1500c38ae2a24da9e11d3d04dea0f0f820a5f3beb8815d14744d74511",
+          "definedClasses": 9
+        },
+        {
+          "entry": "classes21.dex",
+          "bytes": 29388,
+          "sha256": "5b436cb88dc99a0c84a910c2cc498e7d9a755eaa62d3df4d351b0993823be2fc",
+          "definedClasses": 12
+        },
+        {
+          "entry": "classes22.dex",
+          "bytes": 6036,
+          "sha256": "8b044de252c5cb0d739414592e8967f6ce26e7b3c0e8867df5856f16c638887a",
+          "definedClasses": 8
+        },
+        {
+          "entry": "classes23.dex",
+          "bytes": 110108,
+          "sha256": "b296537995171dc86c4b25711245e4bfb1486fab563bcc364f471cd8a3e87e51",
+          "definedClasses": 62
+        },
+        {
+          "entry": "classes24.dex",
+          "bytes": 40608,
+          "sha256": "799f386fcc7765b12a346307c0e259f5ec9b3058700ec0793461c2c455923f11",
+          "definedClasses": 16
+        },
+        {
+          "entry": "classes25.dex",
+          "bytes": 11031000,
+          "sha256": "53275c8451af442bcf01bca20cee15022812985b00ec5aab4582344148389de9",
+          "definedClasses": 7916
+        },
+        {
+          "entry": "classes26.dex",
+          "bytes": 10612720,
+          "sha256": "b2e88993fa3f0f258ffed5d8cbca89731299c2aeae5b7d448a2d920ddbe36607",
+          "definedClasses": 8514
+        },
+        {
+          "entry": "classes27.dex",
+          "bytes": 11322848,
+          "sha256": "20c1c0048570b9201ab0adfbd626fb0306cebfc0f3d7824164a5eb37bb2caf6e",
+          "definedClasses": 10186
+        },
+        {
+          "entry": "classes28.dex",
+          "bytes": 2762956,
+          "sha256": "65ccf0d061d28dc90fca648da99b8cac96d74365fc44bf5a3b539f6562c6113a",
+          "definedClasses": 2630
+        },
+        {
+          "entry": "classes3.dex",
+          "bytes": 300644,
+          "sha256": "bf5f2520f8092c7aca717560c5e718549958e75e1596b8e0b12b30bfa742fead",
+          "definedClasses": 215
+        },
+        {
+          "entry": "classes4.dex",
+          "bytes": 179844,
+          "sha256": "816b2448f9716fc9eaa27bf5279adfd81f265b954ed3b586fe1efad1137b27ed",
+          "definedClasses": 111
+        },
+        {
+          "entry": "classes5.dex",
+          "bytes": 45196,
+          "sha256": "1517d26e5683009b2e1807c93fcc0c29f41dcd37ef1c9b1ecd05118575e72304",
+          "definedClasses": 36
+        },
+        {
+          "entry": "classes6.dex",
+          "bytes": 322472,
+          "sha256": "c467e2538b2dc3df359e1d42771634d10bd6f402107ce9c8c029ef0e1a39cae7",
+          "definedClasses": 191
+        },
+        {
+          "entry": "classes7.dex",
+          "bytes": 64040,
+          "sha256": "c9d2066c8ecb2e49912e59b5df40d3ba0db79cca9f0b44a2b27f261fbb59b412",
+          "definedClasses": 43
+        },
+        {
+          "entry": "classes8.dex",
+          "bytes": 101320,
+          "sha256": "9cb9aaf49103a1f91747e6909dc0aaa23d72ed2bae572ac134c6fc445fdcd166",
+          "definedClasses": 51
+        },
+        {
+          "entry": "classes9.dex",
+          "bytes": 150080,
+          "sha256": "59d7f59d103b46bee1101e42109d4c4ed28c4cc5ae53ec6584bb9e540165c477",
+          "definedClasses": 115
+        }
+      ],
+      "manifestEvidence": "/workspace/.taskthread-tools/premium/workspace-prod-manifest-tree.txt",
+      "badgingEvidence": "/workspace/.taskthread-tools/premium/workspace-prod-badging.txt",
+      "resourcesEvidence": "/workspace/.taskthread-tools/premium/workspace-prod-resource-table.txt",
+      "identity": {
+        "package": "com.taskthread.app",
+        "versionCode": "4",
+        "versionName": "1.19.0"
+      },
+      "productionReleaseGate": {
+        "acceptedForProduction": false,
+        "expectedRejection": "Artifact is debuggable or value unreadable"
+      },
+      "signingEvidence": "/workspace/.taskthread-tools/premium/workspace-prod-signing.txt",
+      "shareManifest": {
+        "activity": "com.taskthread.app.MainActivity",
+        "package": "com.taskthread.app",
+        "launchMode": "2",
+        "exported": true,
+        "action": "android.intent.action.SEND",
+        "mimeTypes": [
+          "application/pdf",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "audio/*",
+          "text/plain"
+        ]
+      },
+      "pdf": {
+        "library": "com.tom-roush:pdfbox-android:2.0.27.0",
+        "actualDefinitions": [
+          {
+            "type": "Lcom/tom_roush/pdfbox/pdmodel/PDDocument;",
+            "dex": "classes26.dex"
+          },
+          {
+            "type": "Lcom/tom_roush/pdfbox/text/PDFTextStripper;",
+            "dex": "classes26.dex"
+          },
+          {
+            "type": "Lcom/tom_roush/pdfbox/io/MemoryUsageSetting;",
+            "dex": "classes26.dex"
+          },
+          {
+            "type": "Lcom/tom_roush/pdfbox/android/PDFBoxResourceLoader;",
+            "dex": "classes26.dex"
+          }
+        ],
+        "extractionEvidence": "/workspace/.taskthread-tools/premium/workspace-prod-DocumentExtractor-module.smali",
+        "referenceAar": {
+          "path": "/workspace/.taskthread-tools/gradle/caches/modules-2/files-2.1/com.tom-roush/pdfbox-android/2.0.27.0/65a2f2b106b3d4ee37c5044cfc72384138bd60d4/pdfbox-android-2.0.27.0.aar",
+          "sha256": "30277f879cfd571db2a137582c95516a0d4ea6778e945519bc58ca93d57d88c7"
+        },
+        "resources": [
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/83pv-RKSJ-H",
+            "bytes": 7149,
+            "sha256": "8a4d60015eb64baa6a73646a9983e7c6b987c0ab06e7c8b4b7e35a32a9ef1449"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/90ms-RKSJ-H",
+            "bytes": 6139,
+            "sha256": "3e591fe1447fee58a8df9c4dcc52f42a134f014dc7884ebcf3cd64f5e02fcfe1"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/90ms-RKSJ-V",
+            "bytes": 4298,
+            "sha256": "f61fb56f9360bcd43850cfa094f83e933d274bba5894d5edb6b4c5f42abefe63"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/90msp-RKSJ-H",
+            "bytes": 6070,
+            "sha256": "824e53249249ebb3b67762cec9b814975b42d8311fa40795548ddf4fa79e4bec"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/90msp-RKSJ-V",
+            "bytes": 4281,
+            "sha256": "603f62a6aef8d2af13b6107734f43ecc4e3973d635b16bcf4677798fbd5cf60d"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/90pv-RKSJ-H",
+            "bytes": 7884,
+            "sha256": "560f4ee82591d5d3f818e094a15a9fd50a9285b11e5ae8735c6e07f10e2d0d24"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/90pv-RKSJ-V",
+            "bytes": 3784,
+            "sha256": "f635a43f916d59c40f4f22d03f6a9f986ecfbe06e40de0bdb59eb52279f1c382"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Add-RKSJ-H",
+            "bytes": 15107,
+            "sha256": "633343db1a48217594859e4beaac76958cff002b533bfbe03c5aa6280d7bffce"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Add-RKSJ-V",
+            "bytes": 3892,
+            "sha256": "28ee457da75ee57462428e5aceb6a3b36f8e4a76da5ffcb809b02dfba1059600"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-CNS1-0",
+            "bytes": 3898,
+            "sha256": "4d0fbf58240e829be555656c69ff5035df3c9b96e65ace4b88a36da25cfb1cc5"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-CNS1-1",
+            "bytes": 4071,
+            "sha256": "def350b60edc58bd83eae5f0fd4042c5ee396c6439243a5694ee72aaa3a64350"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-CNS1-2",
+            "bytes": 4091,
+            "sha256": "5508dc9163640b54e5ccac4c27ce7c5c41517d4527f05b19598fe021e50883ba"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-CNS1-3",
+            "bytes": 4191,
+            "sha256": "81a5ea00f07f4a7b4d9889e2b5eba58b457e9abb894d8ae5e2a3de6e5ed189f7"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-CNS1-4",
+            "bytes": 4211,
+            "sha256": "e0baf6d32584ac942075cc56bea708bbe2472a78083c5fc3bca8b42c79afd237"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-CNS1-5",
+            "bytes": 4211,
+            "sha256": "552cac06aafa81418c70f0c5f2c9f9ed4d59152a72e981d20b7d51fdbef494e4"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-CNS1-6",
+            "bytes": 4211,
+            "sha256": "9190f32e01d5aed99dbaf5db9ee325b83eb8ab2fce4c336f821e2d9061994fc6"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-CNS1-UCS2",
+            "bytes": 265146,
+            "sha256": "27eae250f6ce060b1d144c645d4176411b29cb2ef188d83cbe66811eb7997539"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-GB1-0",
+            "bytes": 3361,
+            "sha256": "dccee80c8763a28653e932953f55fb61a1b0776773855d63a286bc11a8c10128"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-GB1-1",
+            "bytes": 3515,
+            "sha256": "7b2530073fe760ff0bbd08938ca199a224caeb574d3f7d14be84ec32649a17d7"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-GB1-2",
+            "bytes": 4469,
+            "sha256": "d94c753cfdac8a00b9934306a26e4f139a4286d5ffc83d773561e3878d0273b9"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-GB1-3",
+            "bytes": 4468,
+            "sha256": "b86dfcca26dd1de22e57efa4a6f331c571e572fe172644318d1bc573dfa10b90"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-GB1-4",
+            "bytes": 5020,
+            "sha256": "eda6981ec7fb1df6e85b9c3ad85cab4a95997c012166356e7083e23ec755ec36"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-GB1-5",
+            "bytes": 5120,
+            "sha256": "c33f09da6fafc29259b853ad73177e8e2161b099621127690a7643038b6047d2"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-GB1-UCS2",
+            "bytes": 231913,
+            "sha256": "039bec9e3e378ba479b5fe458aed57743d2d469d037ea5489a9f86c40c09e997"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-0",
+            "bytes": 3410,
+            "sha256": "c63388ab8d18d5cbbf9911b10329d057d60e1e9295b5644941e00fc8f8489452"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-1",
+            "bytes": 3411,
+            "sha256": "9c93b77ac7de09ab1510e3d3b36c2ea64ab98d4b95938e5b5b83f1bf061ba391"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-2",
+            "bytes": 3449,
+            "sha256": "51abc4a77a662306a66a1fadcb0d0e7526dbee73533b5aed266471177ee26076"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-3",
+            "bytes": 3459,
+            "sha256": "b9241616bb96a3e76993787f986da7dcacf5e381ab79293e607864621ee1df16"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-4",
+            "bytes": 3937,
+            "sha256": "43a9cdb72943d9522cd7d8a75a9b5f6674e3fa4e076b1df3792957619f089dd9"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-5",
+            "bytes": 4317,
+            "sha256": "bb027d172491e320104b4d5ba8e4e9a80e3cadc15cc1cac97dc64de741ed202e"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-6",
+            "bytes": 4537,
+            "sha256": "284f546fd6a6d41a4df764b00ccae5a62f4bd7c5f156140d45e23abc581f3acd"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-7",
+            "bytes": 4444,
+            "sha256": "7290cf1ef3c5f4c1d2efd7c6ef32c18fafc33ded7154b99b37386aa8b3b7ccdd"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-UCS2",
+            "bytes": 284124,
+            "sha256": "0e392f53d43bfb3e26ee459bd198e133faf61f97ddcc980e433a8965632c3671"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan2-0",
+            "bytes": 3237,
+            "sha256": "e7c0a1a9eed5971c2b7cbfa9684d578a82facb14eb00e904e4fe2b885df417d1"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Korea1-0",
+            "bytes": 3502,
+            "sha256": "6ef218726585b71e563a23d9978d47df58c40ca6fe7e77954af4c2ea5b28fd26"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Korea1-1",
+            "bytes": 4158,
+            "sha256": "d1e84a360208a70d1eb50e2d751bfd9eaca7f2806365831839505744eb7ea096"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Korea1-2",
+            "bytes": 4157,
+            "sha256": "b9ca3d49b1d36eb883fb878aecc88120ebb227f01a463866e2fc0b2aa6ca9ef0"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Korea1-UCS2",
+            "bytes": 146880,
+            "sha256": "aa7cfb680fdafa53e9d9ec054309d56611eb0e568c99e1c1895efb3c94743f6d"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/B5pc-H",
+            "bytes": 7616,
+            "sha256": "bdd5f880359612ec71fd3bee930ab4ee2a550fbe7193ae1a0cba727f3b37314b"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/B5pc-V",
+            "bytes": 3005,
+            "sha256": "6ea096eb62f99ca54fdefc036bfb21058ba1664fc263411f5f7d3d3307e3c690"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/CNS-EUC-H",
+            "bytes": 12315,
+            "sha256": "5bcb99e1829ce797c246462cf79c1e484223449355b4f91070046c7c804ef0eb"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/CNS-EUC-V",
+            "bytes": 13347,
+            "sha256": "4e9dd5c2bac3283d7d582dc69c5b2fc1de612ae5d2ed2d257bf48a69c1b06bb5"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/ETen-B5-H",
+            "bytes": 7772,
+            "sha256": "b885a24a86a0adee73c724b636facce5b33351155bc26adb320a797afee1effa"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/ETen-B5-V",
+            "bytes": 3043,
+            "sha256": "c8ec6c4af760c07e3b46ed0d586f87a28278518f3adab17bbf78180e16c0bee9"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/ETenms-B5-H",
+            "bytes": 2798,
+            "sha256": "98f7bc74c7accb0341398d2d949a4953528f25d38d070ba51d028da1bc3df40c"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/ETenms-B5-V",
+            "bytes": 3110,
+            "sha256": "283856f9060d23ad6006cd84dbc22213ac70e83674d96288e3f35e8f2ba8bee9"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/EUC-H",
+            "bytes": 5144,
+            "sha256": "02fc3b4034a9550084439ecf24a9cb2a057840cd4c20ff377a8245f0d7fa2f58"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/EUC-V",
+            "bytes": 3292,
+            "sha256": "beaf35ca3bc2ad1bbe3d87a295f80393425c347bca7ad33e68958908f04079a9"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Ext-RKSJ-H",
+            "bytes": 15676,
+            "sha256": "ea4cbe2526a53486e48ab7acbb075e29fd8cdee2b056133610854af1510962ab"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Ext-RKSJ-V",
+            "bytes": 3550,
+            "sha256": "d943e0ae518c2bc1eea6b39dfcfab69c396bbdbdbf913c3c070f1cf3d83d54ae"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GB-EUC-H",
+            "bytes": 4496,
+            "sha256": "fa25c5791620ed8dae9d7f199c2c415d4d4b84971f85069ba9802efc2fb054bf"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GB-EUC-V",
+            "bytes": 3169,
+            "sha256": "714c9658f04d00c2ecf40a8c61765fada60122b3ea42cc77698f971d5b5d6cb1"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GBK-EUC-H",
+            "bytes": 83171,
+            "sha256": "9a5dd798943b1a022cc04569c9b219d89b1f2dc11ae3346433d8e5dd55fa518b"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GBK-EUC-V",
+            "bytes": 3158,
+            "sha256": "3f517d357c3aa087361728eddc09f099673eb50896610a56efe5aae400a1d8c6"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GBK2K-H",
+            "bytes": 90995,
+            "sha256": "94b54de60a7949d1ad6d7eafd5fa27f71c9adb5178854fa51a0e4453b7c86381"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GBK2K-V",
+            "bytes": 3551,
+            "sha256": "a78c093fd20cd6518259803c83981308e11d2a6755e2b0b354a85ae67c2251a3"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GBKp-EUC-H",
+            "bytes": 83152,
+            "sha256": "6d69b495381489ee27ce375c4874177e96a20e106331d8d90429d27140e77e16"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GBKp-EUC-V",
+            "bytes": 3164,
+            "sha256": "18ac591fe2129fbbcfcef9b8bbd485e97e5348c492aefc31c2472018a14cb3a7"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GBpc-EUC-H",
+            "bytes": 4524,
+            "sha256": "bb641407340acf3d86ef6c32938799c7b6785e10dcdd539d159d88992fc6c935"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GBpc-EUC-V",
+            "bytes": 3181,
+            "sha256": "80545181928392bcfac425cf3badb115f9b5ede9fbf3ca894e8a2e54a6c0a84b"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/H",
+            "bytes": 5010,
+            "sha256": "6a9a490592a6a014b61b8e778da66f27f837558e4de8b40081c821909afd88cf"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/HKscs-B5-H",
+            "bytes": 23322,
+            "sha256": "a9d484d9038eebfe056cab89af9304537b94cbe2c56031dbb64c1578391bc8d0"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/HKscs-B5-V",
+            "bytes": 3030,
+            "sha256": "fc31fafb887a9af37eed4d1170d1ca6067140c2665b3214e95516a7ccbc7f1ac"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Identity-H",
+            "bytes": 7889,
+            "sha256": "866c40836b501ddc098d4077d8d31e8ab8f4b9f9842db91ea9acf87488e6d7c1"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Identity-V",
+            "bytes": 2688,
+            "sha256": "1c5ae69b98af36325cc8539f4cbe4d041f8b55b497b1e9ea45b3a75c484ed5c2"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/KSC-EUC-H",
+            "bytes": 11797,
+            "sha256": "4aa1c382cc5c291e9af14db1a35f8e1a5ddc8507420fdcc16dfb8bd0d9537184"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/KSC-EUC-V",
+            "bytes": 3105,
+            "sha256": "963ae7419ae0c87e2d9b56bda40446af4e46453f27a4384bc8b3e8106fee51b4"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/KSCms-UHC-H",
+            "bytes": 16009,
+            "sha256": "94ea4aeb4aff7b75dea32fa5425fef6f9a2859d99d001e874fb7948f672ffbb2"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/KSCms-UHC-HW-H",
+            "bytes": 16005,
+            "sha256": "317ddb148acf62c396f9610ddabcccb7fb4d8035af247c60184ae8dcaa969eff"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/KSCms-UHC-HW-V",
+            "bytes": 3118,
+            "sha256": "d3628080a1e9ea9ba388fc65c3d2ebd80e7f297b3916495ecc57e977dfdbd10f"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/KSCms-UHC-V",
+            "bytes": 3119,
+            "sha256": "eb999e7aedff28d89a21c6c3f57d4450dd68054a1f40fa39e0259afad3a6e5cc"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/KSCpc-EUC-H",
+            "bytes": 12624,
+            "sha256": "43f20e1fc1b09caf46e0756ace2ac4ee8fb9380c32ab83f18dc2eb608c84c92b"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/KSCpc-EUC-V",
+            "bytes": 3117,
+            "sha256": "4fbf738a8f5a2509d576b76b1c0f4a025ee30ceb0918f318098ae55e4aa8870a"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniCNS-UCS2-H",
+            "bytes": 326418,
+            "sha256": "66d61241fc5753ad3552a323cb9a19df13d7fe8f20d93b4ff3ffdbd612f95c66"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniCNS-UCS2-V",
+            "bytes": 3040,
+            "sha256": "bcab0409b46fbe543702385af21fcb157a3a48dfdf1c8339b9c207cd475c749a"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniCNS-UTF16-H",
+            "bytes": 252742,
+            "sha256": "72ca52e339289db8d99f0efec1deda556a21c8aa24ca90b2b286542f1791a3c6"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniCNS-UTF16-V",
+            "bytes": 3029,
+            "sha256": "9a569876c221587c192ba1051747dddc31025b295380a69e75d7c43652eb336e"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniGB-UCS2-H",
+            "bytes": 274452,
+            "sha256": "4603049c11199a18eadde1bb868cb9e8fb77b48f9f94cc1a8479dc575dfbe7d7"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniGB-UCS2-V",
+            "bytes": 3236,
+            "sha256": "2c244746379aab24392bc55faba4970fa536ee3c2c116c9126f4e8f97cd5b59b"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniGB-UTF16-H",
+            "bytes": 199956,
+            "sha256": "5bd239e20b678428318efb1ba3085c5ff19ea3c82dc4d9ea790efe46aa6bff81"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniGB-UTF16-V",
+            "bytes": 3130,
+            "sha256": "d5f7dd7c6ddd6b5d39a971a728c5d721fc1786227b3f1725bf8d26ce6dd530a4"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniJIS-UCS2-H",
+            "bytes": 168666,
+            "sha256": "25a5fa588b689c13501498d08d34866b77c42582e6299a4e223849db9281e86b"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniJIS-UCS2-HW-H",
+            "bytes": 2889,
+            "sha256": "3008e520b23f8d3838f2463efb1a9842f66adca29cbecf15cd6bda1955788e57"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniJIS-UCS2-HW-V",
+            "bytes": 6660,
+            "sha256": "45d7bd6e0cbf31853e3b517d5b6d2939e0831d86ca4318887a059967b9512545"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniJIS-UCS2-V",
+            "bytes": 6578,
+            "sha256": "cf815152be6bee432087f63fba26345b581d718c7ce5ba4560fd6ebde8f2ad2a"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniJIS-UTF16-H",
+            "bytes": 187728,
+            "sha256": "d2fd8b3c6001ea398c04e0f910e0bc63819405e5ae63a167d93d2a2160466afa"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniJIS-UTF16-V",
+            "bytes": 5762,
+            "sha256": "f18385a7fdf57183091f9cadc8fbfbf27712284934f04ae44f3a4d3bdefa032f"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniKS-UCS2-H",
+            "bytes": 166078,
+            "sha256": "bd4277d5ae23f3a92252cc54e6449c240d25c918c3b91f6abbccb1a2be4b9acf"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniKS-UCS2-V",
+            "bytes": 3145,
+            "sha256": "904f9c063ab89075b09bf2c471cfc2ac4db6604c3a2ae29a08c9c37761a353e4"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniKS-UTF16-H",
+            "bytes": 122974,
+            "sha256": "ddd37676e3ae5ced89062cd2c8c859dda4363f5a835c16aca989855f47b1f70c"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniKS-UTF16-V",
+            "bytes": 3099,
+            "sha256": "334ae271967e8bc786efd35283c615e99c23052b43e15039cc656b8954ee2a18"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/V",
+            "bytes": 3268,
+            "sha256": "8eea3990962a4c5dd9565fcdfd30497747b6004940bb8d71fa2e0b0669eb9237"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/unicode/Scripts.txt",
+            "bytes": 166719,
+            "sha256": "47744a58fa24e82df8258ea1e866a058ae87f9f78304964cf1ddad0a3657bfd8"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Courier-Bold.afm",
+            "bytes": 15675,
+            "sha256": "1e86f0a949e316c08df32adc2fc2e2a92ed9902ffd54e3516e5a66a32db856da"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Courier-BoldOblique.afm",
+            "bytes": 15741,
+            "sha256": "e1349f5f306b16338972eaf7f43d7913535cc075a15189b5f3efc841aee3d02e"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Courier-Oblique.afm",
+            "bytes": 15783,
+            "sha256": "9e3494b4abb127a6586c095a377924514dd6956973f8f3b0bd7d6d00fcc89ea6"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Courier.afm",
+            "bytes": 15677,
+            "sha256": "e72833dda79161e3aaf385adfeb59c61c89a4a3e184f27d21c178056eea30e17"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Helvetica-Bold.afm",
+            "bytes": 72096,
+            "sha256": "59ac93091bc7e76eb6baf60210526a4df88fe107dd5e13eb0ae70c9fc6d91fb9"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Helvetica-BoldOblique.afm",
+            "bytes": 72192,
+            "sha256": "1f848276efd76c0e5020ef98ccb459005f5a022f56cb8579e52c98e33ffab03b"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Helvetica-Oblique.afm",
+            "bytes": 77443,
+            "sha256": "8c00ac46ca5963df22d4fc1153ea1246c8778475820378640c8d54d4fd3a46fe"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Helvetica.afm",
+            "bytes": 77343,
+            "sha256": "5654761eab868ccb3080122accf13b4fb79edf37af09e1c57a881c35c334ee03"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Symbol.afm",
+            "bytes": 9953,
+            "sha256": "13eeef80def2f9a8d3a31a980731376823e8b48340ff3891ffc1cc0299c0b4fe"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Times-Bold.afm",
+            "bytes": 66839,
+            "sha256": "37efa084183acfb06f45ad73bd75f6dd09b20d1e498c66ce1b9aa72b00db4ac7"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Times-BoldItalic.afm",
+            "bytes": 62026,
+            "sha256": "1bf83cee5300d4de1ce90681a2a2d70fd1876c664e91c1c4c6b6b5b12873b6da"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Times-Italic.afm",
+            "bytes": 68995,
+            "sha256": "2f34d3bc49530532daa690aec165b68368162d4c27d24fbe6a3fb24aae49a74a"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Times-Roman.afm",
+            "bytes": 62879,
+            "sha256": "b6dbde33196ff61f051f8468fb81a0dece63997a80b7fba058e8295f49480026"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/ZapfDingbats.afm",
+            "bytes": 9752,
+            "sha256": "d3e7b9f6366ab0df06acbb217c8586c5962ff2efbd4e1b5566c7eaf5b745dd41"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/glyphlist/additional.txt",
+            "bytes": 3472,
+            "sha256": "b4329742fc6c6d35ecf66fb7ae23099b2a8274f43a7a96fd8b5a6b79090cd9de"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/glyphlist/glyphlist.txt",
+            "bytes": 78111,
+            "sha256": "4f71046e46ced81d1e636d595a372fcb63d4696444c497ef1c59224478745351"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/glyphlist/zapfdingbats.txt",
+            "bytes": 3923,
+            "sha256": "e1afd7b8676d20a5b25a92342ad59e209ee6722708d1f7892353fa4e0fd879c7"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/text/BidiMirroring.txt",
+            "bytes": 24691,
+            "sha256": "350d1302116194b0b21def287434b55c5088098fbc726e879f7420a391965643"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/ttf/LiberationSans-Regular.ttf",
+            "bytes": 410712,
+            "sha256": "76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8"
+          }
+        ],
+        "licenses": [
+          {
+            "entry": "assets/licenses/pdfbox-android-LICENSE.txt",
+            "bytes": 16295,
+            "sha256": "8ceed6051cbd7f6d5d56bad8ca5e73f0414fb13cbe0c4170f7c4c9beaa1a7679"
+          },
+          {
+            "entry": "assets/licenses/pdfbox-android-NOTICE.txt",
+            "bytes": 652,
+            "sha256": "8191c60848b9e5666a1ee50a65a7f6eab7339dc1ea20b52092f3eac5ef10d0cd"
+          }
+        ]
+      },
+      "boundedCopy": {
+        "moduleEvidence": "/workspace/.taskthread-tools/premium/workspace-prod-BoundedFile-module.smali",
+        "streamEvidence": "/workspace/.taskthread-tools/premium/workspace-prod-bounded-streams.smali",
+        "actualCopySignature": "public final copy(Ljava/io/InputStream;Ljava/io/OutputStream;JLkotlin/jvm/functions/Function0;)J",
+        "note": "Actual read/length-check/write instructions verified; parser/provider runtime behavior remains covered by tests/device validation."
+      },
+      "shareIntake": {
+        "activityEvidence": "/workspace/.taskthread-tools/premium/workspace-prod-main-activity.smali",
+        "inboxEvidence": "/workspace/.taskthread-tools/premium/workspace-prod-share-inbox.smali",
+        "cache": {
+          "root": "Context.getCacheDir()/thread-shares",
+          "backup": "Android cache directories are excluded from Auto Backup and device transfer; no file-domain exclusion is required."
+        }
+      },
+      "backup": {
+        "cloud-backup": {
+          "exclusions": [
+            {
+              "domain": "database",
+              "path": "downloads.db"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-wal"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-shm"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-journal"
+            },
+            {
+              "domain": "file",
+              "path": "models/"
+            },
+            {
+              "domain": "file",
+              "path": "tts/"
+            },
+            {
+              "domain": "file",
+              "path": "stt/"
+            },
+            {
+              "domain": "file",
+              "path": "meetings/"
+            },
+            {
+              "domain": "file",
+              "path": "documents/"
+            },
+            {
+              "domain": "file",
+              "path": "workspace/"
+            },
+            {
+              "domain": "file",
+              "path": "BridgeReactNativeDevBundle.js"
+            },
+            {
+              "domain": "file",
+              "path": "ReactNativeDevBundle.js"
+            },
+            {
+              "domain": "root",
+              "path": "code_cache/"
+            }
+          ]
+        },
+        "device-transfer": {
+          "exclusions": [
+            {
+              "domain": "database",
+              "path": "downloads.db"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-wal"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-shm"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-journal"
+            },
+            {
+              "domain": "file",
+              "path": "models/"
+            },
+            {
+              "domain": "file",
+              "path": "tts/"
+            },
+            {
+              "domain": "file",
+              "path": "stt/"
+            },
+            {
+              "domain": "file",
+              "path": "meetings/"
+            },
+            {
+              "domain": "file",
+              "path": "documents/"
+            },
+            {
+              "domain": "file",
+              "path": "workspace/"
+            },
+            {
+              "domain": "file",
+              "path": "BridgeReactNativeDevBundle.js"
+            },
+            {
+              "domain": "file",
+              "path": "ReactNativeDevBundle.js"
+            },
+            {
+              "domain": "root",
+              "path": "code_cache/"
+            }
+          ]
+        },
+        "legacy": {
+          "effectivePolicy": "documents/, workspace/, meetings/, stt/ and tts/ excluded (explicitly or by include-only policy)",
+          "includes": [
+            {
+              "domain": "sharedpref",
+              "path": ".",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "database",
+              "path": ".",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "file",
+              "path": "profileInstalled",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "file",
+              "path": "db-migration-complete.flag",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "root",
+              "path": "taskthread.db",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "root",
+              "path": "taskthread.db-wal",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "root",
+              "path": "taskthread.db-shm",
+              "requireFlags": "clientSideEncryption"
+            }
+          ],
+          "excludes": [
+            {
+              "domain": "database",
+              "path": "downloads.db"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-wal"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-shm"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-journal"
+            }
+          ]
+        },
+        "resources": {
+          "legacy": {
+            "id": "0x7f140002",
+            "file": "res/xml/backup_rules_legacy.xml"
+          },
+          "modern": {
+            "id": "0x7f140001",
+            "file": "res/xml/backup_rules_12_plus.xml"
+          }
+        },
+        "evidence": [
+          "/workspace/.taskthread-tools/premium/workspace-prod-backup-legacy.txt",
+          "/workspace/.taskthread-tools/premium/workspace-prod-backup-modern.txt"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "edition": "sideload",
+      "artifact": "/workspace/TaskThread/android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk",
+      "bytes": 392416039,
+      "sha256": "ab94968123f1b70e9a963617bbd14cc68eddb29e105d7f6aac934087e8e023e8",
+      "modifiedAt": "2026-11-16T10:54:59.112Z",
+      "modules": [
+        {
+          "name": "DocumentExtractor",
+          "implementation": {
+            "type": "Lcom/taskthread/app/documents/DocumentExtractorModule;",
+            "dex": "classes18.dex"
+          },
+          "generatedSpec": {
+            "type": "Lcom/taskthread/app/specs/NativeDocumentExtractorSpec;",
+            "dex": "classes22.dex"
+          },
+          "signatures": [
+            "extractPdf(Ljava/lang/String;Ljava/lang/String;Lcom/facebook/react/bridge/Promise;)V",
+            "cancelExtraction(Ljava/lang/String;Lcom/facebook/react/bridge/Promise;)V"
+          ],
+          "registrationEvidence": "/workspace/.taskthread-tools/premium/workspace-sideload-application-host.smali",
+          "classEvidence": [
+            "/workspace/.taskthread-tools/premium/workspace-sideload-DocumentExtractor-module.smali",
+            "/workspace/.taskthread-tools/premium/workspace-sideload-DocumentExtractor-package.smali",
+            "/workspace/.taskthread-tools/premium/workspace-sideload-DocumentExtractor-spec.smali"
+          ]
+        },
+        {
+          "name": "BoundedFile",
+          "implementation": {
+            "type": "Lcom/taskthread/app/documents/BoundedFileModule;",
+            "dex": "classes18.dex"
+          },
+          "generatedSpec": {
+            "type": "Lcom/taskthread/app/specs/NativeBoundedFileSpec;",
+            "dex": "classes22.dex"
+          },
+          "signatures": [
+            "copyFile(Ljava/lang/String;Ljava/lang/String;DLjava/lang/String;Lcom/facebook/react/bridge/Promise;)V",
+            "cancelCopy(Ljava/lang/String;Lcom/facebook/react/bridge/Promise;)V"
+          ],
+          "registrationEvidence": "/workspace/.taskthread-tools/premium/workspace-sideload-application-host.smali",
+          "classEvidence": [
+            "/workspace/.taskthread-tools/premium/workspace-sideload-BoundedFile-module.smali",
+            "/workspace/.taskthread-tools/premium/workspace-sideload-BoundedFile-package.smali",
+            "/workspace/.taskthread-tools/premium/workspace-sideload-BoundedFile-spec.smali"
+          ]
+        },
+        {
+          "name": "ShareInbox",
+          "implementation": {
+            "type": "Lcom/taskthread/app/share/ShareInboxModule;",
+            "dex": "classes19.dex"
+          },
+          "generatedSpec": {
+            "type": "Lcom/taskthread/app/specs/NativeShareInboxSpec;",
+            "dex": "classes22.dex"
+          },
+          "signatures": [
+            "getPendingShares(Lcom/facebook/react/bridge/Promise;)V",
+            "dismissShare(Ljava/lang/String;Lcom/facebook/react/bridge/Promise;)V"
+          ],
+          "registrationEvidence": "/workspace/.taskthread-tools/premium/workspace-sideload-application-host.smali",
+          "classEvidence": [
+            "/workspace/.taskthread-tools/premium/workspace-sideload-ShareInbox-module.smali",
+            "/workspace/.taskthread-tools/premium/workspace-sideload-ShareInbox-package.smali",
+            "/workspace/.taskthread-tools/premium/workspace-sideload-ShareInbox-spec.smali"
+          ]
+        }
+      ],
+      "dex": [
+        {
+          "entry": "classes.dex",
+          "bytes": 13470576,
+          "sha256": "752b41f18e8c8678c587d9024d7292b540a23b2590eb2977d55ab197aa977e33",
+          "definedClasses": 7348
+        },
+        {
+          "entry": "classes10.dex",
+          "bytes": 190196,
+          "sha256": "3810606360e40a7ae2512e15e76db31d2eca8dbf0b6f6b299d6026ef92f41f18",
+          "definedClasses": 108
+        },
+        {
+          "entry": "classes11.dex",
+          "bytes": 67476,
+          "sha256": "0a2b319b3e3052dd3fbfd04c4fc9021a58c0bdbf765184c1bb605ca11afbed53",
+          "definedClasses": 29
+        },
+        {
+          "entry": "classes12.dex",
+          "bytes": 796568,
+          "sha256": "7736587be7cf91a0274c57426106d048e3c81fc904cd5bd9dbccfdc718cf7865",
+          "definedClasses": 566
+        },
+        {
+          "entry": "classes13.dex",
+          "bytes": 210780,
+          "sha256": "30e5232d99a0fde9609ac365650163e60e1c0c5c308e55fb81d5cf14fbb02ae0",
+          "definedClasses": 147
+        },
+        {
+          "entry": "classes14.dex",
+          "bytes": 134124,
+          "sha256": "2db59d988c9569154261b87a081d56708c89b487d94912e36f1cf735e665ddcc",
+          "definedClasses": 92
+        },
+        {
+          "entry": "classes15.dex",
+          "bytes": 126392,
+          "sha256": "9f34560a3239171fea1a912f2c63049814f90f4696324ea255a6db0017ae15ac",
+          "definedClasses": 88
+        },
+        {
+          "entry": "classes16.dex",
+          "bytes": 653788,
+          "sha256": "315f44dc7930ec680f94d91f29aca2c9439f48c5632e7d0d08ae4bfc666e3965",
+          "definedClasses": 430
+        },
+        {
+          "entry": "classes17.dex",
+          "bytes": 662308,
+          "sha256": "cecce6ef3948f6be2dc09ba87f08ec526bcae147243406cbdd8224a706f03082",
+          "definedClasses": 520
+        },
+        {
+          "entry": "classes18.dex",
+          "bytes": 30476,
+          "sha256": "5117a5bd7e5d032bbd31f9fed527ce374ef76eba3c8bb280d0156de558098c3d",
+          "definedClasses": 14
+        },
+        {
+          "entry": "classes19.dex",
+          "bytes": 39760,
+          "sha256": "150c6f2fd974f6b5035fe7fc08e83ca9faa75fda7ee4d152841e7bed80d7a6a2",
+          "definedClasses": 14
+        },
+        {
+          "entry": "classes2.dex",
+          "bytes": 235196,
+          "sha256": "4341f66b57e06aec00aaa42c0a53a522a77604cab2a568c1ee529e91c1afc41f",
+          "definedClasses": 157
+        },
+        {
+          "entry": "classes20.dex",
+          "bytes": 34248,
+          "sha256": "358dacd4a34d6cdff5cad2a6b7e7cca1fa5b04dc14d57fb28fc85f481555fe66",
+          "definedClasses": 9
+        },
+        {
+          "entry": "classes21.dex",
+          "bytes": 41700,
+          "sha256": "ee88aa240721faca8b895cc40b17c98f18d053ce8c4c9f9badf0351dc103aaf3",
+          "definedClasses": 19
+        },
+        {
+          "entry": "classes22.dex",
+          "bytes": 6544,
+          "sha256": "66482467aea73fd1cedc2e1c87138186c91a94eec39b80d51c83dba4c8b2f46e",
+          "definedClasses": 9
+        },
+        {
+          "entry": "classes23.dex",
+          "bytes": 110112,
+          "sha256": "473f6bda30b3d3904ddd6a50774dfb4179172da93884c535a0d5c0a570d1d1b6",
+          "definedClasses": 62
+        },
+        {
+          "entry": "classes24.dex",
+          "bytes": 40612,
+          "sha256": "736f97fef6befbd0ef390e05126cdaa4c5a9b54208f5fd50fd1609a42a1ba73e",
+          "definedClasses": 16
+        },
+        {
+          "entry": "classes25.dex",
+          "bytes": 11031000,
+          "sha256": "53275c8451af442bcf01bca20cee15022812985b00ec5aab4582344148389de9",
+          "definedClasses": 7916
+        },
+        {
+          "entry": "classes26.dex",
+          "bytes": 10612720,
+          "sha256": "b2e88993fa3f0f258ffed5d8cbca89731299c2aeae5b7d448a2d920ddbe36607",
+          "definedClasses": 8514
+        },
+        {
+          "entry": "classes27.dex",
+          "bytes": 11322848,
+          "sha256": "20c1c0048570b9201ab0adfbd626fb0306cebfc0f3d7824164a5eb37bb2caf6e",
+          "definedClasses": 10186
+        },
+        {
+          "entry": "classes28.dex",
+          "bytes": 2762956,
+          "sha256": "65ccf0d061d28dc90fca648da99b8cac96d74365fc44bf5a3b539f6562c6113a",
+          "definedClasses": 2630
+        },
+        {
+          "entry": "classes3.dex",
+          "bytes": 300644,
+          "sha256": "bf5f2520f8092c7aca717560c5e718549958e75e1596b8e0b12b30bfa742fead",
+          "definedClasses": 215
+        },
+        {
+          "entry": "classes4.dex",
+          "bytes": 179844,
+          "sha256": "816b2448f9716fc9eaa27bf5279adfd81f265b954ed3b586fe1efad1137b27ed",
+          "definedClasses": 111
+        },
+        {
+          "entry": "classes5.dex",
+          "bytes": 45196,
+          "sha256": "1517d26e5683009b2e1807c93fcc0c29f41dcd37ef1c9b1ecd05118575e72304",
+          "definedClasses": 36
+        },
+        {
+          "entry": "classes6.dex",
+          "bytes": 322472,
+          "sha256": "c467e2538b2dc3df359e1d42771634d10bd6f402107ce9c8c029ef0e1a39cae7",
+          "definedClasses": 191
+        },
+        {
+          "entry": "classes7.dex",
+          "bytes": 64040,
+          "sha256": "c9d2066c8ecb2e49912e59b5df40d3ba0db79cca9f0b44a2b27f261fbb59b412",
+          "definedClasses": 43
+        },
+        {
+          "entry": "classes8.dex",
+          "bytes": 101320,
+          "sha256": "9cb9aaf49103a1f91747e6909dc0aaa23d72ed2bae572ac134c6fc445fdcd166",
+          "definedClasses": 51
+        },
+        {
+          "entry": "classes9.dex",
+          "bytes": 150080,
+          "sha256": "59d7f59d103b46bee1101e42109d4c4ed28c4cc5ae53ec6584bb9e540165c477",
+          "definedClasses": 115
+        }
+      ],
+      "manifestEvidence": "/workspace/.taskthread-tools/premium/workspace-sideload-manifest-tree.txt",
+      "badgingEvidence": "/workspace/.taskthread-tools/premium/workspace-sideload-badging.txt",
+      "resourcesEvidence": "/workspace/.taskthread-tools/premium/workspace-sideload-resource-table.txt",
+      "identity": {
+        "package": "com.taskthread.app.sideload",
+        "versionCode": "4",
+        "versionName": "1.19.0"
+      },
+      "productionReleaseGate": {
+        "acceptedForProduction": false,
+        "expectedRejection": "Artifact is debuggable or value unreadable"
+      },
+      "signingEvidence": "/workspace/.taskthread-tools/premium/workspace-sideload-signing.txt",
+      "shareManifest": {
+        "activity": "com.taskthread.app.MainActivity",
+        "package": "com.taskthread.app.sideload",
+        "launchMode": "2",
+        "exported": true,
+        "action": "android.intent.action.SEND",
+        "mimeTypes": [
+          "application/pdf",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "audio/*",
+          "text/plain"
+        ]
+      },
+      "pdf": {
+        "library": "com.tom-roush:pdfbox-android:2.0.27.0",
+        "actualDefinitions": [
+          {
+            "type": "Lcom/tom_roush/pdfbox/pdmodel/PDDocument;",
+            "dex": "classes26.dex"
+          },
+          {
+            "type": "Lcom/tom_roush/pdfbox/text/PDFTextStripper;",
+            "dex": "classes26.dex"
+          },
+          {
+            "type": "Lcom/tom_roush/pdfbox/io/MemoryUsageSetting;",
+            "dex": "classes26.dex"
+          },
+          {
+            "type": "Lcom/tom_roush/pdfbox/android/PDFBoxResourceLoader;",
+            "dex": "classes26.dex"
+          }
+        ],
+        "extractionEvidence": "/workspace/.taskthread-tools/premium/workspace-sideload-DocumentExtractor-module.smali",
+        "referenceAar": {
+          "path": "/workspace/.taskthread-tools/gradle/caches/modules-2/files-2.1/com.tom-roush/pdfbox-android/2.0.27.0/65a2f2b106b3d4ee37c5044cfc72384138bd60d4/pdfbox-android-2.0.27.0.aar",
+          "sha256": "30277f879cfd571db2a137582c95516a0d4ea6778e945519bc58ca93d57d88c7"
+        },
+        "resources": [
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/83pv-RKSJ-H",
+            "bytes": 7149,
+            "sha256": "8a4d60015eb64baa6a73646a9983e7c6b987c0ab06e7c8b4b7e35a32a9ef1449"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/90ms-RKSJ-H",
+            "bytes": 6139,
+            "sha256": "3e591fe1447fee58a8df9c4dcc52f42a134f014dc7884ebcf3cd64f5e02fcfe1"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/90ms-RKSJ-V",
+            "bytes": 4298,
+            "sha256": "f61fb56f9360bcd43850cfa094f83e933d274bba5894d5edb6b4c5f42abefe63"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/90msp-RKSJ-H",
+            "bytes": 6070,
+            "sha256": "824e53249249ebb3b67762cec9b814975b42d8311fa40795548ddf4fa79e4bec"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/90msp-RKSJ-V",
+            "bytes": 4281,
+            "sha256": "603f62a6aef8d2af13b6107734f43ecc4e3973d635b16bcf4677798fbd5cf60d"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/90pv-RKSJ-H",
+            "bytes": 7884,
+            "sha256": "560f4ee82591d5d3f818e094a15a9fd50a9285b11e5ae8735c6e07f10e2d0d24"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/90pv-RKSJ-V",
+            "bytes": 3784,
+            "sha256": "f635a43f916d59c40f4f22d03f6a9f986ecfbe06e40de0bdb59eb52279f1c382"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Add-RKSJ-H",
+            "bytes": 15107,
+            "sha256": "633343db1a48217594859e4beaac76958cff002b533bfbe03c5aa6280d7bffce"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Add-RKSJ-V",
+            "bytes": 3892,
+            "sha256": "28ee457da75ee57462428e5aceb6a3b36f8e4a76da5ffcb809b02dfba1059600"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-CNS1-0",
+            "bytes": 3898,
+            "sha256": "4d0fbf58240e829be555656c69ff5035df3c9b96e65ace4b88a36da25cfb1cc5"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-CNS1-1",
+            "bytes": 4071,
+            "sha256": "def350b60edc58bd83eae5f0fd4042c5ee396c6439243a5694ee72aaa3a64350"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-CNS1-2",
+            "bytes": 4091,
+            "sha256": "5508dc9163640b54e5ccac4c27ce7c5c41517d4527f05b19598fe021e50883ba"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-CNS1-3",
+            "bytes": 4191,
+            "sha256": "81a5ea00f07f4a7b4d9889e2b5eba58b457e9abb894d8ae5e2a3de6e5ed189f7"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-CNS1-4",
+            "bytes": 4211,
+            "sha256": "e0baf6d32584ac942075cc56bea708bbe2472a78083c5fc3bca8b42c79afd237"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-CNS1-5",
+            "bytes": 4211,
+            "sha256": "552cac06aafa81418c70f0c5f2c9f9ed4d59152a72e981d20b7d51fdbef494e4"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-CNS1-6",
+            "bytes": 4211,
+            "sha256": "9190f32e01d5aed99dbaf5db9ee325b83eb8ab2fce4c336f821e2d9061994fc6"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-CNS1-UCS2",
+            "bytes": 265146,
+            "sha256": "27eae250f6ce060b1d144c645d4176411b29cb2ef188d83cbe66811eb7997539"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-GB1-0",
+            "bytes": 3361,
+            "sha256": "dccee80c8763a28653e932953f55fb61a1b0776773855d63a286bc11a8c10128"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-GB1-1",
+            "bytes": 3515,
+            "sha256": "7b2530073fe760ff0bbd08938ca199a224caeb574d3f7d14be84ec32649a17d7"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-GB1-2",
+            "bytes": 4469,
+            "sha256": "d94c753cfdac8a00b9934306a26e4f139a4286d5ffc83d773561e3878d0273b9"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-GB1-3",
+            "bytes": 4468,
+            "sha256": "b86dfcca26dd1de22e57efa4a6f331c571e572fe172644318d1bc573dfa10b90"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-GB1-4",
+            "bytes": 5020,
+            "sha256": "eda6981ec7fb1df6e85b9c3ad85cab4a95997c012166356e7083e23ec755ec36"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-GB1-5",
+            "bytes": 5120,
+            "sha256": "c33f09da6fafc29259b853ad73177e8e2161b099621127690a7643038b6047d2"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-GB1-UCS2",
+            "bytes": 231913,
+            "sha256": "039bec9e3e378ba479b5fe458aed57743d2d469d037ea5489a9f86c40c09e997"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-0",
+            "bytes": 3410,
+            "sha256": "c63388ab8d18d5cbbf9911b10329d057d60e1e9295b5644941e00fc8f8489452"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-1",
+            "bytes": 3411,
+            "sha256": "9c93b77ac7de09ab1510e3d3b36c2ea64ab98d4b95938e5b5b83f1bf061ba391"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-2",
+            "bytes": 3449,
+            "sha256": "51abc4a77a662306a66a1fadcb0d0e7526dbee73533b5aed266471177ee26076"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-3",
+            "bytes": 3459,
+            "sha256": "b9241616bb96a3e76993787f986da7dcacf5e381ab79293e607864621ee1df16"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-4",
+            "bytes": 3937,
+            "sha256": "43a9cdb72943d9522cd7d8a75a9b5f6674e3fa4e076b1df3792957619f089dd9"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-5",
+            "bytes": 4317,
+            "sha256": "bb027d172491e320104b4d5ba8e4e9a80e3cadc15cc1cac97dc64de741ed202e"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-6",
+            "bytes": 4537,
+            "sha256": "284f546fd6a6d41a4df764b00ccae5a62f4bd7c5f156140d45e23abc581f3acd"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-7",
+            "bytes": 4444,
+            "sha256": "7290cf1ef3c5f4c1d2efd7c6ef32c18fafc33ded7154b99b37386aa8b3b7ccdd"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan1-UCS2",
+            "bytes": 284124,
+            "sha256": "0e392f53d43bfb3e26ee459bd198e133faf61f97ddcc980e433a8965632c3671"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Japan2-0",
+            "bytes": 3237,
+            "sha256": "e7c0a1a9eed5971c2b7cbfa9684d578a82facb14eb00e904e4fe2b885df417d1"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Korea1-0",
+            "bytes": 3502,
+            "sha256": "6ef218726585b71e563a23d9978d47df58c40ca6fe7e77954af4c2ea5b28fd26"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Korea1-1",
+            "bytes": 4158,
+            "sha256": "d1e84a360208a70d1eb50e2d751bfd9eaca7f2806365831839505744eb7ea096"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Korea1-2",
+            "bytes": 4157,
+            "sha256": "b9ca3d49b1d36eb883fb878aecc88120ebb227f01a463866e2fc0b2aa6ca9ef0"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Adobe-Korea1-UCS2",
+            "bytes": 146880,
+            "sha256": "aa7cfb680fdafa53e9d9ec054309d56611eb0e568c99e1c1895efb3c94743f6d"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/B5pc-H",
+            "bytes": 7616,
+            "sha256": "bdd5f880359612ec71fd3bee930ab4ee2a550fbe7193ae1a0cba727f3b37314b"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/B5pc-V",
+            "bytes": 3005,
+            "sha256": "6ea096eb62f99ca54fdefc036bfb21058ba1664fc263411f5f7d3d3307e3c690"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/CNS-EUC-H",
+            "bytes": 12315,
+            "sha256": "5bcb99e1829ce797c246462cf79c1e484223449355b4f91070046c7c804ef0eb"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/CNS-EUC-V",
+            "bytes": 13347,
+            "sha256": "4e9dd5c2bac3283d7d582dc69c5b2fc1de612ae5d2ed2d257bf48a69c1b06bb5"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/ETen-B5-H",
+            "bytes": 7772,
+            "sha256": "b885a24a86a0adee73c724b636facce5b33351155bc26adb320a797afee1effa"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/ETen-B5-V",
+            "bytes": 3043,
+            "sha256": "c8ec6c4af760c07e3b46ed0d586f87a28278518f3adab17bbf78180e16c0bee9"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/ETenms-B5-H",
+            "bytes": 2798,
+            "sha256": "98f7bc74c7accb0341398d2d949a4953528f25d38d070ba51d028da1bc3df40c"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/ETenms-B5-V",
+            "bytes": 3110,
+            "sha256": "283856f9060d23ad6006cd84dbc22213ac70e83674d96288e3f35e8f2ba8bee9"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/EUC-H",
+            "bytes": 5144,
+            "sha256": "02fc3b4034a9550084439ecf24a9cb2a057840cd4c20ff377a8245f0d7fa2f58"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/EUC-V",
+            "bytes": 3292,
+            "sha256": "beaf35ca3bc2ad1bbe3d87a295f80393425c347bca7ad33e68958908f04079a9"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Ext-RKSJ-H",
+            "bytes": 15676,
+            "sha256": "ea4cbe2526a53486e48ab7acbb075e29fd8cdee2b056133610854af1510962ab"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Ext-RKSJ-V",
+            "bytes": 3550,
+            "sha256": "d943e0ae518c2bc1eea6b39dfcfab69c396bbdbdbf913c3c070f1cf3d83d54ae"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GB-EUC-H",
+            "bytes": 4496,
+            "sha256": "fa25c5791620ed8dae9d7f199c2c415d4d4b84971f85069ba9802efc2fb054bf"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GB-EUC-V",
+            "bytes": 3169,
+            "sha256": "714c9658f04d00c2ecf40a8c61765fada60122b3ea42cc77698f971d5b5d6cb1"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GBK-EUC-H",
+            "bytes": 83171,
+            "sha256": "9a5dd798943b1a022cc04569c9b219d89b1f2dc11ae3346433d8e5dd55fa518b"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GBK-EUC-V",
+            "bytes": 3158,
+            "sha256": "3f517d357c3aa087361728eddc09f099673eb50896610a56efe5aae400a1d8c6"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GBK2K-H",
+            "bytes": 90995,
+            "sha256": "94b54de60a7949d1ad6d7eafd5fa27f71c9adb5178854fa51a0e4453b7c86381"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GBK2K-V",
+            "bytes": 3551,
+            "sha256": "a78c093fd20cd6518259803c83981308e11d2a6755e2b0b354a85ae67c2251a3"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GBKp-EUC-H",
+            "bytes": 83152,
+            "sha256": "6d69b495381489ee27ce375c4874177e96a20e106331d8d90429d27140e77e16"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GBKp-EUC-V",
+            "bytes": 3164,
+            "sha256": "18ac591fe2129fbbcfcef9b8bbd485e97e5348c492aefc31c2472018a14cb3a7"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GBpc-EUC-H",
+            "bytes": 4524,
+            "sha256": "bb641407340acf3d86ef6c32938799c7b6785e10dcdd539d159d88992fc6c935"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/GBpc-EUC-V",
+            "bytes": 3181,
+            "sha256": "80545181928392bcfac425cf3badb115f9b5ede9fbf3ca894e8a2e54a6c0a84b"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/H",
+            "bytes": 5010,
+            "sha256": "6a9a490592a6a014b61b8e778da66f27f837558e4de8b40081c821909afd88cf"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/HKscs-B5-H",
+            "bytes": 23322,
+            "sha256": "a9d484d9038eebfe056cab89af9304537b94cbe2c56031dbb64c1578391bc8d0"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/HKscs-B5-V",
+            "bytes": 3030,
+            "sha256": "fc31fafb887a9af37eed4d1170d1ca6067140c2665b3214e95516a7ccbc7f1ac"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Identity-H",
+            "bytes": 7889,
+            "sha256": "866c40836b501ddc098d4077d8d31e8ab8f4b9f9842db91ea9acf87488e6d7c1"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/Identity-V",
+            "bytes": 2688,
+            "sha256": "1c5ae69b98af36325cc8539f4cbe4d041f8b55b497b1e9ea45b3a75c484ed5c2"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/KSC-EUC-H",
+            "bytes": 11797,
+            "sha256": "4aa1c382cc5c291e9af14db1a35f8e1a5ddc8507420fdcc16dfb8bd0d9537184"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/KSC-EUC-V",
+            "bytes": 3105,
+            "sha256": "963ae7419ae0c87e2d9b56bda40446af4e46453f27a4384bc8b3e8106fee51b4"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/KSCms-UHC-H",
+            "bytes": 16009,
+            "sha256": "94ea4aeb4aff7b75dea32fa5425fef6f9a2859d99d001e874fb7948f672ffbb2"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/KSCms-UHC-HW-H",
+            "bytes": 16005,
+            "sha256": "317ddb148acf62c396f9610ddabcccb7fb4d8035af247c60184ae8dcaa969eff"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/KSCms-UHC-HW-V",
+            "bytes": 3118,
+            "sha256": "d3628080a1e9ea9ba388fc65c3d2ebd80e7f297b3916495ecc57e977dfdbd10f"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/KSCms-UHC-V",
+            "bytes": 3119,
+            "sha256": "eb999e7aedff28d89a21c6c3f57d4450dd68054a1f40fa39e0259afad3a6e5cc"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/KSCpc-EUC-H",
+            "bytes": 12624,
+            "sha256": "43f20e1fc1b09caf46e0756ace2ac4ee8fb9380c32ab83f18dc2eb608c84c92b"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/KSCpc-EUC-V",
+            "bytes": 3117,
+            "sha256": "4fbf738a8f5a2509d576b76b1c0f4a025ee30ceb0918f318098ae55e4aa8870a"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniCNS-UCS2-H",
+            "bytes": 326418,
+            "sha256": "66d61241fc5753ad3552a323cb9a19df13d7fe8f20d93b4ff3ffdbd612f95c66"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniCNS-UCS2-V",
+            "bytes": 3040,
+            "sha256": "bcab0409b46fbe543702385af21fcb157a3a48dfdf1c8339b9c207cd475c749a"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniCNS-UTF16-H",
+            "bytes": 252742,
+            "sha256": "72ca52e339289db8d99f0efec1deda556a21c8aa24ca90b2b286542f1791a3c6"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniCNS-UTF16-V",
+            "bytes": 3029,
+            "sha256": "9a569876c221587c192ba1051747dddc31025b295380a69e75d7c43652eb336e"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniGB-UCS2-H",
+            "bytes": 274452,
+            "sha256": "4603049c11199a18eadde1bb868cb9e8fb77b48f9f94cc1a8479dc575dfbe7d7"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniGB-UCS2-V",
+            "bytes": 3236,
+            "sha256": "2c244746379aab24392bc55faba4970fa536ee3c2c116c9126f4e8f97cd5b59b"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniGB-UTF16-H",
+            "bytes": 199956,
+            "sha256": "5bd239e20b678428318efb1ba3085c5ff19ea3c82dc4d9ea790efe46aa6bff81"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniGB-UTF16-V",
+            "bytes": 3130,
+            "sha256": "d5f7dd7c6ddd6b5d39a971a728c5d721fc1786227b3f1725bf8d26ce6dd530a4"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniJIS-UCS2-H",
+            "bytes": 168666,
+            "sha256": "25a5fa588b689c13501498d08d34866b77c42582e6299a4e223849db9281e86b"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniJIS-UCS2-HW-H",
+            "bytes": 2889,
+            "sha256": "3008e520b23f8d3838f2463efb1a9842f66adca29cbecf15cd6bda1955788e57"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniJIS-UCS2-HW-V",
+            "bytes": 6660,
+            "sha256": "45d7bd6e0cbf31853e3b517d5b6d2939e0831d86ca4318887a059967b9512545"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniJIS-UCS2-V",
+            "bytes": 6578,
+            "sha256": "cf815152be6bee432087f63fba26345b581d718c7ce5ba4560fd6ebde8f2ad2a"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniJIS-UTF16-H",
+            "bytes": 187728,
+            "sha256": "d2fd8b3c6001ea398c04e0f910e0bc63819405e5ae63a167d93d2a2160466afa"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniJIS-UTF16-V",
+            "bytes": 5762,
+            "sha256": "f18385a7fdf57183091f9cadc8fbfbf27712284934f04ae44f3a4d3bdefa032f"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniKS-UCS2-H",
+            "bytes": 166078,
+            "sha256": "bd4277d5ae23f3a92252cc54e6449c240d25c918c3b91f6abbccb1a2be4b9acf"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniKS-UCS2-V",
+            "bytes": 3145,
+            "sha256": "904f9c063ab89075b09bf2c471cfc2ac4db6604c3a2ae29a08c9c37761a353e4"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniKS-UTF16-H",
+            "bytes": 122974,
+            "sha256": "ddd37676e3ae5ced89062cd2c8c859dda4363f5a835c16aca989855f47b1f70c"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/UniKS-UTF16-V",
+            "bytes": 3099,
+            "sha256": "334ae271967e8bc786efd35283c615e99c23052b43e15039cc656b8954ee2a18"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/cmap/V",
+            "bytes": 3268,
+            "sha256": "8eea3990962a4c5dd9565fcdfd30497747b6004940bb8d71fa2e0b0669eb9237"
+          },
+          {
+            "entry": "assets/com/tom_roush/fontbox/resources/unicode/Scripts.txt",
+            "bytes": 166719,
+            "sha256": "47744a58fa24e82df8258ea1e866a058ae87f9f78304964cf1ddad0a3657bfd8"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Courier-Bold.afm",
+            "bytes": 15675,
+            "sha256": "1e86f0a949e316c08df32adc2fc2e2a92ed9902ffd54e3516e5a66a32db856da"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Courier-BoldOblique.afm",
+            "bytes": 15741,
+            "sha256": "e1349f5f306b16338972eaf7f43d7913535cc075a15189b5f3efc841aee3d02e"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Courier-Oblique.afm",
+            "bytes": 15783,
+            "sha256": "9e3494b4abb127a6586c095a377924514dd6956973f8f3b0bd7d6d00fcc89ea6"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Courier.afm",
+            "bytes": 15677,
+            "sha256": "e72833dda79161e3aaf385adfeb59c61c89a4a3e184f27d21c178056eea30e17"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Helvetica-Bold.afm",
+            "bytes": 72096,
+            "sha256": "59ac93091bc7e76eb6baf60210526a4df88fe107dd5e13eb0ae70c9fc6d91fb9"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Helvetica-BoldOblique.afm",
+            "bytes": 72192,
+            "sha256": "1f848276efd76c0e5020ef98ccb459005f5a022f56cb8579e52c98e33ffab03b"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Helvetica-Oblique.afm",
+            "bytes": 77443,
+            "sha256": "8c00ac46ca5963df22d4fc1153ea1246c8778475820378640c8d54d4fd3a46fe"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Helvetica.afm",
+            "bytes": 77343,
+            "sha256": "5654761eab868ccb3080122accf13b4fb79edf37af09e1c57a881c35c334ee03"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Symbol.afm",
+            "bytes": 9953,
+            "sha256": "13eeef80def2f9a8d3a31a980731376823e8b48340ff3891ffc1cc0299c0b4fe"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Times-Bold.afm",
+            "bytes": 66839,
+            "sha256": "37efa084183acfb06f45ad73bd75f6dd09b20d1e498c66ce1b9aa72b00db4ac7"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Times-BoldItalic.afm",
+            "bytes": 62026,
+            "sha256": "1bf83cee5300d4de1ce90681a2a2d70fd1876c664e91c1c4c6b6b5b12873b6da"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Times-Italic.afm",
+            "bytes": 68995,
+            "sha256": "2f34d3bc49530532daa690aec165b68368162d4c27d24fbe6a3fb24aae49a74a"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/Times-Roman.afm",
+            "bytes": 62879,
+            "sha256": "b6dbde33196ff61f051f8468fb81a0dece63997a80b7fba058e8295f49480026"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/afm/ZapfDingbats.afm",
+            "bytes": 9752,
+            "sha256": "d3e7b9f6366ab0df06acbb217c8586c5962ff2efbd4e1b5566c7eaf5b745dd41"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/glyphlist/additional.txt",
+            "bytes": 3472,
+            "sha256": "b4329742fc6c6d35ecf66fb7ae23099b2a8274f43a7a96fd8b5a6b79090cd9de"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/glyphlist/glyphlist.txt",
+            "bytes": 78111,
+            "sha256": "4f71046e46ced81d1e636d595a372fcb63d4696444c497ef1c59224478745351"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/glyphlist/zapfdingbats.txt",
+            "bytes": 3923,
+            "sha256": "e1afd7b8676d20a5b25a92342ad59e209ee6722708d1f7892353fa4e0fd879c7"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/text/BidiMirroring.txt",
+            "bytes": 24691,
+            "sha256": "350d1302116194b0b21def287434b55c5088098fbc726e879f7420a391965643"
+          },
+          {
+            "entry": "assets/com/tom_roush/pdfbox/resources/ttf/LiberationSans-Regular.ttf",
+            "bytes": 410712,
+            "sha256": "76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8"
+          }
+        ],
+        "licenses": [
+          {
+            "entry": "assets/licenses/pdfbox-android-LICENSE.txt",
+            "bytes": 16295,
+            "sha256": "8ceed6051cbd7f6d5d56bad8ca5e73f0414fb13cbe0c4170f7c4c9beaa1a7679"
+          },
+          {
+            "entry": "assets/licenses/pdfbox-android-NOTICE.txt",
+            "bytes": 652,
+            "sha256": "8191c60848b9e5666a1ee50a65a7f6eab7339dc1ea20b52092f3eac5ef10d0cd"
+          }
+        ]
+      },
+      "boundedCopy": {
+        "moduleEvidence": "/workspace/.taskthread-tools/premium/workspace-sideload-BoundedFile-module.smali",
+        "streamEvidence": "/workspace/.taskthread-tools/premium/workspace-sideload-bounded-streams.smali",
+        "actualCopySignature": "public final copy(Ljava/io/InputStream;Ljava/io/OutputStream;JLkotlin/jvm/functions/Function0;)J",
+        "note": "Actual read/length-check/write instructions verified; parser/provider runtime behavior remains covered by tests/device validation."
+      },
+      "shareIntake": {
+        "activityEvidence": "/workspace/.taskthread-tools/premium/workspace-sideload-main-activity.smali",
+        "inboxEvidence": "/workspace/.taskthread-tools/premium/workspace-sideload-share-inbox.smali",
+        "cache": {
+          "root": "Context.getCacheDir()/thread-shares",
+          "backup": "Android cache directories are excluded from Auto Backup and device transfer; no file-domain exclusion is required."
+        }
+      },
+      "backup": {
+        "cloud-backup": {
+          "exclusions": [
+            {
+              "domain": "database",
+              "path": "downloads.db"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-wal"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-shm"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-journal"
+            },
+            {
+              "domain": "file",
+              "path": "models/"
+            },
+            {
+              "domain": "file",
+              "path": "tts/"
+            },
+            {
+              "domain": "file",
+              "path": "stt/"
+            },
+            {
+              "domain": "file",
+              "path": "meetings/"
+            },
+            {
+              "domain": "file",
+              "path": "documents/"
+            },
+            {
+              "domain": "file",
+              "path": "workspace/"
+            },
+            {
+              "domain": "file",
+              "path": "BridgeReactNativeDevBundle.js"
+            },
+            {
+              "domain": "file",
+              "path": "ReactNativeDevBundle.js"
+            },
+            {
+              "domain": "root",
+              "path": "code_cache/"
+            }
+          ]
+        },
+        "device-transfer": {
+          "exclusions": [
+            {
+              "domain": "database",
+              "path": "downloads.db"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-wal"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-shm"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-journal"
+            },
+            {
+              "domain": "file",
+              "path": "models/"
+            },
+            {
+              "domain": "file",
+              "path": "tts/"
+            },
+            {
+              "domain": "file",
+              "path": "stt/"
+            },
+            {
+              "domain": "file",
+              "path": "meetings/"
+            },
+            {
+              "domain": "file",
+              "path": "documents/"
+            },
+            {
+              "domain": "file",
+              "path": "workspace/"
+            },
+            {
+              "domain": "file",
+              "path": "BridgeReactNativeDevBundle.js"
+            },
+            {
+              "domain": "file",
+              "path": "ReactNativeDevBundle.js"
+            },
+            {
+              "domain": "root",
+              "path": "code_cache/"
+            }
+          ]
+        },
+        "legacy": {
+          "effectivePolicy": "documents/, workspace/, meetings/, stt/ and tts/ excluded (explicitly or by include-only policy)",
+          "includes": [
+            {
+              "domain": "sharedpref",
+              "path": ".",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "database",
+              "path": ".",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "file",
+              "path": "profileInstalled",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "file",
+              "path": "db-migration-complete.flag",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "root",
+              "path": "taskthread.db",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "root",
+              "path": "taskthread.db-wal",
+              "requireFlags": "clientSideEncryption"
+            },
+            {
+              "domain": "root",
+              "path": "taskthread.db-shm",
+              "requireFlags": "clientSideEncryption"
+            }
+          ],
+          "excludes": [
+            {
+              "domain": "database",
+              "path": "downloads.db"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-wal"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-shm"
+            },
+            {
+              "domain": "database",
+              "path": "downloads.db-journal"
+            }
+          ]
+        },
+        "resources": {
+          "legacy": {
+            "id": "0x7f140002",
+            "file": "res/xml/backup_rules_legacy.xml"
+          },
+          "modern": {
+            "id": "0x7f140001",
+            "file": "res/xml/backup_rules_12_plus.xml"
+          }
+        },
+        "evidence": [
+          "/workspace/.taskthread-tools/premium/workspace-sideload-backup-legacy.txt",
+          "/workspace/.taskthread-tools/premium/workspace-sideload-backup-modern.txt"
+        ]
+      },
+      "passed": true
+    }
+  ],
+  "failures": [],
+  "passed": true
+}

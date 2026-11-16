@@ -1,2 +1,5 @@
 # Keep third-party license/NOTICE assets byte-identical to the dependency AAR.
 android/app/src/main/assets/licenses/pdfbox-android-*.txt whitespace=-blank-at-eol,-blank-at-eof
+
+# Test binaries live only on the dedicated artifact branch.
+*.apk filter=lfs diff=lfs merge=lfs -text

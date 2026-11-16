@@ -1,0 +1,18 @@
+{
+  "numTotalTestSuites": 421,
+  "numPassedTestSuites": 421,
+  "numFailedTestSuites": 0,
+  "numPassedTests": 5391,
+  "numPendingTests": 0,
+  "numFailedTests": 0,
+  "success": true,
+  "snapshots": 310,
+  "teardownWarning": false,
+  "eslint": {
+    "errors": 0,
+    "warnings": 0,
+    "command": "eslint --rule 'prettier/prettier: off' . --max-warnings 0"
+  },
+  "typeScript": "passed",
+  "note": "No forceExit, global fake timers, blanket unref or skipped tests. No physical device execution or iOS compilation."
+}

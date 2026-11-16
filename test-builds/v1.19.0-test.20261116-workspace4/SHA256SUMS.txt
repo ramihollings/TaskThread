@@ -1,0 +1,2 @@
+55b0254e4facfbc2d501512cea29e84ae2e020a82a876d6018df6fc1d311b03d  TaskThread-1.19.0-build4-play-debug.apk
+ab94968123f1b70e9a963617bbd14cc68eddb29e105d7f6aac934087e8e023e8  TaskThread-1.19.0-build4-sideload-debug.apk

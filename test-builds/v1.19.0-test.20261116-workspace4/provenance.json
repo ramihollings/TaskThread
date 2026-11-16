@@ -1,0 +1,30 @@
+{
+  "tag": "v1.19.0-test.20261116-workspace4",
+  "sourceCommit": "c0dbbda54424958b9e456272e010ab09483919e9",
+  "versionName": "1.19.0",
+  "versionCode": 4,
+  "avatarArtworkVersion": "thread-avatar-v3",
+  "launcherArtworkVersion": "thread-ribbon-v2",
+  "debuggable": true,
+  "productionRelease": false,
+  "deviceExecutionVerified": false,
+  "signingCertificateSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+  "build": "assembleProdDebug assembleSideloadDebug --no-daemon --max-workers=2; APP_RELEASE_VERSION_CODE=4; rnllamaBuildFromSource=true; native variants from verify-android-payload.js --print-variants",
+  "buildDuration": "4m 35s",
+  "files": [
+    {
+      "publicEdition": "play",
+      "downloadName": "TaskThread-1.19.0-build4-play-debug.apk",
+      "bytes": 392324455,
+      "sha256": "55b0254e4facfbc2d501512cea29e84ae2e020a82a876d6018df6fc1d311b03d",
+      "package": "com.taskthread.app"
+    },
+    {
+      "publicEdition": "sideload",
+      "downloadName": "TaskThread-1.19.0-build4-sideload-debug.apk",
+      "bytes": 392416039,
+      "sha256": "ab94968123f1b70e9a963617bbd14cc68eddb29e105d7f6aac934087e8e023e8",
+      "package": "com.taskthread.app.sideload"
+    }
+  ]
+}

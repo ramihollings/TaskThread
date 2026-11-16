@@ -1,0 +1,2301 @@
+{
+  "checkedAt": "2026-11-16T10:55:15.573Z",
+  "scope": "Full source-built DEBUG APK inspection; no device or production-release certification",
+  "expected": {
+    "versionName": "1.19.0",
+    "versionCode": "4",
+    "certificateSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
+  },
+  "buildLog": "/workspace/.taskthread-tools/premium/android-build.log",
+  "failures": [],
+  "editions": [
+    {
+      "edition": "prod",
+      "artifact": "/workspace/TaskThread/android/app/build/outputs/apk/prod/debug/app-prod-debug.apk",
+      "failures": [],
+      "native": [
+        {
+          "name": "lib/arm64-v8a/libNitroIap.so",
+          "bytes": 4309440,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libNitroModules.so",
+          "bytes": 1140616,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libNitroSound.so",
+          "bytes": 2486776,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libVisionCamera.so",
+          "bytes": 346280,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libandroidx.graphics.path.so",
+          "bytes": 10096,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libappmodules.so",
+          "bytes": 7155608,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libc++_shared.so",
+          "bytes": 1292904,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libdatastore_shared_counter.so",
+          "bytes": 7112,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libfbjni.so",
+          "bytes": 177000,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libgesturehandler.so",
+          "bytes": 42608,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libhermestooling.so",
+          "bytes": 691192,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libhermesvm.so",
+          "bytes": 3709320,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libimage_processing_util_jni.so",
+          "bytes": 29592,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libimagepipeline.so",
+          "bytes": 8760,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libjsi.so",
+          "bytes": 923592,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libnative-filters.so",
+          "bytes": 23712,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libnative-imagetranscoder.so",
+          "bytes": 585376,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libnative_dict.so",
+          "bytes": 67664,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libonnxruntime.so",
+          "bytes": 36307776,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libonnxruntimejsi.so",
+          "bytes": 357544,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libreact_codegen_RNCSlider.so",
+          "bytes": 668384,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libreact_codegen_RNKC.so",
+          "bytes": 499432,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libreact_codegen_rnpicker.so",
+          "bytes": 981160,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libreact_codegen_rnscreens.so",
+          "bytes": 2669584,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libreact_codegen_rnsvg.so",
+          "bytes": 1869008,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libreact_codegen_safeareacontext.so",
+          "bytes": 547696,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libreactnative.so",
+          "bytes": 18677712,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libreanimated.so",
+          "bytes": 7264968,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama.so",
+          "bytes": 11630120,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_jni.so",
+          "bytes": 848824,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_jni_v8.so",
+          "bytes": 848840,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_jni_v8_2.so",
+          "bytes": 842592,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_jni_v8_2_dotprod.so",
+          "bytes": 842608,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_jni_v8_2_dotprod_i8mm.so",
+          "bytes": 842624,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_jni_v8_2_dotprod_i8mm_hexagon_opencl.so",
+          "bytes": 842824,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_v8.so",
+          "bytes": 11692008,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_v8_2.so",
+          "bytes": 11686976,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_v8_2_dotprod.so",
+          "bytes": 11763584,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_v8_2_dotprod_i8mm.so",
+          "bytes": 11777648,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_v8_2_dotprod_i8mm_hexagon_opencl.so",
+          "bytes": 15143040,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnscreens.so",
+          "bytes": 347464,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnwhisper.so",
+          "bytes": 1727552,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnwhisper_v8.so",
+          "bytes": 1724360,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnwhisper_v8fp16_va_2.so",
+          "bytes": 1718408,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libworklets.so",
+          "bytes": 3785784,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libNitroIap.so",
+          "bytes": 4291432,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libNitroModules.so",
+          "bytes": 1126112,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libNitroSound.so",
+          "bytes": 2411608,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libVisionCamera.so",
+          "bytes": 337808,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libandroidx.graphics.path.so",
+          "bytes": 10760,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libappmodules.so",
+          "bytes": 7025584,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libc++_shared.so",
+          "bytes": 1252080,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libdatastore_shared_counter.so",
+          "bytes": 6224,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libfbjni.so",
+          "bytes": 172952,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libgesturehandler.so",
+          "bytes": 38920,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libhermestooling.so",
+          "bytes": 653488,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libhermesvm.so",
+          "bytes": 4059048,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libimage_processing_util_jni.so",
+          "bytes": 46160,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libimagepipeline.so",
+          "bytes": 8464,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libjsi.so",
+          "bytes": 911600,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libnative-filters.so",
+          "bytes": 30528,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libnative-imagetranscoder.so",
+          "bytes": 720432,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libnative_dict.so",
+          "bytes": 66080,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libonnxruntime.so",
+          "bytes": 44970176,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libonnxruntimejsi.so",
+          "bytes": 348136,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libreact_codegen_RNCSlider.so",
+          "bytes": 660712,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libreact_codegen_RNKC.so",
+          "bytes": 487008,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libreact_codegen_rnpicker.so",
+          "bytes": 969568,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libreact_codegen_rnscreens.so",
+          "bytes": 2634024,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libreact_codegen_rnsvg.so",
+          "bytes": 1999656,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libreact_codegen_safeareacontext.so",
+          "bytes": 534408,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libreactnative.so",
+          "bytes": 18086904,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libreanimated.so",
+          "bytes": 6948376,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/librnllama.so",
+          "bytes": 13646264,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/librnllama_jni.so",
+          "bytes": 869360,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/librnllama_jni_x86_64.so",
+          "bytes": 869376,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/librnllama_x86_64.so",
+          "bytes": 13659752,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/librnscreens.so",
+          "bytes": 333560,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/librnwhisper.so",
+          "bytes": 2070288,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/librnwhisper_x86_64.so",
+          "bytes": 2062944,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libworklets.so",
+          "bytes": 3624280,
+          "elfRelro": "PASS"
+        }
+      ],
+      "dex": [
+        {
+          "name": "classes.dex",
+          "bytes": 13470576
+        },
+        {
+          "name": "classes10.dex",
+          "bytes": 190196
+        },
+        {
+          "name": "classes11.dex",
+          "bytes": 67476
+        },
+        {
+          "name": "classes12.dex",
+          "bytes": 796568
+        },
+        {
+          "name": "classes13.dex",
+          "bytes": 210780
+        },
+        {
+          "name": "classes14.dex",
+          "bytes": 134124
+        },
+        {
+          "name": "classes15.dex",
+          "bytes": 126392
+        },
+        {
+          "name": "classes16.dex",
+          "bytes": 653788
+        },
+        {
+          "name": "classes17.dex",
+          "bytes": 662308
+        },
+        {
+          "name": "classes18.dex",
+          "bytes": 30472
+        },
+        {
+          "name": "classes19.dex",
+          "bytes": 39756
+        },
+        {
+          "name": "classes2.dex",
+          "bytes": 235196
+        },
+        {
+          "name": "classes20.dex",
+          "bytes": 34244
+        },
+        {
+          "name": "classes21.dex",
+          "bytes": 29388
+        },
+        {
+          "name": "classes22.dex",
+          "bytes": 6036
+        },
+        {
+          "name": "classes23.dex",
+          "bytes": 110108
+        },
+        {
+          "name": "classes24.dex",
+          "bytes": 40608
+        },
+        {
+          "name": "classes25.dex",
+          "bytes": 11031000
+        },
+        {
+          "name": "classes26.dex",
+          "bytes": 10612720
+        },
+        {
+          "name": "classes27.dex",
+          "bytes": 11322848
+        },
+        {
+          "name": "classes28.dex",
+          "bytes": 2762956
+        },
+        {
+          "name": "classes3.dex",
+          "bytes": 300644
+        },
+        {
+          "name": "classes4.dex",
+          "bytes": 179844
+        },
+        {
+          "name": "classes5.dex",
+          "bytes": 45196
+        },
+        {
+          "name": "classes6.dex",
+          "bytes": 322472
+        },
+        {
+          "name": "classes7.dex",
+          "bytes": 64040
+        },
+        {
+          "name": "classes8.dex",
+          "bytes": 101320
+        },
+        {
+          "name": "classes9.dex",
+          "bytes": 150080
+        }
+      ],
+      "bundles": [
+        {
+          "name": "assets/index.android.bundle",
+          "bytes": 20033824,
+          "sha256": "d95fd3f2f0e8c4c3cbd0f7b4e43745dc80dea561d6c723eeb9a314695d0aa1ea",
+          "failures": [],
+          "encoding": "Hermes bytecode",
+          "flavorGate": "PASS",
+          "retiredSvgLiteralChecks": [
+            {
+              "source": "src/assets/onboarding/splash-mark.svg",
+              "literalSha256": "7775b1fcb5cacf6b1406e166c3c269a9070ab3374d3f66f5b08072b9236f29b0",
+              "literalBytes": 160,
+              "present": false
+            },
+            {
+              "source": "src/assets/onboarding/chip-icons/smart-chat.svg",
+              "literalSha256": "3a7003f7c583fde31d250e4f66c5e290d32af59b04b517a92133864b5844060a",
+              "literalBytes": 1254,
+              "present": false
+            },
+            {
+              "source": "src/assets/onboarding/chip-icons/coding.svg",
+              "literalSha256": "eaa847ee5648dfb47ec42c6dc516aae2d6528e73711d246cfdbe5042e0f4f00b",
+              "literalBytes": 1397,
+              "present": false
+            },
+            {
+              "source": "src/assets/onboarding/chip-icons/education.svg",
+              "literalSha256": "5a126966cd469445f1f3c7f97e19a6444d696a2d8fea0bf254aedd2e9a35d7dd",
+              "literalBytes": 2792,
+              "present": false
+            },
+            {
+              "source": "src/assets/onboarding/chip-icons/roleplay.svg",
+              "literalSha256": "81664c0510e175481e33b2eabe7bb0cfaa734c3be228d4664261a0e6e2b0e1aa",
+              "literalBytes": 3326,
+              "present": false
+            },
+            {
+              "source": "src/assets/onboarding/chip-icons/creative-writing.svg",
+              "literalSha256": "85b3668330ec19cf96a2435fb170ebf9a0a5ccb4196825948b944dd05ac9845e",
+              "literalBytes": 1034,
+              "present": false
+            }
+          ]
+        }
+      ],
+      "brandingAssets": [
+        {
+          "source": "android/app/src/main/res/mipmap-hdpi/ic_launcher.png",
+          "entry": "res/mipmap-hdpi-v4/ic_launcher.png",
+          "sourceBytes": 6761,
+          "packagedBytes": 6761,
+          "sourceSha256": "2a91167670b14253c326869aad3e58d96a2ef57e01d1a45d1c219b93f3a414c9",
+          "packagedSha256": "2a91167670b14253c326869aad3e58d96a2ef57e01d1a45d1c219b93f3a414c9",
+          "sourceDimensions": [
+            72,
+            72
+          ],
+          "packagedDimensions": [
+            72,
+            72
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png",
+          "entry": "res/mipmap-hdpi-v4/ic_launcher_foreground.png",
+          "sourceBytes": 20717,
+          "packagedBytes": 20717,
+          "sourceSha256": "557ea054d8d5f854de90a600589955dfe7206d7481c10f55c4d09401ab403d0a",
+          "packagedSha256": "557ea054d8d5f854de90a600589955dfe7206d7481c10f55c4d09401ab403d0a",
+          "sourceDimensions": [
+            162,
+            162
+          ],
+          "packagedDimensions": [
+            162,
+            162
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-hdpi/ic_launcher_monochrome.png",
+          "entry": "res/mipmap-hdpi-v4/ic_launcher_monochrome.png",
+          "sourceBytes": 4508,
+          "packagedBytes": 4508,
+          "sourceSha256": "4a1ee4f1ffb31044eb25f854d991bcef36648d804e83765d98805d3b2d43eb11",
+          "packagedSha256": "4a1ee4f1ffb31044eb25f854d991bcef36648d804e83765d98805d3b2d43eb11",
+          "sourceDimensions": [
+            162,
+            162
+          ],
+          "packagedDimensions": [
+            162,
+            162
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png",
+          "entry": "res/mipmap-hdpi-v4/ic_launcher_round.png",
+          "sourceBytes": 7717,
+          "packagedBytes": 7717,
+          "sourceSha256": "83b1a433abb783ae6464305aa9e4f174d91cfce72d1884ebd70c140d470f585c",
+          "packagedSha256": "83b1a433abb783ae6464305aa9e4f174d91cfce72d1884ebd70c140d470f585c",
+          "sourceDimensions": [
+            72,
+            72
+          ],
+          "packagedDimensions": [
+            72,
+            72
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-mdpi/ic_launcher.png",
+          "entry": "res/mipmap-mdpi-v4/ic_launcher.png",
+          "sourceBytes": 3457,
+          "packagedBytes": 3457,
+          "sourceSha256": "f61bbe7ca85d565548db6bf42b5bb0a0c478f6dd8d110f4f9f3932c634266705",
+          "packagedSha256": "f61bbe7ca85d565548db6bf42b5bb0a0c478f6dd8d110f4f9f3932c634266705",
+          "sourceDimensions": [
+            48,
+            48
+          ],
+          "packagedDimensions": [
+            48,
+            48
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png",
+          "entry": "res/mipmap-mdpi-v4/ic_launcher_foreground.png",
+          "sourceBytes": 10551,
+          "packagedBytes": 10551,
+          "sourceSha256": "bd13a30d850f03fdca90adf63a970409e6fb99f95bf6ba78aa1e71e247228e8c",
+          "packagedSha256": "bd13a30d850f03fdca90adf63a970409e6fb99f95bf6ba78aa1e71e247228e8c",
+          "sourceDimensions": [
+            108,
+            108
+          ],
+          "packagedDimensions": [
+            108,
+            108
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-mdpi/ic_launcher_monochrome.png",
+          "entry": "res/mipmap-mdpi-v4/ic_launcher_monochrome.png",
+          "sourceBytes": 2633,
+          "packagedBytes": 2633,
+          "sourceSha256": "91e104d4c5d964ae6f03dedd5bef332d22cd54b338335c79cd146cb6c7858011",
+          "packagedSha256": "91e104d4c5d964ae6f03dedd5bef332d22cd54b338335c79cd146cb6c7858011",
+          "sourceDimensions": [
+            108,
+            108
+          ],
+          "packagedDimensions": [
+            108,
+            108
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png",
+          "entry": "res/mipmap-mdpi-v4/ic_launcher_round.png",
+          "sourceBytes": 3940,
+          "packagedBytes": 3940,
+          "sourceSha256": "0b1522821f5dc576e57c6910473a11d2ef0677268ec2ed5ec6dcffdd9c6ed2d7",
+          "packagedSha256": "0b1522821f5dc576e57c6910473a11d2ef0677268ec2ed5ec6dcffdd9c6ed2d7",
+          "sourceDimensions": [
+            48,
+            48
+          ],
+          "packagedDimensions": [
+            48,
+            48
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xhdpi/ic_launcher.png",
+          "entry": "res/mipmap-xhdpi-v4/ic_launcher.png",
+          "sourceBytes": 11330,
+          "packagedBytes": 11330,
+          "sourceSha256": "7d3b528423baefecc90a2ed02d907f9dccc4740503bfa9ac46a907fa24ac199e",
+          "packagedSha256": "7d3b528423baefecc90a2ed02d907f9dccc4740503bfa9ac46a907fa24ac199e",
+          "sourceDimensions": [
+            96,
+            96
+          ],
+          "packagedDimensions": [
+            96,
+            96
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png",
+          "entry": "res/mipmap-xhdpi-v4/ic_launcher_foreground.png",
+          "sourceBytes": 33116,
+          "packagedBytes": 33116,
+          "sourceSha256": "4d652017e315e7b435dca6718d5985b615cc8ebe50d3b3428ed1f678e00eee7a",
+          "packagedSha256": "4d652017e315e7b435dca6718d5985b615cc8ebe50d3b3428ed1f678e00eee7a",
+          "sourceDimensions": [
+            216,
+            216
+          ],
+          "packagedDimensions": [
+            216,
+            216
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xhdpi/ic_launcher_monochrome.png",
+          "entry": "res/mipmap-xhdpi-v4/ic_launcher_monochrome.png",
+          "sourceBytes": 6398,
+          "packagedBytes": 6398,
+          "sourceSha256": "f30b99003d835932de0df4e120968c6056733cf4c4df160de411c45b4cede3f4",
+          "packagedSha256": "f30b99003d835932de0df4e120968c6056733cf4c4df160de411c45b4cede3f4",
+          "sourceDimensions": [
+            216,
+            216
+          ],
+          "packagedDimensions": [
+            216,
+            216
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png",
+          "entry": "res/mipmap-xhdpi-v4/ic_launcher_round.png",
+          "sourceBytes": 12832,
+          "packagedBytes": 12832,
+          "sourceSha256": "16b511aa5455c971c1e6720c803fe9a2255a6318c5b44f7fcd647db8f77328b7",
+          "packagedSha256": "16b511aa5455c971c1e6720c803fe9a2255a6318c5b44f7fcd647db8f77328b7",
+          "sourceDimensions": [
+            96,
+            96
+          ],
+          "packagedDimensions": [
+            96,
+            96
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png",
+          "entry": "res/mipmap-xxhdpi-v4/ic_launcher.png",
+          "sourceBytes": 23806,
+          "packagedBytes": 23806,
+          "sourceSha256": "bf54576b929e1bb05f5e1a9be5dcc06922a0a43a8cc9cb11f47a83c21af7010f",
+          "packagedSha256": "bf54576b929e1bb05f5e1a9be5dcc06922a0a43a8cc9cb11f47a83c21af7010f",
+          "sourceDimensions": [
+            144,
+            144
+          ],
+          "packagedDimensions": [
+            144,
+            144
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png",
+          "entry": "res/mipmap-xxhdpi-v4/ic_launcher_foreground.png",
+          "sourceBytes": 63250,
+          "packagedBytes": 63250,
+          "sourceSha256": "da528d1eb4d5b3e678191389b933121e77eb98fce6297c9c0ae97f42ba1017c8",
+          "packagedSha256": "da528d1eb4d5b3e678191389b933121e77eb98fce6297c9c0ae97f42ba1017c8",
+          "sourceDimensions": [
+            324,
+            324
+          ],
+          "packagedDimensions": [
+            324,
+            324
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_monochrome.png",
+          "entry": "res/mipmap-xxhdpi-v4/ic_launcher_monochrome.png",
+          "sourceBytes": 10436,
+          "packagedBytes": 10436,
+          "sourceSha256": "9815ced5c0793faf0e03b677e51a002068c4b29138f10983833f109ac8669706",
+          "packagedSha256": "9815ced5c0793faf0e03b677e51a002068c4b29138f10983833f109ac8669706",
+          "sourceDimensions": [
+            324,
+            324
+          ],
+          "packagedDimensions": [
+            324,
+            324
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png",
+          "entry": "res/mipmap-xxhdpi-v4/ic_launcher_round.png",
+          "sourceBytes": 26779,
+          "packagedBytes": 26779,
+          "sourceSha256": "17ea033a317a171ba946340b29506c9fd3266dc9b1822516d59fa0010d2468b0",
+          "packagedSha256": "17ea033a317a171ba946340b29506c9fd3266dc9b1822516d59fa0010d2468b0",
+          "sourceDimensions": [
+            144,
+            144
+          ],
+          "packagedDimensions": [
+            144,
+            144
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+          "entry": "res/mipmap-xxxhdpi-v4/ic_launcher.png",
+          "sourceBytes": 40946,
+          "packagedBytes": 40946,
+          "sourceSha256": "31ed447a4ce5d33019c55c8a2953c3c0aed2d032aad07f0d20781d61d7be78c0",
+          "packagedSha256": "31ed447a4ce5d33019c55c8a2953c3c0aed2d032aad07f0d20781d61d7be78c0",
+          "sourceDimensions": [
+            192,
+            192
+          ],
+          "packagedDimensions": [
+            192,
+            192
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png",
+          "entry": "res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png",
+          "sourceBytes": 100327,
+          "packagedBytes": 100327,
+          "sourceSha256": "4894812d11c5b00674debe34189023212e2f6f4d84c5bb668214e2d057927972",
+          "packagedSha256": "4894812d11c5b00674debe34189023212e2f6f4d84c5bb668214e2d057927972",
+          "sourceDimensions": [
+            432,
+            432
+          ],
+          "packagedDimensions": [
+            432,
+            432
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png",
+          "entry": "res/mipmap-xxxhdpi-v4/ic_launcher_monochrome.png",
+          "sourceBytes": 14958,
+          "packagedBytes": 14958,
+          "sourceSha256": "6c36ee1d6a913f8a74af7339af8f2ee3b9444c97453b7c7b03f49629b6c7349b",
+          "packagedSha256": "6c36ee1d6a913f8a74af7339af8f2ee3b9444c97453b7c7b03f49629b6c7349b",
+          "sourceDimensions": [
+            432,
+            432
+          ],
+          "packagedDimensions": [
+            432,
+            432
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png",
+          "entry": "res/mipmap-xxxhdpi-v4/ic_launcher_round.png",
+          "sourceBytes": 45677,
+          "packagedBytes": 45677,
+          "sourceSha256": "1e827f49083defff8e894f49eb0fc48661cd06f0588de9dda2ee26111d8b9d80",
+          "packagedSha256": "1e827f49083defff8e894f49eb0fc48661cd06f0588de9dda2ee26111d8b9d80",
+          "sourceDimensions": [
+            192,
+            192
+          ],
+          "packagedDimensions": [
+            192,
+            192
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "src/assets/taskthread-logo.png",
+          "entry": "res/drawable-mdpi-v4/src_assets_taskthreadlogo.png",
+          "gate": "PASS",
+          "status": "Unreferenced optional logo correctly absent"
+        }
+      ],
+      "bytes": 392324455,
+      "modifiedAt": "2026-11-16T10:53:07.779Z",
+      "sha256": "55b0254e4facfbc2d501512cea29e84ae2e020a82a876d6018df6fc1d311b03d",
+      "package": "com.taskthread.app",
+      "versionCode": "4",
+      "versionName": "1.19.0",
+      "manifestDebuggable": [
+        "        A: http://schemas.android.com/apk/res/android:debuggable(0x0101000f)=true"
+      ],
+      "releaseMetadataExpectedRejection": "Artifact is debuggable or value unreadable",
+      "debugIdentityGate": "PASS",
+      "signerEvidence": "/workspace/.taskthread-tools/premium/prod-signing.txt",
+      "signatureGate": "PASS",
+      "inspectedZipEntries": 115,
+      "zipElfRelroGate": "PASS",
+      "packagedLauncherEntries": [
+        {
+          "name": "res/drawable/thread_icon_background.xml",
+          "bytes": 372,
+          "sha256": "bc63fdb6932c99ecefdf89aaf37010fc807fc688d99dba40267b7b97d0dc80e8",
+          "compiledXml": true
+        },
+        {
+          "name": "res/mipmap-anydpi-v26/ic_launcher.xml",
+          "bytes": 548,
+          "sha256": "fbdf5700c392f7e03e51113c15d229789856c403e0b20bf6785637d31c739c65",
+          "compiledXml": true
+        },
+        {
+          "name": "res/mipmap-anydpi-v26/ic_launcher_round.xml",
+          "bytes": 548,
+          "sha256": "fbdf5700c392f7e03e51113c15d229789856c403e0b20bf6785637d31c739c65",
+          "compiledXml": true
+        },
+        {
+          "name": "res/mipmap-hdpi-v4/ic_launcher.png",
+          "bytes": 6761,
+          "sha256": "2a91167670b14253c326869aad3e58d96a2ef57e01d1a45d1c219b93f3a414c9",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-hdpi-v4/ic_launcher_foreground.png",
+          "bytes": 20717,
+          "sha256": "557ea054d8d5f854de90a600589955dfe7206d7481c10f55c4d09401ab403d0a",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-hdpi-v4/ic_launcher_monochrome.png",
+          "bytes": 4508,
+          "sha256": "4a1ee4f1ffb31044eb25f854d991bcef36648d804e83765d98805d3b2d43eb11",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-hdpi-v4/ic_launcher_round.png",
+          "bytes": 7717,
+          "sha256": "83b1a433abb783ae6464305aa9e4f174d91cfce72d1884ebd70c140d470f585c",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-mdpi-v4/ic_launcher.png",
+          "bytes": 3457,
+          "sha256": "f61bbe7ca85d565548db6bf42b5bb0a0c478f6dd8d110f4f9f3932c634266705",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-mdpi-v4/ic_launcher_foreground.png",
+          "bytes": 10551,
+          "sha256": "bd13a30d850f03fdca90adf63a970409e6fb99f95bf6ba78aa1e71e247228e8c",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-mdpi-v4/ic_launcher_monochrome.png",
+          "bytes": 2633,
+          "sha256": "91e104d4c5d964ae6f03dedd5bef332d22cd54b338335c79cd146cb6c7858011",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-mdpi-v4/ic_launcher_round.png",
+          "bytes": 3940,
+          "sha256": "0b1522821f5dc576e57c6910473a11d2ef0677268ec2ed5ec6dcffdd9c6ed2d7",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xhdpi-v4/ic_launcher.png",
+          "bytes": 11330,
+          "sha256": "7d3b528423baefecc90a2ed02d907f9dccc4740503bfa9ac46a907fa24ac199e",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xhdpi-v4/ic_launcher_foreground.png",
+          "bytes": 33116,
+          "sha256": "4d652017e315e7b435dca6718d5985b615cc8ebe50d3b3428ed1f678e00eee7a",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xhdpi-v4/ic_launcher_monochrome.png",
+          "bytes": 6398,
+          "sha256": "f30b99003d835932de0df4e120968c6056733cf4c4df160de411c45b4cede3f4",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xhdpi-v4/ic_launcher_round.png",
+          "bytes": 12832,
+          "sha256": "16b511aa5455c971c1e6720c803fe9a2255a6318c5b44f7fcd647db8f77328b7",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xxhdpi-v4/ic_launcher.png",
+          "bytes": 23806,
+          "sha256": "bf54576b929e1bb05f5e1a9be5dcc06922a0a43a8cc9cb11f47a83c21af7010f",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xxhdpi-v4/ic_launcher_foreground.png",
+          "bytes": 63250,
+          "sha256": "da528d1eb4d5b3e678191389b933121e77eb98fce6297c9c0ae97f42ba1017c8",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xxhdpi-v4/ic_launcher_monochrome.png",
+          "bytes": 10436,
+          "sha256": "9815ced5c0793faf0e03b677e51a002068c4b29138f10983833f109ac8669706",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xxhdpi-v4/ic_launcher_round.png",
+          "bytes": 26779,
+          "sha256": "17ea033a317a171ba946340b29506c9fd3266dc9b1822516d59fa0010d2468b0",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xxxhdpi-v4/ic_launcher.png",
+          "bytes": 40946,
+          "sha256": "31ed447a4ce5d33019c55c8a2953c3c0aed2d032aad07f0d20781d61d7be78c0",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png",
+          "bytes": 100327,
+          "sha256": "4894812d11c5b00674debe34189023212e2f6f4d84c5bb668214e2d057927972",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xxxhdpi-v4/ic_launcher_monochrome.png",
+          "bytes": 14958,
+          "sha256": "6c36ee1d6a913f8a74af7339af8f2ee3b9444c97453b7c7b03f49629b6c7349b",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xxxhdpi-v4/ic_launcher_round.png",
+          "bytes": 45677,
+          "sha256": "1e827f49083defff8e894f49eb0fc48661cd06f0588de9dda2ee26111d8b9d80",
+          "compiledXml": false
+        }
+      ],
+      "dexFlavorGate": "PASS",
+      "packagedOnboardingBitmaps": [],
+      "legacyCardEntryNames": [],
+      "retiredBitmapGate": "PASS",
+      "launcherCompiledResources": [
+        {
+          "id": "0x7f0e0000",
+          "text": "    resource 0x7f0e0000 mipmap/ic_launcher\n      (mdpi) (file) res/mipmap-mdpi-v4/ic_launcher.png type=PNG\n      (hdpi) (file) res/mipmap-hdpi-v4/ic_launcher.png type=PNG\n      (xhdpi) (file) res/mipmap-xhdpi-v4/ic_launcher.png type=PNG\n      (xxhdpi) (file) res/mipmap-xxhdpi-v4/ic_launcher.png type=PNG\n      (xxxhdpi) (file) res/mipmap-xxxhdpi-v4/ic_launcher.png type=PNG\n      (anydpi-v26) (file) res/mipmap-anydpi-v26/ic_launcher.xml type=XML\n"
+        },
+        {
+          "id": "0x7f0e0003",
+          "text": "    resource 0x7f0e0003 mipmap/ic_launcher_round\n      (mdpi) (file) res/mipmap-mdpi-v4/ic_launcher_round.png type=PNG\n      (hdpi) (file) res/mipmap-hdpi-v4/ic_launcher_round.png type=PNG\n      (xhdpi) (file) res/mipmap-xhdpi-v4/ic_launcher_round.png type=PNG\n      (xxhdpi) (file) res/mipmap-xxhdpi-v4/ic_launcher_round.png type=PNG\n      (xxxhdpi) (file) res/mipmap-xxxhdpi-v4/ic_launcher_round.png type=PNG\n      (anydpi-v26) (file) res/mipmap-anydpi-v26/ic_launcher_round.xml type=XML\n"
+        },
+        {
+          "id": "0x7f0e0001",
+          "text": "    resource 0x7f0e0001 mipmap/ic_launcher_foreground\n      (mdpi) (file) res/mipmap-mdpi-v4/ic_launcher_foreground.png type=PNG\n      (hdpi) (file) res/mipmap-hdpi-v4/ic_launcher_foreground.png type=PNG\n      (xhdpi) (file) res/mipmap-xhdpi-v4/ic_launcher_foreground.png type=PNG\n      (xxhdpi) (file) res/mipmap-xxhdpi-v4/ic_launcher_foreground.png type=PNG\n      (xxxhdpi) (file) res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png type=PNG\n"
+        },
+        {
+          "id": "0x7f0e0002",
+          "text": "    resource 0x7f0e0002 mipmap/ic_launcher_monochrome\n      (mdpi) (file) res/mipmap-mdpi-v4/ic_launcher_monochrome.png type=PNG\n      (hdpi) (file) res/mipmap-hdpi-v4/ic_launcher_monochrome.png type=PNG\n      (xhdpi) (file) res/mipmap-xhdpi-v4/ic_launcher_monochrome.png type=PNG\n      (xxhdpi) (file) res/mipmap-xxhdpi-v4/ic_launcher_monochrome.png type=PNG\n      (xxxhdpi) (file) res/mipmap-xxxhdpi-v4/ic_launcher_monochrome.png type=PNG\n"
+        },
+        {
+          "id": "0x7f080117",
+          "text": "    resource 0x7f080117 drawable/thread_icon_background\n      () (file) res/drawable/thread_icon_background.xml type=XML\n"
+        },
+        {
+          "id": "0x7f060071",
+          "text": "    resource 0x7f060071 color/ic_launcher_background\n      () #ff0a0c10\n"
+        }
+      ],
+      "launcherResourceGate": "PASS",
+      "payloadCommand": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+        "/workspace/TaskThread/scripts/verify-android-payload.js",
+        "--apk",
+        "/workspace/TaskThread/android/app/build/outputs/apk/prod/debug/app-prod-debug.apk",
+        "--report",
+        "/workspace/.taskthread-tools/premium/prod-payload-report.txt"
+      ],
+      "payloadReport": "/workspace/.taskthread-tools/premium/prod-payload-report.txt",
+      "nativePayloadGate": "PASS"
+    },
+    {
+      "edition": "sideload",
+      "artifact": "/workspace/TaskThread/android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk",
+      "failures": [],
+      "native": [
+        {
+          "name": "lib/arm64-v8a/libNitroIap.so",
+          "bytes": 4309440,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libNitroModules.so",
+          "bytes": 1140616,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libNitroSound.so",
+          "bytes": 2486776,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libVisionCamera.so",
+          "bytes": 346280,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libandroidx.graphics.path.so",
+          "bytes": 10096,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libappmodules.so",
+          "bytes": 7155608,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libc++_shared.so",
+          "bytes": 1292904,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libdatastore_shared_counter.so",
+          "bytes": 7112,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libfbjni.so",
+          "bytes": 177000,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libgesturehandler.so",
+          "bytes": 42608,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libhermestooling.so",
+          "bytes": 691192,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libhermesvm.so",
+          "bytes": 3709320,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libimage_processing_util_jni.so",
+          "bytes": 29592,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libimagepipeline.so",
+          "bytes": 8760,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libjsi.so",
+          "bytes": 923592,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libnative-filters.so",
+          "bytes": 23712,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libnative-imagetranscoder.so",
+          "bytes": 585376,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libnative_dict.so",
+          "bytes": 67664,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libonnxruntime.so",
+          "bytes": 36307776,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libonnxruntimejsi.so",
+          "bytes": 357544,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libreact_codegen_RNCSlider.so",
+          "bytes": 668384,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libreact_codegen_RNKC.so",
+          "bytes": 499432,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libreact_codegen_rnpicker.so",
+          "bytes": 981160,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libreact_codegen_rnscreens.so",
+          "bytes": 2669584,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libreact_codegen_rnsvg.so",
+          "bytes": 1869008,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libreact_codegen_safeareacontext.so",
+          "bytes": 547696,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libreactnative.so",
+          "bytes": 18677712,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libreanimated.so",
+          "bytes": 7264968,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama.so",
+          "bytes": 11630120,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_jni.so",
+          "bytes": 848824,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_jni_v8.so",
+          "bytes": 848840,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_jni_v8_2.so",
+          "bytes": 842592,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_jni_v8_2_dotprod.so",
+          "bytes": 842608,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_jni_v8_2_dotprod_i8mm.so",
+          "bytes": 842624,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_jni_v8_2_dotprod_i8mm_hexagon_opencl.so",
+          "bytes": 842824,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_v8.so",
+          "bytes": 11692008,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_v8_2.so",
+          "bytes": 11686976,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_v8_2_dotprod.so",
+          "bytes": 11763584,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_v8_2_dotprod_i8mm.so",
+          "bytes": 11777648,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnllama_v8_2_dotprod_i8mm_hexagon_opencl.so",
+          "bytes": 15143040,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnscreens.so",
+          "bytes": 347464,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnwhisper.so",
+          "bytes": 1727552,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnwhisper_v8.so",
+          "bytes": 1724360,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/librnwhisper_v8fp16_va_2.so",
+          "bytes": 1718408,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/arm64-v8a/libworklets.so",
+          "bytes": 3785784,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libNitroIap.so",
+          "bytes": 4291432,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libNitroModules.so",
+          "bytes": 1126112,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libNitroSound.so",
+          "bytes": 2411608,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libVisionCamera.so",
+          "bytes": 337808,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libandroidx.graphics.path.so",
+          "bytes": 10760,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libappmodules.so",
+          "bytes": 7025584,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libc++_shared.so",
+          "bytes": 1252080,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libdatastore_shared_counter.so",
+          "bytes": 6224,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libfbjni.so",
+          "bytes": 172952,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libgesturehandler.so",
+          "bytes": 38920,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libhermestooling.so",
+          "bytes": 653488,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libhermesvm.so",
+          "bytes": 4059048,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libimage_processing_util_jni.so",
+          "bytes": 46160,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libimagepipeline.so",
+          "bytes": 8464,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libjsi.so",
+          "bytes": 911600,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libnative-filters.so",
+          "bytes": 30528,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libnative-imagetranscoder.so",
+          "bytes": 720432,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libnative_dict.so",
+          "bytes": 66080,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libonnxruntime.so",
+          "bytes": 44970176,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libonnxruntimejsi.so",
+          "bytes": 348136,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libreact_codegen_RNCSlider.so",
+          "bytes": 660712,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libreact_codegen_RNKC.so",
+          "bytes": 487008,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libreact_codegen_rnpicker.so",
+          "bytes": 969568,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libreact_codegen_rnscreens.so",
+          "bytes": 2634024,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libreact_codegen_rnsvg.so",
+          "bytes": 1999656,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libreact_codegen_safeareacontext.so",
+          "bytes": 534408,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libreactnative.so",
+          "bytes": 18086904,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libreanimated.so",
+          "bytes": 6948376,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/librnllama.so",
+          "bytes": 13646264,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/librnllama_jni.so",
+          "bytes": 869360,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/librnllama_jni_x86_64.so",
+          "bytes": 869376,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/librnllama_x86_64.so",
+          "bytes": 13659752,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/librnscreens.so",
+          "bytes": 333560,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/librnwhisper.so",
+          "bytes": 2070288,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/librnwhisper_x86_64.so",
+          "bytes": 2062944,
+          "elfRelro": "PASS"
+        },
+        {
+          "name": "lib/x86_64/libworklets.so",
+          "bytes": 3624280,
+          "elfRelro": "PASS"
+        }
+      ],
+      "dex": [
+        {
+          "name": "classes.dex",
+          "bytes": 13470576
+        },
+        {
+          "name": "classes10.dex",
+          "bytes": 190196
+        },
+        {
+          "name": "classes11.dex",
+          "bytes": 67476
+        },
+        {
+          "name": "classes12.dex",
+          "bytes": 796568
+        },
+        {
+          "name": "classes13.dex",
+          "bytes": 210780
+        },
+        {
+          "name": "classes14.dex",
+          "bytes": 134124
+        },
+        {
+          "name": "classes15.dex",
+          "bytes": 126392
+        },
+        {
+          "name": "classes16.dex",
+          "bytes": 653788
+        },
+        {
+          "name": "classes17.dex",
+          "bytes": 662308
+        },
+        {
+          "name": "classes18.dex",
+          "bytes": 30476
+        },
+        {
+          "name": "classes19.dex",
+          "bytes": 39760
+        },
+        {
+          "name": "classes2.dex",
+          "bytes": 235196
+        },
+        {
+          "name": "classes20.dex",
+          "bytes": 34248
+        },
+        {
+          "name": "classes21.dex",
+          "bytes": 41700
+        },
+        {
+          "name": "classes22.dex",
+          "bytes": 6544
+        },
+        {
+          "name": "classes23.dex",
+          "bytes": 110112
+        },
+        {
+          "name": "classes24.dex",
+          "bytes": 40612
+        },
+        {
+          "name": "classes25.dex",
+          "bytes": 11031000
+        },
+        {
+          "name": "classes26.dex",
+          "bytes": 10612720
+        },
+        {
+          "name": "classes27.dex",
+          "bytes": 11322848
+        },
+        {
+          "name": "classes28.dex",
+          "bytes": 2762956
+        },
+        {
+          "name": "classes3.dex",
+          "bytes": 300644
+        },
+        {
+          "name": "classes4.dex",
+          "bytes": 179844
+        },
+        {
+          "name": "classes5.dex",
+          "bytes": 45196
+        },
+        {
+          "name": "classes6.dex",
+          "bytes": 322472
+        },
+        {
+          "name": "classes7.dex",
+          "bytes": 64040
+        },
+        {
+          "name": "classes8.dex",
+          "bytes": 101320
+        },
+        {
+          "name": "classes9.dex",
+          "bytes": 150080
+        }
+      ],
+      "bundles": [
+        {
+          "name": "assets/index.android.bundle",
+          "bytes": 20078980,
+          "sha256": "290b7b17517b993e4026ff557d1ef3b6254b0b7bb4da5d1093d87226fbf67148",
+          "failures": [],
+          "encoding": "Hermes bytecode",
+          "flavorGate": "PASS",
+          "retiredSvgLiteralChecks": [
+            {
+              "source": "src/assets/onboarding/splash-mark.svg",
+              "literalSha256": "7775b1fcb5cacf6b1406e166c3c269a9070ab3374d3f66f5b08072b9236f29b0",
+              "literalBytes": 160,
+              "present": false
+            },
+            {
+              "source": "src/assets/onboarding/chip-icons/smart-chat.svg",
+              "literalSha256": "3a7003f7c583fde31d250e4f66c5e290d32af59b04b517a92133864b5844060a",
+              "literalBytes": 1254,
+              "present": false
+            },
+            {
+              "source": "src/assets/onboarding/chip-icons/coding.svg",
+              "literalSha256": "eaa847ee5648dfb47ec42c6dc516aae2d6528e73711d246cfdbe5042e0f4f00b",
+              "literalBytes": 1397,
+              "present": false
+            },
+            {
+              "source": "src/assets/onboarding/chip-icons/education.svg",
+              "literalSha256": "5a126966cd469445f1f3c7f97e19a6444d696a2d8fea0bf254aedd2e9a35d7dd",
+              "literalBytes": 2792,
+              "present": false
+            },
+            {
+              "source": "src/assets/onboarding/chip-icons/roleplay.svg",
+              "literalSha256": "81664c0510e175481e33b2eabe7bb0cfaa734c3be228d4664261a0e6e2b0e1aa",
+              "literalBytes": 3326,
+              "present": false
+            },
+            {
+              "source": "src/assets/onboarding/chip-icons/creative-writing.svg",
+              "literalSha256": "85b3668330ec19cf96a2435fb170ebf9a0a5ccb4196825948b944dd05ac9845e",
+              "literalBytes": 1034,
+              "present": false
+            }
+          ]
+        }
+      ],
+      "brandingAssets": [
+        {
+          "source": "android/app/src/main/res/mipmap-hdpi/ic_launcher.png",
+          "entry": "res/mipmap-hdpi-v4/ic_launcher.png",
+          "sourceBytes": 6761,
+          "packagedBytes": 6761,
+          "sourceSha256": "2a91167670b14253c326869aad3e58d96a2ef57e01d1a45d1c219b93f3a414c9",
+          "packagedSha256": "2a91167670b14253c326869aad3e58d96a2ef57e01d1a45d1c219b93f3a414c9",
+          "sourceDimensions": [
+            72,
+            72
+          ],
+          "packagedDimensions": [
+            72,
+            72
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png",
+          "entry": "res/mipmap-hdpi-v4/ic_launcher_foreground.png",
+          "sourceBytes": 20717,
+          "packagedBytes": 20717,
+          "sourceSha256": "557ea054d8d5f854de90a600589955dfe7206d7481c10f55c4d09401ab403d0a",
+          "packagedSha256": "557ea054d8d5f854de90a600589955dfe7206d7481c10f55c4d09401ab403d0a",
+          "sourceDimensions": [
+            162,
+            162
+          ],
+          "packagedDimensions": [
+            162,
+            162
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-hdpi/ic_launcher_monochrome.png",
+          "entry": "res/mipmap-hdpi-v4/ic_launcher_monochrome.png",
+          "sourceBytes": 4508,
+          "packagedBytes": 4508,
+          "sourceSha256": "4a1ee4f1ffb31044eb25f854d991bcef36648d804e83765d98805d3b2d43eb11",
+          "packagedSha256": "4a1ee4f1ffb31044eb25f854d991bcef36648d804e83765d98805d3b2d43eb11",
+          "sourceDimensions": [
+            162,
+            162
+          ],
+          "packagedDimensions": [
+            162,
+            162
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png",
+          "entry": "res/mipmap-hdpi-v4/ic_launcher_round.png",
+          "sourceBytes": 7717,
+          "packagedBytes": 7717,
+          "sourceSha256": "83b1a433abb783ae6464305aa9e4f174d91cfce72d1884ebd70c140d470f585c",
+          "packagedSha256": "83b1a433abb783ae6464305aa9e4f174d91cfce72d1884ebd70c140d470f585c",
+          "sourceDimensions": [
+            72,
+            72
+          ],
+          "packagedDimensions": [
+            72,
+            72
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-mdpi/ic_launcher.png",
+          "entry": "res/mipmap-mdpi-v4/ic_launcher.png",
+          "sourceBytes": 3457,
+          "packagedBytes": 3457,
+          "sourceSha256": "f61bbe7ca85d565548db6bf42b5bb0a0c478f6dd8d110f4f9f3932c634266705",
+          "packagedSha256": "f61bbe7ca85d565548db6bf42b5bb0a0c478f6dd8d110f4f9f3932c634266705",
+          "sourceDimensions": [
+            48,
+            48
+          ],
+          "packagedDimensions": [
+            48,
+            48
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png",
+          "entry": "res/mipmap-mdpi-v4/ic_launcher_foreground.png",
+          "sourceBytes": 10551,
+          "packagedBytes": 10551,
+          "sourceSha256": "bd13a30d850f03fdca90adf63a970409e6fb99f95bf6ba78aa1e71e247228e8c",
+          "packagedSha256": "bd13a30d850f03fdca90adf63a970409e6fb99f95bf6ba78aa1e71e247228e8c",
+          "sourceDimensions": [
+            108,
+            108
+          ],
+          "packagedDimensions": [
+            108,
+            108
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-mdpi/ic_launcher_monochrome.png",
+          "entry": "res/mipmap-mdpi-v4/ic_launcher_monochrome.png",
+          "sourceBytes": 2633,
+          "packagedBytes": 2633,
+          "sourceSha256": "91e104d4c5d964ae6f03dedd5bef332d22cd54b338335c79cd146cb6c7858011",
+          "packagedSha256": "91e104d4c5d964ae6f03dedd5bef332d22cd54b338335c79cd146cb6c7858011",
+          "sourceDimensions": [
+            108,
+            108
+          ],
+          "packagedDimensions": [
+            108,
+            108
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png",
+          "entry": "res/mipmap-mdpi-v4/ic_launcher_round.png",
+          "sourceBytes": 3940,
+          "packagedBytes": 3940,
+          "sourceSha256": "0b1522821f5dc576e57c6910473a11d2ef0677268ec2ed5ec6dcffdd9c6ed2d7",
+          "packagedSha256": "0b1522821f5dc576e57c6910473a11d2ef0677268ec2ed5ec6dcffdd9c6ed2d7",
+          "sourceDimensions": [
+            48,
+            48
+          ],
+          "packagedDimensions": [
+            48,
+            48
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xhdpi/ic_launcher.png",
+          "entry": "res/mipmap-xhdpi-v4/ic_launcher.png",
+          "sourceBytes": 11330,
+          "packagedBytes": 11330,
+          "sourceSha256": "7d3b528423baefecc90a2ed02d907f9dccc4740503bfa9ac46a907fa24ac199e",
+          "packagedSha256": "7d3b528423baefecc90a2ed02d907f9dccc4740503bfa9ac46a907fa24ac199e",
+          "sourceDimensions": [
+            96,
+            96
+          ],
+          "packagedDimensions": [
+            96,
+            96
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png",
+          "entry": "res/mipmap-xhdpi-v4/ic_launcher_foreground.png",
+          "sourceBytes": 33116,
+          "packagedBytes": 33116,
+          "sourceSha256": "4d652017e315e7b435dca6718d5985b615cc8ebe50d3b3428ed1f678e00eee7a",
+          "packagedSha256": "4d652017e315e7b435dca6718d5985b615cc8ebe50d3b3428ed1f678e00eee7a",
+          "sourceDimensions": [
+            216,
+            216
+          ],
+          "packagedDimensions": [
+            216,
+            216
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xhdpi/ic_launcher_monochrome.png",
+          "entry": "res/mipmap-xhdpi-v4/ic_launcher_monochrome.png",
+          "sourceBytes": 6398,
+          "packagedBytes": 6398,
+          "sourceSha256": "f30b99003d835932de0df4e120968c6056733cf4c4df160de411c45b4cede3f4",
+          "packagedSha256": "f30b99003d835932de0df4e120968c6056733cf4c4df160de411c45b4cede3f4",
+          "sourceDimensions": [
+            216,
+            216
+          ],
+          "packagedDimensions": [
+            216,
+            216
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png",
+          "entry": "res/mipmap-xhdpi-v4/ic_launcher_round.png",
+          "sourceBytes": 12832,
+          "packagedBytes": 12832,
+          "sourceSha256": "16b511aa5455c971c1e6720c803fe9a2255a6318c5b44f7fcd647db8f77328b7",
+          "packagedSha256": "16b511aa5455c971c1e6720c803fe9a2255a6318c5b44f7fcd647db8f77328b7",
+          "sourceDimensions": [
+            96,
+            96
+          ],
+          "packagedDimensions": [
+            96,
+            96
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png",
+          "entry": "res/mipmap-xxhdpi-v4/ic_launcher.png",
+          "sourceBytes": 23806,
+          "packagedBytes": 23806,
+          "sourceSha256": "bf54576b929e1bb05f5e1a9be5dcc06922a0a43a8cc9cb11f47a83c21af7010f",
+          "packagedSha256": "bf54576b929e1bb05f5e1a9be5dcc06922a0a43a8cc9cb11f47a83c21af7010f",
+          "sourceDimensions": [
+            144,
+            144
+          ],
+          "packagedDimensions": [
+            144,
+            144
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png",
+          "entry": "res/mipmap-xxhdpi-v4/ic_launcher_foreground.png",
+          "sourceBytes": 63250,
+          "packagedBytes": 63250,
+          "sourceSha256": "da528d1eb4d5b3e678191389b933121e77eb98fce6297c9c0ae97f42ba1017c8",
+          "packagedSha256": "da528d1eb4d5b3e678191389b933121e77eb98fce6297c9c0ae97f42ba1017c8",
+          "sourceDimensions": [
+            324,
+            324
+          ],
+          "packagedDimensions": [
+            324,
+            324
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_monochrome.png",
+          "entry": "res/mipmap-xxhdpi-v4/ic_launcher_monochrome.png",
+          "sourceBytes": 10436,
+          "packagedBytes": 10436,
+          "sourceSha256": "9815ced5c0793faf0e03b677e51a002068c4b29138f10983833f109ac8669706",
+          "packagedSha256": "9815ced5c0793faf0e03b677e51a002068c4b29138f10983833f109ac8669706",
+          "sourceDimensions": [
+            324,
+            324
+          ],
+          "packagedDimensions": [
+            324,
+            324
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png",
+          "entry": "res/mipmap-xxhdpi-v4/ic_launcher_round.png",
+          "sourceBytes": 26779,
+          "packagedBytes": 26779,
+          "sourceSha256": "17ea033a317a171ba946340b29506c9fd3266dc9b1822516d59fa0010d2468b0",
+          "packagedSha256": "17ea033a317a171ba946340b29506c9fd3266dc9b1822516d59fa0010d2468b0",
+          "sourceDimensions": [
+            144,
+            144
+          ],
+          "packagedDimensions": [
+            144,
+            144
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+          "entry": "res/mipmap-xxxhdpi-v4/ic_launcher.png",
+          "sourceBytes": 40946,
+          "packagedBytes": 40946,
+          "sourceSha256": "31ed447a4ce5d33019c55c8a2953c3c0aed2d032aad07f0d20781d61d7be78c0",
+          "packagedSha256": "31ed447a4ce5d33019c55c8a2953c3c0aed2d032aad07f0d20781d61d7be78c0",
+          "sourceDimensions": [
+            192,
+            192
+          ],
+          "packagedDimensions": [
+            192,
+            192
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png",
+          "entry": "res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png",
+          "sourceBytes": 100327,
+          "packagedBytes": 100327,
+          "sourceSha256": "4894812d11c5b00674debe34189023212e2f6f4d84c5bb668214e2d057927972",
+          "packagedSha256": "4894812d11c5b00674debe34189023212e2f6f4d84c5bb668214e2d057927972",
+          "sourceDimensions": [
+            432,
+            432
+          ],
+          "packagedDimensions": [
+            432,
+            432
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png",
+          "entry": "res/mipmap-xxxhdpi-v4/ic_launcher_monochrome.png",
+          "sourceBytes": 14958,
+          "packagedBytes": 14958,
+          "sourceSha256": "6c36ee1d6a913f8a74af7339af8f2ee3b9444c97453b7c7b03f49629b6c7349b",
+          "packagedSha256": "6c36ee1d6a913f8a74af7339af8f2ee3b9444c97453b7c7b03f49629b6c7349b",
+          "sourceDimensions": [
+            432,
+            432
+          ],
+          "packagedDimensions": [
+            432,
+            432
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png",
+          "entry": "res/mipmap-xxxhdpi-v4/ic_launcher_round.png",
+          "sourceBytes": 45677,
+          "packagedBytes": 45677,
+          "sourceSha256": "1e827f49083defff8e894f49eb0fc48661cd06f0588de9dda2ee26111d8b9d80",
+          "packagedSha256": "1e827f49083defff8e894f49eb0fc48661cd06f0588de9dda2ee26111d8b9d80",
+          "sourceDimensions": [
+            192,
+            192
+          ],
+          "packagedDimensions": [
+            192,
+            192
+          ],
+          "exactBytesMatch": true,
+          "gate": "PASS"
+        },
+        {
+          "source": "src/assets/taskthread-logo.png",
+          "entry": "res/drawable-mdpi-v4/src_assets_taskthreadlogo.png",
+          "gate": "PASS",
+          "status": "Unreferenced optional logo correctly absent"
+        }
+      ],
+      "bytes": 392416039,
+      "modifiedAt": "2026-11-16T10:54:59.112Z",
+      "sha256": "ab94968123f1b70e9a963617bbd14cc68eddb29e105d7f6aac934087e8e023e8",
+      "package": "com.taskthread.app.sideload",
+      "versionCode": "4",
+      "versionName": "1.19.0",
+      "manifestDebuggable": [
+        "        A: http://schemas.android.com/apk/res/android:debuggable(0x0101000f)=true"
+      ],
+      "releaseMetadataExpectedRejection": "Artifact is debuggable or value unreadable",
+      "debugIdentityGate": "PASS",
+      "signerEvidence": "/workspace/.taskthread-tools/premium/sideload-signing.txt",
+      "signatureGate": "PASS",
+      "inspectedZipEntries": 115,
+      "zipElfRelroGate": "PASS",
+      "packagedLauncherEntries": [
+        {
+          "name": "res/drawable/thread_icon_background.xml",
+          "bytes": 372,
+          "sha256": "bc63fdb6932c99ecefdf89aaf37010fc807fc688d99dba40267b7b97d0dc80e8",
+          "compiledXml": true
+        },
+        {
+          "name": "res/mipmap-anydpi-v26/ic_launcher.xml",
+          "bytes": 548,
+          "sha256": "fbdf5700c392f7e03e51113c15d229789856c403e0b20bf6785637d31c739c65",
+          "compiledXml": true
+        },
+        {
+          "name": "res/mipmap-anydpi-v26/ic_launcher_round.xml",
+          "bytes": 548,
+          "sha256": "fbdf5700c392f7e03e51113c15d229789856c403e0b20bf6785637d31c739c65",
+          "compiledXml": true
+        },
+        {
+          "name": "res/mipmap-hdpi-v4/ic_launcher.png",
+          "bytes": 6761,
+          "sha256": "2a91167670b14253c326869aad3e58d96a2ef57e01d1a45d1c219b93f3a414c9",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-hdpi-v4/ic_launcher_foreground.png",
+          "bytes": 20717,
+          "sha256": "557ea054d8d5f854de90a600589955dfe7206d7481c10f55c4d09401ab403d0a",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-hdpi-v4/ic_launcher_monochrome.png",
+          "bytes": 4508,
+          "sha256": "4a1ee4f1ffb31044eb25f854d991bcef36648d804e83765d98805d3b2d43eb11",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-hdpi-v4/ic_launcher_round.png",
+          "bytes": 7717,
+          "sha256": "83b1a433abb783ae6464305aa9e4f174d91cfce72d1884ebd70c140d470f585c",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-mdpi-v4/ic_launcher.png",
+          "bytes": 3457,
+          "sha256": "f61bbe7ca85d565548db6bf42b5bb0a0c478f6dd8d110f4f9f3932c634266705",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-mdpi-v4/ic_launcher_foreground.png",
+          "bytes": 10551,
+          "sha256": "bd13a30d850f03fdca90adf63a970409e6fb99f95bf6ba78aa1e71e247228e8c",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-mdpi-v4/ic_launcher_monochrome.png",
+          "bytes": 2633,
+          "sha256": "91e104d4c5d964ae6f03dedd5bef332d22cd54b338335c79cd146cb6c7858011",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-mdpi-v4/ic_launcher_round.png",
+          "bytes": 3940,
+          "sha256": "0b1522821f5dc576e57c6910473a11d2ef0677268ec2ed5ec6dcffdd9c6ed2d7",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xhdpi-v4/ic_launcher.png",
+          "bytes": 11330,
+          "sha256": "7d3b528423baefecc90a2ed02d907f9dccc4740503bfa9ac46a907fa24ac199e",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xhdpi-v4/ic_launcher_foreground.png",
+          "bytes": 33116,
+          "sha256": "4d652017e315e7b435dca6718d5985b615cc8ebe50d3b3428ed1f678e00eee7a",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xhdpi-v4/ic_launcher_monochrome.png",
+          "bytes": 6398,
+          "sha256": "f30b99003d835932de0df4e120968c6056733cf4c4df160de411c45b4cede3f4",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xhdpi-v4/ic_launcher_round.png",
+          "bytes": 12832,
+          "sha256": "16b511aa5455c971c1e6720c803fe9a2255a6318c5b44f7fcd647db8f77328b7",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xxhdpi-v4/ic_launcher.png",
+          "bytes": 23806,
+          "sha256": "bf54576b929e1bb05f5e1a9be5dcc06922a0a43a8cc9cb11f47a83c21af7010f",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xxhdpi-v4/ic_launcher_foreground.png",
+          "bytes": 63250,
+          "sha256": "da528d1eb4d5b3e678191389b933121e77eb98fce6297c9c0ae97f42ba1017c8",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xxhdpi-v4/ic_launcher_monochrome.png",
+          "bytes": 10436,
+          "sha256": "9815ced5c0793faf0e03b677e51a002068c4b29138f10983833f109ac8669706",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xxhdpi-v4/ic_launcher_round.png",
+          "bytes": 26779,
+          "sha256": "17ea033a317a171ba946340b29506c9fd3266dc9b1822516d59fa0010d2468b0",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xxxhdpi-v4/ic_launcher.png",
+          "bytes": 40946,
+          "sha256": "31ed447a4ce5d33019c55c8a2953c3c0aed2d032aad07f0d20781d61d7be78c0",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png",
+          "bytes": 100327,
+          "sha256": "4894812d11c5b00674debe34189023212e2f6f4d84c5bb668214e2d057927972",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xxxhdpi-v4/ic_launcher_monochrome.png",
+          "bytes": 14958,
+          "sha256": "6c36ee1d6a913f8a74af7339af8f2ee3b9444c97453b7c7b03f49629b6c7349b",
+          "compiledXml": false
+        },
+        {
+          "name": "res/mipmap-xxxhdpi-v4/ic_launcher_round.png",
+          "bytes": 45677,
+          "sha256": "1e827f49083defff8e894f49eb0fc48661cd06f0588de9dda2ee26111d8b9d80",
+          "compiledXml": false
+        }
+      ],
+      "dexFlavorGate": "PASS",
+      "packagedOnboardingBitmaps": [],
+      "legacyCardEntryNames": [],
+      "retiredBitmapGate": "PASS",
+      "launcherCompiledResources": [
+        {
+          "id": "0x7f0e0000",
+          "text": "    resource 0x7f0e0000 mipmap/ic_launcher\n      (mdpi) (file) res/mipmap-mdpi-v4/ic_launcher.png type=PNG\n      (hdpi) (file) res/mipmap-hdpi-v4/ic_launcher.png type=PNG\n      (xhdpi) (file) res/mipmap-xhdpi-v4/ic_launcher.png type=PNG\n      (xxhdpi) (file) res/mipmap-xxhdpi-v4/ic_launcher.png type=PNG\n      (xxxhdpi) (file) res/mipmap-xxxhdpi-v4/ic_launcher.png type=PNG\n      (anydpi-v26) (file) res/mipmap-anydpi-v26/ic_launcher.xml type=XML\n"
+        },
+        {
+          "id": "0x7f0e0003",
+          "text": "    resource 0x7f0e0003 mipmap/ic_launcher_round\n      (mdpi) (file) res/mipmap-mdpi-v4/ic_launcher_round.png type=PNG\n      (hdpi) (file) res/mipmap-hdpi-v4/ic_launcher_round.png type=PNG\n      (xhdpi) (file) res/mipmap-xhdpi-v4/ic_launcher_round.png type=PNG\n      (xxhdpi) (file) res/mipmap-xxhdpi-v4/ic_launcher_round.png type=PNG\n      (xxxhdpi) (file) res/mipmap-xxxhdpi-v4/ic_launcher_round.png type=PNG\n      (anydpi-v26) (file) res/mipmap-anydpi-v26/ic_launcher_round.xml type=XML\n"
+        },
+        {
+          "id": "0x7f0e0001",
+          "text": "    resource 0x7f0e0001 mipmap/ic_launcher_foreground\n      (mdpi) (file) res/mipmap-mdpi-v4/ic_launcher_foreground.png type=PNG\n      (hdpi) (file) res/mipmap-hdpi-v4/ic_launcher_foreground.png type=PNG\n      (xhdpi) (file) res/mipmap-xhdpi-v4/ic_launcher_foreground.png type=PNG\n      (xxhdpi) (file) res/mipmap-xxhdpi-v4/ic_launcher_foreground.png type=PNG\n      (xxxhdpi) (file) res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png type=PNG\n"
+        },
+        {
+          "id": "0x7f0e0002",
+          "text": "    resource 0x7f0e0002 mipmap/ic_launcher_monochrome\n      (mdpi) (file) res/mipmap-mdpi-v4/ic_launcher_monochrome.png type=PNG\n      (hdpi) (file) res/mipmap-hdpi-v4/ic_launcher_monochrome.png type=PNG\n      (xhdpi) (file) res/mipmap-xhdpi-v4/ic_launcher_monochrome.png type=PNG\n      (xxhdpi) (file) res/mipmap-xxhdpi-v4/ic_launcher_monochrome.png type=PNG\n      (xxxhdpi) (file) res/mipmap-xxxhdpi-v4/ic_launcher_monochrome.png type=PNG\n"
+        },
+        {
+          "id": "0x7f080117",
+          "text": "    resource 0x7f080117 drawable/thread_icon_background\n      () (file) res/drawable/thread_icon_background.xml type=XML\n"
+        },
+        {
+          "id": "0x7f060071",
+          "text": "    resource 0x7f060071 color/ic_launcher_background\n      () #ff0a0c10\n"
+        }
+      ],
+      "launcherResourceGate": "PASS",
+      "payloadCommand": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+        "/workspace/TaskThread/scripts/verify-android-payload.js",
+        "--apk",
+        "/workspace/TaskThread/android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk",
+        "--report",
+        "/workspace/.taskthread-tools/premium/sideload-payload-report.txt"
+      ],
+      "payloadReport": "/workspace/.taskthread-tools/premium/sideload-payload-report.txt",
+      "nativePayloadGate": "PASS"
+    }
+  ],
+  "buildLogSha256": "f13f794c2bc05d9d21d6c5037e651a8cd04c4e1387ba53405bfefbb4f771da8c",
+  "buildLogModifiedAt": "2026-11-16T10:54:59.868Z",
+  "sourceHead": "c0dbbda54424958b9e456272e010ab09483919e9",
+  "sourceStatus": "",
+  "currentLogoReferences": [],
+  "retiredSvgExclusions": [
+    {
+      "source": "src/assets/onboarding/headphones.svg",
+      "reason": "Same geometry remains legitimately used by src/assets/icons/headphones-md.svg"
+    }
+  ],
+  "passed": true
+}
