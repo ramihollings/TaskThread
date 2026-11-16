@@ -2,11 +2,11 @@ const mockRecords = new Map<string, any>();
 const mockBatch = jest.fn();
 const mockCollection = {
   find: async (id: string) => {
-    const record = mockRecords.get(id);
-    if (!record) {
+    const storedRecord = mockRecords.get(id);
+    if (!storedRecord) {
       throw new Error('Missing note');
     }
-    return record;
+    return storedRecord;
   },
   query: () => ({fetch: async () => [...mockRecords.values()]}),
 };

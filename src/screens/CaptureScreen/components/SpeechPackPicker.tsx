@@ -1,6 +1,5 @@
-/* eslint-disable no-void */
 import React, {useEffect, useState} from 'react';
-import {Alert, View} from 'react-native';
+import {Alert, StyleSheet, View} from 'react-native';
 import {Button, Chip, Text} from 'react-native-paper';
 import {observer} from 'mobx-react';
 import {sttStore} from '../../../store/STTStore';
@@ -28,7 +27,7 @@ export const SpeechPackPicker = observer(
       SPEECH_PACKS.find(item => item.id === sttStore.selectedPackId) ??
       speechPack('tiny.en');
     return (
-      <View style={{gap: 12}}>
+      <View style={styles.content}>
         <Text style={{color: theme.colors.textSecondary}}>
           Speech packs are downloaded once and run locally. Larger packs need
           more memory and may be slower.
@@ -61,7 +60,7 @@ export const SpeechPackPicker = observer(
             : ''}
         </Text>
         {expanded && pack.multilingual ? (
-          <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
+          <View style={styles.languages}>
             {SPEECH_LANGUAGES.map(language => (
               <Chip
                 key={language.id}
@@ -129,3 +128,8 @@ export const SpeechPackPicker = observer(
     );
   },
 );
+
+const styles = StyleSheet.create({
+  content: {gap: 12},
+  languages: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
+});

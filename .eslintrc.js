@@ -22,6 +22,9 @@ module.exports = {
   ],
   rules: {
     'prettier/prettier': 'error',
+    // Explicitly detached async work uses `void promise` as a statement.
+    // Keep void expressions forbidden so discarded values cannot hide in data flow.
+    'no-void': ['warn', {allowAsStatement: true}],
     // Single writer for `agentUiState` is `chatSessionStore.setAgentUiState`;
     // every UI flag derives from it via `@computed`. Ban imperative
     // setters like `setIsGeneratingToolCall` so a regression that

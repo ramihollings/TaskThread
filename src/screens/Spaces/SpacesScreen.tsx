@@ -21,7 +21,7 @@
  * fall back to English).
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {Alert, FlatList, View} from 'react-native';
+import {Alert, FlatList, StyleSheet, View} from 'react-native';
 import {
   ActivityIndicator,
   Button,
@@ -195,7 +195,7 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                 </Text>
                 <Button
                   mode="contained"
-                  style={{marginTop: 16}}
+                  style={layoutStyles.paywallButton}
                   onPress={() => setPaywallVisible(true)}>
                   Go Pro
                 </Button>
@@ -275,7 +275,9 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                 <Button
                   mode="outlined"
                   loading={refreshingId === selected.id}
-                  onPress={() => void refreshNow(selected.id)}>
+                  onPress={() => {
+                    void refreshNow(selected.id);
+                  }}>
                   Refresh now
                 </Button>
                 <Button
@@ -288,11 +290,11 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                 </Button>
                 <Button
                   mode="outlined"
-                  onPress={() =>
+                  onPress={() => {
                     void perform(() =>
                       spaceStore.setPinned(selected.id, !selected.pinned),
-                    )
-                  }>
+                    );
+                  }}>
                   {selected.pinned ? 'Unpin' : 'Pin'}
                 </Button>
                 <Button
@@ -341,11 +343,11 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                         : 'outlined'
                     }
                     compact
-                    onPress={() =>
+                    onPress={() => {
                       void perform(() =>
                         spaceStore.setRefreshMinutes(selected.id, minutes),
-                      )
-                    }>
+                      );
+                    }}>
                     {minutes === 0
                       ? 'Manual'
                       : minutes < 60
@@ -373,21 +375,21 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                 <Button
                   mode="outlined"
                   disabled={operationBusy}
-                  onPress={() =>
+                  onPress={() => {
                     void perform(() =>
                       shareLocalTextFile(buildSpaceExport(selected, 'html')),
-                    )
-                  }>
+                    );
+                  }}>
                   Export HTML
                 </Button>
                 <Button
                   mode="outlined"
                   disabled={operationBusy}
-                  onPress={() =>
+                  onPress={() => {
                     void perform(() =>
                       shareLocalTextFile(buildSpaceExport(selected, 'text')),
-                    )
-                  }>
+                    );
+                  }}>
                   Export text
                 </Button>
               </View>
@@ -567,11 +569,11 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                     accessibilityLabel={
                       item.pinned ? `Unpin ${item.name}` : `Pin ${item.name}`
                     }
-                    onPress={() =>
+                    onPress={() => {
                       void perform(() =>
                         spaceStore.setPinned(item.id, !item.pinned),
-                      )
-                    }
+                      );
+                    }}
                   />
                 </View>
                 <Text variant="bodyMedium" numberOfLines={3}>
@@ -592,3 +594,5 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
       </SafeAreaView>
     );
   });
+
+const layoutStyles = StyleSheet.create({paywallButton: {marginTop: 16}});

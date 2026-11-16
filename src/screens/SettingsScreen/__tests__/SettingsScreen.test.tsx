@@ -1,6 +1,6 @@
 import React from 'react';
 import {getBackendDevicesInfo} from 'llama.rn';
-import {Platform, Keyboard} from 'react-native';
+import {Platform, Keyboard, View} from 'react-native';
 import {runInAction} from 'mobx';
 
 import {
@@ -8,14 +8,13 @@ import {
   render as baseRender,
   waitFor,
   act,
+  cleanupAsync,
 } from '../../../../jest/test-utils';
 
 import {SettingsScreen} from '../SettingsScreen';
 
 import {modelStore, uiStore, ttsStore} from '../../../store';
 import {l10n} from '../../../locales';
-
-jest.useFakeTimers();
 
 const render = (ui: React.ReactElement, options: any = {}) => {
   const result = baseRender(ui, {withBottomSheetProvider: true, ...options});
@@ -40,15 +39,17 @@ const render = (ui: React.ReactElement, options: any = {}) => {
 
 describe('SettingsScreen', () => {
   beforeEach(() => {
+    jest.useFakeTimers();
     jest.clearAllMocks();
     jest.spyOn(Keyboard, 'dismiss');
     // Ensure clean timer state for each test
     jest.clearAllTimers();
   });
 
-  afterEach(() => {
-    // Clean up any remaining timers
-    jest.runOnlyPendingTimers();
+  afterEach(async () => {
+    // Unmount first so scheduled UI work cannot update a finished test.
+    await cleanupAsync();
+    await jest.runOnlyPendingTimersAsync();
     jest.useRealTimers();
   });
 
@@ -449,15 +450,12 @@ describe('SettingsScreen', () => {
   describe('speculative draft model picker', () => {
     // Menus open from a ref.measure() callback. The test renderer's shared
     // measure mock is a no-op; make it invoke the callback so the menu opens.
-    const mockNativeMethods =
-      require('react-native/jest/MockNativeMethods').default;
+    const mockMeasure = View.prototype.measure as jest.Mock;
     beforeEach(() => {
-      mockNativeMethods.measure.mockImplementation((cb: any) =>
-        cb(0, 0, 10, 10, 0, 0),
-      );
+      mockMeasure.mockImplementation((cb: any) => cb(0, 0, 10, 10, 0, 0));
     });
     afterEach(() => {
-      mockNativeMethods.measure.mockReset();
+      mockMeasure.mockReset();
     });
 
     const openMenu = (element: any) => {

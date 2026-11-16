@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {View} from 'react-native';
+import {StyleSheet, View} from 'react-native';
 import {Button} from 'react-native-paper';
 import {
   ThreadCustomizationSheet,
@@ -24,7 +24,7 @@ export const Onboarding1Screen: React.FC = observer(() => {
     <OnboardingScaffold
       step={1}
       illustration={
-        <View style={{alignItems: 'center', gap: 12}}>
+        <View style={layoutStyles.illustration}>
           <ThreadIllustration
             scene="welcome"
             avatarTestID="onboarding-1-thread-avatar"
@@ -62,4 +62,8 @@ export const Onboarding1Screen: React.FC = observer(() => {
       }
     />
   );
+});
+
+const layoutStyles = StyleSheet.create({
+  illustration: {alignItems: 'center', gap: 12},
 });

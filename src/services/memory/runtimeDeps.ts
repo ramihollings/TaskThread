@@ -50,12 +50,10 @@ export interface MemoryRuntime {
 }
 
 function getChatSessionStore(): typeof chatSessionStore {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   return require('../../store/ChatSessionStore').chatSessionStore;
 }
 
 function getModelStore(): typeof modelStore {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   return require('../../store/ModelStore').modelStore;
 }
 

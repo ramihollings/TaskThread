@@ -287,7 +287,9 @@ export const MemoriesScreen: React.FC<{
           ) : null}
         </View>
         {isEditing ? (
-          renderEditor(false, () => void saveEdit(item.id))
+          renderEditor(false, () => {
+            void saveEdit(item.id);
+          })
         ) : (
           <>
             <Text style={styles.content}>{item.content}</Text>
@@ -404,7 +406,9 @@ export const MemoriesScreen: React.FC<{
                 <ThreadSection
                   title="New memory"
                   description="Choose what should travel into future conversations.">
-                  {renderEditor(true, () => void saveAdd())}
+                  {renderEditor(true, () => {
+                    void saveAdd();
+                  })}
                 </ThreadSection>
               ) : null}
             </View>

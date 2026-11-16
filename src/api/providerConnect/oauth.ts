@@ -89,8 +89,9 @@ const BASE64_CHARS =
  * whose availability and typings differ between Hermes and Jest).
  * Unconsumed bits always live in the low ~19 bits, so 32-bit bitwise
  * truncation only ever discards already-consumed high bits. */
+/* eslint-disable no-bitwise -- Base64 sextets are intentionally packed and masked into octets. */
 function base64ToUtf8(base64: string): string {
-  const clean = base64.replace(/=+$/, '');
+  const clean = base64.replace(/[=]+$/, '');
   const bytes: number[] = [];
   let bits = 0;
   let bitCount = 0;
@@ -114,6 +115,8 @@ function base64ToUtf8(base64: string): string {
       .join(''),
   );
 }
+
+/* eslint-enable no-bitwise */
 
 export function decodeJwtClaims(
   token: string | undefined,
@@ -266,7 +269,7 @@ async function postForm(
     headers: {'Content-Type': 'application/x-www-form-urlencoded'},
     body: new URLSearchParams(fields).toString(),
   });
-  let body: any = undefined;
+  let body: any;
   try {
     body = await response.json();
   } catch {

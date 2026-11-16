@@ -62,10 +62,12 @@ review; the mobile app remains React Native with its existing local runtime.
 
 ## Validation and device acceptance
 
-The integrated source passed 421 Jest suites, 5,388 tests and 310 snapshots; two
-tests were skipped. Jest exited successfully with a worker teardown warning.
+The integrated source passed 421 Jest suites, 5,391 tests and 310 snapshots, with
+no skipped tests or worker teardown warning. The test cleanup settles browser
+requests and corrects timer ownership without forcing the runner to exit.
 TypeScript, locale structure and bundled-font checks passed. CI ESLint reported
-zero errors and 274 warnings. Native Android PDF/import/share modules compiled,
+zero errors and zero warnings (the existing CI command excludes repository-wide
+Prettier formatting). Native Android PDF/import/share modules compiled,
 and the Kotlin bounded-stream harness covered overflow, cancellation and failed
 writes. APK inspection and download evidence belong in the versioned
 [testing handoff](../testing-handoff.md).

@@ -49,10 +49,9 @@ jest.mock('../../../phoneAgent', () => {
   };
 
   FakeSession.prototype.run = function (this: any) {
-    const session = this;
     const q = (FakeSession as any).nextQuestion;
     const preEvents: unknown[] = [
-      {type: 'run_started', goal: session.goal},
+      {type: 'run_started', goal: this.goal},
       {
         type: 'action',
         step: 0,
@@ -75,7 +74,7 @@ jest.mock('../../../phoneAgent', () => {
     ];
     let stage = 0;
     const iterator: any = {
-      next(): Promise<{value: unknown; done: boolean}> {
+      next: (): Promise<{value: unknown; done: boolean}> => {
         if (stage < preEvents.length) {
           const value = preEvents[stage];
           stage += 1;
@@ -86,7 +85,7 @@ jest.mock('../../../phoneAgent', () => {
           // Block until answerQuestion() or cancel() resolves the wait,
           // then emit question_answered. If cancel() already landed before
           // this next() call, resolve immediately (cancel raced the wait).
-          if (session.cancelled) {
+          if (this.cancelled) {
             return Promise.resolve({
               value: {
                 type: 'question_answered',
@@ -98,8 +97,8 @@ jest.mock('../../../phoneAgent', () => {
             });
           }
           return new Promise(resolve => {
-            session._resolveWait = () => {
-              if (session.cancelled) {
+            this._resolveWait = () => {
+              if (this.cancelled) {
                 resolve({
                   value: {
                     type: 'question_answered',
@@ -111,7 +110,7 @@ jest.mock('../../../phoneAgent', () => {
                 });
                 return;
               }
-              const answer = session.answers[session.answers.length - 1];
+              const answer = this.answers[this.answers.length - 1];
               const summary =
                 q.kind === 'approval'
                   ? answer.approved
@@ -125,7 +124,7 @@ jest.mock('../../../phoneAgent', () => {
             };
           });
         }
-        if (session.cancelled) {
+        if (this.cancelled) {
           if (stage === preEvents.length + 1) {
             stage += 1;
             return Promise.resolve({
@@ -182,7 +181,6 @@ jest.mock('../../../phoneAgent', () => {
   };
 });
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const {__FakeSession: FakeSession} = require('../../../phoneAgent');
 
 async function startRun(

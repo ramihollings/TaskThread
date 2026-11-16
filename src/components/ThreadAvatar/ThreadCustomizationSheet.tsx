@@ -49,7 +49,7 @@ const Choices = ({
         accessibilityLabel={option.label}
         accessibilityState={{selected: value === option.value}}
         style={styles.choice}
-        contentStyle={{minHeight: 48}}
+        contentStyle={styles.buttonContent}
         onPress={() => onChange(option.value)}>
         {option.label}
       </Button>
@@ -348,7 +348,7 @@ export const ThreadCustomizationSheet: React.FC<
         <Button
           testID="thread-reset-button"
           mode="text"
-          contentStyle={{minHeight: 48}}
+          contentStyle={styles.buttonContent}
           onPress={reset}>
           Reset to defaults
         </Button>
@@ -376,6 +376,7 @@ const styles = StyleSheet.create({
   },
   choices: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
   choice: {flexGrow: 1, minWidth: 100},
+  buttonContent: {minHeight: 48},
   sectionHeading: {gap: 5, marginTop: 6},
   presets: {gap: 10},
   preset: {

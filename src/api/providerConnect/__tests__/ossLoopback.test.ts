@@ -6,7 +6,11 @@
  */
 jest.mock('../config', () => {
   const actual = jest.requireActual('../config');
-  return {...actual, chatgptPlanEnabled: false, chatgptOssLoopbackEnabled: true};
+  return {
+    ...actual,
+    chatgptPlanEnabled: false,
+    chatgptOssLoopbackEnabled: true,
+  };
 });
 
 // The spec module is lazy-required only when no loopback dep is
@@ -30,7 +34,7 @@ function encodeJwt(payload: object): string {
       .toString('base64')
       .replace(/\+/g, '-')
       .replace(/\//g, '_')
-      .replace(/=+$/, '');
+      .replace(/[=]+$/, '');
   return `${encode({alg: 'none'})}.${encode(payload)}.sig`;
 }
 
@@ -103,7 +107,9 @@ describe('buildOssAuthorizeUrl', () => {
     expect(url.searchParams.get('resource')).toBe('https://api.openai.com/v1');
     expect(url.searchParams.get('state')).toBe('state-1');
     expect(url.searchParams.get('nonce')).toBe('nonce-1');
-    expect(url.searchParams.get('scope')).toContain('chatgpt.tokens.use.direct');
+    expect(url.searchParams.get('scope')).toContain(
+      'chatgpt.tokens.use.direct',
+    );
   });
 
   it('reauthorization sends the issued id and omits agent_name_hint', () => {
@@ -117,7 +123,9 @@ describe('buildOssAuthorizeUrl', () => {
 
   it('uses the exact loopback redirect, never localhost', () => {
     const url = buildOssAuthorizeUrl(base);
-    expect(url).toContain('redirect_uri=http%3A%2F%2F127.0.0.1%3A51234%2Fauth%2Fcallback');
+    expect(url).toContain(
+      'redirect_uri=http%3A%2F%2F127.0.0.1%3A51234%2Fauth%2Fcallback',
+    );
     expect(url).not.toContain('localhost');
   });
 });
@@ -133,10 +141,12 @@ describe('validateOssCallback', () => {
   });
 
   it('rejects a mismatched or missing state', () => {
-    expect(() =>
-      validateOssCallback({code: 'c', state: 'other'}, 's'),
-    ).toThrow(/did not match/);
-    expect(() => validateOssCallback({code: 'c'}, 's')).toThrow(/did not match/);
+    expect(() => validateOssCallback({code: 'c', state: 'other'}, 's')).toThrow(
+      /did not match/,
+    );
+    expect(() => validateOssCallback({code: 'c'}, 's')).toThrow(
+      /did not match/,
+    );
   });
 
   it('rejects access_denied without exchanging', () => {
@@ -146,7 +156,9 @@ describe('validateOssCallback', () => {
   });
 
   it('rejects a callback with no code', () => {
-    expect(() => validateOssCallback({state: 's'}, 's')).toThrow(/did not return a code/);
+    expect(() => validateOssCallback({state: 's'}, 's')).toThrow(
+      /did not return a code/,
+    );
   });
 });
 
@@ -176,11 +188,18 @@ describe('connectChatGPTOssLoopback', () => {
 
     const tokens = await connectChatGPTOssLoopback(
       {extAgentHostId: 'urn:uuid:host-1'},
-      {openBrowser, loopback: loopback as any, fetchImpl, randomBytes: makeRandomBytes()},
+      {
+        openBrowser,
+        loopback: loopback as any,
+        fetchImpl,
+        randomBytes: makeRandomBytes(),
+      },
     );
 
     // Listener before browser; stop after exchange.
-    expect(calls.indexOf('startListener')).toBeLessThan(calls.indexOf('openBrowser'));
+    expect(calls.indexOf('startListener')).toBeLessThan(
+      calls.indexOf('openBrowser'),
+    );
     expect(calls).toContain('stopListener');
     // Browser got the exact loopback redirect.
     const browserUrl = openBrowser.mock.calls[0]![0] as string;
@@ -193,7 +212,9 @@ describe('connectChatGPTOssLoopback', () => {
     expect(fields.get('client_id')).toBe('oaiapp_issued123');
     expect(fields.get('code')).toBe('auth-code');
     expect(fields.get('code_verifier')).toHaveLength(43);
-    expect(fields.get('redirect_uri')).toBe('http://127.0.0.1:51234/auth/callback');
+    expect(fields.get('redirect_uri')).toBe(
+      'http://127.0.0.1:51234/auth/callback',
+    );
     expect(fields.get('resource')).toBe('https://api.openai.com/v1');
     expect(fetchImpl.mock.calls[0][0]).toBe(
       'https://auth.openai.com/api/accounts/oauth/token',
@@ -260,12 +281,17 @@ describe('connectChatGPTOssLoopback', () => {
         randomBytes: makeRandomBytes(),
       },
     );
-    expect(new URLSearchParams(capturedBody).get('client_id')).toBe('oaiapp_saved');
+    expect(new URLSearchParams(capturedBody).get('client_id')).toBe(
+      'oaiapp_saved',
+    );
     expect(tokens.issuedClientId).toBe('oaiapp_saved');
   });
 
   it('does not exchange on access_denied', async () => {
-    const {loopback} = makeLoopback({state: expectedState, error: 'access_denied'});
+    const {loopback} = makeLoopback({
+      state: expectedState,
+      error: 'access_denied',
+    });
     const fetchImpl = jest.fn() as any;
     await expect(
       connectChatGPTOssLoopback(
@@ -356,7 +382,10 @@ describe('connectChatGPTOssLoopback', () => {
     });
     const fetchImpl = jest.fn(async () =>
       tokenResponse({
-        id_token: encodeJwt({email: 'person@example.com', nonce: expectedNonce}),
+        id_token: encodeJwt({
+          email: 'person@example.com',
+          nonce: expectedNonce,
+        }),
       }),
     ) as any;
     const tokens = await connectChatGPTOssLoopback(

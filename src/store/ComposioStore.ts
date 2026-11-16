@@ -81,7 +81,6 @@ class ComposioStore {
 
   private notifyCatalogChanged(): void {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
       const {syncComposioTalents} = require('../services/composio/syncTalents');
       void syncComposioTalents();
     } catch (err) {
@@ -167,8 +166,7 @@ class ComposioStore {
     } catch (err) {
       runInAction(() => {
         this.status = 'error';
-        this.errorMessage =
-          err instanceof Error ? err.message : String(err);
+        this.errorMessage = err instanceof Error ? err.message : String(err);
       });
     }
     this.notifyCatalogChanged();

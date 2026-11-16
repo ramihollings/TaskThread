@@ -246,9 +246,12 @@ describe('DownloadManager', () => {
     let beginCallback: any;
     let progressCallback: any;
 
+    let completeDownload!: (result: {statusCode: number}) => void;
     const mockDownloadResult = {
       jobId: 456,
-      promise: Promise.resolve({statusCode: 200}),
+      promise: new Promise<{statusCode: number}>(resolve => {
+        completeDownload = resolve;
+      }),
     };
 
     (RNFS.downloadFile as jest.Mock).mockImplementation(options => {
@@ -264,7 +267,9 @@ describe('DownloadManager', () => {
       '/path/to/model.bin',
     );
 
-    await jest.runAllTimersAsync();
+    // Let directory setup finish without pretending a real-timer test uses
+    // fake timers. Keep the transfer pending until its progress is asserted.
+    await new Promise<void>(resolve => setImmediate(resolve));
 
     expect(RNFS.mkdir).toHaveBeenCalledWith('/path/to');
 
@@ -313,7 +318,7 @@ describe('DownloadManager', () => {
       }),
     );
 
-    // Wait for the download promise to resolve
+    completeDownload({statusCode: 200});
     await downloadPromise;
 
     expect(callbacks.onComplete).toHaveBeenCalledWith('model-1');

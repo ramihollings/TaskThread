@@ -10,7 +10,7 @@
  */
 
 import React, {useState} from 'react';
-import {View, Linking} from 'react-native';
+import {View, Linking, StyleSheet} from 'react-native';
 
 import {observer} from 'mobx-react-lite';
 import {Button, Text, TextInput} from 'react-native-paper';
@@ -169,11 +169,9 @@ export const ComposioSection: React.FC<{embedded?: boolean}> = observer(
                       key={toolkit.slug}
                       style={[
                         styles.settingItemContainer,
+                        connected && layoutStyles.connectedCard,
                         connected && {
-                          borderWidth: 1,
                           borderColor: theme.colors.activeBorder,
-                          borderRadius: 12,
-                          padding: 12,
                         },
                       ]}
                       testID={`composio-toolkit-${toolkit.slug}`}>
@@ -221,3 +219,7 @@ export const ComposioSection: React.FC<{embedded?: boolean}> = observer(
     );
   },
 );
+
+const layoutStyles = StyleSheet.create({
+  connectedCard: {borderWidth: 1, borderRadius: 12, padding: 12},
+});

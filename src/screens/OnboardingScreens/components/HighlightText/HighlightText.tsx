@@ -1,5 +1,5 @@
 import React from 'react';
-import {Text, View} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
 
 import {useTheme} from '../../../../hooks';
 import {createStyles} from './styles';
@@ -64,7 +64,7 @@ export const HighlightText: React.FC<HighlightTextProps> = ({
   const styles = createStyles(theme, align);
   const segments = splitOnPhrases(body, phrases);
   return (
-    <View style={{width: '100%'}}>
+    <View style={layoutStyles.root}>
       <Text style={styles.bodyText}>
         {segments.map((seg, idx) =>
           seg.highlighted ? (
@@ -79,3 +79,5 @@ export const HighlightText: React.FC<HighlightTextProps> = ({
     </View>
   );
 };
+
+const layoutStyles = StyleSheet.create({root: {width: '100%'}});

@@ -157,6 +157,7 @@ class ChunkedReader {
 }
 
 /** Strict-enough UTF-8 for GGUF keys and tensor names (short, ASCII-dominated). */
+/* eslint-disable no-bitwise -- UTF-8 decoding assembles Unicode code points from masked continuation bytes. */
 const decodeUtf8 = (bytes: Uint8Array): string => {
   let out = '';
   let i = 0;
@@ -187,6 +188,8 @@ const decodeUtf8 = (bytes: Uint8Array): string => {
   }
   return out;
 };
+
+/* eslint-enable no-bitwise */
 
 const NEXTN_KV_SUFFIX = '.nextn_predict_layers';
 const NEXTN_TENSOR = /(^|\.)nextn\./;
@@ -223,6 +226,7 @@ export const readGGUFHeaderForMTP = async (
     throw new Error('gguf header counts out of range');
   }
 
+  /* eslint-disable no-bitwise -- GGUF integer fields need exact byte masks and signed-width extension. */
   const readNumber = async (
     type: number,
     at: number,
@@ -258,6 +262,8 @@ export const readGGUFHeaderForMTP = async (
         throw new Error(`gguf value type ${type} is not numeric`);
     }
   };
+
+  /* eslint-enable no-bitwise */
 
   const skipValue = async (
     type: number,

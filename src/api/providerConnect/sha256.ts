@@ -1,3 +1,4 @@
+/* eslint-disable no-bitwise -- SHA-256 requires 32-bit rotates/modular words; UTF-8 and base64 helpers pack exact byte fields. Published crypto vectors cover these operations. */
 /**
  * Pure-TypeScript SHA-256 + base64url helpers for the PKCE flow in
  * ossLoopback.ts.
@@ -38,10 +39,18 @@ function utf8Encode(input: string): number[] {
           0x80 | (code & 0x3f),
         );
       } else {
-        bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
+        bytes.push(
+          0xe0 | (code >> 12),
+          0x80 | ((code >> 6) & 0x3f),
+          0x80 | (code & 0x3f),
+        );
       }
     } else {
-      bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
+      bytes.push(
+        0xe0 | (code >> 12),
+        0x80 | ((code >> 6) & 0x3f),
+        0x80 | (code & 0x3f),
+      );
     }
   }
   return bytes;
@@ -97,7 +106,11 @@ export function sha256Bytes(input: string): number[] {
     for (let t = 0; t < 16; t++) {
       const i = block + t * 4;
       w[t] =
-        ((bytes[i] << 24) | (bytes[i + 1] << 16) | (bytes[i + 2] << 8) | bytes[i + 3]) | 0;
+        (bytes[i] << 24) |
+        (bytes[i + 1] << 16) |
+        (bytes[i + 2] << 8) |
+        bytes[i + 3] |
+        0;
     }
     for (let t = 16; t < 64; t++) {
       const s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
@@ -140,7 +153,12 @@ export function sha256Bytes(input: string): number[] {
 
   const out: number[] = [];
   for (const word of [h0, h1, h2, h3, h4, h5, h6, h7]) {
-    out.push((word >>> 24) & 0xff, (word >>> 16) & 0xff, (word >>> 8) & 0xff, word & 0xff);
+    out.push(
+      (word >>> 24) & 0xff,
+      (word >>> 16) & 0xff,
+      (word >>> 8) & 0xff,
+      word & 0xff,
+    );
   }
   return out;
 }
@@ -179,7 +197,7 @@ export function base64UrlEncode(bytes: ArrayLike<number>): string {
 /** Base64url-decode to raw bytes. Throws on characters outside the alphabet. */
 export function base64UrlDecode(input: string): number[] {
   const values: number[] = [];
-  for (const ch of input.replace(/=+$/, '')) {
+  for (const ch of input.replace(/[=]+$/, '')) {
     const idx = BASE64URL_CHARS.indexOf(ch);
     if (idx < 0) {
       throw new Error('Invalid base64url input.');

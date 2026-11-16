@@ -1,6 +1,5 @@
-/* eslint-disable no-void */
 import React, {useEffect, useRef, useState} from 'react';
-import {Alert, AppState, Share, View} from 'react-native';
+import {Alert, AppState, Share, StyleSheet, View} from 'react-native';
 import {Button, Text, TextInput} from 'react-native-paper';
 import {observer} from 'mobx-react';
 import {useIsFocused, useNavigation} from '@react-navigation/native';
@@ -197,7 +196,7 @@ export const VoiceConversationScreen = observer(() => {
       eyebrow="A MOMENT WITH YOUR THREAD"
       title="Talk to Thread"
       description="Speak, review your words, then ask your on-device model. Keep this screen open for up to six turns. Export or open the text in chat before leaving.">
-      <View style={{alignItems: 'center', gap: 12}}>
+      <View style={styles.avatarSection}>
         <ThreadAvatar
           size={210}
           aiState={
@@ -228,7 +227,7 @@ export const VoiceConversationScreen = observer(() => {
           mode="outlined"
           disabled={conversation.busy || sttStore.isBusy || preparingCapture}
         />
-        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
+        <View style={styles.actions}>
           {ownsCapture.current && sttStore.isListening ? (
             <Button
               mode="contained"
@@ -311,7 +310,7 @@ export const VoiceConversationScreen = observer(() => {
         </ThreadSection>
       ))}
       {conversation.turns.length ? (
-        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
+        <View style={styles.actions}>
           <Button
             disabled={conversation.busy}
             onPress={() => {
@@ -355,4 +354,9 @@ export const VoiceConversationScreen = observer(() => {
       </ThreadSection>
     </ThreadPage>
   );
+});
+
+const styles = StyleSheet.create({
+  avatarSection: {alignItems: 'center', gap: 12},
+  actions: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
 });

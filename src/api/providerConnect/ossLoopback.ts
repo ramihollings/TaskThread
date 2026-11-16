@@ -42,10 +42,7 @@
 import {Linking} from 'react-native';
 import 'react-native-get-random-values';
 
-import {
-  CHATGPT_OAUTH,
-  chatgptOssLoopbackEnabled,
-} from './config';
+import {CHATGPT_OAUTH, chatgptOssLoopbackEnabled} from './config';
 import {decodeJwtClaims, type OAuthTokens} from './oauth';
 import {base64UrlEncode, pkceChallenge} from './sha256';
 
@@ -176,9 +173,7 @@ export function validateOssCallback(
     );
   }
   if (!callback.code) {
-    throw new Error(
-      'ChatGPT sign-in did not return a code. Please try again.',
-    );
+    throw new Error('ChatGPT sign-in did not return a code. Please try again.');
   }
   return {code: callback.code, clientId: callback.client_id};
 }
@@ -192,7 +187,7 @@ async function postForm(
     headers: {'Content-Type': 'application/x-www-form-urlencoded'},
     body: new URLSearchParams(fields).toString(),
   });
-  let body: any = undefined;
+  let body: any;
   try {
     body = await response.json();
   } catch {
@@ -258,7 +253,8 @@ export async function connectChatGPTOssLoopback(
       'The sideload-only ChatGPT sign-in test is not enabled in this build.',
     );
   }
-  const openBrowser = deps.openBrowser ?? ((url: string) => Linking.openURL(url));
+  const openBrowser =
+    deps.openBrowser ?? ((url: string) => Linking.openURL(url));
   const loopback = deps.loopback ?? nativeLoopback();
   const fetchImpl = deps.fetchImpl ?? fetch;
   const randomBytes = deps.randomBytes ?? defaultRandomBytes;
@@ -314,10 +310,7 @@ export async function connectChatGPTOssLoopback(
     });
     const tokens = tokensFromTokenResponse(body, status, issuedClientId);
     const claims = decodeJwtClaims(tokens.idToken);
-    if (
-      claims?.nonce !== undefined &&
-      claims.nonce !== nonce
-    ) {
+    if (claims?.nonce !== undefined && claims.nonce !== nonce) {
       throw new Error(
         'ChatGPT sign-in returned a response that did not match this attempt. Please try again.',
       );

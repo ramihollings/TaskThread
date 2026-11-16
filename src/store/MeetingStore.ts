@@ -1,4 +1,3 @@
-/* eslint-disable no-void */
 import {makeAutoObservable, runInAction} from 'mobx';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import {AppState} from 'react-native';

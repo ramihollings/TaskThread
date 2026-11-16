@@ -94,13 +94,13 @@ export const Sheet = forwardRef(
         keyboardBlurBehavior="restore"
         activeOffsetY={[-1, 1]}
         failOffsetX={[-5, 5]}
-        backgroundStyle={{
-          backgroundColor: theme.colors.surface,
-          borderWidth: 1,
-          borderColor: theme.colors.dividerChampagne,
-          borderTopLeftRadius: 32,
-          borderTopRightRadius: 32,
-        }}
+        backgroundStyle={[
+          styles.background,
+          {
+            backgroundColor: theme.colors.surface,
+            borderColor: theme.colors.dividerChampagne,
+          },
+        ]}
         snapPoints={snapPoints}
         onDismiss={onDismiss}
         // Disable accessible to allow Appium/e2e tests to access child elements on iOS

@@ -8,7 +8,7 @@
  */
 
 import React, {useContext, useState} from 'react';
-import {View} from 'react-native';
+import {StyleSheet, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 
 import {observer} from 'mobx-react-lite';
@@ -120,7 +120,7 @@ export const MemorySection: React.FC<{embedded?: boolean}> = observer(
             </Text>
           )}
           <View style={styles.settingItemContainer}>
-            <View style={{flexDirection: 'row', gap: 8}}>
+            <View style={layoutStyles.actions}>
               <Button
                 testID="memory-open-memories-button"
                 mode="outlined"
@@ -132,7 +132,9 @@ export const MemorySection: React.FC<{embedded?: boolean}> = observer(
                 mode="outlined"
                 loading={running}
                 disabled={running || memoryStore.isConsolidating}
-                onPress={() => void runNow()}>
+                onPress={() => {
+                  void runNow();
+                }}>
                 {l10n.settings.memoryConsolidateNow}
               </Button>
             </View>
@@ -142,3 +144,7 @@ export const MemorySection: React.FC<{embedded?: boolean}> = observer(
     );
   },
 );
+
+const layoutStyles = StyleSheet.create({
+  actions: {flexDirection: 'row', gap: 8},
+});

@@ -5,6 +5,7 @@ export function chunkPages(pages: DocumentPage[]): DocumentChunk[] {
   const chunks: DocumentChunk[] = [];
   for (const page of pages) {
     const text = page.text
+      // eslint-disable-next-line no-control-regex -- Remove embedded NUL bytes from extracted document text.
       .replace(/\u0000/g, '')
       .replace(/\r\n?/g, '\n')
       .trim();
@@ -114,7 +115,7 @@ export function formatDocumentContext(
   let text = '';
   const included: DocumentSource[] = [];
   for (const source of sources) {
-    const safeTitle = source.title.replace(/[\r\n\[\]]/g, ' ');
+    const safeTitle = source.title.replace(/[\r\n[\]]/g, ' ');
     const heading = `[Document ${source.documentId}, page ${source.page}, ${source.chunkId}: ${safeTitle}]\n`;
     const remaining = budget - text.length - heading.length - 2;
     if (remaining < 80) {

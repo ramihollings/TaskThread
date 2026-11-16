@@ -297,7 +297,12 @@ export const EmbeddedVideoView = observer(
             {responseText ? (
               <View style={styles.responsePanel}>
                 <Text style={styles.responseHeading}>YOUR THREAD SEES</Text>
-                <ScrollView style={{maxHeight: height < 500 ? 80 : 170}}>
+                <ScrollView
+                  style={
+                    height < 500
+                      ? styles.compactResponseScroll
+                      : styles.responseScroll
+                  }>
                   <Text style={styles.responseText}>{responseText}</Text>
                 </ScrollView>
               </View>

@@ -14,7 +14,7 @@
  */
 
 import React, {useEffect, useState} from 'react';
-import {View, Linking} from 'react-native';
+import {View, Linking, StyleSheet} from 'react-native';
 
 import {observer} from 'mobx-react-lite';
 import {Button, Text, TextInput} from 'react-native-paper';
@@ -85,11 +85,9 @@ const PlanAccountCard: React.FC<{card: (typeof PLAN_CARDS)[number]}> = observer(
       <View
         style={[
           styles.settingItemContainer,
+          state.status === 'connected' && layoutStyles.connectedCard,
           state.status === 'connected' && {
-            borderWidth: 1,
             borderColor: theme.colors.activeBorder,
-            borderRadius: 12,
-            padding: 12,
           },
         ]}
         testID={`plan-card-${card.id}`}>
@@ -307,3 +305,7 @@ export const ConnectedAccountsSection: React.FC<{embedded?: boolean}> =
       </View>
     );
   });
+
+const layoutStyles = StyleSheet.create({
+  connectedCard: {borderWidth: 1, borderRadius: 12, padding: 12},
+});

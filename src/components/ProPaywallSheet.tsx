@@ -249,7 +249,6 @@ const PlanOption: React.FC<PlanOptionProps> = ({
               styles.planBadge,
               {
                 backgroundColor: theme.colors.champagne,
-                borderWidth: 1,
                 borderColor: theme.colors.activeBorder,
               },
             ]}>
@@ -305,6 +304,7 @@ const createStyles = () =>
       gap: 8,
     },
     planBadge: {
+      borderWidth: 1,
       paddingHorizontal: 8,
       paddingVertical: 2,
       borderRadius: 10,

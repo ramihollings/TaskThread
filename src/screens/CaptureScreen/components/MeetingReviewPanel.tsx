@@ -1,6 +1,5 @@
-/* eslint-disable no-void */
 import React, {useEffect, useRef, useState} from 'react';
-import {AppState, Share, View} from 'react-native';
+import {AppState, Share, StyleSheet, View} from 'react-native';
 import {Button, Text, TextInput} from 'react-native-paper';
 import {observer} from 'mobx-react';
 import {useIsFocused} from '@react-navigation/native';
@@ -84,7 +83,7 @@ export const MeetingReviewPanel = observer(({store}: {store: MeetingStore}) => {
         {formatTimestamp(player.positionMs)} /{' '}
         {formatTimestamp(selected.durationMs)}
       </Text>
-      <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
+      <View style={styles.actions}>
         <Button
           disabled={store.isBusy || !selected.audioPaths.length}
           mode="outlined"
@@ -144,7 +143,7 @@ export const MeetingReviewPanel = observer(({store}: {store: MeetingStore}) => {
         Bookmark {formatTimestamp(player.positionMs)}
       </Button>
       {store.review.bookmarks.map(item => (
-        <View key={item.id} style={{gap: 4}}>
+        <View key={item.id} style={styles.reviewItem}>
           <Button
             disabled={store.isBusy}
             onPress={() => {
@@ -168,7 +167,7 @@ export const MeetingReviewPanel = observer(({store}: {store: MeetingStore}) => {
         Bookmarks are saved with Save edits.
       </Text>
       {store.review.segments.slice(0, visibleSegments).map((segment, index) => (
-        <View key={`${index}-${segment.startMs}`} style={{gap: 4}}>
+        <View key={`${index}-${segment.startMs}`} style={styles.reviewItem}>
           <Button
             disabled={store.isBusy}
             compact
@@ -194,4 +193,9 @@ export const MeetingReviewPanel = observer(({store}: {store: MeetingStore}) => {
       ) : null}
     </ThreadSection>
   );
+});
+
+const styles = StyleSheet.create({
+  actions: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
+  reviewItem: {gap: 4},
 });

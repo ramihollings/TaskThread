@@ -39,7 +39,7 @@ function fakeIdToken(email: string): string {
       .toString('base64')
       .replace(/\+/g, '-')
       .replace(/\//g, '_')
-      .replace(/=+$/, '');
+      .replace(/[=]+$/, '');
   return `${encode({alg: 'none'})}.${encode({email, sub: 'user-1'})}.sig`;
 }
 
@@ -106,12 +106,8 @@ describe('ProviderAuthStore', () => {
       await providerAuthStore.connectChatGPT();
 
       expect(providerAuthStore.chatgpt.status).toBe('connected');
-      expect(providerAuthStore.chatgpt.accountLabel).toBe(
-        'person@example.com',
-      );
-      expect(providerAuthStore.chatgpt.issuedClientId).toBe(
-        'oaiapp_issued123',
-      );
+      expect(providerAuthStore.chatgpt.accountLabel).toBe('person@example.com');
+      expect(providerAuthStore.chatgpt.issuedClientId).toBe('oaiapp_issued123');
       // Dynamic registration parameters went to the authorize call.
       const config = mockedAuthorize.mock.calls[0][0];
       expect(config.clientId).toBe('dynamic_agent_client');
@@ -143,8 +139,12 @@ describe('ProviderAuthStore', () => {
       await providerAuthStore.connectChatGPT();
 
       expect(providerAuthStore.chatgpt.status).toBe('error');
-      expect(providerAuthStore.chatgpt.error).toMatch(/plan use was not granted/);
-      expect(keychainMemory.has('taskthread-provider-auth-chatgpt')).toBe(false);
+      expect(providerAuthStore.chatgpt.error).toMatch(
+        /plan use was not granted/,
+      );
+      expect(keychainMemory.has('taskthread-provider-auth-chatgpt')).toBe(
+        false,
+      );
     });
   });
 
@@ -195,7 +195,9 @@ describe('ProviderAuthStore', () => {
       expect(mockedReset).toHaveBeenCalledWith({
         service: 'taskthread-provider-auth-chatgpt',
       });
-      expect(keychainMemory.has('taskthread-provider-auth-chatgpt')).toBe(false);
+      expect(keychainMemory.has('taskthread-provider-auth-chatgpt')).toBe(
+        false,
+      );
     });
   });
 
@@ -207,7 +209,8 @@ describe('ProviderAuthStore', () => {
           json: async () => ({
             device_code: 'device-1',
             user_code: 'ABCD-EFGH',
-            verification_uri_complete: 'https://accounts.x.ai/activate?user_code=ABCD-EFGH',
+            verification_uri_complete:
+              'https://accounts.x.ai/activate?user_code=ABCD-EFGH',
             expires_in: 600,
             interval: 0,
           }),
@@ -247,7 +250,9 @@ describe('ProviderAuthStore', () => {
 
       expect(providerAuthStore.chatgpt.status).toBe('disconnected');
       expect(providerAuthStore.chatgpt.accountLabel).toBeUndefined();
-      expect(keychainMemory.has('taskthread-provider-auth-chatgpt')).toBe(false);
+      expect(keychainMemory.has('taskthread-provider-auth-chatgpt')).toBe(
+        false,
+      );
     });
   });
 });

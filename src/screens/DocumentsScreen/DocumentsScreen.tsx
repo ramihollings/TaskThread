@@ -1,4 +1,3 @@
-/* eslint-disable no-void */
 import React, {useEffect, useRef, useState} from 'react';
 import {Alert, FlatList, Pressable, StyleSheet, View} from 'react-native';
 import {ActivityIndicator, Button, Text, TextInput} from 'react-native-paper';
@@ -197,7 +196,9 @@ export const DocumentsScreen = observer(
           <Button
             mode="contained"
             disabled={store.isImporting}
-            onPress={() => void importFile()}>
+            onPress={() => {
+              void importFile();
+            }}>
             Import document
           </Button>
         }>
@@ -267,7 +268,9 @@ export const DocumentsScreen = observer(
                       <Button
                         mode="contained"
                         disabled={busy || selected.status !== 'ready'}
-                        onPress={() => void ask(selected)}>
+                        onPress={() => {
+                          void ask(selected);
+                        }}>
                         Ask Thread
                       </Button>
                       <Button
@@ -375,14 +378,18 @@ export const DocumentsScreen = observer(
                     accessibilityLabel="Search words in your documents"
                     value={query}
                     onChangeText={setQuery}
-                    onSubmitEditing={() => void search()}
+                    onSubmitEditing={() => {
+                      void search();
+                    }}
                   />
                   <View style={styles.actions}>
                     <Button
                       mode="outlined"
                       loading={busy}
                       disabled={!query.trim() || busy}
-                      onPress={() => void search()}>
+                      onPress={() => {
+                        void search();
+                      }}>
                       Search text
                     </Button>
                     {searched ? (

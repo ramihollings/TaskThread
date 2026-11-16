@@ -3,6 +3,13 @@ import {Theme} from '../../utils/types';
 
 export const createStyles = ({theme}: {theme: Theme}) =>
   StyleSheet.create({
+    sheetBackground: {
+      backgroundColor: theme.colors.background,
+      borderTopLeftRadius: 32,
+      borderTopRightRadius: 32,
+      borderWidth: 1,
+      borderColor: theme.colors.dividerChampagne,
+    },
     sheetContainer: {
       backgroundColor: theme.colors.surface,
       flex: 1,

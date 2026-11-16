@@ -62,6 +62,8 @@ export const createStyles = ({theme}: {theme: Theme}) =>
       color: '#FFE5B4',
       fontWeight: '600',
     },
+    responseScroll: {maxHeight: 170},
+    compactResponseScroll: {maxHeight: 80},
     responseText: {fontSize: 16, lineHeight: 25, color: '#FFFFFF'},
     controlsPanel: {
       padding: 14,

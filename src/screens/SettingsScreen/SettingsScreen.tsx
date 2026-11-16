@@ -1673,7 +1673,9 @@ export const SettingsScreen: React.FC = observer(() => {
       <ThreadCustomizationSheet
         visible={showAvatarStudio}
         config={avatar.config}
-        onChange={next => void avatar.updateConfig(next)}
+        onChange={next => {
+          void avatar.updateConfig(next);
+        }}
         onClose={() => setShowAvatarStudio(false)}
       />
       <HFTokenSheet

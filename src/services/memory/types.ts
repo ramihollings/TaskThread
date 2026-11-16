@@ -79,6 +79,7 @@ export function validateMemoryScope(scope: unknown): string {
   if (
     scope === 'global' ||
     (typeof scope === 'string' &&
+      // eslint-disable-next-line no-control-regex -- Project scope identifiers must reject control characters as well as whitespace.
       /^project:[^\s\u0000-\u001f]{1,200}$/u.test(scope))
   ) {
     return scope as string;

@@ -16,6 +16,7 @@ export const createStyles = (theme: Theme) =>
     contentWrapper: {flex: 1},
     scrollViewContent: {flexGrow: 1, paddingBottom: 24},
     listHeader: {padding: 18, paddingBottom: 0, gap: 20},
+    newChatContent: {minHeight: 48},
     identityRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
     identityCopy: {flex: 1, gap: 4},
     identityTitle: {

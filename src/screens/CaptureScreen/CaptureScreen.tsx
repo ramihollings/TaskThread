@@ -1,4 +1,3 @@
-/* eslint-disable no-void */
 import React, {useEffect, useState} from 'react';
 import {Alert, AppState, Pressable, StyleSheet, View} from 'react-native';
 import {Button, ProgressBar, Text, TextInput} from 'react-native-paper';

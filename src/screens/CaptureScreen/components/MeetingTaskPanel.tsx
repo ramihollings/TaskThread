@@ -1,4 +1,3 @@
-/* eslint-disable no-void */
 import React, {useEffect, useState} from 'react';
 import {Button, Text, TextInput} from 'react-native-paper';
 import {observer} from 'mobx-react';

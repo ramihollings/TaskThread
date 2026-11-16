@@ -457,13 +457,7 @@ export const ChatPalModelPickerSheet = observer(
         snapPoints={snapPoints} // Dynamic sizing is not working properly in all situations, like keyboard open/close android/ios ...
         enableDynamicSizing={false}
         backdropComponent={isVisible ? CustomBackdrop : undefined} // on android we need this check to ensure it doenst' block interaction
-        backgroundStyle={{
-          backgroundColor: theme.colors.background,
-          borderTopLeftRadius: 32,
-          borderTopRightRadius: 32,
-          borderWidth: 1,
-          borderColor: theme.colors.dividerChampagne,
-        }}
+        backgroundStyle={styles.sheetBackground}
         handleIndicatorStyle={{
           backgroundColor: theme.colors.champagne,
         }}

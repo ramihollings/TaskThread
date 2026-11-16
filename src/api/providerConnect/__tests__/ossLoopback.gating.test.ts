@@ -44,14 +44,12 @@ describe('OSS loopback gating (prod posture)', () => {
   it('chatgptOssLoopbackEnabled follows __PHONE_AGENT__ at import time', () => {
     jest.resetModules();
     (global as any).__PHONE_AGENT__ = true;
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
     const sideloadConfig = require('../config');
     expect(sideloadConfig.chatgptOssLoopbackEnabled).toBe(true);
     expect(sideloadConfig.chatgptPlanEnabled).toBe(false);
 
     jest.resetModules();
     (global as any).__PHONE_AGENT__ = false;
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
     const prodConfig = require('../config');
     expect(prodConfig.chatgptOssLoopbackEnabled).toBe(false);
   });

@@ -201,7 +201,9 @@ export const ThreadHomeScreen: React.FC = observer(() => {
               accessibilityLabel={`Continue ${session.title}`}
               disabled={isPreparing}
               accessibilityState={{disabled: isPreparing, busy: isPreparing}}
-              onPress={() => void openConversation(session.id)}
+              onPress={() => {
+                void openConversation(session.id);
+              }}
               style={({pressed}) => [
                 styles.conversation,
                 {

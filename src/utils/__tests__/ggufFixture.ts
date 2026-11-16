@@ -55,6 +55,7 @@ export class GGUFFixture {
     return this;
   }
 
+  /* eslint-disable no-bitwise -- GGUF fixtures encode exact little-endian integer bytes, including unsigned coercion. */
   build(): Uint8Array {
     const parts: number[] = [];
     const pushU32 = (v: number) => {
@@ -150,6 +151,7 @@ export class GGUFFixture {
 
     return Uint8Array.from(parts);
   }
+  /* eslint-enable no-bitwise */
 }
 
 /** A fetch mock that honors Range headers over the fixture bytes. */

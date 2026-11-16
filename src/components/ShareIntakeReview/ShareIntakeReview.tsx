@@ -1,4 +1,3 @@
-/* eslint-disable no-void */
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   AppState,
@@ -55,7 +54,9 @@ export const ShareIntakeReview = ({
     void refresh();
     const events = DeviceEventEmitter.addListener(
       'TaskThreadShareReady',
-      () => void refresh(),
+      () => {
+        void refresh();
+      },
     );
     const state = AppState.addEventListener('change', next => {
       if (next === 'active') {
@@ -171,7 +172,9 @@ export const ShareIntakeReview = ({
                 mode="contained"
                 loading={busy}
                 disabled={busy || (item.kind === 'text' && !text.trim())}
-                onPress={() => void accept()}>
+                onPress={() => {
+                  void accept();
+                }}>
                 {item.kind === 'text'
                   ? 'Open editable draft'
                   : item.kind === 'audio'
@@ -179,7 +182,11 @@ export const ShareIntakeReview = ({
                     : 'Add to Documents'}
               </Button>
             ) : null}
-            <Button disabled={busy} onPress={() => void dismiss()}>
+            <Button
+              disabled={busy}
+              onPress={() => {
+                void dismiss();
+              }}>
               {completed ? 'Remove temporary copy' : 'Dismiss'}
             </Button>
           </View>

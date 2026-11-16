@@ -294,6 +294,7 @@ export class DocumentRepository {
           id,
           title:
             (file.name ?? `Untitled ${kind.toUpperCase()}`)
+              // eslint-disable-next-line no-control-regex -- Strip control characters from untrusted display names.
               .replace(/[\u0000-\u001f]/g, ' ')
               .trim()
               .slice(0, 180) || 'Untitled document',

@@ -2,13 +2,25 @@ import React from 'react';
 
 import DeviceInfo from 'react-native-device-info';
 
-import {render, fireEvent, act} from '../../../../jest/test-utils';
+import {
+  render,
+  fireEvent,
+  act,
+  cleanupAsync,
+} from '../../../../jest/test-utils';
 
 import {UsageStats} from '../UsageStats';
 
 describe('UsageStats Component', () => {
   beforeEach(() => {
+    jest.useFakeTimers();
     jest.clearAllMocks();
+  });
+
+  afterEach(async () => {
+    await cleanupAsync();
+    await jest.runOnlyPendingTimersAsync();
+    jest.useRealTimers();
   });
 
   const mockMeasure = jest.fn(callback => {
@@ -19,8 +31,8 @@ describe('UsageStats Component', () => {
     const totalMemory = 4 * 1000 * 1000 * 1000;
     const usedMemory = 2 * 1000 * 1000 * 1000;
 
-    (DeviceInfo.getTotalMemory as jest.Mock).mockResolvedValueOnce(totalMemory);
-    (DeviceInfo.getUsedMemory as jest.Mock).mockResolvedValueOnce(usedMemory);
+    (DeviceInfo.getTotalMemory as jest.Mock).mockResolvedValue(totalMemory);
+    (DeviceInfo.getUsedMemory as jest.Mock).mockResolvedValue(usedMemory);
 
     const {getByText, queryByText, getByTestId} = render(
       <UsageStats width={100} height={50} />,
@@ -55,8 +67,8 @@ describe('UsageStats Component', () => {
     const totalMemory = 4 * 1000 * 1000 * 1000;
     const usedMemory = 2 * 1000 * 1000 * 1000;
 
-    (DeviceInfo.getTotalMemory as jest.Mock).mockResolvedValueOnce(totalMemory);
-    (DeviceInfo.getUsedMemory as jest.Mock).mockResolvedValueOnce(usedMemory);
+    (DeviceInfo.getTotalMemory as jest.Mock).mockResolvedValue(totalMemory);
+    (DeviceInfo.getUsedMemory as jest.Mock).mockResolvedValue(usedMemory);
 
     const {getByTestId} = render(<UsageStats width={100} height={50} />);
 
@@ -73,8 +85,8 @@ describe('UsageStats Component', () => {
     const totalMemory = 4 * 1000 * 1000 * 1000;
     const usedMemory = 2 * 1000 * 1000 * 1000;
 
-    (DeviceInfo.getTotalMemory as jest.Mock).mockResolvedValueOnce(totalMemory);
-    (DeviceInfo.getUsedMemory as jest.Mock).mockResolvedValueOnce(usedMemory);
+    (DeviceInfo.getTotalMemory as jest.Mock).mockResolvedValue(totalMemory);
+    (DeviceInfo.getUsedMemory as jest.Mock).mockResolvedValue(usedMemory);
 
     const {queryByTestId, getByTestId} = render(
       <UsageStats width={100} height={50} />,
@@ -103,5 +115,20 @@ describe('UsageStats Component', () => {
     });
 
     expect(queryByTestId('memory-usage-tooltip')).toBeNull();
+  });
+
+  it('polls while mounted and releases its interval on unmount', async () => {
+    const {unmount} = render(<UsageStats width={100} height={50} />);
+    await act(async () => {});
+    expect(DeviceInfo.getUsedMemory).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(3000);
+    });
+    expect(DeviceInfo.getUsedMemory).toHaveBeenCalledTimes(2);
+
+    unmount();
+    await jest.advanceTimersByTimeAsync(9000);
+    expect(DeviceInfo.getUsedMemory).toHaveBeenCalledTimes(2);
   });
 });

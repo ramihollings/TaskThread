@@ -33,7 +33,9 @@ type FakeRunner = BrowserRunner & {
 };
 
 const fakeRunner = (
-  impl: Partial<Record<'navigate' | 'click' | 'type' | 'extract', BrowserRunResult>> = {},
+  impl: Partial<
+    Record<'navigate' | 'click' | 'type' | 'extract', BrowserRunResult>
+  > = {},
 ): FakeRunner => ({
   navigate: jest.fn(async () => impl.navigate ?? okPage),
   click: jest.fn(
@@ -108,6 +110,7 @@ describe('BrowserNavigateEngine', () => {
       {},
       {url: '   '},
       {url: 'ftp://example.com/file'},
+      // eslint-disable-next-line no-script-url -- This malicious fixture must be rejected before the browser runner is called.
       {url: 'javascript:alert(1)'},
       {url: 'https://user:pass@example.com/'},
       {url: 'not a url'},
@@ -198,9 +201,7 @@ describe('BrowserTypeEngine', () => {
     });
     expect(runner.type).toHaveBeenCalledWith('Search', 'hotels in Lisbon');
     expect(result.type).toBe('text');
-    expect(result.summary).toContain(
-      'Type "hotels in Lisbon" into "Search"',
-    );
+    expect(result.summary).toContain('Type "hotels in Lisbon" into "Search"');
   });
 
   it('never echoes text typed into a password field', async () => {
@@ -246,7 +247,9 @@ describe('BrowserExtractEngine', () => {
 
 describe('tool definitions (QikBot schemas, verbatim descriptions)', () => {
   it('browser_navigate', () => {
-    const def = new BrowserNavigateEngine(deps(fakeRunner())).toToolDefinition();
+    const def = new BrowserNavigateEngine(
+      deps(fakeRunner()),
+    ).toToolDefinition();
     expect(def.function.name).toBe('browser_navigate');
     expect(def.function.description).toBe(
       'Navigates the on-device Chromium browser to a specified website URL and parses title and page content.',

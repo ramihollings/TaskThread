@@ -68,6 +68,7 @@ export function validateSkillDraft(input: SkillDraft): SkillDraft {
   }
   if (
     Object.values(draft).some(value =>
+      // eslint-disable-next-line no-control-regex -- Imported instructions permit tabs/newlines but reject the remaining control characters.
       /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value),
     )
   ) {

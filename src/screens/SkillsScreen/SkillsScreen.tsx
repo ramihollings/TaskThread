@@ -1,4 +1,3 @@
-/* eslint-disable no-void */
 import React, {useEffect, useState} from 'react';
 import {Alert, StyleSheet, View} from 'react-native';
 import {ActivityIndicator, Button, Text, TextInput} from 'react-native-paper';
@@ -160,7 +159,10 @@ export const SkillsScreen = observer(
                 {error || store.error}
               </Text>
               {!store.loaded && (
-                <Button onPress={() => void perform(() => store.load())}>
+                <Button
+                  onPress={() => {
+                    void perform(() => store.load());
+                  }}>
                   Try loading again
                 </Button>
               )}
@@ -225,15 +227,15 @@ export const SkillsScreen = observer(
                       mode="contained"
                       loading={busy}
                       disabled={busy || !store.loaded}
-                      onPress={() =>
+                      onPress={() => {
                         void perform(async () => {
                           const saved = await store.save(draft, editingId);
                           setDraft(null);
                           setNotice(
                             `Saved. Start a message with /${saved.command} to use it.`,
                           );
-                        })
-                      }>
+                        });
+                      }}>
                       Save skill
                     </Button>
                     <Button disabled={busy} onPress={closeEditor}>
@@ -271,7 +273,9 @@ export const SkillsScreen = observer(
                     icon="import"
                     disabled={busy || !store.loaded}
                     loading={busy}
-                    onPress={() => void perform(importFile)}>
+                    onPress={() => {
+                      void perform(importFile);
+                    }}>
                     Import SKILL.md
                   </Button>
                 </View>
@@ -300,15 +304,15 @@ export const SkillsScreen = observer(
                     <Button
                       mode="contained-tonal"
                       disabled={busy}
-                      onPress={() =>
+                      onPress={() => {
                         void perform(() =>
                           openWorkspaceChat(
                             {prompt: `/${skill.command} `},
                             (route, params) =>
                               navigation.navigate(route, params),
                           ),
-                        )
-                      }>
+                        );
+                      }}>
                       Use in chat
                     </Button>
                     <Button
@@ -328,15 +332,15 @@ export const SkillsScreen = observer(
                     </Button>
                     <Button
                       disabled={busy}
-                      onPress={() =>
+                      onPress={() => {
                         void perform(() =>
                           shareLocalTextFile({
                             filename: `${skill.command}.SKILL.md`,
                             mimeType: 'text/markdown',
                             content: store.exportMarkdown(skill.id),
                           }),
-                        )
-                      }>
+                        );
+                      }}>
                       Export
                     </Button>
                     <Button

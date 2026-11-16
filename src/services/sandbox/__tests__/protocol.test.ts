@@ -36,7 +36,11 @@ describe('parseSandboxMessage', () => {
 
   it('accepts a valid error payload', () => {
     const result = parseSandboxMessage(
-      okPayload({ok: false, value: '', error: 'ReferenceError: x is not defined'}),
+      okPayload({
+        ok: false,
+        value: '',
+        error: 'ReferenceError: x is not defined',
+      }),
       'run-1',
     );
     expect(result).not.toBeNull();
@@ -45,7 +49,10 @@ describe('parseSandboxMessage', () => {
   });
 
   it('fills a default error message when an error payload omits one', () => {
-    const result = parseSandboxMessage(okPayload({ok: false, error: ''}), 'run-1');
+    const result = parseSandboxMessage(
+      okPayload({ok: false, error: ''}),
+      'run-1',
+    );
     expect(result!.ok).toBe(false);
     expect(result!.error).toMatch(/sandbox execution failed/);
   });
@@ -56,7 +63,9 @@ describe('parseSandboxMessage', () => {
   });
 
   it('rejects a wrong message type', () => {
-    expect(parseSandboxMessage(okPayload({type: 'something-else'}), 'run-1')).toBeNull();
+    expect(
+      parseSandboxMessage(okPayload({type: 'something-else'}), 'run-1'),
+    ).toBeNull();
   });
 
   it('rejects malformed JSON', () => {
@@ -67,12 +76,16 @@ describe('parseSandboxMessage', () => {
   it('rejects non-string input', () => {
     expect(parseSandboxMessage(null, 'run-1')).toBeNull();
     expect(parseSandboxMessage(undefined, 'run-1')).toBeNull();
-    expect(parseSandboxMessage({type: SANDBOX_MESSAGE_TYPE}, 'run-1')).toBeNull();
+    expect(
+      parseSandboxMessage({type: SANDBOX_MESSAGE_TYPE}, 'run-1'),
+    ).toBeNull();
     expect(parseSandboxMessage(42, 'run-1')).toBeNull();
   });
 
   it('rejects oversized payloads before parsing', () => {
-    expect(parseSandboxMessage('x'.repeat(MAX_MESSAGE_CHARS + 1), 'run-1')).toBeNull();
+    expect(
+      parseSandboxMessage('x'.repeat(MAX_MESSAGE_CHARS + 1), 'run-1'),
+    ).toBeNull();
     const bigJson = okPayload({value: 'v'.repeat(MAX_MESSAGE_CHARS)});
     expect(bigJson.length).toBeGreaterThan(MAX_MESSAGE_CHARS);
     expect(parseSandboxMessage(bigJson, 'run-1')).toBeNull();
@@ -199,9 +212,9 @@ describe('buildSandboxHtml', () => {
     expect(py).toContain('sandbox-result');
     expect(py).toContain('not available in this build');
     expect(buildSandboxHtmlForLanguage('python', 'print(1)', 'run-2')).toBe(py);
-    expect(buildSandboxHtmlForLanguage('javascript', 'return 1;', 'run-2')).toContain(
-      'return 1;',
-    );
+    expect(
+      buildSandboxHtmlForLanguage('javascript', 'return 1;', 'run-2'),
+    ).toContain('return 1;');
   });
 });
 
@@ -223,12 +236,11 @@ describe('withTimeout', () => {
     try {
       const never = new Promise<string>(() => {});
       const wrapped = withTimeout(never, 5000);
-      const assertion = expect(wrapped).rejects.toBeInstanceOf(
-        SandboxTimeoutError,
-      );
-      jest.advanceTimersByTime(4999);
-      jest.advanceTimersByTime(1);
-      await assertion;
+      // Attach the rejection assertion before advancing time, then await both.
+      await Promise.all([
+        expect(wrapped).rejects.toBeInstanceOf(SandboxTimeoutError),
+        jest.advanceTimersByTimeAsync(5000),
+      ]);
     } finally {
       jest.useRealTimers();
     }
