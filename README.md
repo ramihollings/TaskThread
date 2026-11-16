@@ -271,16 +271,16 @@ Provider credentials use OS credential storage in supported integrations, and au
 
 ## Get Task Thread
 
-Choose an Android edition from the [current release page](https://github.com/ramihollings/TaskThread/releases/tag/v1.18.0-test.20261115-avatar3):
+Choose an Android edition from the [current release page](https://github.com/ramihollings/TaskThread/releases/tag/v1.19.0-test.20261116-workspace4):
 
-- [**Play edition APK**](https://github.com/ramihollings/TaskThread/releases/download/v1.18.0-test.20261115-avatar3/TaskThread-1.18.0-build3-play-debug.apk)
-- [**Sideload edition APK**](https://github.com/ramihollings/TaskThread/releases/download/v1.18.0-test.20261115-avatar3/TaskThread-1.18.0-build3-sideload-debug.apk)
+- [**Play edition APK**](https://github.com/ramihollings/TaskThread/releases/download/v1.19.0-test.20261116-workspace4/TaskThread-1.19.0-build4-play-debug.apk)
+- [**Sideload edition APK**](https://github.com/ramihollings/TaskThread/releases/download/v1.19.0-test.20261116-workspace4/TaskThread-1.19.0-build4-sideload-debug.apk)
 
 Use the APK links above or expand **Assets** on the release page and select an `.apk` file. Sign into GitHub with repository access; the repository is private.
 
-**Visual refresh build 2** includes the new ribbon icon, filament welcome scenes, polished chat/video/App Info screens and updated English copy. On an existing installation, choose **App Info → Show intro again** to replay the welcome tour.
+**Workspace build 4** connects your projects, documents, meetings and next steps. Try searchable local documents, multilingual Whisper packs, reviewed meeting actions, reusable Skills and a short voice conversation with your Thread—all within the shared champagne-and-obsidian design. On an existing installation, choose **App Info → Show intro again** to replay the welcome tour.
 
-**Current downloads are debug-signed Android test builds, version 1.18.0 / code 3.** They support Android 7+ (API 24), arm64-v8a and x86_64. Use a test device and preserve existing app data if an installed version has a different signing identity. [Install notes, checksums and the testing guide](docs/testing-handoff.md) accompany the builds. Google Play release preparation continues in the [submission documentation](docs/play-submission-requirements.md).
+**Current downloads are debug-signed Android test builds, version 1.19.0 / code 4.** They support Android 7+ (API 24), arm64-v8a and x86_64. Use a test device and preserve existing app data if an installed version has a different signing identity. [Install notes, checksums and the testing guide](docs/testing-handoff.md) accompany the builds. Google Play release preparation continues in the [submission documentation](docs/play-submission-requirements.md).
 
 ### Your first few minutes
 
@@ -288,6 +288,8 @@ Use the APK links above or expand **Assets** on the release page and select an `
 2. **Choose your model.** Download and load a compatible on-device model, or connect a provider and select a cloud model. A downloaded local model lets you try local chat offline.
 3. **Meet a Thread.** Choose an assistant or create your own, send a question or an idea, and shape the conversation from there. Add tools when the job needs them.
 4. **Try a Pattern.** Pick one of the 15 free Patterns, add your text, and run it. Continue refining the result in its new chat; keep useful context in Memories and explore Spaces or Routines when you're ready.
+
+5. **Bring an idea together.** Create a Project, add a reference document, and ask your Thread a focused question. Record or import a meeting in Capture, review its proposed next steps, and turn the useful ones into tasks.
 
 Already have the app? Your saved setup stays in place. **App Info → Show intro again** replays the tour; the searchable offline Help explains models, Threads, privacy and the rest of the workspace.
 
