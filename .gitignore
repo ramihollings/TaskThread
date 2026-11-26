@@ -72,6 +72,7 @@ package-lock.json
 
 # Firebase config files & local deploy cache (prod + all flavor-specific overrides)
 .firebase/
+firebase/functions/lib/
 android/app/**/google-services.json
 ios/GoogleService-Info.plist
 
