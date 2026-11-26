@@ -5,6 +5,14 @@
       "queryScope": "COLLECTION",
       "fields": [
         {"fieldPath": "moderationStatus", "order": "ASCENDING"},
+        {"fieldPath": "installsCount", "order": "DESCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "hub_items",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "moderationStatus", "order": "ASCENDING"},
         {"fieldPath": "kind", "order": "ASCENDING"},
         {"fieldPath": "installsCount", "order": "DESCENDING"}
       ]
