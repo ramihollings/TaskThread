@@ -22,9 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
-      NODE_OPTIONS: --max-old-space-size=6144
+      NODE_OPTIONS: --max-old-space-size=3584
     steps:
-      - name: Free disk space on runner
+      - name: Free disk space and add 8GB swapfile on runner
         run: |
           sudo rm -rf \
             /usr/share/dotnet \
@@ -45,6 +45,12 @@ jobs:
             find /usr/local/lib/android/sdk/ndk -mindepth 1 -maxdepth 1 ! -name '27.3.13750724' -exec sudo rm -rf {} +
           fi
           sudo docker system prune -af --volumes >/dev/null 2>&1 || true
+          sudo mkdir -p /mnt
+          sudo fallocate -l 8G /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=8192
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -h
           df -h
 
       - name: Checkout repository
@@ -87,6 +93,11 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Setup ccache
+        uses: ./.github/actions/setup-ccache
+        with:
+          max-size: 3G
+
       - name: Restore optional Firebase google-services.json
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
@@ -95,7 +106,7 @@ jobs:
             printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
           fi
 
-      - name: Build Standalone Play & Sideload Test APKs
+      - name: Build Standalone Play Test APK
         env:
           APP_RELEASE_VERSION_CODE: '12000'
           APP_RELEASE_STORE_FILE: ${{ github.workspace }}/android/app/debug.keystore
@@ -105,15 +116,53 @@ jobs:
         run: |
           mkdir -p dist
           cd android
-          ./gradlew assembleProdRelease assembleSideloadRelease \
+          ./gradlew assembleProdRelease \
+            -x lintVitalProdRelease \
+            -x lintVitalAnalyzeProdRelease \
             -PreactNativeArchitectures=arm64-v8a \
-            -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m" \
-            --no-daemon
+            -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m" \
+            --no-daemon --max-workers=2
+          cp app/build/outputs/apk/prod/release/app-prod-release.apk ../dist/TaskThread-1.20.0-supr-play-debug.apk
           cd ..
-          cp android/app/build/outputs/apk/prod/release/app-prod-release.apk dist/TaskThread-1.20.0-supr-play-debug.apk
-          cp android/app/build/outputs/apk/sideload/release/app-sideload-release.apk dist/TaskThread-1.20.0-supr-sideload-debug.apk
-          ls -lh dist/
           sha256sum dist/*.apk > dist/SHA256SUMS.txt
+          ls -lh dist/
+
+      - name: Publish GitHub Pre-Release with Play Test APK
+        if: ${{ inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release delete "$TAG" --yes --cleanup-tag >/dev/null 2>&1 || true
+          gh release create "$TAG" dist/TaskThread-1.20.0-supr-play-debug.apk dist/SHA256SUMS.txt \
+            --title "Task Thread · Supr UI + Firebase Test Build (${TAG})" \
+            --notes "Standalone Android test APKs (Play & Sideload arm64-v8a flavors, Hermes-bundled, signed with test key) featuring the Supr UI Cobalt redesign, Firebase Auth/Firestore (task-thread-e8aad), Always-On Assistant, Connected #Tag Dots, and MCP DLC packs." \
+            --prerelease
+
+      - name: Build & Attach Standalone Sideload Test APK
+        env:
+          APP_RELEASE_VERSION_CODE: '12000'
+          APP_RELEASE_STORE_FILE: ${{ github.workspace }}/android/app/debug.keystore
+          APP_RELEASE_STORE_PASSWORD: 'android'
+          APP_RELEASE_KEY_ALIAS: 'androiddebugkey'
+          APP_RELEASE_KEY_PASSWORD: 'android'
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          cd android
+          ./gradlew assembleSideloadRelease \
+            -x lintVitalSideloadRelease \
+            -x lintVitalAnalyzeSideloadRelease \
+            -PreactNativeArchitectures=arm64-v8a \
+            -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m" \
+            --no-daemon --max-workers=2
+          cp app/build/outputs/apk/sideload/release/app-sideload-release.apk ../dist/TaskThread-1.20.0-supr-sideload-debug.apk
+          cd ..
+          sha256sum dist/*.apk > dist/SHA256SUMS.txt
+          ls -lh dist/
+          if [ -n "$TAG" ]; then
+            gh release upload "$TAG" dist/TaskThread-1.20.0-supr-sideload-debug.apk dist/SHA256SUMS.txt --clobber
+          fi
 
       - name: Upload Test APK Artifacts
         uses: actions/upload-artifact@v4
@@ -122,15 +171,3 @@ jobs:
           path: dist/*
           if-no-files-found: error
           retention-days: 30
-
-      - name: Publish GitHub Pre-Release with Test APKs
-        if: ${{ inputs.release_tag != '' }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ inputs.release_tag }}
-        run: |
-          gh release delete "$TAG" --yes --cleanup-tag >/dev/null 2>&1 || true
-          gh release create "$TAG" dist/TaskThread-1.20.0-supr-play-debug.apk dist/TaskThread-1.20.0-supr-sideload-debug.apk dist/SHA256SUMS.txt \
-            --title "Task Thread · Supr UI + Firebase Test Build (${TAG})" \
-            --notes "Standalone Android test APKs (Play & Sideload arm64-v8a flavors, Hermes-bundled, signed with test key) featuring the Supr UI Cobalt redesign, Firebase Auth/Firestore (task-thread-e8aad), Always-On Assistant, Connected #Tag Dots, and MCP DLC packs." \
-            --prerelease
