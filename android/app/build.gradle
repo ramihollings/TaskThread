@@ -258,8 +258,8 @@ dependencies {
     }
 
     // The Firebase Android BoM (Bill of Materials) lets you manage all your Firebase library versions
-    // by specifying only one version — the BoM's version (resolved from Google Maven).
-    implementation platform('com.google.firebase:firebase-bom:35.2.0')
+    // by specifying only one version — pinned to 34.2.0 for Kotlin 2.1.x binary metadata compatibility.
+    implementation platform('com.google.firebase:firebase-bom:34.2.0')
     implementation 'com.google.firebase:firebase-auth'
     implementation 'com.google.firebase:firebase-firestore'
     implementation 'com.google.firebase:firebase-appcheck-playintegrity'
