@@ -31,3 +31,5 @@ export * from './TTSStore';
 // Jest: `sttStore` reads as undefined from the barrel). Consumers import
 // it directly from './STTStore', as providerAuthStore/composioStore do.
 export * from './SearchProviderStore';
+export * from './ThreadHubStore';
+

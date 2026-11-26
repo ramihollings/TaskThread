@@ -27,9 +27,13 @@ import {createStyles} from './styles';
 
 import {mcpStore, COMMUNITY_SERVER_WARNING} from '../../store/McpStore';
 import {billingStore} from '../../store/BillingStore';
+import {threadHubStore} from '../../store/ThreadHubStore';
+import {skillStore} from '../../store/SkillStore';
+import {spaceStore} from '../../services/spaces/store';
 import {CURATED_MCP_SERVERS} from '../../services/mcp/curatedServers';
 import {MCP_ADDON_PRICE_LABEL} from '../../services/billing/products';
 import type {McpAuthKind} from '../../services/mcp/types';
+import type {McpPluginPack} from '../../services/firebase';
 
 export const McpSection: React.FC<{embedded?: boolean}> = observer(
   ({embedded = false}) => {
@@ -229,6 +233,106 @@ export const McpSection: React.FC<{embedded?: boolean}> = observer(
                     </View>
                   ))
                 )}
+              </View>
+
+              <View style={styles.settingItemContainer}>
+                <Text variant="titleMedium" style={styles.textLabel}>
+                  Firebase MCP Plugin Packs (DLC)
+                </Text>
+                <Text variant="labelSmall" style={styles.textDescription}>
+                  Unlocked with your MCP add-on. Each downloadable pack installs
+                  the verified MCP server config, a companion /skill command,
+                  and a ready-made Space template — synced across devices via
+                  Firebase.
+                </Text>
+                {threadHubStore.mcpCatalog.map((pack: McpPluginPack) => {
+                  const installed = threadHubStore.isMcpPackInstalled(pack.id);
+                  return (
+                    <View
+                      key={pack.id}
+                      style={styles.settingItemContainer}
+                      testID={`mcp-dlc-${pack.id}`}>
+                      <Text variant="labelSmall" style={styles.textDescription}>
+                        {pack.title} (v{pack.version}) — {pack.tagline}
+                        {'\n'}
+                        {pack.server.authHint}
+                      </Text>
+                      <Button
+                        mode={installed ? 'outlined' : 'contained'}
+                        disabled={busy}
+                        onPress={() => {
+                          void (async () => {
+                            setBusy(true);
+                            setError(null);
+                            setMessage(null);
+                            try {
+                              await threadHubStore.syncMcpEntitlement(true);
+                              const alreadyAdded = mcpStore.servers.some(
+                                s =>
+                                  s.url.replace(/\/$/, '') ===
+                                  pack.server.url.replace(/\/$/, ''),
+                              );
+                              if (!alreadyAdded) {
+                                await mcpStore.addServer({
+                                  name: pack.server.name,
+                                  url: pack.server.url,
+                                  authKind: pack.server.authKind,
+                                });
+                              }
+                              await skillStore.load();
+                              const existingSkill = skillStore.skills.find(
+                                s => s.command === pack.companionSkill.command,
+                              );
+                              await skillStore.save(
+                                pack.companionSkill,
+                                existingSkill?.id,
+                              );
+                              if (pack.companionSpace) {
+                                await spaceStore.load();
+                                const existingSpace = spaceStore.spaces.find(
+                                  sp => sp.name === pack.companionSpace!.name,
+                                );
+                                if (!existingSpace) {
+                                  await spaceStore.create({
+                                    name: pack.companionSpace.name,
+                                    kind: pack.companionSpace.kind,
+                                    description:
+                                      pack.companionSpace.description,
+                                    source: {
+                                      toolkitSlug:
+                                        pack.server.name.toLowerCase(),
+                                      label: `${pack.server.name} MCP`,
+                                      connected: false,
+                                      enrichmentNote: `Connect ${pack.server.name} above to refresh live.`,
+                                    },
+                                    data: pack.companionSpace.data,
+                                  });
+                                }
+                              }
+                              await threadHubStore.markMcpPackInstalled(
+                                pack.id,
+                              );
+                              setMessage(
+                                `Installed ${pack.title}: added ${pack.server.name} MCP, /${pack.companionSkill.command} skill${pack.companionSpace ? `, and “${pack.companionSpace.name}” Space` : ''}.`,
+                              );
+                            } catch (err) {
+                              setError(
+                                err instanceof Error
+                                  ? err.message
+                                  : String(err),
+                              );
+                            } finally {
+                              setBusy(false);
+                            }
+                          })();
+                        }}>
+                        {installed
+                          ? `Installed · Update ${pack.title}`
+                          : `Download ${pack.title}`}
+                      </Button>
+                    </View>
+                  );
+                })}
               </View>
 
               <View style={styles.settingItemContainer}>

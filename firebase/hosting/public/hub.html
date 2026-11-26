@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Task Thread · Thread Hub (Supr UI)</title>
+    <link rel="stylesheet" href="/supr.css" />
+  </head>
+  <body>
+    <div class="supr-light-flash" id="light-flash"></div>
+    <main class="supr-shell">
+      <header class="supr-topbar">
+        <a class="supr-brand" href="/">
+          <span class="supr-brand-dot"></span>
+          <span>Task Thread · Hub</span>
+        </a>
+        <button class="supr-btn supr-btn-pill" id="theme-toggle" type="button">
+          Dark · Cobalt
+        </button>
+      </header>
+
+      <section class="supr-hero">
+        <img class="supr-hero-art" src="/assets/supr-cobalt-aurora.jpg" alt="" />
+        <div class="supr-hero-content">
+          <div class="supr-eyebrow">Community &amp; MCP DLC Marketplace</div>
+          <h1 class="supr-h1">Thread Hub</h1>
+          <p class="supr-muted">Install community Threads, reusable <code>/skills</code>, MCP DLC packs, and collaborative Space templates.</p>
+        </div>
+      </section>
+
+      <section class="supr-grid" id="hub-grid"></section>
+    </main>
+
+    <script>
+      (function () {
+        const root = document.documentElement;
+        const btn = document.getElementById('theme-toggle');
+        const flash = document.getElementById('light-flash');
+        if (localStorage.getItem('supr-theme') === 'light') {
+          root.setAttribute('data-theme', 'light');
+          btn.textContent = 'Light · Cobalt';
+        }
+        btn.addEventListener('click', function () {
+          const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+          flash.classList.add('active');
+          if (next === 'light') {
+            root.setAttribute('data-theme', 'light');
+            btn.textContent = 'Light · Cobalt';
+          } else {
+            root.removeAttribute('data-theme');
+            btn.textContent = 'Dark · Cobalt';
+          }
+          localStorage.setItem('supr-theme', next);
+          setTimeout(function () { flash.classList.remove('active'); }, 320);
+        });
+      })();
+
+      (async function () {
+        const fallback = [
+          {id: 'hub_thread_arch_reviewer', kind: 'thread', title: 'Systems Architect & Spec Critic', description: 'Turns rough product ideas into concrete API contracts, threat models, and milestone checklists.', averageRating: 4.9},
+          {id: 'hub_skill_meeting_brief', kind: 'skill', title: '/standup-brief — Executive Decision Brief', description: 'Distills a meeting transcript into Confirmed Decisions, Unresolved Blockers, and Next Actions.', averageRating: 4.8},
+          {id: 'dlc_mcp_github_shiproom', kind: 'mcp_dlc', title: 'GitHub Shiproom DLC Pack', description: 'GitHub MCP server + /ship-check Skill + PR Triage Board Space.', averageRating: 5.0}
+        ];
+        let items = fallback;
+        try {
+          const res = await fetch('/v1/hub');
+          if (res.ok) {
+            const json = await res.json();
+            if (Array.isArray(json.items) && json.items.length) items = json.items;
+          }
+        } catch (_) {}
+        const grid = document.getElementById('hub-grid');
+        items.forEach(function (item, idx) {
+          const card = document.createElement('article');
+          card.className = 'supr-card';
+          card.style.animationDelay = (idx * 45) + 'ms';
+          const badge = document.createElement('span');
+          badge.className = 'supr-badge';
+          badge.style.alignSelf = 'flex-start';
+          badge.textContent = (item.kind || 'item').toUpperCase() + ' · ★ ' + (item.averageRating || 5).toFixed(1);
+          const h3 = document.createElement('h3');
+          h3.style.margin = '4px 0 0';
+          h3.style.fontSize = '18px';
+          h3.style.lineHeight = '28px';
+          h3.textContent = item.title;
+          const p = document.createElement('p');
+          p.className = 'supr-muted';
+          p.textContent = item.description || '';
+          const a = document.createElement('a');
+          a.className = 'supr-btn supr-btn-primary';
+          a.style.marginTop = 'auto';
+          a.href = 'taskthread://hub/' + encodeURIComponent(item.id);
+          a.textContent = 'Open in Task Thread';
+          card.append(badge, h3, p, a);
+          grid.appendChild(card);
+        });
+      })();
+    </script>
+  </body>
+</html>

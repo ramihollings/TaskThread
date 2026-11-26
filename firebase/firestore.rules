@@ -1,0 +1,298 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (Always-On Assistant + Collaborative Platform)
+// ===============================================================
+//
+// Collection: users/{uid}
+//   - Owner can read everything under their own user doc.
+//   - Subcollections written by Backend (Admin SDK) or validated owner sync:
+//     * users/{uid}/core/{soul|identity|user|memory}: 4 OpenClaw core context docs loaded every turn
+//     * users/{uid}/threads/{tid}/messages/{mid}: conversation turns & tool calls
+//     * users/{uid}/dailyNotes/{date}: raw daily turn logs for the 3am dream job
+//     * users/{uid}/memories/{id}: consolidated atomic facts + vector embeddings
+//     * users/{uid}/pendingActions/{id}: parked tool calls awaiting approval (argsHash, expiresAt)
+//     * users/{uid}/wakes/{id}: scheduled proactive wakes (prompt, schedule, nextRunAt, leaseUntil)
+//     * users/{uid}/events/{id}: incoming Composio/device trigger events
+//     * users/{uid}/audit/{id}: immutable log of executed writes (backend write-only)
+//   - Subcollections directly writable by the App (with strict schema validation):
+//     * users/{uid}/settings/{doc} (e.g., policy: allowed, blocked, rules)
+//     * users/{uid}/devices/{token} (FCM token, platform, lastSeen)
+//
+// Collection: spaces/{spaceId}
+//   - Live publishable & collaborative Spaces
+//
+// Collection: hub_items/{itemId}
+//   - Thread Hub community marketplace items
+//
+// Collection: projects/{projectId}
+//   - Multiplayer shared Projects
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function validString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidUserProfile(uid) {
+      let data = request.resource.data;
+      return hasRequiredFields(['uid', 'displayName', 'handle', 'provider', 'updatedAt'])
+        && data.uid == uid
+        && validString(data.displayName, 1, 80)
+        && validString(data.handle, 2, 40)
+        && data.provider in ['anonymous', 'password', 'google', 'phone', 'github']
+        && (!('email' in data) || data.email == null || validString(data.email, 3, 254))
+        && (!('phoneNumber' in data) || data.phoneNumber == null || validString(data.phoneNumber, 4, 24))
+        && (!('timezone' in data) || data.timezone == null || validString(data.timezone, 1, 64))
+        && data.updatedAt is int;
+    }
+
+    function isValidPolicySetting() {
+      let data = request.resource.data;
+      return hasRequiredFields(['allowed', 'blocked', 'rules', 'updatedAt'])
+        && data.allowed is list && data.allowed.size() <= 100
+        && data.blocked is list && data.blocked.size() <= 100
+        && data.rules is list && data.rules.size() <= 50
+        && data.updatedAt is int;
+    }
+
+    function isValidDeviceToken() {
+      let data = request.resource.data;
+      return hasRequiredFields(['token', 'platform', 'lastSeen'])
+        && validString(data.token, 10, 512)
+        && data.platform in ['android', 'ios', 'web']
+        && data.lastSeen is int;
+    }
+
+    function isValidCoreDoc(docId) {
+      let data = request.resource.data;
+      return docId in ['soul', 'identity', 'user', 'memory']
+        && hasRequiredFields(['kind', 'content', 'updatedAt'])
+        && data.kind == docId
+        && validString(data.content, 0, 8000)
+        && data.updatedAt is int;
+    }
+
+    function isValidWakeDoc() {
+      let data = request.resource.data;
+      return hasRequiredFields(['id', 'title', 'prompt', 'schedule', 'nextRunAt', 'enabled', 'updatedAt'])
+        && validString(data.id, 1, 128)
+        && validString(data.title, 1, 160)
+        && validString(data.prompt, 1, 2000)
+        && validString(data.schedule, 1, 120)
+        && data.nextRunAt is int
+        && data.enabled is bool
+        && data.updatedAt is int;
+    }
+
+    function isValidSpace(spaceId) {
+      let data = request.resource.data;
+      return hasRequiredFields(['id', 'ownerId', 'name', 'kind', 'description', 'visibility', 'memberIds', 'data', 'updatedAt'])
+        && data.id == spaceId
+        && data.ownerId is string
+        && validString(data.name, 1, 120)
+        && data.kind in ['tracker', 'planner', 'board']
+        && validString(data.description, 0, 4000)
+        && data.visibility in ['private', 'unlisted', 'collaborative']
+        && data.memberIds is list && data.memberIds.size() <= 50
+        && data.data is list && data.data.size() <= 50
+        && data.updatedAt is int;
+    }
+
+    function isValidHubItem(itemId) {
+      let data = request.resource.data;
+      return hasRequiredFields(['id', 'creatorId', 'kind', 'title', 'description', 'moderationStatus', 'updatedAt'])
+        && data.id == itemId
+        && data.creatorId is string
+        && data.kind in ['thread', 'skill', 'pattern', 'space_template']
+        && validString(data.title, 1, 160)
+        && validString(data.description, 1, 2000)
+        && data.moderationStatus in ['pending', 'approved', 'flagged']
+        && (!('tags' in data) || (data.tags is list && data.tags.size() <= 12))
+        && data.updatedAt is int;
+    }
+
+    function isValidProject(projectId) {
+      let data = request.resource.data;
+      return hasRequiredFields(['id', 'ownerId', 'name', 'memberIds', 'updatedAt'])
+        && data.id == projectId
+        && data.ownerId is string
+        && validString(data.name, 1, 160)
+        && (!('description' in data) || validString(data.description, 0, 4000))
+        && data.memberIds is list && data.memberIds.size() <= 50
+        && data.updatedAt is int;
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 1. User root document & Always-On Assistant subcollections
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidUserProfile(uid);
+      allow update: if isOwner(uid)
+                    && isValidUserProfile(uid)
+                    && request.resource.data.uid == resource.data.uid;
+      allow delete: if isOwner(uid);
+
+      // The owner can read everything under their own user doc
+      match /{document=**} {
+        allow read: if isOwner(uid);
+      }
+
+      // App-writable: user policy & settings
+      match /settings/{docId} {
+        allow create, update: if isOwner(uid) && (docId != 'policy' || isValidPolicySetting());
+        allow delete: if isOwner(uid);
+      }
+
+      // App-writable: FCM device tokens
+      match /devices/{tokenId} {
+        allow create, update: if isOwner(uid) && isValidDeviceToken();
+        allow delete: if isOwner(uid);
+      }
+
+      // App-editable: OpenClaw 4 Core Memory docs (soul, identity, user, memory)
+      match /core/{docId} {
+        allow create, update: if isOwner(uid) && isValidCoreDoc(docId);
+      }
+
+      // App-configurable: Scheduled proactive wakes (Morning brief, check-ins, reminders)
+      match /wakes/{wakeId} {
+        allow create, update: if isOwner(uid) && isValidWakeDoc();
+        allow delete: if isOwner(uid);
+      }
+
+      // App-writable: Connected Thought Dots & Spatial Canvas cards (Muse / Dots / Tag Agent)
+      match /dots/{dotId} {
+        allow create, update: if isOwner(uid)
+                              && hasRequiredFields(['id', 'text', 'tags', 'intent', 'createdAt'])
+                              && request.resource.data.id == dotId
+                              && validString(request.resource.data.text, 1, 2000)
+                              && request.resource.data.tags is list
+                              && request.resource.data.tags.size() <= 12
+                              && request.resource.data.intent in ['idea', 'commitment', 'question', 'reference']
+                              && request.resource.data.createdAt is int;
+        allow delete: if isOwner(uid);
+      }
+
+      // Backend-only writes (Admin SDK): pendingActions (resolved via resolveAction callable) and audit logs
+      match /pendingActions/{actionId} {
+        allow write: if false;
+      }
+      match /audit/{auditId} {
+        allow write: if false;
+      }
+    }
+
+    // 2. Moderation & feedback reports: Admin SDK only
+    match /moderation_reports/{reportId} {
+      allow read, write: if false;
+    }
+
+    // 2b. Official MCP Plugin DLC Catalog: Authenticated reads, Admin SDK writes only
+    match /mcp_catalog/{packId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    // 3. Community benchmarks: Authenticated reads, Admin SDK writes
+    match /benchmarks/{benchmarkId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    // 4. Live Publishable & Collaborative Spaces
+    match /spaces/{spaceId} {
+      allow read: if isAuthenticated() && (
+        resource.data.ownerId == request.auth.uid
+        || request.auth.uid in resource.data.memberIds
+        || resource.data.visibility in ['unlisted', 'collaborative']
+      );
+      allow create: if isAuthenticated()
+                    && request.resource.data.ownerId == request.auth.uid
+                    && isValidSpace(spaceId);
+      allow update: if isAuthenticated()
+                    && isValidSpace(spaceId)
+                    && request.resource.data.ownerId == resource.data.ownerId
+                    && request.resource.data.id == resource.data.id
+                    && (
+                      resource.data.ownerId == request.auth.uid
+                      || (
+                        resource.data.visibility == 'collaborative'
+                        && request.auth.uid in resource.data.memberIds
+                        && request.resource.data.visibility == resource.data.visibility
+                        && request.resource.data.memberIds == resource.data.memberIds
+                      )
+                    );
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // 5. Thread Hub Marketplace
+    match /hub_items/{itemId} {
+      allow read: if isAuthenticated() && (
+        resource.data.moderationStatus == 'approved'
+        || resource.data.creatorId == request.auth.uid
+      );
+      allow create: if isAuthenticated()
+                    && request.resource.data.creatorId == request.auth.uid
+                    && request.resource.data.moderationStatus == 'pending'
+                    && isValidHubItem(itemId);
+      allow update: if isAuthenticated()
+                    && resource.data.creatorId == request.auth.uid
+                    && request.resource.data.creatorId == resource.data.creatorId
+                    && request.resource.data.id == resource.data.id
+                    && request.resource.data.moderationStatus == resource.data.moderationStatus
+                    && isValidHubItem(itemId);
+      allow delete: if isAuthenticated() && resource.data.creatorId == request.auth.uid;
+    }
+
+    // 6. Multiplayer Projects
+    match /projects/{projectId} {
+      function isProjectMember() {
+        return isAuthenticated() && (
+          resource.data.ownerId == request.auth.uid
+          || request.auth.uid in resource.data.memberIds
+        );
+      }
+
+      allow read: if isProjectMember();
+      allow create: if isAuthenticated()
+                    && request.resource.data.ownerId == request.auth.uid
+                    && isValidProject(projectId);
+      allow update: if isProjectMember()
+                    && isValidProject(projectId)
+                    && request.resource.data.ownerId == resource.data.ownerId
+                    && request.resource.data.id == resource.data.id
+                    && (
+                      resource.data.ownerId == request.auth.uid
+                      || request.resource.data.memberIds == resource.data.memberIds
+                    );
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+
+      match /tasks/{taskId} {
+        allow read, write: if isProjectMember();
+      }
+      match /messages/{messageId} {
+        allow read, write: if isProjectMember();
+      }
+    }
+  }
+}

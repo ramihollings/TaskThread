@@ -1,8 +1,19 @@
 import React from 'react';
 import {ScrollView, StyleSheet, Text, View} from 'react-native';
 import type {StyleProp, ViewStyle} from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import {useTheme} from '../../hooks';
+import {
+  SuprLightSweepSvg,
+  SuprThemeToggle,
+  useSuprTheme,
+} from '../SuprSurface';
+import {
+  suprGentleLayout,
+  suprPageLightEntering,
+  suprSectionEntering,
+} from '../../theme/transitions';
 
 type ThreadPageProps = {
   title: string;
@@ -15,7 +26,16 @@ type ThreadPageProps = {
   testID?: string;
 };
 
-/** Shared composition for the personal workspace, including list-owned pages. */
+/**
+ * Supr UI Redesigned Workspace Page (`ThreadPage`)
+ *
+ * Applies canonical Supr UI (`SuprUi_DESIGN.md` + `ramihollings/SuprUi`):
+ * - Pure black `#000000` (dark) / crisp white `#FFFFFF` (light) backgrounds
+ * - Cobalt `#1456F0` optical filament + animated `SuprLightSweepSvg` header beam
+ * - Dense 4pt spacing grid (`16px` horizontal padding, `12px–16px` section rhythm)
+ * - Light-bloom page entrance (`200ms` `cubic-bezier(0.22, 1, 0.36, 1)`) + quick
+ *   Dark/Light token swap pill (`SuprThemeToggle`).
+ */
 export const ThreadPage: React.FC<ThreadPageProps> = ({
   title,
   eyebrow,
@@ -27,60 +47,77 @@ export const ThreadPage: React.FC<ThreadPageProps> = ({
   testID,
 }) => {
   const theme = useTheme();
+  const supr = useSuprTheme();
+
   const heading = (
-    <View style={[styles.heading, !scroll && styles.listHeading]}>
+    <Animated.View
+      entering={suprPageLightEntering}
+      style={[
+        styles.heading,
+        !scroll && styles.listHeading,
+        {borderBottomColor: supr.colors.border},
+      ]}>
+      <SuprLightSweepSvg height={112} triggerKey={`${title}-${supr.mode}`} />
       <View style={styles.headingCopy}>
-        {eyebrow ? (
-          <View style={styles.eyebrowRow}>
-            <View
-              style={[
-                styles.filament,
-                {backgroundColor: theme.colors.champagne},
-              ]}
-            />
-            <Text
-              style={[
-                theme.typography.sectionLabel,
-                {color: theme.colors.champagne},
-              ]}>
-              {eyebrow}
-            </Text>
-          </View>
-        ) : null}
+        <View style={styles.eyebrowBar}>
+          {eyebrow ? (
+            <View style={styles.eyebrowRow}>
+              <View
+                style={[styles.filament, {backgroundColor: supr.colors.brand}]}
+              />
+              <Text
+                style={[
+                  theme.typography.sectionLabel,
+                  {color: supr.colors.brand},
+                ]}>
+                {eyebrow}
+              </Text>
+            </View>
+          ) : (
+            <View />
+          )}
+          <SuprThemeToggle />
+        </View>
         <Text
           accessibilityRole="header"
-          style={[
-            theme.typography.headlineH1,
-            styles.title,
-            {color: theme.colors.onBackground},
-          ]}>
+          style={{
+            color: supr.colors.text,
+            fontSize: supr.typography.sizes['2xl'].fontSize,
+            lineHeight: supr.typography.sizes['2xl'].lineHeight,
+            fontWeight: supr.typography.weights.bold,
+            letterSpacing: -0.4,
+          }}>
           {title}
         </Text>
         {description ? (
           <Text
-            style={[
-              theme.typography.bodyM,
-              styles.description,
-              {color: theme.colors.textSecondary},
-            ]}>
+            style={{
+              color: supr.colors.textMuted,
+              fontSize: supr.typography.sizes.sm.fontSize,
+              lineHeight: supr.typography.sizes.sm.lineHeight,
+              maxWidth: 640,
+            }}>
             {description}
           </Text>
         ) : null}
       </View>
       {action ? <View style={styles.headingAction}>{action}</View> : null}
-    </View>
+    </Animated.View>
   );
+
   return (
     <View
       testID={testID}
-      style={[styles.root, {backgroundColor: theme.colors.background}, style]}>
+      style={[styles.root, {backgroundColor: supr.colors.background}, style]}>
       {scroll ? (
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scrollContent}>
           <View style={styles.inner}>
             {heading}
-            <View style={styles.content}>{children}</View>
+            <Animated.View layout={suprGentleLayout} style={styles.content}>
+              {children}
+            </Animated.View>
           </View>
         </ScrollView>
       ) : (
@@ -104,37 +141,45 @@ export const ThreadSection: React.FC<{
   trailing?: React.ReactNode;
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
-}> = ({title, description, trailing, children, style}) => {
-  const theme = useTheme();
+  index?: number;
+}> = ({title, description, trailing, children, style, index = 0}) => {
+  const supr = useSuprTheme();
   return (
-    <View
+    <Animated.View
+      entering={suprSectionEntering(index)}
+      layout={suprGentleLayout}
       style={[
         styles.section,
         {
-          backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.dividerChampagne,
+          backgroundColor: supr.colors.surface,
+          borderColor: supr.colors.border,
+          borderRadius: supr.radii.extraRounded, // 16px Supr UI Card radius
+          borderWidth: supr.borderWidth.thin, // 1px hairline
         },
         style,
       ]}>
       {title || description || trailing ? (
         <View style={styles.sectionHeading}>
-          <View style={styles.headingCopy}>
+          <View style={styles.sectionHeadingCopy}>
             {title ? (
               <Text
                 accessibilityRole="header"
-                style={[
-                  theme.typography.titleM,
-                  {color: theme.colors.onSurface},
-                ]}>
+                style={{
+                  color: supr.colors.text,
+                  fontSize: supr.typography.sizes.lg.fontSize,
+                  lineHeight: supr.typography.sizes.lg.lineHeight,
+                  fontWeight: supr.typography.weights.semibold,
+                }}>
                 {title}
               </Text>
             ) : null}
             {description ? (
               <Text
-                style={[
-                  theme.typography.bodyS,
-                  {color: theme.colors.textSecondary},
-                ]}>
+                style={{
+                  color: supr.colors.textMuted,
+                  fontSize: supr.typography.sizes.sm.fontSize,
+                  lineHeight: supr.typography.sizes.sm.lineHeight,
+                }}>
                 {description}
               </Text>
             ) : null}
@@ -143,7 +188,7 @@ export const ThreadSection: React.FC<{
         </View>
       ) : null}
       {children}
-    </View>
+    </Animated.View>
   );
 };
 
@@ -154,36 +199,40 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 1120,
     alignSelf: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
   },
   listInner: {flex: 1, width: '100%', maxWidth: 1120, alignSelf: 'center'},
-  // Heading and actual list are siblings: large type or landscape cannot
-  // consume the list's viewport, and no VirtualizedList is nested in a scroller.
   listHeadingViewport: {flexGrow: 0, flexShrink: 1, maxHeight: '42%'},
   listHeadingContent: {flexGrow: 1},
   listBody: {flex: 1, minHeight: 48},
-  listHeading: {marginHorizontal: 20},
+  listHeading: {marginHorizontal: 16},
   heading: {
-    paddingTop: 24,
-    paddingBottom: 24,
+    position: 'relative',
+    overflow: 'hidden',
+    paddingTop: 20,
+    paddingBottom: 20,
     paddingHorizontal: 4,
+    marginBottom: 12,
+    borderBottomWidth: 1,
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 16,
   },
-  headingCopy: {flex: 1, minWidth: 160, gap: 8},
+  headingCopy: {flex: 1, minWidth: 160, gap: 6},
   headingAction: {flexShrink: 1},
+  eyebrowBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   eyebrowRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
-  filament: {width: 18, height: 1},
-  title: {fontSize: 32, lineHeight: 40},
-  description: {maxWidth: 640},
-  content: {gap: 18},
+  filament: {width: 16, height: 2, borderRadius: 9999},
+  content: {gap: 12},
   section: {
-    padding: 20,
-    borderRadius: 24,
-    borderWidth: StyleSheet.hairlineWidth,
-    gap: 16,
+    padding: 16,
+    gap: 12,
   },
   sectionHeading: {
     flexDirection: 'row',
@@ -191,4 +240,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  sectionHeadingCopy: {flex: 1, minWidth: 160, gap: 4},
 });

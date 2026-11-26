@@ -3,9 +3,12 @@ apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "org.jetbrains.kotlin.kapt"
 apply plugin: "com.facebook.react"
 
-// Add the Google Services plugin dependency
-// This is used exclusively for sending benchmarks (with user consent) to Hugging Face Spaces via Firebase.
-// Firebase is used for App Check functionality, allowing unauthenticated users to submit their benchmark data securely.
+// Apply Google Services plugin for Firebase (project: task-thread-e8aad).
+// Guarded so local builds without google-services.json still succeed until
+// `npx -y firebase-tools@latest apps:sdkconfig ANDROID <APP_ID> --project task-thread-e8aad > android/app/google-services.json` is run.
+if (file("google-services.json").exists()) {
+    apply plugin: "com.google.gms.google-services"
+}
 
 apply from: "../../node_modules/react-native-config/android/dotenv.gradle"
 
@@ -245,9 +248,11 @@ dependencies {
         implementation jscFlavor
     }
 
-    // The Firebase Android BoM (Bill of Materials) lets you manage all your Firebase library versions 
-    // by specifying only one version — the BoM's version.
-    implementation platform('com.google.firebase:firebase-bom:34.4.0')
+    // The Firebase Android BoM (Bill of Materials) lets you manage all your Firebase library versions
+    // by specifying only one version — the BoM's version (resolved from Google Maven).
+    implementation platform('com.google.firebase:firebase-bom:35.2.0')
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-firestore'
     implementation 'com.google.firebase:firebase-appcheck-playintegrity'
     implementation 'com.google.firebase:firebase-appcheck-debug'
 

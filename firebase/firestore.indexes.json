@@ -1,0 +1,38 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "hub_items",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "moderationStatus", "order": "ASCENDING"},
+        {"fieldPath": "kind", "order": "ASCENDING"},
+        {"fieldPath": "installsCount", "order": "DESCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "benchmarks",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "modelName", "order": "ASCENDING"},
+        {"fieldPath": "tgSpeed", "order": "DESCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "projects",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "memberIds", "arrayConfig": "CONTAINS"},
+        {"fieldPath": "updatedAt", "order": "DESCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "wakes",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {"fieldPath": "enabled", "order": "ASCENDING"},
+        {"fieldPath": "nextRunAt", "order": "ASCENDING"}
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

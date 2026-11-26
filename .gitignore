@@ -70,7 +70,8 @@ package-lock.json
 /coverage
 .env
 
-# Firebase config files (prod + all flavor-specific overrides)
+# Firebase config files & local deploy cache (prod + all flavor-specific overrides)
+.firebase/
 android/app/**/google-services.json
 ios/GoogleService-Info.plist
 

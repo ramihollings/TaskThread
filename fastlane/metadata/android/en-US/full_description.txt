@@ -1,23 +1,21 @@
-Task Thread brings local AI models and optional connected AI tools to your Android device.
+Task Thread brings local on-device AI models, connected #tag Dots, collaborative Spaces, and optional cloud tools together on Android.
 
-Download compatible GGUF models and chat on device. Once a local model is downloaded, local inference can work offline. Model size, available memory, and device hardware affect performance.
+Download compatible GGUF models and chat offline on your device, or sign in with Firebase to sync across devices, share live Spaces, and explore the Thread Hub community marketplace.
 
 FEATURES
-- Download and manage models, including compatible models from Hugging Face
-- Adjust generation settings, system prompts, and context length
-- Use personas, saved memories, Spaces, and Routines
-- Benchmark models on your own hardware
-- Choose optional remote AI providers and connected tools
-- Use voice input and speech features with the available local or configured provider options
+- Download and run compatible GGUF models locally on your hardware
+- Capture quick #tagged Dots, @person commitments, and spatial Canvas clusters
+- Create Projects, reusable /skills, saved Memories, Spaces, and deterministic Routines
+- Unlock downloadable MCP server packs (GitHub, Notion, Cloudflare, and custom HTTPS servers) via the one-time MCP add-on
+- Record or import audio in Capture with on-device Whisper speech packs
+- Benchmark local models on your own processor (CPU, GPU, or Hexagon NPU)
 
-YOUR CONNECTION CHOICES
-Local inference runs on your device. Downloads require a network connection. Remote providers, automatic cloud routing, connected tools, browsing, cloud voice, and other online features can send task content to the selected services. Review the app's settings and privacy disclosures before using these features. Device backup settings can also copy eligible app data.
+YOUR DATA & PRIVACY CHOICES
+Enable "Stay on this device" in Settings anytime to pause content network connections. Optional Firebase Authentication, Cloud Firestore sync, remote AI providers, browsing, and connected tools transmit task content only when enabled. Device backup settings can also copy eligible app data.
 
-Some capabilities and purchases depend on your edition, device, provider configuration, and available services. Google Play subscriptions use Google Play billing.
-
-SUPPORT AND CONTENT REPORTS
+SUPPORT, PRIVACY & IN-APP REPORTING
 Publisher: Mr.Technology
 Website: https://mr.technology
-Privacy, support, and content-report contact: editor@mr.technology
-
-Release draft: public legal hosting and an approved in-app reporting receiver remain prerequisites. In-app reporting must not be described as operational until configured and delivery verified. No Google Play availability or approval is claimed by this draft.
+Privacy Policy: https://task-thread-e8aad.web.app/privacy
+Terms of Service: https://task-thread-e8aad.web.app/terms
+Support & Content Reports: editor@mr.technology (or report generated content directly in-app)

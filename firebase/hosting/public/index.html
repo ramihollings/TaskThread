@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Task Thread · Supr UI Workspace</title>
+    <link rel="stylesheet" href="/supr.css" />
+  </head>
+  <body>
+    <div class="supr-light-flash" id="light-flash"></div>
+    <main class="supr-shell">
+      <header class="supr-topbar">
+        <a class="supr-brand" href="/">
+          <span class="supr-brand-dot"></span>
+          <span>Task Thread</span>
+        </a>
+        <button class="supr-btn supr-btn-pill" id="theme-toggle" type="button">
+          Dark · Cobalt
+        </button>
+      </header>
+
+      <section class="supr-hero">
+        <img class="supr-hero-art" src="/assets/supr-cobalt-aurora.jpg" alt="" />
+        <div class="supr-hero-content">
+          <div class="supr-eyebrow">Supr UI · Always-On Workspace</div>
+          <h1 class="supr-h1">Your models. Your Dots. Your Thread.</h1>
+          <p class="supr-muted" style="max-width: 580px;">
+            Built on Supr UI’s dark-first cobalt design system and powered by on-device AI + Firebase Authentication, Cloud Firestore, Connected #Tag Dots, and Live Collaborative Spaces.
+          </p>
+          <div class="supr-actions">
+            <a class="supr-btn supr-btn-primary supr-btn-pill" href="/hub">Explore Thread Hub</a>
+            <a class="supr-btn" href="/privacy">Privacy Policy</a>
+            <a class="supr-btn" href="/terms">Terms of Service</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="supr-grid">
+        <article class="supr-card" style="animation-delay: 40ms;">
+          <span class="supr-badge" style="align-self: flex-start;">Connected Dots &amp; Canvas</span>
+          <h2 style="font-size: 18px; line-height: 28px; margin: 4px 0 0;">Auto-Tagging &amp; Spatial Clusters</h2>
+          <p class="supr-muted">Drop any #tag thought or @person commitment — Task Thread bidirectionally links related Dots on a 2D spatial canvas.</p>
+        </article>
+        <article class="supr-card" style="animation-delay: 90ms;">
+          <span class="supr-badge" style="align-self: flex-start;">MCP Plugin Packs (DLC)</span>
+          <h2 style="font-size: 18px; line-height: 28px; margin: 4px 0 0;">One App, Downloadable Capabilities</h2>
+          <p class="supr-muted">Unlock GitHub Shiproom, Notion Second-Brain, and Cloudflare Ops packs with companion /skills and live Spaces.</p>
+        </article>
+        <article class="supr-card" style="animation-delay: 140ms;">
+          <span class="supr-badge" style="align-self: flex-start;">OpenClaw + Genkit Loop</span>
+          <h2 style="font-size: 18px; line-height: 28px; margin: 4px 0 0;">3 AM Dream &amp; Hash Approvals</h2>
+          <p class="supr-muted">4 core context docs loaded every turn, nightly memory consolidation, and SHA-256 verified tool confirmations.</p>
+        </article>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        const root = document.documentElement;
+        const btn = document.getElementById('theme-toggle');
+        const flash = document.getElementById('light-flash');
+        const saved = localStorage.getItem('supr-theme');
+        if (saved === 'light') {
+          root.setAttribute('data-theme', 'light');
+          btn.textContent = 'Light · Cobalt';
+        }
+        btn.addEventListener('click', function () {
+          const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+          flash.classList.add('active');
+          if (next === 'light') {
+            root.setAttribute('data-theme', 'light');
+            btn.textContent = 'Light · Cobalt';
+          } else {
+            root.removeAttribute('data-theme');
+            btn.textContent = 'Dark · Cobalt';
+          }
+          localStorage.setItem('supr-theme', next);
+          setTimeout(function () { flash.classList.remove('active'); }, 320);
+        });
+      })();
+    </script>
+  </body>
+</html>

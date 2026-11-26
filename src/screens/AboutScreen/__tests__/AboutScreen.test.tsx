@@ -48,18 +48,15 @@ describe('AboutScreen', () => {
     expect(getByText(l10n.en.about.githubButton)).toBeTruthy();
   });
 
-  it('explains unpublished legal documents without opening a proposed URL', () => {
+  it('opens live Firebase-hosted legal documents via HTTPS', () => {
     const {getByText} = render(<AboutScreen />);
     fireEvent.press(getByText(l10n.en.about.privacyPolicy));
-    expect(Alert.alert).toHaveBeenCalledWith(
-      l10n.en.about.privacyPolicy,
-      expect.stringContaining('not yet published'),
+    expect(Linking.openURL).toHaveBeenCalledWith(
+      'https://task-thread-e8aad.web.app/privacy',
     );
-    expect(Linking.openURL).not.toHaveBeenCalled();
     fireEvent.press(getByText(l10n.en.about.termsOfService));
-    expect(Alert.alert).toHaveBeenCalledWith(
-      l10n.en.about.termsOfService,
-      expect.stringContaining('Not yet published'),
+    expect(Linking.openURL).toHaveBeenCalledWith(
+      'https://task-thread-e8aad.web.app/terms',
     );
   });
 

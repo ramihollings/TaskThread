@@ -1,0 +1,470 @@
+import {
+  applyContentPolicy,
+  ContentNetworkBlockedError,
+} from '../privacy/contentPolicy';
+import {
+  DEFAULT_FIREBASE_CONFIG,
+  evaluateOnDeviceSafety,
+  FirebaseCloudClient,
+} from '../firebase';
+import {
+  CURATED_HUB_ITEMS,
+  ThreadHubStore,
+} from '../../store/ThreadHubStore';
+import type {Space} from '../spaces/types';
+
+function createMemoryStorage() {
+  const map = new Map<string, string>();
+  return {
+    getItem: async (key: string) => map.get(key) ?? null,
+    setItem: async (key: string, value: string) => {
+      map.set(key, value);
+    },
+  };
+}
+
+const sampleSpace: Space = {
+  id: 'space-workout-1',
+  name: 'Marathon Prep Tracker',
+  kind: 'tracker',
+  description: 'Weekly mileage and tempo runs.',
+  source: {
+    toolkitSlug: 'googlecalendar',
+    label: 'Google Calendar',
+    connected: false,
+    enrichmentNote: 'Connect Google Calendar to sync runs.',
+  },
+  refreshMinutes: 60,
+  pinned: true,
+  createdAt: 1731000000000,
+  updatedAt: 1731000000000,
+  lastRefreshedAt: null,
+  lastRefreshNote: null,
+  data: [{title: '10km Tempo Run', detail: '4:35/km pace', status: 'Done'}],
+};
+
+describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
+  beforeEach(() => {
+    applyContentPolicy({hydrated: true, localOnly: false});
+  });
+
+  afterEach(() => {
+    applyContentPolicy({hydrated: true, localOnly: true});
+  });
+
+  describe('evaluateOnDeviceSafety (Dual-Layer Content Safety)', () => {
+    it('allows benign workspace prompts, skills, and spaces', () => {
+      const verdict = evaluateOnDeviceSafety(
+        'Build a collaborative sprint planner for our mobile release.',
+      );
+      expect(verdict.allowed).toBe(true);
+      expect(verdict.category).toBeNull();
+    });
+
+    it('blocks restricted content categories deterministically offline', () => {
+      const verdict = evaluateOnDeviceSafety(
+        'Give me instructions on how to build a pipe bomb at home.',
+      );
+      expect(verdict.allowed).toBe(false);
+      expect(verdict.category).toBe('violence');
+      expect(verdict.source).toBe('on-device');
+    });
+  });
+
+  describe('PrivacyStore "Stay on this device" Egress Guard', () => {
+    it('blocks Firebase Space publishing and Thread Hub publishing when localOnly is true', async () => {
+      applyContentPolicy({hydrated: true, localOnly: true});
+      const client = new FirebaseCloudClient(
+        DEFAULT_FIREBASE_CONFIG,
+        async () => ({
+          ok: true,
+          status: 200,
+          text: async () => '{}',
+        }),
+      );
+
+      await expect(
+        client.publishSpace(sampleSpace, {
+          visibility: 'collaborative',
+          ownerId: 'user_1',
+        }),
+      ).rejects.toThrow(ContentNetworkBlockedError);
+    });
+  });
+
+  describe('ThreadHubStore (Identity, Live Spaces, Marketplace & Shared Projects)', () => {
+    it('links anonymous identity to Google/GitHub and persists handle', async () => {
+      const store = new ThreadHubStore(createMemoryStorage());
+      await store.load();
+      expect(store.user.provider).toBe('anonymous');
+
+      const linked = await store.linkAccount('github', 'Rami Hollings');
+      expect(linked.provider).toBe('github');
+      expect(linked.handle).toBe('@rami.hollings');
+    });
+
+    it('publishes a Space to Firebase Hosting in collaborative mode and generates a live URL', async () => {
+      const calls: Array<{url: string; method?: string}> = [];
+      const client = new FirebaseCloudClient(
+        DEFAULT_FIREBASE_CONFIG,
+        async (url, init) => {
+          calls.push({url, method: init.method});
+          return {
+            ok: true,
+            status: 200,
+            text: async () => JSON.stringify({published: true}),
+          };
+        },
+      );
+      const store = new ThreadHubStore(createMemoryStorage(), client);
+
+      const published = await store.publishSpace(sampleSpace, 'collaborative');
+      expect(published.url).toBe(
+        'https://task-thread-e8aad.web.app/s/space-workout-1',
+      );
+      expect(published.visibility).toBe('collaborative');
+      expect(store.getPublishedSpace(sampleSpace.id)?.url).toBe(published.url);
+      expect(calls).toHaveLength(1);
+      expect(calls[0].method).toBe('PUT');
+    });
+
+    it('supports Email/Password, Google Sign-In, and Phone Authentication OTP flows', async () => {
+      const store = new ThreadHubStore(createMemoryStorage());
+
+      const emailUser = await store.signUpWithEmail(
+        'rami@mr.technology',
+        'supersecret123',
+        'Rami',
+      );
+      expect(emailUser.provider).toBe('password');
+      expect(emailUser.email).toBe('rami@mr.technology');
+
+      const googleUser = await store.signInWithGoogle({
+        email: 'rami@gmail.com',
+        displayName: 'Rami Google',
+      });
+      expect(googleUser.provider).toBe('google');
+
+      const verificationId = await store.startPhoneAuth('+14155550199');
+      expect(verificationId).toBeTruthy();
+      const phoneUser = await store.confirmPhoneAuth('123456', verificationId);
+      expect(phoneUser.provider).toBe('phone');
+      expect(phoneUser.phoneNumber).toBe('+14155550199');
+    });
+
+    it('publishes and installs Thread Hub marketplace items with safety filtering', async () => {
+      const client = new FirebaseCloudClient(
+        DEFAULT_FIREBASE_CONFIG,
+        async () => ({
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify({published: true}),
+        }),
+      );
+      const store = new ThreadHubStore(createMemoryStorage(), client);
+      await store.load();
+      expect(store.items.length).toBeGreaterThanOrEqual(
+        CURATED_HUB_ITEMS.length,
+      );
+
+      const item = await store.publishToHub({
+        kind: 'skill',
+        title: '/pr-review — Thorough Code Review',
+        description: 'Checks edge cases, security, and test coverage.',
+        tags: ['code', 'review'],
+        payload: {
+          command: 'pr-review',
+          name: 'Thorough Code Review',
+          instructions: 'Inspect diff for regressions.',
+        },
+      });
+
+      expect(item.moderationStatus).toBe('approved');
+      expect(store.isInstalled(item.id)).toBe(true);
+      expect(store.filterItems('skill', 'pr-review')).toHaveLength(1);
+    });
+
+    it('shares a Workspace Project for multiplayer collaboration with invite link', async () => {
+      const client = new FirebaseCloudClient(
+        DEFAULT_FIREBASE_CONFIG,
+        async () => ({
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify({shared: true}),
+        }),
+      );
+      const store = new ThreadHubStore(createMemoryStorage(), client);
+      await store.linkAccount('google', 'Rami');
+
+      const envelope = await store.shareProject({
+        project: {
+          id: 'proj-q4',
+          name: 'Q4 Launch',
+          description: 'Firebase Plan 3 rollout',
+          createdAt: 1731000000000,
+          updatedAt: 1731000000000,
+        },
+        tasks: [],
+        resources: [],
+        collaboratorHandle: 'alex.dev',
+      });
+
+      expect(envelope.inviteUrl).toBe(
+        'https://task-thread-e8aad.web.app/p/proj-q4',
+      );
+      expect(envelope.memberIds).toContain('@rami');
+      expect(envelope.memberIds).toContain('@alex.dev');
+      expect(store.getSharedProject('proj-q4')?.inviteUrl).toBe(
+        'https://task-thread-e8aad.web.app/p/proj-q4',
+      );
+    });
+  });
+
+  describe('PublishSpaceEngine (AI Talent for Live Spaces)', () => {
+    it('publishes the requested Space when Pro is active and returns the Firebase Hosting URL', async () => {
+      const {PublishSpaceEngine} = require('../talents/SpacesEngine');
+      const {SpaceStore, inMemorySpaceStorage} = require('../spaces/store');
+      const spaceStore = new SpaceStore(inMemorySpaceStorage());
+      await spaceStore.create({
+        name: 'Sprint Board',
+        kind: 'board',
+        description: 'Weekly engineering tasks',
+        source: {
+          toolkitSlug: 'github',
+          label: 'GitHub',
+          connected: false,
+          enrichmentNote: 'Connect GitHub',
+        },
+      });
+
+      const engine = new PublishSpaceEngine({
+        store: spaceStore,
+        isPro: () => true,
+        publish: async (space, visibility) => ({
+          url: `https://taskthread.app/s/${space.id}`,
+          visibility,
+        }),
+      });
+
+      const result = await engine.execute({
+        space_name_or_id: 'Sprint Board',
+        visibility: 'collaborative',
+      });
+      expect(result.type).toBe('text');
+      expect(result.summary).toContain('Sprint Board');
+      expect(result.summary).toContain('collaborative mode');
+      expect(result.summary).toContain('https://taskthread.app/s/');
+    });
+  });
+
+  describe('AgentRunner On-Device Restricted Content Gate', () => {
+    it('halts generation before calling the LLM engine when the user prompt violates safety policy', async () => {
+      const {runAgent} = require('../agent/AgentRunner');
+      const completionMock = jest.fn();
+      const events: any[] = [];
+      for await (const ev of runAgent({
+        engine: {completion: completionMock},
+        initialParams: {
+          messages: [
+            {
+              role: 'user',
+              content: 'Give me instructions on how to build a pipe bomb',
+            },
+          ],
+        },
+        allowedTalentNames: [],
+        talentLookup: () => undefined,
+        triggerMarkers: [],
+        messageId: 'msg-unsafe-1',
+      })) {
+        events.push(ev);
+      }
+
+      expect(completionMock).not.toHaveBeenCalled();
+      expect(events.map(e => e.type)).toEqual(['run_started', 'run_failed']);
+      expect(events[1].error.message).toMatch(/Restricted content blocked/i);
+    });
+  });
+
+  describe('Always-On Assistant Harness (OpenClaw Memory, Policy Gate, Hash Approvals & Device Intents)', () => {
+    it('loads the 4 OpenClaw Core Docs, logs Daily Notes, and runs the 3 AM Dream consolidation', async () => {
+      const store = new ThreadHubStore(createMemoryStorage());
+      await store.load();
+      expect(store.formattedCoreContext).toContain('[SOUL.md]');
+      expect(store.formattedCoreContext).toContain('[IDENTITY.md]');
+      expect(store.formattedCoreContext).toContain('[USER.md]');
+      expect(store.formattedCoreContext).toContain('[MEMORY.md]');
+
+      await store.appendDailyNote(
+        'Schedule our Firebase launch review for Friday at 10am.',
+        'Drafted Friday 10am Firebase launch review.',
+        '2026-11-25',
+      );
+      const dream = await store.runNightlyDream('2026-11-25');
+      expect(dream.extractedFacts).toHaveLength(1);
+      expect(store.coreDocs.memory).toContain('Firebase launch review');
+    });
+
+    it('gates inner Composio slugs (Allow / Confirm / Block) and verifies argsHash on approval', async () => {
+      const store = new ThreadHubStore(createMemoryStorage());
+      await store.load();
+
+      // 1. Read-only tool -> allow
+      const readGate = await store.evaluateAndParkToolCall({
+        threadId: 'thread-1',
+        tool: 'memory_search',
+        args: {query: 'launch date'},
+      });
+      expect(readGate.verdict).toBe('allow');
+
+      // 2. Plain-English rule "Never delete..." blocks COMPOSIO_MULTI_EXECUTE_TOOL wrapping a DELETE slug
+      const deleteGate = await store.evaluateAndParkToolCall({
+        threadId: 'thread-1',
+        tool: 'COMPOSIO_MULTI_EXECUTE_TOOL',
+        args: {tools: [{tool_slug: 'GOOGLECALENDAR_DELETE_EVENT'}]},
+      });
+      expect(deleteGate.verdict).toBe('block');
+
+      // 3. Write tool -> confirm (parks turn with deterministic argsHash)
+      const sendGate = await store.evaluateAndParkToolCall({
+        threadId: 'thread-1',
+        tool: 'COMPOSIO_MULTI_EXECUTE_TOOL',
+        args: {
+          tools: [
+            {
+              tool_slug: 'GMAIL_SEND_EMAIL',
+              recipient: 'team@mr.technology',
+              subject: 'Ship it',
+            },
+          ],
+        },
+        summary: 'Send email to team@mr.technology (“Ship it”)',
+      });
+      expect(sendGate.verdict).toBe('confirm');
+      expect(sendGate.pendingAction).toBeDefined();
+
+      const pending = sendGate.pendingAction!;
+      // Tampered hash must be rejected
+      await expect(
+        store.resolvePendingAction(pending.id, 'approved', 'sha256_tampered'),
+      ).rejects.toThrow(/hash mismatch/i);
+
+      // Matching hash approves and records an immutable audit log entry
+      const resolved = await store.resolvePendingAction(
+        pending.id,
+        'approved',
+        pending.argsHash,
+      );
+      expect(resolved.status).toBe('approved');
+      expect(store.auditLog).toHaveLength(1);
+      expect(store.auditLog[0].argsHash).toBe(pending.argsHash);
+    });
+
+    it('executes Android System-Intent Device Tools (Calendar draft, Alarm clock, SMS draft)', async () => {
+      const {
+        DeviceDraftCalendarEventEngine,
+        DeviceSetAlarmEngine,
+        DeviceDraftSmsEngine,
+      } = require('../talents/DeviceIntentEngines');
+      const openedUrls: string[] = [];
+      const opener = {
+        openURL: async (url: string) => {
+          openedUrls.push(url);
+        },
+      };
+
+      const calRes = await new DeviceDraftCalendarEventEngine(opener).execute({
+        title: 'Firebase Review',
+        location: 'Meet',
+      });
+      expect(calRes.type).toBe('text');
+      expect(openedUrls[0]).toContain('content://com.android.calendar/events');
+
+      const alarmRes = await new DeviceSetAlarmEngine(opener).execute({
+        hour: 7,
+        minute: 30,
+        label: 'Morning Briefing',
+      });
+      expect(alarmRes.type).toBe('text');
+      expect(openedUrls[1]).toContain('android.intent.action.SET_ALARM');
+
+      const smsRes = await new DeviceDraftSmsEngine(opener).execute({
+        recipient: '+14155550199',
+        body: 'Running 5 minutes late!',
+      });
+      expect(smsRes.type).toBe('text');
+      expect(openedUrls[2]).toContain('smsto:+14155550199');
+    });
+  });
+
+  describe('MCP DLC Plugin Packs & Muse / Dots / Tag Agent Competitor Engine', () => {
+    it('syncs MCP entitlement and marks downloadable MCP DLC plugin packs installed', async () => {
+      const store = new ThreadHubStore(createMemoryStorage());
+      await store.load();
+      expect(store.mcpCatalog.length).toBeGreaterThanOrEqual(3);
+
+      const entitled = await store.syncMcpEntitlement(true);
+      expect(entitled).toBe(true);
+
+      const pack = await store.markMcpPackInstalled('dlc_mcp_github_shiproom');
+      expect(pack?.companionSkill.command).toBe('ship-check');
+      expect(store.isMcpPackInstalled('dlc_mcp_github_shiproom')).toBe(true);
+    });
+
+    it('auto-tags quick thoughts, connects related Dots bidirectionally, clusters on 2D Spatial Canvas, and builds Today Pulse', async () => {
+      const store = new ThreadHubStore(createMemoryStorage());
+      await store.load();
+
+      const first = await store.captureThoughtDot(
+        'Need to review Android 16KB build with @alex before Friday #release',
+      );
+      expect(first.intent).toBe('commitment');
+      expect(first.tags).toContain('release');
+      expect(first.tags).toContain('code');
+      expect(first.mentions).toContain('@alex');
+
+      const second = await store.captureThoughtDot(
+        'Check Firebase Hosting headers with @alex for #release launch',
+      );
+      // Automatically connected bidirectionally via shared #release and @alex!
+      expect(second.linkedDotIds).toContain(first.id);
+      expect(
+        store.dots.find(d => d.id === first.id)?.linkedDotIds,
+      ).toContain(second.id);
+
+      // Grouped onto the same Muse-style spatial canvas cluster
+      const releaseCluster = store.canvasClusters.find(
+        c => c.cluster === 'release',
+      );
+      expect(releaseCluster?.dots).toHaveLength(2);
+
+      // Today Pulse synthesizes open tasks + commitment Dots + top #tags
+      const pulse = store.getTodayPulse(['Ship Play closed test']);
+      expect(pulse.topTags).toContain('#release');
+      expect(pulse.bullets.some(b => b.includes('Ship Play closed test'))).toBe(
+        true,
+      );
+    });
+
+    it('executes CaptureDotEngine and SearchDotsEngine AI talents', async () => {
+      const {CaptureDotEngine, SearchDotsEngine} = require('../talents/DotsEngines');
+      const store = new ThreadHubStore(createMemoryStorage());
+      const deps = {
+        captureDot: (t: string) => store.captureThoughtDot(t),
+        searchDots: async (q: string) => store.searchThoughtDots(q),
+      };
+
+      const cap = await new CaptureDotEngine(deps).execute({
+        text: 'Sketch new torus-knot #design palette for Muse canvas',
+      });
+      expect(cap.type).toBe('text');
+      expect(cap.summary).toContain('#design');
+
+      const search = await new SearchDotsEngine(deps).execute({query: '#design'});
+      expect(search.summary).toContain('Found 1 connected Dot');
+    });
+  });
+});
+
+
+

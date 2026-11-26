@@ -1,6 +1,6 @@
 import React, {useCallback, useState} from 'react';
 import {FlatList, RefreshControl, View} from 'react-native';
-import {Text, Searchbar} from 'react-native-paper';
+import {Button, Text, Searchbar} from 'react-native-paper';
 import {observer} from 'mobx-react-lite';
 
 import {useTheme} from '../../hooks';
@@ -22,6 +22,7 @@ import {
   preparePalForEditing,
 } from '../../utils/pal-templates';
 import {palStore, Pal} from '../../store';
+import {threadHubStore} from '../../store/ThreadHubStore';
 import {hasVideoCapability} from '../../utils/pal-capabilities';
 
 export const PalsScreen: React.FC = observer(() => {
@@ -32,6 +33,7 @@ export const PalsScreen: React.FC = observer(() => {
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
   const [currentPal, setCurrentPal] = useState<Partial<Pal> | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [hubNotice, setHubNotice] = useState<string | null>(null);
 
   const handleCreatePal = (type: 'assistant' | 'roleplay' | 'video') => {
     const factory =
@@ -75,10 +77,45 @@ export const PalsScreen: React.FC = observer(() => {
         data={filteredData}
         keyExtractor={pal => pal.id}
         renderItem={({item}) => (
-          <SquarePalCard
-            pal={item}
-            onPress={() => setCurrentPal(preparePalForEditing(item))}
-          />
+          <View>
+            <SquarePalCard
+              pal={item}
+              onPress={() => setCurrentPal(preparePalForEditing(item))}
+            />
+            <Button
+              mode="text"
+              compact
+              onPress={() => {
+                void (async () => {
+                  try {
+                    await threadHubStore.publishToHub({
+                      kind: 'thread',
+                      title: item.name,
+                      description:
+                        item.description ||
+                        'Community Thread mode shared from Task Thread.',
+                      tags: ['thread', item.name.toLowerCase()],
+                      requiredTalents:
+                        item.pact?.talents.map(t => t.name) ?? [],
+                      payload: {
+                        name: item.name,
+                        systemPrompt: item.systemPrompt,
+                        color: item.color,
+                      },
+                    });
+                    setHubNotice(`Published “${item.name}” to Thread Hub.`);
+                  } catch (error) {
+                    setHubNotice(
+                      error instanceof Error
+                        ? error.message
+                        : 'Could not publish Thread to Hub.',
+                    );
+                  }
+                })();
+              }}>
+              Share {item.name} to Thread Hub
+            </Button>
+          </View>
         )}
         contentContainerStyle={styles.listContainer}
         ListHeaderComponent={
@@ -117,6 +154,9 @@ export const PalsScreen: React.FC = observer(() => {
               {filteredData.length}{' '}
               {filteredData.length === 1 ? 'mode' : 'modes'}
             </Text>
+            {hubNotice ? (
+              <Text variant="bodySmall">{hubNotice}</Text>
+            ) : null}
           </View>
         }
         ListEmptyComponent={

@@ -1,28 +1,63 @@
 /**
- * Benchmark submission — M1 server-free stub.
- *
- * The original implementation POSTed benchmark results to NovaMind's
- * proprietary Firebase Functions backend (with Firebase App Check
- * attestation). That backend is gone in the server-free fork, so this
- * function is a local no-op that logs and resolves. The BenchmarkScreen
- * flow (marking a result as submitted locally) keeps working without
- * network calls.
+ * Benchmark submission — supports Firebase Cloud Functions (`/v1/benchmarks`)
+ * when online and `Stay on this device` (`localOnly`) is off, while falling
+ * back safely to local-only persistence when offline or unconfigured.
  */
 
+import {
+  isContentNetworkAllowed,
+  withContentRequest,
+} from '../services/privacy/contentPolicy';
+import {DEFAULT_FIREBASE_CONFIG} from '../services/firebase';
 import {BenchmarkResult, DeviceInfo} from '../utils/types';
 
+export interface BenchmarkReceiverConfig {
+  endpoint?: string;
+}
+
+export const benchmarkReceiverConfig: BenchmarkReceiverConfig = {
+  endpoint: undefined,
+};
+
 /**
- * Submits benchmark data — server-free stub (no-op).
+ * Submits benchmark data to Firebase Cloud Functions when configured and permitted,
+ * or resolves locally when offline / server-free.
  */
 export async function submitBenchmark(
   deviceInfo: DeviceInfo,
   benchmarkResult: BenchmarkResult,
-): Promise<{message: string; id: number}> {
-  // Server-free fork: no backend to receive this. Log locally and resolve
-  // so the benchmark UI flow behaves as before.
-  console.log('[server-free] benchmark result not sent (no backend):', {
-    deviceInfo,
-    benchmarkResult,
-  });
+  endpoint: string | undefined = benchmarkReceiverConfig.endpoint,
+  fetcher: typeof fetch = fetch,
+): Promise<{message: string; id: number | string}> {
+  if (endpoint && isContentNetworkAllowed()) {
+    try {
+      const response = await withContentRequest(
+        'Submitting benchmark to Firebase',
+        signal =>
+          fetcher(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({
+              deviceInfo,
+              benchmarkResult,
+              projectId: DEFAULT_FIREBASE_CONFIG.projectId,
+            }),
+            signal,
+          }),
+      );
+      if (response.ok) {
+        const payload = JSON.parse(await response.text());
+        if (payload && payload.id) {
+          return {message: 'accepted', id: payload.id};
+        }
+      }
+    } catch {
+      // Fall through to local acknowledgement so UI flow continues cleanly.
+    }
+  }
   return {message: 'ok', id: 0};
 }
+

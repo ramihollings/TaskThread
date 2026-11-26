@@ -11,7 +11,13 @@ import {createSearchProvider, readWithDefaultReader} from '../search';
 import {ListRoutinesEngine, RunRoutineEngine} from './RoutinesEngine';
 import {ComposioCatalogEngine} from './ComposioEngines';
 import {McpCatalogEngine} from './McpEngines';
-import {CreateSpaceEngine} from './SpacesEngine';
+import {CreateSpaceEngine, PublishSpaceEngine} from './SpacesEngine';
+import {
+  DeviceDraftCalendarEventEngine,
+  DeviceDraftSmsEngine,
+  DeviceSetAlarmEngine,
+} from './DeviceIntentEngines';
+import {CaptureDotEngine, SearchDotsEngine} from './DotsEngines';
 import {RunJavascriptEngine} from './RunJavascriptEngine';
 import {
   BrowserClickEngine,
@@ -33,8 +39,14 @@ export {ReadUrlEngine} from './ReadUrlEngine';
 export {ListRoutinesEngine, RunRoutineEngine} from './RoutinesEngine';
 export {ComposioCatalogEngine, ComposioToolEngine} from './ComposioEngines';
 export {McpCatalogEngine, McpToolEngine} from './McpEngines';
-export {CreateSpaceEngine} from './SpacesEngine';
-export type {SpacesDeps} from './SpacesEngine';
+export {CreateSpaceEngine, PublishSpaceEngine} from './SpacesEngine';
+export type {SpacesDeps, PublishSpaceDeps} from './SpacesEngine';
+export {
+  DeviceDraftCalendarEventEngine,
+  DeviceDraftSmsEngine,
+  DeviceSetAlarmEngine,
+} from './DeviceIntentEngines';
+export {CaptureDotEngine, SearchDotsEngine} from './DotsEngines';
 export {RunJavascriptEngine} from './RunJavascriptEngine';
 export {
   BrowserClickEngine,

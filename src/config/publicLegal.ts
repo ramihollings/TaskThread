@@ -6,11 +6,13 @@ export const publicLegal = {
   publisher: 'Mr.Technology',
   website: 'https://mr.technology',
   contactEmail: 'editor@mr.technology',
-  privacyUrl: null as string | null,
-  termsUrl: null as string | null,
+  privacyUrl: 'https://task-thread-e8aad.web.app/privacy' as string | null,
+  termsUrl: 'https://task-thread-e8aad.web.app/terms' as string | null,
   reporting: {
-    endpoint: undefined as string | undefined,
-    allowedOrigins: [] as string[],
+    endpoint: 'https://task-thread-e8aad.web.app/v1/reports' as
+      | string
+      | undefined,
+    allowedOrigins: ['https://task-thread-e8aad.web.app'] as string[],
     timeoutMs: 15000,
   },
 };

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Task Thread · Live Space (Supr UI)</title>
+    <link rel="stylesheet" href="/supr.css" />
+  </head>
+  <body>
+    <div class="supr-light-flash" id="light-flash"></div>
+    <main class="supr-shell">
+      <header class="supr-topbar">
+        <a class="supr-brand" href="/">
+          <span class="supr-brand-dot"></span>
+          <span>Task Thread · Live Space</span>
+        </a>
+        <button class="supr-btn supr-btn-pill" id="theme-toggle" type="button">
+          Dark · Cobalt
+        </button>
+      </header>
+
+      <section class="supr-hero">
+        <img class="supr-hero-art" src="/assets/supr-cobalt-aurora.jpg" alt="" />
+        <div class="supr-hero-content">
+          <div class="supr-eyebrow" id="kind-label">Task Thread · Live Space</div>
+          <h1 class="supr-h1" id="space-title">Loading Space…</h1>
+          <p class="supr-muted" id="space-desc"></p>
+        </div>
+      </section>
+
+      <section class="supr-grid" id="rows"></section>
+
+      <form id="add-form" hidden style="display: flex; gap: 12px; margin-top: 20px;">
+        <input class="supr-input" id="item-input" placeholder="Add a collaborative item…" maxlength="200" required />
+        <button class="supr-btn supr-btn-primary" type="submit">Add item</button>
+      </form>
+    </main>
+
+    <script>
+      (function () {
+        const root = document.documentElement;
+        const btn = document.getElementById('theme-toggle');
+        const flash = document.getElementById('light-flash');
+        if (localStorage.getItem('supr-theme') === 'light') {
+          root.setAttribute('data-theme', 'light');
+          btn.textContent = 'Light · Cobalt';
+        }
+        btn.addEventListener('click', function () {
+          const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+          flash.classList.add('active');
+          if (next === 'light') {
+            root.setAttribute('data-theme', 'light');
+            btn.textContent = 'Light · Cobalt';
+          } else {
+            root.removeAttribute('data-theme');
+            btn.textContent = 'Dark · Cobalt';
+          }
+          localStorage.setItem('supr-theme', next);
+          setTimeout(function () { flash.classList.remove('active'); }, 320);
+        });
+      })();
+
+      (async function () {
+        const parts = location.pathname.split('/').filter(Boolean);
+        const spaceId = parts[1] || new URLSearchParams(location.search).get('id');
+        if (!spaceId) {
+          document.getElementById('space-title').textContent = 'Select a Space link to view';
+          return;
+        }
+        const res = await fetch('/v1/spaces/' + encodeURIComponent(spaceId));
+        if (!res.ok) {
+          document.getElementById('space-title').textContent = 'Space unavailable';
+          return;
+        }
+        const space = await res.json();
+        document.getElementById('kind-label').textContent =
+          'Supr Space · ' + (space.kind || 'Board').toUpperCase() + ' · ' + (space.visibility || 'unlisted');
+        document.getElementById('space-title').textContent = space.name || 'Space';
+        document.getElementById('space-desc').textContent = space.description || '';
+        const container = document.getElementById('rows');
+        function renderRows(list) {
+          container.innerHTML = '';
+          (list || []).forEach(function (row, idx) {
+            const card = document.createElement('article');
+            card.className = 'supr-card';
+            card.style.animationDelay = (idx * 35) + 'ms';
+            if (row.status) {
+              const badge = document.createElement('span');
+              badge.className = 'supr-badge';
+              badge.style.alignSelf = 'flex-start';
+              badge.textContent = row.status;
+              card.appendChild(badge);
+            }
+            const title = document.createElement('strong');
+            title.style.fontSize = '16px';
+            title.textContent = row.title || '';
+            card.appendChild(title);
+            if (row.detail) {
+              const detail = document.createElement('p');
+              detail.className = 'supr-muted';
+              detail.textContent = row.detail;
+              card.appendChild(detail);
+            }
+            container.appendChild(card);
+          });
+        }
+        renderRows(space.data);
+        if (space.visibility === 'collaborative') {
+          const form = document.getElementById('add-form');
+          form.hidden = false;
+          form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const input = document.getElementById('item-input');
+            const title = input.value.trim();
+            if (!title) return;
+            space.data = [{title, status: 'Web'}].concat(space.data || []).slice(0, 50);
+            input.value = '';
+            renderRows(space.data);
+            await fetch('/v1/spaces/' + encodeURIComponent(spaceId), {
+              method: 'PUT',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({space, visibility: space.visibility}),
+            });
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

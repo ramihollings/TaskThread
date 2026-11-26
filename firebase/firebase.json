@@ -1,0 +1,90 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log"
+      ]
+    }
+  ],
+  "hosting": {
+    "public": "hosting/public",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "/v1/reports",
+        "function": "receiveReport"
+      },
+      {
+        "source": "/v1/benchmarks",
+        "function": "submitBenchmark"
+      },
+      {
+        "source": "/v1/spaces/**",
+        "function": "spacesApi"
+      },
+      {
+        "source": "/v1/hub/**",
+        "function": "hubApi"
+      },
+      {
+        "source": "/v1/projects/**",
+        "function": "projectsApi"
+      },
+      {
+        "source": "/v1/moderation/evaluate",
+        "function": "evaluateSafety"
+      },
+      {
+        "source": "/s/**",
+        "destination": "/space.html"
+      },
+      {
+        "source": "/hub/**",
+        "destination": "/hub.html"
+      },
+      {
+        "source": "/privacy",
+        "destination": "/privacy-policy.html"
+      },
+      {
+        "source": "/terms",
+        "destination": "/terms.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "X-Frame-Options",
+            "value": "DENY"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          }
+        ]
+      }
+    ]
+  }
+}

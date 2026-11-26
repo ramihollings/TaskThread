@@ -11,6 +11,7 @@ import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {useTheme} from '../../hooks/useTheme';
 import {skillStore, type SkillStore} from '../../store/SkillStore';
+import {threadHubStore} from '../../store/ThreadHubStore';
 import {readSkillFile, shareLocalTextFile} from '../../services/skills/files';
 import {
   MAX_SKILL_INSTRUCTIONS,
@@ -342,6 +343,31 @@ export const SkillsScreen = observer(
                         );
                       }}>
                       Export
+                    </Button>
+                    <Button
+                      disabled={busy}
+                      onPress={() => {
+                        void perform(async () => {
+                          await threadHubStore.publishToHub({
+                            kind: 'skill',
+                            title: `/${skill.command} — ${skill.name}`,
+                            description:
+                              skill.description ||
+                              'Community reusable /command skill.',
+                            tags: ['skill', skill.command],
+                            payload: {
+                              name: skill.name,
+                              command: skill.command,
+                              description: skill.description,
+                              instructions: skill.instructions,
+                            },
+                          });
+                          setNotice(
+                            `Published /${skill.command} to Thread Hub.`,
+                          );
+                        });
+                      }}>
+                      Share to Hub
                     </Button>
                     <Button
                       disabled={busy}

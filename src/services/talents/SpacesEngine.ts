@@ -212,3 +212,128 @@ export class CreateSpaceEngine implements TalentEngine {
     };
   }
 }
+
+export interface PublishSpaceDeps {
+  store: SpaceStore;
+  isPro: () => boolean;
+  publish: (
+    space: import('../spaces/types').Space,
+    visibility: 'unlisted' | 'collaborative',
+  ) => Promise<{url: string; visibility: string}>;
+}
+
+function defaultPublishDeps(): PublishSpaceDeps {
+  return {
+    store: require('../spaces/store').spaceStore as SpaceStore,
+    isPro: () =>
+      require('../../store/PatternStore').patternStore.isPro as boolean,
+    publish: (space, visibility) =>
+      (
+        require('../../store/ThreadHubStore')
+          .threadHubStore as import('../../store/ThreadHubStore').ThreadHubStore
+      ).publishSpace(space, visibility),
+  };
+}
+
+export class PublishSpaceEngine implements TalentEngine {
+  readonly name = 'publish_space';
+
+  constructor(private readonly deps: PublishSpaceDeps = defaultPublishDeps()) {}
+
+  private checkPro(): TalentResult | null {
+    try {
+      return this.deps.isPro() ? null : proRefusal(this.name);
+    } catch {
+      return proRefusal(this.name);
+    }
+  }
+
+  async execute(args: Record<string, any>): Promise<TalentResult> {
+    const refused = this.checkPro();
+    if (refused) {
+      return refused;
+    }
+    const query =
+      typeof args.space_name_or_id === 'string'
+        ? args.space_name_or_id.trim()
+        : '';
+    const visibility: 'unlisted' | 'collaborative' =
+      args.visibility === 'collaborative' ? 'collaborative' : 'unlisted';
+
+    await this.deps.store.load();
+    const spaces = this.deps.store.spaces;
+    if (spaces.length === 0) {
+      return toolError(
+        this.name,
+        'no Spaces exist yet. Call create_space first before publishing.',
+      );
+    }
+
+    const target = query
+      ? spaces.find(
+          s =>
+            s.id === query ||
+            s.name.toLowerCase() === query.toLowerCase() ||
+            s.name.toLowerCase().includes(query.toLowerCase()),
+        )
+      : spaces[0];
+
+    if (!target) {
+      return toolError(
+        this.name,
+        `no Space matching "${query}" was found.`,
+      );
+    }
+
+    try {
+      const published = await this.deps.publish(target, visibility);
+      return {
+        type: 'text',
+        summary: `Published “${target.name}” to Firebase Hosting (${published.visibility} mode): ${published.url}`,
+      };
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      return toolError(this.name, `could not publish Space: ${msg}`);
+    }
+  }
+
+  systemPromptFragment(ctx: SystemPromptContext): string | null {
+    if (!ctx.activeTalents.has('publish_space')) {
+      return null;
+    }
+    return (
+      'When the user asks to publish, share, or make a Space collaborative on the web, ' +
+      'call publish_space with the Space name and visibility ("unlisted" or "collaborative") ' +
+      'to generate a live Firebase Hosting URL.'
+    );
+  }
+
+  toToolDefinition(): ToolDefinition {
+    return {
+      type: 'function',
+      function: {
+        name: 'publish_space',
+        description:
+          'Publish an existing Space to Firebase Hosting as a live web link or real-time collaborative board.',
+        parameters: {
+          type: 'object',
+          properties: {
+            space_name_or_id: {
+              type: 'string',
+              description:
+                'The name or ID of the Space to publish. If omitted, publishes the most recently updated Space.',
+            },
+            visibility: {
+              type: 'string',
+              enum: ['unlisted', 'collaborative'],
+              description:
+                '"unlisted" for a read-only live web feed, or "collaborative" for a multiplayer board.',
+            },
+          },
+          required: [],
+        },
+      },
+    };
+  }
+}
+

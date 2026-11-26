@@ -13,6 +13,7 @@ import type {
   TokenDelta,
 } from './AgentRunner.types';
 import type {TalentResult} from '../talents/types';
+import {evaluateOnDeviceSafety} from '../firebase';
 
 export const DEFAULT_MAX_TURNS = 5;
 
@@ -255,6 +256,22 @@ export async function* runAgent(
   } = options;
 
   yield {type: 'run_started', messageId};
+
+  const latestUserText = [...(initialParams.messages ?? [])]
+    .reverse()
+    .find(m => m.role === 'user');
+  if (latestUserText && typeof latestUserText.content === 'string') {
+    const safety = evaluateOnDeviceSafety(latestUserText.content);
+    if (!safety.allowed) {
+      yield {
+        type: 'run_failed',
+        error: new Error(
+          safety.reason || 'Request blocked by content safety policy.',
+        ),
+      };
+      return;
+    }
+  }
 
   // When the consumer aborts mid-stream (e.g. user taps the stop
   // button while the engine is generating tokens), the runner is the
