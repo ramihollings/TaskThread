@@ -222,7 +222,7 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
             description="Loading your trackers, planners, and boards…"
             scroll={false}>
             <View style={styles.loading}>
-              <ActivityIndicator color={theme.colors.champagne} />
+              <ActivityIndicator color={theme.colors.primary} />
             </View>
           </ThreadPage>
         </SafeAreaView>

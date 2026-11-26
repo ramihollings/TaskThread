@@ -15,13 +15,15 @@
  *    - `SuprThemeToggle`: Crisp 1-tap Dark / Light mode switcher with luminous beam transition.
  */
 
-import React, {createContext, useContext, useEffect} from 'react';
+import React, {createContext, useContext, useEffect, useState} from 'react';
 import {
   AccessibilityInfo,
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
+  type KeyboardTypeOptions,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -526,6 +528,138 @@ export const SuprTabsTrigger: React.FC<{
           </Text>
         </View>
       ) : null}
+    </Pressable>
+  );
+};
+
+export const SuprInput: React.FC<{
+  value: string;
+  onChangeText: (text: string) => void;
+  placeholder?: string;
+  label?: string;
+  error?: string | null;
+  secureTextEntry?: boolean;
+  keyboardType?: KeyboardTypeOptions;
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  maxLength?: number;
+  onSubmitEditing?: () => void;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}> = ({
+  value,
+  onChangeText,
+  placeholder,
+  label,
+  error,
+  secureTextEntry,
+  keyboardType,
+  autoCapitalize,
+  maxLength,
+  onSubmitEditing,
+  style,
+  testID,
+}) => {
+  const t = useSuprTheme();
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={[{gap: t.spacing[1]}, style]}>
+      {label ? (
+        <Text
+          style={{
+            color: t.colors.textMuted,
+            fontSize: t.typography.sizes.xs.fontSize,
+            lineHeight: t.typography.sizes.xs.lineHeight,
+            fontWeight: t.typography.weights.medium,
+          }}>
+          {label}
+        </Text>
+      ) : null}
+      <TextInput
+        testID={testID}
+        accessibilityLabel={label ?? placeholder}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={t.colors.textMuted}
+        secureTextEntry={secureTextEntry}
+        keyboardType={keyboardType}
+        autoCapitalize={autoCapitalize}
+        maxLength={maxLength}
+        onSubmitEditing={onSubmitEditing}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={{
+          height: t.spacing[10],
+          paddingHorizontal: t.spacing[3],
+          borderRadius: t.radii.rounded,
+          borderWidth: t.borderWidth.thin,
+          borderColor: error
+            ? t.colors.danger
+            : focused
+              ? t.colors.brand
+              : t.colors.border,
+          backgroundColor: t.colors.surfaceRaised,
+          color: t.colors.text,
+          fontSize: t.typography.sizes.sm.fontSize,
+        }}
+      />
+      {error ? (
+        <Text
+          accessibilityRole="alert"
+          style={{
+            color: t.colors.danger,
+            fontSize: t.typography.sizes.xs.fontSize,
+            lineHeight: t.typography.sizes.xs.lineHeight,
+          }}>
+          {error}
+        </Text>
+      ) : null}
+    </View>
+  );
+};
+
+export const SuprChip: React.FC<{
+  selected?: boolean;
+  onPress: () => void;
+  children: string;
+  testID?: string;
+}> = ({selected = false, onPress, children, testID}) => {
+  const t = useSuprTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityState={{selected}}
+      onPress={onPress}
+      style={({pressed}) => ({
+        height: t.spacing[8],
+        paddingHorizontal: t.spacing[3],
+        borderRadius: t.radii.circular,
+        borderWidth: t.borderWidth.thin,
+        borderColor: selected
+          ? t.colors.brand
+          : pressed
+            ? t.colors.borderStrong
+            : t.colors.border,
+        backgroundColor: selected
+          ? t.colors.brand
+          : pressed
+            ? t.colors.surfaceRaised
+            : t.colors.surface,
+        alignItems: 'center',
+        justifyContent: 'center',
+      })}>
+      <Text
+        style={{
+          color: selected ? t.colors.brandForeground : t.colors.textMuted,
+          fontSize: t.typography.sizes.xs.fontSize,
+          lineHeight: t.typography.sizes.xs.lineHeight,
+          fontWeight: selected
+            ? t.typography.weights.semibold
+            : t.typography.weights.medium,
+        }}>
+        {children}
+      </Text>
     </Pressable>
   );
 };

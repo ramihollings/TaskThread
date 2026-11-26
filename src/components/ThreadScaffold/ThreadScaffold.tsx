@@ -4,11 +4,7 @@ import type {StyleProp, ViewStyle} from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import {useTheme} from '../../hooks';
-import {
-  SuprLightSweepSvg,
-  SuprThemeToggle,
-  useSuprTheme,
-} from '../SuprSurface';
+import {SuprLightSweepSvg, useSuprTheme} from '../SuprSurface';
 import {
   suprGentleLayout,
   suprPageLightEntering,
@@ -57,27 +53,22 @@ export const ThreadPage: React.FC<ThreadPageProps> = ({
         !scroll && styles.listHeading,
         {borderBottomColor: supr.colors.border},
       ]}>
-      <SuprLightSweepSvg height={112} triggerKey={`${title}-${supr.mode}`} />
+      <SuprLightSweepSvg height={88} triggerKey={`${title}-${supr.mode}`} />
       <View style={styles.headingCopy}>
-        <View style={styles.eyebrowBar}>
-          {eyebrow ? (
-            <View style={styles.eyebrowRow}>
-              <View
-                style={[styles.filament, {backgroundColor: supr.colors.brand}]}
-              />
-              <Text
-                style={[
-                  theme.typography.sectionLabel,
-                  {color: supr.colors.brand},
-                ]}>
-                {eyebrow}
-              </Text>
-            </View>
-          ) : (
-            <View />
-          )}
-          <SuprThemeToggle />
-        </View>
+        {eyebrow ? (
+          <View style={styles.eyebrowRow}>
+            <View
+              style={[styles.filament, {backgroundColor: supr.colors.brand}]}
+            />
+            <Text
+              style={[
+                theme.typography.sectionLabel,
+                {color: supr.colors.brand},
+              ]}>
+              {eyebrow}
+            </Text>
+          </View>
+        ) : null}
         <Text
           accessibilityRole="header"
           style={{
@@ -91,6 +82,7 @@ export const ThreadPage: React.FC<ThreadPageProps> = ({
         </Text>
         {description ? (
           <Text
+            numberOfLines={2}
             style={{
               color: supr.colors.textMuted,
               fontSize: supr.typography.sizes.sm.fontSize,
@@ -209,24 +201,18 @@ const styles = StyleSheet.create({
   heading: {
     position: 'relative',
     overflow: 'hidden',
-    paddingTop: 20,
-    paddingBottom: 20,
+    paddingTop: 14,
+    paddingBottom: 14,
     paddingHorizontal: 4,
     marginBottom: 12,
     borderBottomWidth: 1,
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 16,
+    gap: 12,
   },
-  headingCopy: {flex: 1, minWidth: 160, gap: 6},
+  headingCopy: {flex: 1, minWidth: 160, gap: 4},
   headingAction: {flexShrink: 1},
-  eyebrowBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
   eyebrowRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
   filament: {width: 16, height: 2, borderRadius: 9999},
   content: {gap: 12},

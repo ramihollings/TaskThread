@@ -22,6 +22,7 @@ import Animated, {
 import {ROUTES} from '../utils/navigationConstants';
 import {DownloadOverlay} from '../components/DownloadOverlay';
 import {useSuprTheme} from '../components/SuprSurface';
+import {ThreadPresenceDock} from '../components/ThreadPresenceDock';
 import {getDestinationForRoute, PRIMARY_DESTINATIONS} from './destinations';
 
 const NavTabItem: React.FC<{
@@ -257,6 +258,9 @@ export const AppNavigationShell: React.FC<{
             ]}
           />
         </Animated.View>
+        {!keyboardVisible ? (
+          <ThreadPresenceDock routeName={routeName} onNavigate={onNavigate} />
+        ) : null}
         <DownloadOverlay />
       </View>
       {!rail && !keyboardVisible ? navigation : null}

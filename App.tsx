@@ -23,6 +23,7 @@ import {useTheme} from './src/hooks';
 import {useDeepLinking} from './src/hooks/useDeepLinking';
 import {Theme} from './src/utils/types';
 import {buildNavigationTheme} from './src/utils/navigationTheme';
+import {applySuprPaletteToAppTheme} from './src/theme/suprTokens';
 
 import {l10n, initLocale} from './src/locales';
 import {L10nContext} from './src/utils';
@@ -129,13 +130,14 @@ const App = observer(() => {
   const navigationRef = useNavigationContainerRef<any>();
   const [navigationReady, setNavigationReady] = React.useState(false);
   const {width: screenWidth} = useWindowDimensions();
-  const theme = useTheme();
+  const rawTheme = useTheme();
+  const activeScheme = uiStore.colorScheme === 'light' ? 'light' : 'dark';
+  const theme = React.useMemo(
+    () => applySuprPaletteToAppTheme(rawTheme, activeScheme),
+    [rawTheme, activeScheme],
+  );
   const styles = createStyles(theme);
   const currentL10n = l10n[uiStore.language];
-  // Luminous refresh: the navigator must not paint its default white
-  // card background behind translucent dark surfaces. The theme is
-  // built from the same tokens every screen uses (see
-  // src/utils/navigationTheme.ts, unit-tested).
   const navigationTheme = buildNavigationTheme(theme);
 
   // Startup diagnostic: the store inits below are fire-and-forget, so

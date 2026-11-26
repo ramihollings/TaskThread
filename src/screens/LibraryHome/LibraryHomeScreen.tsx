@@ -1,9 +1,21 @@
 import React, {useEffect, useState} from 'react';
-import {StyleSheet, View} from 'react-native';
-import {Button, Chip, Text, TextInput} from 'react-native-paper';
+import {StyleSheet, Text, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {observer} from 'mobx-react';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
+import {
+  SuprButton,
+  SuprCard,
+  SuprChip,
+  SuprInput,
+  SuprSwitch,
+  SuprTabs,
+  SuprTabsList,
+  SuprTabsTrigger,
+  useSuprTheme,
+} from '../../components/SuprSurface';
 import {WorkspaceLink} from '../../navigation/WorkspaceLink';
 import {modelStore, palStore} from '../../store';
 import {threadHubStore} from '../../store/ThreadHubStore';
@@ -13,10 +25,15 @@ import type {HubItem, HubItemKind} from '../../services/firebase';
 import {ROUTES} from '../../utils/navigationConstants';
 
 export const LibraryHomeScreen: React.FC = observer(() => {
+  const supr = useSuprTheme();
   const navigation = useNavigation<any>();
+  const [activeDeckTab, setActiveDeckTab] = useState<
+    'hub' | 'assistant' | 'account'
+  >('hub');
   const [hubKind, setHubKind] = useState<HubItemKind | 'all'>('all');
   const [hubQuery, setHubQuery] = useState('');
   const [hubNotice, setHubNotice] = useState<string | null>(null);
+  const [showPolicyDetails, setShowPolicyDetails] = useState(false);
   const [authMode, setAuthMode] = useState<'none' | 'email' | 'phone'>('none');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -46,7 +63,7 @@ export const LibraryHomeScreen: React.FC = observer(() => {
           capabilities: {},
           color: Array.isArray(item.payload.color)
             ? (item.payload.color as [string, string])
-            : ['#FFE5B4', '#1E2430'],
+            : ['#1456F0', '#0A0A0A'],
           source: 'local',
           pact:
             Array.isArray(item.requiredTalents) &&
@@ -92,7 +109,7 @@ export const LibraryHomeScreen: React.FC = observer(() => {
         });
       }
       await threadHubStore.markInstalled(item.id);
-      setHubNotice(`Installed “${item.title}” into your local workspace.`);
+      setHubNotice(`Installed “${item.title}” into your workspace.`);
     } catch (error) {
       setHubNotice(
         error instanceof Error
@@ -103,215 +120,462 @@ export const LibraryHomeScreen: React.FC = observer(() => {
   };
 
   const hubItems = threadHubStore.filterItems(hubKind, hubQuery);
+  const pendingCount = threadHubStore.activePendingActions.length;
 
   return (
     <ThreadPage
       testID="library-home"
-      eyebrow="Choose your tools"
-      title="A library for your mind"
-      description="Shape how your Thread helps. Keep a model on your phone, connect a provider, or give an assistant a purpose.">
+      eyebrow="Library"
+      title="Tools & Hub"
+      description="Local models, /skills, assistants, and cloud extensions in one calm deck.">
+      {/* Consolidated 2-Column Bento Tool Grid */}
       <View style={styles.grid}>
         <WorkspaceLink
-          title="Documents"
-          label="Answers with a source"
-          icon="file-document-outline"
-          description="Keep PDFs and notes on your device. Search their text and bring excerpts into a conversation."
-          testID={`library-link-${ROUTES.DOCUMENTS}`}
-          onPress={() => navigation.navigate(ROUTES.DOCUMENTS)}
-        />
-        <WorkspaceLink
-          title="Skills"
-          label="Your reusable know-how"
-          icon="slash-forward"
-          description="Save a useful brief once, then call it with a /command when you need it."
-          testID={`library-link-${ROUTES.SKILLS}`}
-          onPress={() => navigation.navigate(ROUTES.SKILLS)}
+          title="Models"
+          icon="cube-outline"
+          description="On-device GGUF engines and connected providers."
+          meta={`${modelStore.availableModels.length} ready`}
+          testID={`library-link-${ROUTES.MODELS}`}
+          onPress={() => navigation.navigate(ROUTES.MODELS)}
         />
         <WorkspaceLink
           title="Assistants"
-          label="A little personality"
           icon="creation"
-          description="Your personal Threads, with their own instructions and useful skills."
+          description="Personal Threads with custom instructions & talents."
           meta={`${palStore.pals.length} saved`}
           testID={`library-link-${ROUTES.PALS}`}
           onPress={() => navigation.navigate(ROUTES.PALS)}
         />
         <WorkspaceLink
-          title="Models"
-          label="The engine behind the idea"
-          icon="cube-outline"
-          description="Discover models, manage downloads and choose what powers your conversations."
-          meta={`${modelStore.availableModels.length} available`}
-          testID={`library-link-${ROUTES.MODELS}`}
-          onPress={() => navigation.navigate(ROUTES.MODELS)}
+          title="Skills"
+          icon="slash-forward"
+          description="Reusable /commands for instant structured briefs."
+          testID={`library-link-${ROUTES.SKILLS}`}
+          onPress={() => navigation.navigate(ROUTES.SKILLS)}
+        />
+        <WorkspaceLink
+          title="Documents"
+          icon="file-document-outline"
+          description="Private local PDFs and notes for grounded answers."
+          testID={`library-link-${ROUTES.DOCUMENTS}`}
+          onPress={() => navigation.navigate(ROUTES.DOCUMENTS)}
+        />
+        <WorkspaceLink
+          title="Benchmarks"
+          icon="speedometer"
+          description="Compare token speed across models on your phone."
+          testID={`library-link-${ROUTES.BENCHMARK}`}
+          onPress={() => navigation.navigate(ROUTES.BENCHMARK)}
+        />
+        <WorkspaceLink
+          title="Connections"
+          icon="connection"
+          description="Providers, MCP add-ons, and privacy controls."
+          testID={`library-link-${ROUTES.SETTINGS}`}
+          onPress={() => navigation.navigate(ROUTES.SETTINGS)}
         />
       </View>
+
+      {/* Consolidated Tabbed Cloud, Hub & Always-On Assistant Deck */}
       <ThreadSection
-        title="Thread Hub · Community & Cloud"
-        description="Discover and install community Threads, /skills, and collaborative Space templates powered by Firebase.">
-        <View style={styles.hubBox}>
-          <Text variant="bodySmall">
-            Firebase Account ({threadHubStore.user.provider}):{' '}
-            {threadHubStore.user.displayName} ({threadHubStore.user.handle})
-            {threadHubStore.user.email ? ` · ${threadHubStore.user.email}` : ''}
-            {threadHubStore.user.phoneNumber
-              ? ` · ${threadHubStore.user.phoneNumber}`
-              : ''}
+        index={1}
+        title="Cloud & Assistant Deck"
+        description="Browse Thread Hub, manage proactive wakes, or link your account.">
+        <SuprTabs
+          value={activeDeckTab}
+          onValueChange={val =>
+            setActiveDeckTab(val as 'hub' | 'assistant' | 'account')
+          }>
+          <SuprTabsList>
+            <SuprTabsTrigger value="hub" label="Hub" />
+            <SuprTabsTrigger
+              value="assistant"
+              label="Assistant"
+              badge={pendingCount}
+            />
+            <SuprTabsTrigger value="account" label="Account" />
+          </SuprTabsList>
+        </SuprTabs>
+
+        {hubNotice ? (
+          <Text
+            style={{
+              color: supr.colors.brand,
+              fontSize: supr.typography.sizes.xs.fontSize,
+              lineHeight: supr.typography.sizes.xs.lineHeight,
+            }}>
+            {hubNotice}
           </Text>
-          <View style={styles.chipRow}>
-            <Button
-              mode={
-                threadHubStore.user.provider === 'google'
-                  ? 'contained'
-                  : 'outlined'
-              }
-              compact
-              onPress={() => {
-                void threadHubStore
-                  .signInWithGoogle()
-                  .then(() => setHubNotice('Signed in with Google.'))
-                  .catch(e =>
-                    setHubNotice(e instanceof Error ? e.message : String(e)),
-                  );
-              }}>
-              Google Sign-In
-            </Button>
-            <Button
-              mode={authMode === 'email' ? 'contained' : 'outlined'}
-              compact
-              onPress={() =>
-                setAuthMode(m => (m === 'email' ? 'none' : 'email'))
-              }>
-              Email / Password
-            </Button>
-            <Button
-              mode={authMode === 'phone' ? 'contained' : 'outlined'}
-              compact
-              onPress={() =>
-                setAuthMode(m => (m === 'phone' ? 'none' : 'phone'))
-              }>
-              Phone Auth
-            </Button>
-            {threadHubStore.user.provider !== 'anonymous' && (
-              <Button
-                mode="text"
-                compact
-                onPress={() => {
-                  void threadHubStore
-                    .signOutAccount()
-                    .then(() => setHubNotice('Signed out.'));
-                }}>
-                Sign out
-              </Button>
-            )}
-          </View>
-          {authMode === 'email' && (
-            <View style={styles.hubCard}>
-              <TextInput
-                mode="outlined"
-                dense
-                label="Email"
-                autoCapitalize="none"
-                keyboardType="email-address"
-                value={email}
-                onChangeText={setEmail}
-              />
-              <TextInput
-                mode="outlined"
-                dense
-                label="Password (6+ chars)"
-                secureTextEntry
-                value={password}
-                onChangeText={setPassword}
-              />
-              <View style={styles.chipRow}>
-                <Button
-                  mode="contained"
-                  compact
-                  onPress={() => {
-                    void threadHubStore
-                      .signInWithEmail(email, password)
-                      .then(() => {
-                        setAuthMode('none');
-                        setHubNotice('Signed in with Email & Password.');
-                      })
-                      .catch(e =>
-                        setHubNotice(
-                          e instanceof Error ? e.message : String(e),
-                        ),
-                      );
-                  }}>
-                  Sign in
-                </Button>
-                <Button
-                  mode="outlined"
-                  compact
-                  onPress={() => {
-                    void threadHubStore
-                      .signUpWithEmail(email, password)
-                      .then(() => {
-                        setAuthMode('none');
-                        setHubNotice('Created account with Email & Password.');
-                      })
-                      .catch(e =>
-                        setHubNotice(
-                          e instanceof Error ? e.message : String(e),
-                        ),
-                      );
-                  }}>
-                  Create account
-                </Button>
-              </View>
+        ) : null}
+
+        {activeDeckTab === 'hub' ? (
+          <View style={{gap: supr.spacing[3]}}>
+            <SuprInput
+              placeholder="Search Threads, /skills, or Space templates…"
+              value={hubQuery}
+              onChangeText={setHubQuery}
+            />
+            <View style={styles.chipRow}>
+              {(
+                [
+                  ['all', 'All'],
+                  ['thread', 'Threads'],
+                  ['skill', 'Skills'],
+                  ['space_template', 'Spaces'],
+                ] as const
+              ).map(([key, label]) => (
+                <SuprChip
+                  key={key}
+                  selected={hubKind === key}
+                  onPress={() => setHubKind(key)}>
+                  {label}
+                </SuprChip>
+              ))}
             </View>
-          )}
-          {authMode === 'phone' && (
-            <View style={styles.hubCard}>
-              <TextInput
-                mode="outlined"
-                dense
-                label="Phone (+14155550199)"
-                keyboardType="phone-pad"
-                value={phoneNumber}
-                onChangeText={setPhoneNumber}
-              />
-              <Button
-                mode="outlined"
-                compact
-                onPress={() => {
-                  void threadHubStore
-                    .startPhoneAuth(phoneNumber)
-                    .then(() =>
-                      setHubNotice(
-                        `SMS verification code sent to ${phoneNumber}.`,
-                      ),
-                    )
-                    .catch(e =>
-                      setHubNotice(e instanceof Error ? e.message : String(e)),
-                    );
+            {hubItems.map(item => {
+              const installed = threadHubStore.isInstalled(item.id);
+              return (
+                <SuprCard
+                  key={item.id}
+                  raised
+                  style={{padding: supr.spacing[3], gap: supr.spacing[2]}}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: supr.spacing[2],
+                    }}>
+                    <Text
+                      style={{
+                        color: supr.colors.brand,
+                        fontSize: supr.typography.sizes.xs.fontSize,
+                        lineHeight: supr.typography.sizes.xs.lineHeight,
+                        fontWeight: supr.typography.weights.semibold,
+                      }}>
+                      {item.kind.replace('_', ' ').toUpperCase()} · ★{' '}
+                      {item.averageRating.toFixed(1)}
+                    </Text>
+                    <Text
+                      style={{
+                        color: supr.colors.textMuted,
+                        fontSize: supr.typography.sizes.xs.fontSize,
+                        lineHeight: supr.typography.sizes.xs.lineHeight,
+                      }}>
+                      {item.creatorName}
+                    </Text>
+                  </View>
+                  <Text
+                    style={{
+                      color: supr.colors.text,
+                      fontSize: supr.typography.sizes.base.fontSize,
+                      lineHeight: supr.typography.sizes.base.lineHeight,
+                      fontWeight: supr.typography.weights.semibold,
+                    }}>
+                    {item.title}
+                  </Text>
+                  <Text
+                    numberOfLines={2}
+                    style={{
+                      color: supr.colors.textMuted,
+                      fontSize: supr.typography.sizes.xs.fontSize,
+                      lineHeight: supr.typography.sizes.xs.lineHeight,
+                    }}>
+                    {item.description}
+                  </Text>
+                  <View style={styles.chipRow}>
+                    <SuprButton
+                      size="sm"
+                      variant={installed ? 'outline' : 'primary'}
+                      onPress={() => {
+                        void installHubItem(item);
+                      }}>
+                      {installed ? 'Installed · Update' : 'Install'}
+                    </SuprButton>
+                  </View>
+                </SuprCard>
+              );
+            })}
+          </View>
+        ) : null}
+
+        {activeDeckTab === 'assistant' ? (
+          <View style={{gap: supr.spacing[3]}}>
+            {threadHubStore.activePendingActions.map(action => (
+              <SuprCard
+                key={action.id}
+                raised
+                style={{
+                  borderColor: supr.colors.warning,
+                  gap: supr.spacing[2],
                 }}>
-                Send SMS code
-              </Button>
-              {threadHubStore.pendingPhoneVerificationId && (
-                <>
-                  <TextInput
-                    mode="outlined"
-                    dense
-                    label="6-digit SMS code"
-                    keyboardType="number-pad"
-                    maxLength={6}
-                    value={smsCode}
-                    onChangeText={setSmsCode}
-                  />
-                  <Button
-                    mode="contained"
-                    compact
+                <Text
+                  style={{
+                    color: supr.colors.warning,
+                    fontSize: supr.typography.sizes.xs.fontSize,
+                    lineHeight: supr.typography.sizes.xs.lineHeight,
+                    fontWeight: supr.typography.weights.semibold,
+                  }}>
+                  CONFIRMATION REQUIRED · {action.tool}
+                </Text>
+                <Text
+                  style={{
+                    color: supr.colors.text,
+                    fontSize: supr.typography.sizes.sm.fontSize,
+                    lineHeight: supr.typography.sizes.sm.lineHeight,
+                  }}>
+                  {action.summary}
+                </Text>
+                <View style={styles.chipRow}>
+                  <SuprButton
+                    size="sm"
+                    variant="primary"
                     onPress={() => {
                       void threadHubStore
-                        .confirmPhoneAuth(smsCode)
+                        .resolvePendingAction(
+                          action.id,
+                          'approved',
+                          action.argsHash,
+                        )
+                        .then(() =>
+                          setHubNotice(`Approved & audited ${action.tool}.`),
+                        )
+                        .catch(e =>
+                          setHubNotice(
+                            e instanceof Error ? e.message : String(e),
+                          ),
+                        );
+                    }}>
+                    Approve
+                  </SuprButton>
+                  <SuprButton
+                    size="sm"
+                    variant="outline"
+                    onPress={() => {
+                      void threadHubStore
+                        .resolvePendingAction(
+                          action.id,
+                          'declined',
+                          action.argsHash,
+                        )
+                        .then(() => setHubNotice(`Declined ${action.tool}.`));
+                    }}>
+                    Decline
+                  </SuprButton>
+                </View>
+              </SuprCard>
+            ))}
+
+            {threadHubStore.wakes.map(wake => (
+              <SuprCard
+                key={wake.id}
+                raised
+                style={{padding: supr.spacing[3], gap: supr.spacing[2]}}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: supr.spacing[2],
+                  }}>
+                  <View style={{flex: 1, gap: 2}}>
+                    <Text
+                      style={{
+                        color: supr.colors.text,
+                        fontSize: supr.typography.sizes.sm.fontSize,
+                        lineHeight: supr.typography.sizes.sm.lineHeight,
+                        fontWeight: supr.typography.weights.semibold,
+                      }}>
+                      {wake.title}
+                    </Text>
+                    <Text
+                      style={{
+                        color: supr.colors.textMuted,
+                        fontSize: supr.typography.sizes.xs.fontSize,
+                        lineHeight: supr.typography.sizes.xs.lineHeight,
+                      }}>
+                      {wake.schedule}
+                    </Text>
+                  </View>
+                  <SuprSwitch
+                    checked={wake.enabled}
+                    onCheckedChange={() => {
+                      void threadHubStore.toggleWake(wake.id);
+                    }}
+                  />
+                </View>
+              </SuprCard>
+            ))}
+
+            <View style={styles.chipRow}>
+              <SuprButton
+                size="sm"
+                variant="secondary"
+                icon={
+                  <Icon
+                    name="weather-night"
+                    size={15}
+                    color={supr.colors.brand}
+                  />
+                }
+                onPress={() => {
+                  void threadHubStore.runNightlyDream().then(res => {
+                    setHubNotice(
+                      res.extractedFacts.length > 0
+                        ? `Consolidated ${res.extractedFacts.length} daily facts into MEMORY.md.`
+                        : 'MEMORY.md is already up to date.',
+                    );
+                  });
+                }}>
+                Consolidate Dream Memory
+              </SuprButton>
+              <SuprButton
+                size="sm"
+                variant="ghost"
+                onPress={() => setShowPolicyDetails(prev => !prev)}>
+                {showPolicyDetails ? 'Hide Policy & Docs' : 'Policy & Docs'}
+              </SuprButton>
+            </View>
+
+            {showPolicyDetails ? (
+              <SuprCard style={{gap: supr.spacing[2]}}>
+                <Text
+                  style={{
+                    color: supr.colors.text,
+                    fontSize: supr.typography.sizes.xs.fontSize,
+                    lineHeight: supr.typography.sizes.xs.lineHeight,
+                    fontWeight: supr.typography.weights.semibold,
+                  }}>
+                  MEMORY.md Snapshot ({threadHubStore.auditLog.length} audited
+                  actions)
+                </Text>
+                <Text
+                  numberOfLines={4}
+                  style={{
+                    color: supr.colors.textMuted,
+                    fontSize: supr.typography.sizes.xs.fontSize,
+                    lineHeight: supr.typography.sizes.xs.lineHeight,
+                  }}>
+                  {threadHubStore.coreDocs.memory}
+                </Text>
+                {threadHubStore.policy.rules.map((rule, idx) => (
+                  <Text
+                    key={idx}
+                    style={{
+                      color: supr.colors.textMuted,
+                      fontSize: supr.typography.sizes.xs.fontSize,
+                      lineHeight: supr.typography.sizes.xs.lineHeight,
+                    }}>
+                    • {rule}
+                  </Text>
+                ))}
+              </SuprCard>
+            ) : null}
+          </View>
+        ) : null}
+
+        {activeDeckTab === 'account' ? (
+          <View style={{gap: supr.spacing[3]}}>
+            <SuprCard raised style={{gap: supr.spacing[2]}}>
+              <Text
+                style={{
+                  color: supr.colors.text,
+                  fontSize: supr.typography.sizes.base.fontSize,
+                  lineHeight: supr.typography.sizes.base.lineHeight,
+                  fontWeight: supr.typography.weights.semibold,
+                }}>
+                {threadHubStore.user.displayName} ({threadHubStore.user.handle})
+              </Text>
+              <Text
+                style={{
+                  color: supr.colors.textMuted,
+                  fontSize: supr.typography.sizes.xs.fontSize,
+                  lineHeight: supr.typography.sizes.xs.lineHeight,
+                }}>
+                Provider: {threadHubStore.user.provider}
+                {threadHubStore.user.email
+                  ? ` · ${threadHubStore.user.email}`
+                  : ''}
+                {threadHubStore.user.phoneNumber
+                  ? ` · ${threadHubStore.user.phoneNumber}`
+                  : ''}
+              </Text>
+              <View style={styles.chipRow}>
+                <SuprButton
+                  size="sm"
+                  variant={
+                    threadHubStore.user.provider === 'google'
+                      ? 'primary'
+                      : 'secondary'
+                  }
+                  onPress={() => {
+                    void threadHubStore
+                      .signInWithGoogle()
+                      .then(() => setHubNotice('Signed in with Google.'))
+                      .catch(e =>
+                        setHubNotice(e instanceof Error ? e.message : String(e)),
+                      );
+                  }}>
+                  Google Sign-In
+                </SuprButton>
+                <SuprButton
+                  size="sm"
+                  variant={authMode === 'email' ? 'primary' : 'outline'}
+                  onPress={() =>
+                    setAuthMode(m => (m === 'email' ? 'none' : 'email'))
+                  }>
+                  Email
+                </SuprButton>
+                <SuprButton
+                  size="sm"
+                  variant={authMode === 'phone' ? 'primary' : 'outline'}
+                  onPress={() =>
+                    setAuthMode(m => (m === 'phone' ? 'none' : 'phone'))
+                  }>
+                  Phone OTP
+                </SuprButton>
+                {threadHubStore.user.provider !== 'anonymous' ? (
+                  <SuprButton
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => {
+                      void threadHubStore
+                        .signOutAccount()
+                        .then(() => setHubNotice('Signed out.'));
+                    }}>
+                    Sign out
+                  </SuprButton>
+                ) : null}
+              </View>
+            </SuprCard>
+
+            {authMode === 'email' ? (
+              <SuprCard style={{gap: supr.spacing[2]}}>
+                <SuprInput
+                  label="Email"
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChangeText={setEmail}
+                />
+                <SuprInput
+                  label="Password (6+ characters)"
+                  secureTextEntry
+                  placeholder="••••••••"
+                  value={password}
+                  onChangeText={setPassword}
+                />
+                <View style={styles.chipRow}>
+                  <SuprButton
+                    size="sm"
+                    variant="primary"
+                    onPress={() => {
+                      void threadHubStore
+                        .signInWithEmail(email, password)
                         .then(() => {
                           setAuthMode('none');
-                          setSmsCode('');
-                          setHubNotice('Verified phone number and signed in.');
+                          setHubNotice('Signed in with Email & Password.');
                         })
                         .catch(e =>
                           setHubNotice(
@@ -319,197 +583,100 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                           ),
                         );
                     }}>
-                    Verify & Sign in
-                  </Button>
-                </>
-              )}
-            </View>
-          )}
-          <TextInput
-            mode="outlined"
-            dense
-            label="Search Thread Hub"
-            value={hubQuery}
-            onChangeText={setHubQuery}
-          />
-          <View style={styles.chipRow}>
-            {(
-              [
-                ['all', 'All'],
-                ['thread', 'Threads'],
-                ['skill', 'Skills'],
-                ['space_template', 'Spaces'],
-              ] as const
-            ).map(([key, label]) => (
-              <Chip
-                key={key}
-                selected={hubKind === key}
-                onPress={() => setHubKind(key)}>
-                {label}
-              </Chip>
-            ))}
-          </View>
-          {hubNotice ? <Text variant="bodySmall">{hubNotice}</Text> : null}
-          {hubItems.map(item => {
-            const installed = threadHubStore.isInstalled(item.id);
-            return (
-              <View key={item.id} style={styles.hubCard}>
-                <Text variant="labelSmall">
-                  {item.kind.toUpperCase()} · {item.creatorName} · ★{' '}
-                  {item.averageRating.toFixed(1)} ({item.installsCount} installs)
-                </Text>
-                <Text variant="titleMedium">{item.title}</Text>
-                <Text variant="bodySmall">{item.description}</Text>
-                <View style={styles.chipRow}>
-                  <Button
-                    mode={installed ? 'outlined' : 'contained'}
-                    compact
+                    Sign in
+                  </SuprButton>
+                  <SuprButton
+                    size="sm"
+                    variant="outline"
                     onPress={() => {
-                      void installHubItem(item);
+                      void threadHubStore
+                        .signUpWithEmail(email, password)
+                        .then(() => {
+                          setAuthMode('none');
+                          setHubNotice('Created account with Email & Password.');
+                        })
+                        .catch(e =>
+                          setHubNotice(
+                            e instanceof Error ? e.message : String(e),
+                          ),
+                        );
                     }}>
-                    {installed ? 'Installed · Reinstall' : 'Install to workspace'}
-                  </Button>
+                    Create account
+                  </SuprButton>
                 </View>
-              </View>
-            );
-          })}
-        </View>
-      </ThreadSection>
-      <ThreadSection
-        title="Always-On Assistant · Memory, Approvals & Wakes"
-        description="OpenClaw 4 core docs loaded every turn, Allow/Confirm/Block permission gate, and scheduled proactive wakes.">
-        <View style={styles.hubBox}>
-          <Text variant="labelSmall">
-            CORE DOCS (SOUL · IDENTITY · USER · MEMORY)
-          </Text>
-          <Text variant="bodySmall" numberOfLines={3}>
-            {threadHubStore.coreDocs.memory}
-          </Text>
-          <View style={styles.chipRow}>
-            <Button
-              mode="outlined"
-              compact
-              onPress={() => {
-                void threadHubStore.runNightlyDream().then(res => {
-                  setHubNotice(
-                    res.extractedFacts.length > 0
-                      ? `Consolidated ${res.extractedFacts.length} daily note facts into MEMORY.md.`
-                      : 'MEMORY.md is up to date (no new daily notes to consolidate).',
-                  );
-                });
-              }}>
-              Run 3 AM Dream Consolidation
-            </Button>
-          </View>
-          <Text variant="labelSmall">
-            PERMISSION POLICY ({threadHubStore.policy.rules.length} active rules ·{' '}
-            {threadHubStore.auditLog.length} audited writes)
-          </Text>
-          {threadHubStore.policy.rules.map((rule, idx) => (
-            <Text key={idx} variant="bodySmall">
-              • {rule}
-            </Text>
-          ))}
-          {threadHubStore.activePendingActions.map(action => (
-            <View key={action.id} style={styles.hubCard}>
-              <Text variant="labelSmall">
-                CONFIRMATION REQUIRED · {action.tool} · Hash:{' '}
-                {action.argsHash.slice(0, 15)}
-              </Text>
-              <Text variant="bodySmall">{action.summary}</Text>
-              <View style={styles.chipRow}>
-                <Button
-                  mode="contained"
-                  compact
+              </SuprCard>
+            ) : null}
+
+            {authMode === 'phone' ? (
+              <SuprCard style={{gap: supr.spacing[2]}}>
+                <SuprInput
+                  label="Phone number"
+                  keyboardType="phone-pad"
+                  placeholder="+14155550199"
+                  value={phoneNumber}
+                  onChangeText={setPhoneNumber}
+                />
+                <SuprButton
+                  size="sm"
+                  variant="secondary"
                   onPress={() => {
                     void threadHubStore
-                      .resolvePendingAction(
-                        action.id,
-                        'approved',
-                        action.argsHash,
-                      )
+                      .startPhoneAuth(phoneNumber)
                       .then(() =>
-                        setHubNotice(`Approved & audited ${action.tool}.`),
+                        setHubNotice(`Verification SMS sent to ${phoneNumber}.`),
                       )
                       .catch(e =>
-                        setHubNotice(
-                          e instanceof Error ? e.message : String(e),
-                        ),
+                        setHubNotice(e instanceof Error ? e.message : String(e)),
                       );
                   }}>
-                  Approve
-                </Button>
-                <Button
-                  mode="outlined"
-                  compact
-                  onPress={() => {
-                    void threadHubStore
-                      .resolvePendingAction(
-                        action.id,
-                        'declined',
-                        action.argsHash,
-                      )
-                      .then(() => setHubNotice(`Declined ${action.tool}.`));
-                  }}>
-                  Decline
-                </Button>
-              </View>
-            </View>
-          ))}
-          <Text variant="labelSmall">PROACTIVE WAKES (MORNING BRIEF & DREAM)</Text>
-          {threadHubStore.wakes.map(wake => (
-            <View key={wake.id} style={styles.hubCard}>
-              <Text variant="titleSmall">
-                {wake.title} · {wake.schedule}
-              </Text>
-              <Text variant="bodySmall">{wake.prompt}</Text>
-              <View style={styles.chipRow}>
-                <Button
-                  mode={wake.enabled ? 'contained' : 'outlined'}
-                  compact
-                  onPress={() => {
-                    void threadHubStore.toggleWake(wake.id);
-                  }}>
-                  {wake.enabled ? 'Enabled' : 'Paused'}
-                </Button>
-              </View>
-            </View>
-          ))}
-        </View>
-      </ThreadSection>
-      <ThreadSection
-        title="Make it yours"
-        description="Connect more of your world, or find the right fit for your phone.">
-        <View style={styles.grid}>
-          <WorkspaceLink
-            title="Connections"
-            icon="connection"
-            description="Manage connected providers, apps and tools in Settings."
-            testID={`library-link-${ROUTES.SETTINGS}`}
-            onPress={() => navigation.navigate(ROUTES.SETTINGS)}
-          />
-          <WorkspaceLink
-            title="Model benchmarks"
-            icon="speedometer"
-            description="Run a comparison on your device and explore your saved results."
-            testID={`library-link-${ROUTES.BENCHMARK}`}
-            onPress={() => navigation.navigate(ROUTES.BENCHMARK)}
-          />
-        </View>
+                  Send SMS code
+                </SuprButton>
+                {threadHubStore.pendingPhoneVerificationId ? (
+                  <>
+                    <SuprInput
+                      label="6-digit SMS code"
+                      keyboardType="number-pad"
+                      maxLength={6}
+                      placeholder="123456"
+                      value={smsCode}
+                      onChangeText={setSmsCode}
+                    />
+                    <SuprButton
+                      size="sm"
+                      variant="primary"
+                      onPress={() => {
+                        void threadHubStore
+                          .confirmPhoneAuth(smsCode)
+                          .then(() => {
+                            setAuthMode('none');
+                            setSmsCode('');
+                            setHubNotice('Verified phone & signed in.');
+                          })
+                          .catch(e =>
+                            setHubNotice(
+                              e instanceof Error ? e.message : String(e),
+                            ),
+                          );
+                      }}>
+                      Verify & Sign in
+                    </SuprButton>
+                  </>
+                ) : null}
+              </SuprCard>
+            ) : null}
+          </View>
+        ) : null}
       </ThreadSection>
     </ThreadPage>
   );
 });
+
 const styles = StyleSheet.create({
-  grid: {flexDirection: 'row', flexWrap: 'wrap', gap: 12},
-  hubBox: {gap: 12},
-  chipRow: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center'},
-  hubCard: {
-    padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(20, 86, 240, 0.32)',
+  grid: {flexDirection: 'row', flexWrap: 'wrap', gap: 10},
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
+    alignItems: 'center',
   },
 });
-

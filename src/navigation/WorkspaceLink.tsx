@@ -16,7 +16,7 @@ export const WorkspaceLink: React.FC<{
   label?: string;
   meta?: string;
   testID?: string;
-}> = ({title, description, icon, onPress, label, meta, testID}) => {
+}> = ({title, description, icon, onPress, meta, testID}) => {
   const supr = useSuprTheme();
   const scale = useSharedValue(1);
 
@@ -38,65 +38,73 @@ export const WorkspaceLink: React.FC<{
           scale.value = withSpring(1, supr.motion.springSnappy);
         }}
         onPress={onPress}
-        style={({pressed}) => [
-          styles.card,
-          {
-            // Solid surface -> surfaceRaised press state (no opacity wash, per Supr UI D22)
-            backgroundColor: pressed
-              ? supr.colors.surfaceRaised
-              : supr.colors.surface,
-            borderColor: pressed ? supr.colors.brand : supr.colors.border,
-            borderWidth: supr.borderWidth.thin,
-            borderRadius: supr.radii.extraRounded, // 16px Supr UI Card radius
-          },
-        ]}>
-        <View style={styles.top}>
+        style={({pressed}) => ({
+          padding: supr.spacing[3],
+          gap: supr.spacing[2],
+          backgroundColor: pressed
+            ? supr.colors.surfaceRaised
+            : supr.colors.surface,
+          borderColor: pressed ? supr.colors.brand : supr.colors.border,
+          borderWidth: supr.borderWidth.thin,
+          borderRadius: supr.radii.extraRounded,
+        })}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: supr.spacing[2],
+          }}>
           <View
-            style={[
-              styles.icon,
-              {
-                backgroundColor: supr.colors.surfaceRaised,
-                borderColor: supr.colors.border,
-                borderWidth: supr.borderWidth.thin,
-                borderRadius: supr.radii.rounded,
-              },
-            ]}>
-            <Icon name={icon} size={20} color={supr.colors.brand} />
+            style={{
+              width: supr.spacing[8],
+              height: supr.spacing[8],
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: supr.colors.surfaceRaised,
+              borderColor: supr.colors.border,
+              borderWidth: supr.borderWidth.thin,
+              borderRadius: supr.radii.rounded,
+            }}>
+            <Icon name={icon} size={18} color={supr.colors.brand} />
           </View>
           {meta ? (
-            <Text style={[styles.meta, {color: supr.colors.textMuted}]}>
+            <Text
+              numberOfLines={1}
+              style={{
+                flex: 1,
+                color: supr.colors.textMuted,
+                fontSize: supr.typography.sizes.xs.fontSize,
+                lineHeight: supr.typography.sizes.xs.lineHeight,
+                textAlign: 'right',
+              }}>
               {meta}
             </Text>
           ) : (
-            <View style={{flex: 1}} />
+            <Icon
+              name="chevron-right"
+              size={16}
+              color={supr.colors.textMuted}
+            />
           )}
-          <Icon
-            name="arrow-top-right"
-            size={18}
-            color={supr.colors.textMuted}
-          />
         </View>
-        {label ? (
-          <Text style={[styles.label, {color: supr.colors.brand}]}>
-            {label}
-          </Text>
-        ) : null}
         <Text
           accessibilityRole="header"
+          numberOfLines={1}
           style={{
             color: supr.colors.text,
-            fontSize: supr.typography.sizes.lg.fontSize,
-            lineHeight: supr.typography.sizes.lg.lineHeight,
+            fontSize: supr.typography.sizes.base.fontSize,
+            lineHeight: supr.typography.sizes.base.lineHeight,
             fontWeight: supr.typography.weights.semibold,
           }}>
           {title}
         </Text>
         <Text
+          numberOfLines={2}
           style={{
             color: supr.colors.textMuted,
-            fontSize: supr.typography.sizes.sm.fontSize,
-            lineHeight: supr.typography.sizes.sm.lineHeight,
-            maxWidth: 500,
+            fontSize: supr.typography.sizes.xs.fontSize,
+            lineHeight: supr.typography.sizes.xs.lineHeight,
           }}>
           {description}
         </Text>
@@ -109,26 +117,7 @@ const styles = StyleSheet.create({
   host: {
     flexGrow: 1,
     flexShrink: 1,
-    flexBasis: 248,
-    minWidth: 0,
-  },
-  card: {
-    padding: 16,
-    gap: 8,
-  },
-  top: {flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4},
-  icon: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  meta: {flex: 1, fontSize: 12, lineHeight: 16, textAlign: 'right'},
-  label: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '600',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
+    flexBasis: 156,
+    minWidth: 148,
   },
 });

@@ -9,7 +9,7 @@ import {SpeechPackPicker} from './components/SpeechPackPicker';
 import {MeetingReviewPanel} from './components/MeetingReviewPanel';
 import {MeetingTaskPanel} from './components/MeetingTaskPanel';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
-import {ThreadAvatar} from '../../components/ThreadAvatar';
+import {MuseDotsOrbitalStage} from '../../components/ThreadPresenceDock';
 import {useTheme} from '../../hooks/useTheme';
 import {meetingStore, type MeetingStore} from '../../store/MeetingStore';
 import {ROUTES} from '../../utils/navigationConstants';
@@ -218,8 +218,8 @@ export const CaptureScreen = observer(
         title="Capture"
         description="Turn a conversation into something you can return to.">
         <View style={styles.hero}>
-          <ThreadAvatar
-            size={190}
+          <MuseDotsOrbitalStage
+            avatarSize={172}
             aiState={
               isRecording ? 'LISTENING' : store.isBusy ? 'THINKING' : 'IDLE'
             }

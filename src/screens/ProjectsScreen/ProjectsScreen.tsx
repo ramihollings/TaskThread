@@ -13,7 +13,6 @@ import {useNavigation} from '@react-navigation/native';
 import {observer} from 'mobx-react-lite';
 import {useTheme} from '../../hooks';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
-import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {ProjectPicker} from '../../components/ProjectPicker';
 import {workspaceStore, type WorkspaceStore} from '../../store/WorkspaceStore';
 import {threadHubStore} from '../../store/ThreadHubStore';
@@ -333,8 +332,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
           description={
             selected?.description ||
             'Give related conversations, documents and actions a shared home.'
-          }
-          action={<ThreadAvatar size={76} aiState="IDLE" paused />}>
+          }>
           {!taskDraft && !projectDraft && (error || store.warning) ? (
             <ThreadSection>
               <Text

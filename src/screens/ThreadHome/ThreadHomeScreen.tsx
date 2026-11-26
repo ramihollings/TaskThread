@@ -7,7 +7,6 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import {Button, Chip, TextInput} from 'react-native-paper';
 import {useNavigation} from '@react-navigation/native';
 import {observer} from 'mobx-react';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -17,15 +16,21 @@ import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {
   SuprButton,
   SuprCard,
+  SuprChip,
+  SuprInput,
+  SuprThemeToggle,
   useSuprTheme,
 } from '../../components/SuprSurface';
 import {
-  ThreadAvatar,
+  DotsConstellationCanvas,
+  MuseDotsOrbitalStage,
+  MuseSignalDots,
+} from '../../components/ThreadPresenceDock';
+import {
   ThreadCustomizationSheet,
   useThreadAvatarConfig,
   useThreadAvatarState,
 } from '../../components/ThreadAvatar';
-import {WorkspaceLink} from '../../navigation/WorkspaceLink';
 import {chatSessionStore, modelStore} from '../../store';
 import {threadHubStore} from '../../store/ThreadHubStore';
 import {workspaceStore} from '../../store/WorkspaceStore';
@@ -47,6 +52,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
   const [error, setError] = useState<string | null>(null);
   const [dotDraft, setDotDraft] = useState('');
   const [activeTagFilter, setActiveTagFilter] = useState('');
+  const [showAllDots, setShowAllDots] = useState(false);
   const [dotNotice, setDotNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -69,6 +75,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
   });
   const recent = recentConversations(chatSessionStore.sessions);
   const isPreparing = chatSessionStore.isPreparing;
+  const pendingApprovals = threadHubStore.activePendingActions.length;
 
   const openChat = () => {
     if (chatSessionStore.isPreparing) {
@@ -95,29 +102,59 @@ export const ThreadHomeScreen: React.FC = observer(() => {
     }
   };
 
-  const cobaltAvatarConfig = {
-    ...config,
-    baseColor:
-      config.baseColor === '#FFE5B4' ? supr.colors.brand : config.baseColor,
+  const handleCaptureDot = async () => {
+    const trimmed = dotDraft.trim();
+    if (!trimmed) {
+      return;
+    }
+    const dot = await threadHubStore.captureThoughtDot(trimmed);
+    setDotDraft('');
+    if (dot.intent === 'commitment') {
+      await workspaceStore.addTask({
+        title: dot.text.slice(0, 200),
+      });
+      setDotNotice(
+        `Pinned commitment to Inbox · ${dot.tags.map(t => `#${t}`).join(' ')}`,
+      );
+    } else {
+      setDotNotice(
+        `Connected to ${dot.canvasPosition.cluster} (${dot.linkedDotIds.length} links)`,
+      );
+    }
   };
+
+  const openTitles = workspaceStore.tasks
+    .filter(t => t.status !== 'done')
+    .map(t => t.title);
+  const pulse = threadHubStore.getTodayPulse(openTitles);
+  const matchingDots = threadHubStore.searchThoughtDots(activeTagFilter);
+  const visibleDots = matchingDots.slice(0, showAllDots ? 10 : 3);
 
   return (
     <ThreadPage
       testID="thread-home"
-      eyebrow="Supr Workspace · Task Thread"
-      title="A thought starts here."
-      description="Talk it through. Connect every #tag Dot. Ship finished work."
+      eyebrow="Task Thread"
+      title="Your Thread"
       action={
-        <Button
-          testID="home-history"
-          mode="text"
-          textColor={supr.colors.brand}
-          icon="history"
-          onPress={() => navigation.openDrawer()}>
-          History
-        </Button>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: supr.spacing[2],
+          }}>
+          <SuprThemeToggle />
+          <SuprButton
+            testID="home-history"
+            variant="secondary"
+            size="sm"
+            shape="pill"
+            onPress={() => navigation.openDrawer()}
+            icon={<Icon name="history" size={15} color={supr.colors.brand} />}>
+            History
+          </SuprButton>
+        </View>
       }>
-      {/* Supr UI Black + Cobalt Luminous Hero Stage */}
+      {/* Unified Companion Presence & Quick Launch Stage */}
       <Animated.View
         entering={suprSectionEntering(0)}
         layout={suprGentleLayout}
@@ -129,6 +166,8 @@ export const ThreadHomeScreen: React.FC = observer(() => {
             borderColor: supr.colors.border,
             borderRadius: supr.radii.extraRounded,
             borderWidth: supr.borderWidth.thin,
+            padding: supr.spacing[4],
+            gap: supr.spacing[4],
           },
         ]}>
         <Image
@@ -136,99 +175,156 @@ export const ThreadHomeScreen: React.FC = observer(() => {
           resizeMode="cover"
           style={[
             styles.heroBackdrop,
-            {opacity: supr.mode === 'dark' ? 0.36 : 0.08},
+            {opacity: supr.mode === 'dark' ? 0.3 : 0.06},
           ]}
         />
-        <View
-          style={[
-            styles.avatarStage,
-            {
-              backgroundColor:
-                supr.mode === 'dark'
-                  ? 'rgba(10, 10, 10, 0.78)'
-                  : 'rgba(255, 255, 255, 0.88)',
-              borderColor: supr.colors.border,
-              borderWidth: supr.borderWidth.thin,
-            },
-          ]}>
-          <View
-            pointerEvents="none"
-            style={[styles.orbit, {borderColor: supr.colors.cobaltGlowLine}]}
-          />
-          <ThreadAvatar
-            size={wide ? 212 : 188}
-            config={cobaltAvatarConfig}
+
+        <View style={styles.avatarCenter}>
+          <MuseDotsOrbitalStage
+            testID="home-companion-stage"
+            avatarSize={wide ? 168 : 148}
             aiState={aiState}
+            hasAttention={pendingApprovals > 0}
             onPress={() => setCustomizing(true)}
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Personalize your Thread"
+            accessibilityLabel="Personalize your Thread avatar"
             onPress={() => setCustomizing(true)}
-            style={styles.personalize}>
-            <Icon name="tune-variant" size={15} color={supr.colors.brand} />
-            <Text style={[styles.smallText, {color: supr.colors.textMuted}]}>
-              Make it yours
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: supr.spacing[2],
+              paddingHorizontal: supr.spacing[3],
+              paddingVertical: supr.spacing[1],
+              borderRadius: supr.radii.circular,
+              borderWidth: supr.borderWidth.thin,
+              borderColor: supr.colors.border,
+              backgroundColor: supr.colors.surfaceRaised,
+            }}>
+            <MuseSignalDots
+              aiState={aiState}
+              hasAttention={pendingApprovals > 0}
+            />
+            <Text
+              style={{
+                color: supr.colors.textMuted,
+                fontSize: supr.typography.sizes.xs.fontSize,
+                lineHeight: supr.typography.sizes.xs.lineHeight,
+                fontWeight: supr.typography.weights.medium,
+              }}>
+              {aiState === 'LISTENING'
+                ? 'Listening…'
+                : aiState === 'THINKING'
+                  ? 'Connecting dots…'
+                  : aiState === 'SPEAKING'
+                    ? 'Speaking…'
+                    : 'Tap avatar to style'}
             </Text>
           </Pressable>
         </View>
 
         <View style={styles.invitation}>
-          <Text style={[styles.heroTitle, {color: supr.colors.text}]}>
-            {'Your Thread,\nat your pace.'}
-          </Text>
-          <View style={styles.statusRow}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: supr.spacing[2],
+            }}>
             <View
-              style={[
-                styles.statusDot,
-                {
-                  backgroundColor: modelStore.engine
-                    ? supr.colors.success
-                    : supr.colors.brand,
-                },
-              ]}
+              style={{
+                width: supr.spacing[2],
+                height: supr.spacing[2],
+                borderRadius: supr.radii.circular,
+                backgroundColor: modelStore.engine
+                  ? supr.colors.success
+                  : supr.colors.brand,
+              }}
             />
-            <Text style={[styles.statusTitle, {color: supr.colors.text}]}>
+            <Text
+              numberOfLines={1}
+              style={{
+                flex: 1,
+                color: supr.colors.text,
+                fontSize: supr.typography.sizes.sm.fontSize,
+                lineHeight: supr.typography.sizes.sm.lineHeight,
+                fontWeight: supr.typography.weights.semibold,
+              }}>
               {status.title}
             </Text>
           </View>
-          <Text style={[styles.body, {color: supr.colors.textMuted}]}>
+
+          <Text
+            style={{
+              color: supr.colors.text,
+              fontSize: supr.typography.sizes.xl.fontSize,
+              lineHeight: supr.typography.sizes.xl.lineHeight,
+              fontWeight: supr.typography.weights.bold,
+            }}>
+            {pulse.headline}
+          </Text>
+
+          <Text
+            numberOfLines={2}
+            style={{
+              color: supr.colors.textMuted,
+              fontSize: supr.typography.sizes.sm.fontSize,
+              lineHeight: supr.typography.sizes.sm.lineHeight,
+            }}>
             {status.detail}
           </Text>
-          <View style={styles.heroActions}>
+
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              gap: supr.spacing[2],
+              alignItems: 'center',
+            }}>
             <SuprButton
               testID="home-new-chat"
               variant="primary"
-              size="lg"
+              size="md"
               disabled={isPreparing}
               onPress={openChat}
               icon={
                 <Icon
                   name="plus"
-                  size={18}
+                  size={17}
                   color={supr.colors.brandForeground}
                 />
               }>
-              Start a chat
+              New chat
             </SuprButton>
             <SuprButton
-              testID="home-dictate"
-              variant="outline"
-              size="lg"
-              onPress={() => navigation.navigate(ROUTES.CHAT)}
+              testID="home-capture"
+              variant="secondary"
+              size="md"
+              onPress={() => navigation.navigate(ROUTES.CAPTURE)}
               icon={
                 <Icon
                   name="microphone-outline"
-                  size={18}
+                  size={17}
+                  color={supr.colors.brand}
+                />
+              }>
+              Voice
+            </SuprButton>
+            <SuprButton
+              testID="home-workspace"
+              variant="outline"
+              size="md"
+              onPress={() => navigation.navigate(ROUTES.WORKSPACE)}
+              icon={
+                <Icon
+                  name="view-dashboard-outline"
+                  size={16}
                   color={supr.colors.text}
                 />
               }>
-              Dictate in chat
+              Workspace
             </SuprButton>
           </View>
-          <Text style={[styles.hint, {color: supr.colors.textMuted}]}>
-            Use the microphone in chat to turn your voice into editable text.
-          </Text>
         </View>
       </Animated.View>
 
@@ -237,7 +333,11 @@ export const ThreadHomeScreen: React.FC = observer(() => {
           testID="home-chat-preparing"
           accessible
           accessibilityLiveRegion="polite"
-          style={[styles.body, {color: supr.colors.textMuted}]}>
+          style={{
+            color: supr.colors.textMuted,
+            fontSize: supr.typography.sizes.sm.fontSize,
+            lineHeight: supr.typography.sizes.sm.lineHeight,
+          }}>
           Preparing your message. You can switch conversations when it is ready.
         </Text>
       ) : null}
@@ -245,224 +345,217 @@ export const ThreadHomeScreen: React.FC = observer(() => {
       {error ? (
         <Text
           accessibilityRole="alert"
-          style={[styles.body, {color: supr.colors.danger}]}>
+          style={{
+            color: supr.colors.danger,
+            fontSize: supr.typography.sizes.sm.fontSize,
+            lineHeight: supr.typography.sizes.sm.lineHeight,
+          }}>
           {error}
         </Text>
       ) : null}
 
-      {/* Today's Pulse & Muse / Dots Spatial Canvas */}
+      {/* Connected #Dots Spatial Constellation */}
       <ThreadSection
         index={1}
-        title="Today’s Pulse & Connected Dots"
-        description={
-          threadHubStore.getTodayPulse(
-            workspaceStore.tasks
-              .filter(t => t.status !== 'done')
-              .map(t => t.title),
-          ).headline
+        title="Connected Dots"
+        description="Drop a quick thought, #tag, or @person task — auto-linked on your constellation."
+        trailing={
+          activeTagFilter ? (
+            <SuprChip selected onPress={() => setActiveTagFilter('')}>
+              {`${activeTagFilter} ×`}
+            </SuprChip>
+          ) : null
         }>
-        {(() => {
-          const openTitles = workspaceStore.tasks
-            .filter(t => t.status !== 'done')
-            .map(t => t.title);
-          const pulse = threadHubStore.getTodayPulse(openTitles);
-          const visibleDots = threadHubStore
-            .searchThoughtDots(activeTagFilter)
-            .slice(0, 6);
-          return (
-            <View style={{gap: 12}}>
-              {pulse.bullets.map((bullet, idx) => (
+        <DotsConstellationCanvas
+          dots={threadHubStore.thoughtDots}
+          activeTag={activeTagFilter}
+          onSelectTag={setActiveTagFilter}
+        />
+
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: supr.spacing[2],
+          }}>
+          <SuprInput
+            testID="home-dot-input"
+            style={{flex: 1}}
+            placeholder="Drop a thought, #tag, or @task…"
+            value={dotDraft}
+            onChangeText={setDotDraft}
+            onSubmitEditing={() => {
+              void handleCaptureDot();
+            }}
+          />
+          <SuprButton
+            testID="home-dot-capture"
+            variant="primary"
+            size="md"
+            disabled={!dotDraft.trim()}
+            onPress={() => {
+              void handleCaptureDot();
+            }}>
+            Connect
+          </SuprButton>
+        </View>
+
+        {dotNotice ? (
+          <Text
+            style={{
+              color: supr.colors.brand,
+              fontSize: supr.typography.sizes.xs.fontSize,
+              lineHeight: supr.typography.sizes.xs.lineHeight,
+            }}>
+            {dotNotice}
+          </Text>
+        ) : null}
+
+        {visibleDots.length > 0 ? (
+          <View style={{gap: supr.spacing[2]}}>
+            {visibleDots.map(dot => (
+              <SuprCard
+                key={dot.id}
+                raised
+                style={{padding: supr.spacing[3], gap: supr.spacing[1]}}>
                 <Text
-                  key={idx}
-                  style={[styles.body, {color: supr.colors.textMuted}]}>
-                  • {bullet}
-                </Text>
-              ))}
-              <View style={styles.heroActions}>
-                <TextInput
-                  mode="outlined"
-                  dense
-                  placeholder="Drop a quick thought, #tag, or @person commitment…"
-                  value={dotDraft}
-                  onChangeText={setDotDraft}
-                  outlineColor={supr.colors.border}
-                  activeOutlineColor={supr.colors.brand}
-                  textColor={supr.colors.text}
+                  numberOfLines={2}
                   style={{
-                    flex: 1,
-                    minWidth: 220,
-                    backgroundColor: supr.colors.surfaceRaised,
-                  }}
-                  testID="home-dot-input"
-                />
-                <SuprButton
-                  testID="home-dot-capture"
-                  variant="primary"
-                  size="md"
-                  disabled={!dotDraft.trim()}
-                  onPress={() => {
-                    void (async () => {
-                      const dot =
-                        await threadHubStore.captureThoughtDot(dotDraft);
-                      setDotDraft('');
-                      if (dot.intent === 'commitment') {
-                        await workspaceStore.addTask({
-                          title: dot.text.slice(0, 200),
-                        });
-                        setDotNotice(
-                          `Connected Dot (${dot.tags.map(t => `#${t}`).join(' ')}) & added commitment to Inbox tasks.`,
-                        );
-                      } else {
-                        setDotNotice(
-                          `Connected Dot to “${dot.canvasPosition.cluster}” canvas (${dot.linkedDotIds.length} links).`,
-                        );
-                      }
-                    })();
+                    color: supr.colors.text,
+                    fontSize: supr.typography.sizes.sm.fontSize,
+                    lineHeight: supr.typography.sizes.sm.lineHeight,
+                    fontWeight: supr.typography.weights.medium,
                   }}>
-                  Connect Dot
-                </SuprButton>
-              </View>
-              {dotNotice ? (
-                <Text style={[styles.smallText, {color: supr.colors.brand}]}>
-                  {dotNotice}
+                  {dot.text}
                 </Text>
-              ) : null}
-              {pulse.topTags.length > 0 && (
-                <View style={styles.heroActions}>
-                  <Chip
-                    selected={!activeTagFilter}
-                    onPress={() => setActiveTagFilter('')}>
-                    All Canvas
-                  </Chip>
-                  {pulse.topTags.map(tag => (
-                    <Chip
-                      key={tag}
-                      selected={activeTagFilter === tag}
-                      onPress={() =>
-                        setActiveTagFilter(cur => (cur === tag ? '' : tag))
-                      }>
-                      {tag}
-                    </Chip>
-                  ))}
-                </View>
-              )}
-              {visibleDots.map(dot => (
-                <SuprCard key={dot.id} raised>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    gap: supr.spacing[2],
+                  }}>
                   <Text
                     style={{
-                      color: supr.colors.text,
-                      fontSize: supr.typography.sizes.base.fontSize,
-                      lineHeight: supr.typography.sizes.base.lineHeight,
-                      fontWeight: supr.typography.weights.medium,
+                      color: supr.colors.brand,
+                      fontSize: supr.typography.sizes.xs.fontSize,
+                      lineHeight: supr.typography.sizes.xs.lineHeight,
+                      fontWeight: supr.typography.weights.semibold,
                     }}>
-                    {dot.text}
+                    {dot.tags.map(t => `#${t}`).join(' ')}
                   </Text>
                   <Text
-                    style={[styles.smallText, {color: supr.colors.textMuted}]}>
-                    {dot.intent.toUpperCase()} · Canvas:{' '}
-                    {dot.canvasPosition.cluster} ·{' '}
-                    {dot.tags.map(t => `#${t}`).join(' ')}
+                    style={{
+                      color: supr.colors.textMuted,
+                      fontSize: supr.typography.sizes.xs.fontSize,
+                      lineHeight: supr.typography.sizes.xs.lineHeight,
+                    }}>
+                    {dot.canvasPosition.cluster}
                     {dot.linkedDotIds.length > 0
-                      ? ` · ${dot.linkedDotIds.length} connected`
+                      ? ` · ${dot.linkedDotIds.length} linked`
                       : ''}
                   </Text>
-                </SuprCard>
-              ))}
-            </View>
-          );
-        })()}
+                </View>
+              </SuprCard>
+            ))}
+            {matchingDots.length > 3 ? (
+              <SuprButton
+                variant="ghost"
+                size="sm"
+                onPress={() => setShowAllDots(prev => !prev)}>
+                {showAllDots
+                  ? 'Show fewer dots'
+                  : `View all ${matchingDots.length} dots`}
+              </SuprButton>
+            ) : null}
+          </View>
+        ) : null}
       </ThreadSection>
 
+      {/* Compact Recent Conversations */}
       <ThreadSection
         index={2}
-        title="Pick up a conversation"
+        title="Recent threads"
         trailing={
-          <Button
-            mode="text"
-            textColor={supr.colors.brand}
+          <SuprButton
+            variant="ghost"
+            size="sm"
             onPress={() => navigation.openDrawer()}>
-            View all
-          </Button>
+            All history
+          </SuprButton>
         }>
         {recent.length ? (
-          recent.map(session => (
-            <Pressable
-              key={session.id}
-              testID={`home-conversation-${session.id}`}
-              accessibilityRole="button"
-              accessibilityLabel={`Continue ${session.title}`}
-              disabled={isPreparing}
-              accessibilityState={{disabled: isPreparing, busy: isPreparing}}
-              onPress={() => {
-                void openConversation(session.id);
-              }}
-              style={({pressed}) => [
-                styles.conversation,
-                {
-                  borderColor: supr.colors.border,
+          <View style={{gap: supr.spacing[1]}}>
+            {recent.map(session => (
+              <Pressable
+                key={session.id}
+                testID={`home-conversation-${session.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Continue ${session.title}`}
+                disabled={isPreparing}
+                accessibilityState={{disabled: isPreparing, busy: isPreparing}}
+                onPress={() => {
+                  void openConversation(session.id);
+                }}
+                style={({pressed}) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: supr.spacing[3],
+                  paddingVertical: supr.spacing[2],
+                  paddingHorizontal: supr.spacing[2],
+                  borderRadius: supr.radii.rounded,
                   backgroundColor: pressed
                     ? supr.colors.surfaceRaised
                     : 'transparent',
                   opacity: isPreparing ? 0.5 : 1,
-                },
-              ]}>
-              <View
-                style={[
-                  styles.conversationIcon,
-                  {
+                })}>
+                <View
+                  style={{
+                    width: supr.spacing[8],
+                    height: supr.spacing[8],
+                    borderRadius: supr.radii.rounded,
                     backgroundColor: supr.colors.surfaceRaised,
                     borderColor: supr.colors.border,
                     borderWidth: supr.borderWidth.thin,
-                  },
-                ]}>
-                <Icon
-                  name={session.pinned ? 'pin-outline' : 'chat-outline'}
-                  size={18}
-                  color={supr.colors.brand}
-                />
-              </View>
-              <View style={styles.conversationCopy}>
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}>
+                  <Icon
+                    name={session.pinned ? 'pin-outline' : 'chat-outline'}
+                    size={16}
+                    color={supr.colors.brand}
+                  />
+                </View>
                 <Text
-                  numberOfLines={2}
-                  style={[styles.conversationTitle, {color: supr.colors.text}]}>
+                  numberOfLines={1}
+                  style={{
+                    flex: 1,
+                    color: supr.colors.text,
+                    fontSize: supr.typography.sizes.sm.fontSize,
+                    lineHeight: supr.typography.sizes.sm.lineHeight,
+                    fontWeight: supr.typography.weights.medium,
+                  }}>
                   {session.title}
                 </Text>
-                <Text style={[styles.smallText, {color: supr.colors.textMuted}]}>
-                  Continue your conversation
-                </Text>
-              </View>
-              <Icon
-                name="arrow-right"
-                size={18}
-                color={supr.colors.textMuted}
-              />
-            </Pressable>
-          ))
+                <Icon
+                  name="chevron-right"
+                  size={16}
+                  color={supr.colors.textMuted}
+                />
+              </Pressable>
+            ))}
+          </View>
         ) : (
-          <Text style={[styles.body, {color: supr.colors.textMuted}]}>
+          <Text
+            style={{
+              color: supr.colors.textMuted,
+              fontSize: supr.typography.sizes.sm.fontSize,
+              lineHeight: supr.typography.sizes.sm.lineHeight,
+            }}>
             Your next conversation will be waiting here when you return.
           </Text>
         )}
       </ThreadSection>
-
-      <View style={styles.links}>
-        <WorkspaceLink
-          title="Capture a meeting"
-          label="Whisper & transcripts"
-          icon="microphone-outline"
-          description="Record or import audio, then work with a saved transcript."
-          testID="home-capture"
-          onPress={() => navigation.navigate(ROUTES.CAPTURE)}
-        />
-        <WorkspaceLink
-          title="Find your next step"
-          label="Projects · Spaces · Routines"
-          icon="view-dashboard-outline"
-          description="Explore patterns, collaborative spaces, memories and routines."
-          testID="home-workspace"
-          onPress={() => navigation.navigate(ROUTES.WORKSPACE)}
-        />
-      </View>
 
       <ThreadCustomizationSheet
         visible={customizing}
@@ -478,68 +571,22 @@ const styles = StyleSheet.create({
   heroCard: {
     position: 'relative',
     overflow: 'hidden',
-    padding: 20,
-    gap: 20,
   },
-  heroWide: {flexDirection: 'row', alignItems: 'center', gap: 32},
+  heroWide: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   heroBackdrop: {
     ...StyleSheet.absoluteFillObject,
   },
-  avatarStage: {
+  avatarCenter: {
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 248,
-    borderRadius: 16,
-    paddingTop: 16,
-    paddingBottom: 12,
-    overflow: 'hidden',
+    gap: 8,
   },
-  orbit: {
-    position: 'absolute',
-    width: 204,
-    height: 204,
-    borderRadius: 102,
-    borderWidth: 1,
+  invitation: {
+    flex: 1,
+    minWidth: 210,
+    gap: 10,
   },
-  personalize: {
-    minHeight: 40,
-    paddingHorizontal: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  invitation: {flex: 1, minWidth: 220, gap: 12},
-  heroTitle: {
-    fontSize: 30,
-    lineHeight: 36,
-    fontWeight: '700',
-    letterSpacing: -0.6,
-  },
-  statusRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
-  statusDot: {height: 8, width: 8, borderRadius: 4},
-  statusTitle: {fontSize: 14, lineHeight: 20, fontWeight: '600', flexShrink: 1},
-  body: {fontSize: 14, lineHeight: 20},
-  hint: {fontSize: 12, lineHeight: 16, maxWidth: 400},
-  smallText: {fontSize: 12, lineHeight: 16},
-  heroActions: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center'},
-  conversation: {
-    flexDirection: 'row',
-    gap: 12,
-    alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    borderRadius: 8,
-    borderTopWidth: 1,
-    minHeight: 60,
-  },
-  conversationIcon: {
-    height: 36,
-    width: 36,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  conversationCopy: {flex: 1, gap: 2},
-  conversationTitle: {fontSize: 16, lineHeight: 24, fontWeight: '500'},
-  links: {flexDirection: 'row', flexWrap: 'wrap', gap: 12},
 });

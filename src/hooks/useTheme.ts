@@ -41,9 +41,16 @@ export const useTheme = (): Theme => {
 
   let cached = byKey.get(key);
   if (cached === undefined) {
+    const built = buildTheme({mode, language});
+    const suprActive = Boolean(
+      (paperTheme as {__suprActive?: boolean}).__suprActive,
+    );
     cached = {
       ...paperTheme,
-      ...buildTheme({mode, language}),
+      ...built,
+      colors: suprActive
+        ? {...built.colors, ...paperTheme.colors}
+        : built.colors,
     } as Theme;
     byKey.set(key, cached);
   }

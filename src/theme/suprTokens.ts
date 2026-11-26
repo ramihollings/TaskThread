@@ -199,3 +199,83 @@ export const suprTheme: Record<SuprThemeMode, SuprTheme> = {
 export function resolveSuprTheme(mode: SuprThemeMode): SuprTheme {
   return mode === 'light' ? suprTheme.light : suprTheme.dark;
 }
+
+/**
+ * Projects Supr UI semantic tokens (`#000000` / `#1456F0` dark, `#FFFFFF` /
+ * `#1456F0` light) onto the app's React Native Paper / `useTheme()` object at
+ * the `App` root so every Chat bubble, Settings sheet, Model card, Drawer, and
+ * Modal shares one cohesive Black + Cobalt visual language.
+ */
+export function applySuprPaletteToAppTheme<
+  T extends {colors: Record<string, any>},
+>(baseTheme: T, mode: SuprThemeMode): T & {__suprActive: true} {
+  const c = resolveSuprTheme(mode).colors;
+  const isDark = mode === 'dark';
+  return {
+    ...baseTheme,
+    __suprActive: true,
+    colors: {
+      ...baseTheme.colors,
+      primary: c.brand,
+      onPrimary: c.brandForeground,
+      primaryContainer: isDark ? SUPR_COBALT_RAMP[800] : SUPR_COBALT_RAMP[50],
+      onPrimaryContainer: isDark
+        ? SUPR_COBALT_RAMP[100]
+        : SUPR_COBALT_RAMP[800],
+      secondary: isDark ? SUPR_COBALT_RAMP[300] : SUPR_COBALT_RAMP[600],
+      onSecondary: c.brandForeground,
+      secondaryContainer: c.surfaceRaised,
+      onSecondaryContainer: c.text,
+      tertiary: SUPR_COBALT_RAMP[400],
+      onTertiary: c.brandForeground,
+      tertiaryContainer: isDark ? SUPR_COBALT_RAMP[900] : SUPR_COBALT_RAMP[50],
+      onTertiaryContainer: isDark
+        ? SUPR_COBALT_RAMP[200]
+        : SUPR_COBALT_RAMP[700],
+      error: c.danger,
+      onError: c.brandForeground,
+      background: c.background,
+      onBackground: c.text,
+      surface: c.surface,
+      onSurface: c.text,
+      surfaceVariant: c.surfaceRaised,
+      onSurfaceVariant: c.textMuted,
+      outline: c.border,
+      outlineVariant: c.borderStrong,
+      border: c.border,
+      text: c.text,
+      textSecondary: c.textMuted,
+      secondaryDefault: c.surfaceRaised,
+      surfaceContainerLowest: c.background,
+      surfaceContainerLow: c.surface,
+      surfaceContainer: c.surface,
+      surfaceContainerHigh: c.surfaceRaised,
+      surfaceContainerHighest: isDark
+        ? SUPR_BLACK_RAMP[300]
+        : SUPR_BLACK_RAMP[1100],
+      surfaceDim: c.surface,
+      surfaceBright: c.surfaceRaised,
+      menuBackground: c.surfaceRaised,
+      authorBubbleBackground: c.surfaceRaised,
+      searchBarBackground: c.surface,
+      thinkingBubbleBackground: isDark
+        ? SUPR_COBALT_RAMP[900]
+        : SUPR_COBALT_RAMP[50],
+      thinkingBubbleText: isDark
+        ? SUPR_COBALT_RAMP[200]
+        : SUPR_COBALT_RAMP[600],
+      thinkingBubbleBorder: c.cobaltGlowLine,
+      thinkingBubbleShadow: c.brand,
+      thinkingBubbleChevronBackground: c.cobaltGlowSoft,
+      thinkingBubbleChevronBorder: c.cobaltGlowLine,
+      btnPrimaryBg: c.brand,
+      btnPrimaryBorder: c.brand,
+      btnPrimaryText: c.brandForeground,
+      champagne: c.brand,
+      divider: c.border,
+      dividerChampagne: c.cobaltGlowLine,
+      activeBorder: c.brand,
+    },
+  };
+}
+
