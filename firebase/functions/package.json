@@ -1,6 +1,6 @@
 {
   "name": "taskthread-firebase-functions",
-  "version": "1.19.0",
+  "version": "0.40.1",
   "private": true,
   "description": "Cloud Functions (2nd Gen) & Genkit backend for Task Thread Plan 3",
   "main": "lib/index.js",

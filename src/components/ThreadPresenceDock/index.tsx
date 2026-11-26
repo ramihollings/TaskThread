@@ -560,6 +560,7 @@ export const ThreadPresenceDock: React.FC<{
   const [customizing, setCustomizing] = useState(false);
   const [quickDot, setQuickDot] = useState('');
   const [quickFeedback, setQuickFeedback] = useState<string | null>(null);
+  const [moodIndex, setMoodIndex] = useState(0);
 
   const dockReveal = useSharedValue(1);
 
@@ -568,6 +569,13 @@ export const ThreadPresenceDock: React.FC<{
     dockReveal.value = 0.94;
     dockReveal.value = withSpring(1, supr.motion.springGentle);
   }, [routeName, dockReveal, supr.motion.springGentle]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setMoodIndex(prev => (prev + 1) % 4);
+    }, 11000);
+    return () => clearInterval(timer);
+  }, []);
 
   const dockAnimStyle = useAnimatedStyle(() => ({
     transform: [{scale: dockReveal.value}],
@@ -583,7 +591,20 @@ export const ThreadPresenceDock: React.FC<{
     return null;
   }
 
-  const cue = readCompanionCue();
+  const baseCue = readCompanionCue();
+  const dotTotal = threadHubStore?.thoughtDots?.length ?? 0;
+  const idleWhispers = [
+    baseCue.cueSubtle,
+    dotTotal > 0
+      ? `Drifting · watching ${dotTotal} connected #dot${dotTotal === 1 ? '' : 's'}`
+      : 'Drifting · tap to capture a thought or #dot',
+    'Observing quietly · long-press avatar to sculpt',
+    'Ready · tap for quick voice, chat, or #dot pin',
+  ];
+  const cue =
+    baseCue.aiState === 'IDLE' && baseCue.pendingCount === 0
+      ? {...baseCue, cueSubtle: idleWhispers[moodIndex % idleWhispers.length]}
+      : baseCue;
   const pendingFirst = threadHubStore?.activePendingActions?.[0];
 
   const handleQuickCapture = async () => {
@@ -631,7 +652,7 @@ export const ThreadPresenceDock: React.FC<{
         }}>
         <MuseDotsOrbitalStage
           testID="presence-dock-avatar"
-          avatarSize={64}
+          avatarSize={68}
           aiState={cue.aiState}
           hasAttention={cue.pendingCount > 0}
           onPress={() => setExpanded(prev => !prev)}

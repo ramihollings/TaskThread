@@ -26,7 +26,11 @@ const THREAD_KNOT = path.join(
 );
 
 /** Every function a worklet calls, directly or transitively. */
-const WORKLET_FUNCTIONS = ['getPatternDashOffset', 'advanceThreadMotion'];
+const WORKLET_FUNCTIONS = [
+  'getPatternDashOffset',
+  'advanceThreadMotion',
+  'advanceThreadSoul',
+];
 
 describe('threadKnot worklet marking', () => {
   it('marks every helper a worklet calls with __workletHash in the production transform', () => {

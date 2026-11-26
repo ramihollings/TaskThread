@@ -54,6 +54,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
   const [activeTagFilter, setActiveTagFilter] = useState('');
   const [showAllDots, setShowAllDots] = useState(false);
   const [dotNotice, setDotNotice] = useState<string | null>(null);
+  const [sparkCount, setSparkCount] = useState(0);
 
   useEffect(() => {
     chatSessionStore
@@ -182,10 +183,13 @@ export const ThreadHomeScreen: React.FC = observer(() => {
         <View style={styles.avatarCenter}>
           <MuseDotsOrbitalStage
             testID="home-companion-stage"
-            avatarSize={wide ? 168 : 148}
+            avatarSize={wide ? 176 : 156}
             aiState={aiState}
             hasAttention={pendingApprovals > 0}
-            onPress={() => setCustomizing(true)}
+            onPress={() =>
+              setSparkCount(prev => prev + 1)
+            }
+            onLongPress={() => setCustomizing(true)}
           />
           <Pressable
             accessibilityRole="button"
@@ -208,7 +212,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
             />
             <Text
               style={{
-                color: supr.colors.textMuted,
+                color: sparkCount > 0 ? supr.colors.brand : supr.colors.textMuted,
                 fontSize: supr.typography.sizes.xs.fontSize,
                 lineHeight: supr.typography.sizes.xs.lineHeight,
                 fontWeight: supr.typography.weights.medium,
@@ -219,8 +223,15 @@ export const ThreadHomeScreen: React.FC = observer(() => {
                   ? 'Connecting dots…'
                   : aiState === 'SPEAKING'
                     ? 'Speaking…'
-                    : 'Tap avatar to style'}
+                    : sparkCount > 0
+                      ? [
+                          '✦ Curious · scanning your #dots',
+                          '✦ Resonating · ready to brainstorm',
+                          '✦ Sculpt look → tap here',
+                        ][(sparkCount - 1) % 3]
+                      : 'Style companion'}
             </Text>
+            <Icon name="tune-variant" size={13} color={supr.colors.brand} />
           </Pressable>
         </View>
 

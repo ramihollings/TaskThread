@@ -1,6 +1,6 @@
 {
   "name": "TaskThread",
-  "version": "1.19.0",
+  "version": "0.40.1",
   "private": true,
   "scripts": {
     "prepare": "husky",

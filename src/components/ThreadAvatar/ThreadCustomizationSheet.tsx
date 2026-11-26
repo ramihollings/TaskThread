@@ -130,7 +130,7 @@ export const ThreadCustomizationSheet: React.FC<
         testID="thread-customization-content"
         contentContainerStyle={styles.content}>
         <View testID="thread-customization-preview" style={styles.previewStage}>
-          <Text style={styles.eyebrow}>A LITTLE MORE YOU</Text>
+          <Text style={styles.eyebrow}>LIVING COMPANION STUDIO</Text>
           <ThreadAvatar
             testID="thread-customization-preview-avatar"
             size={Math.min(224, width - 64)}
@@ -141,7 +141,7 @@ export const ThreadCustomizationSheet: React.FC<
           <Text style={styles.previewCaption}>
             {config.density}{' '}
             {config.dimension === 'ORIGAMI_RIBBON' ? 'ribbons' : 'filaments'} ·{' '}
-            {config.material.toLowerCase()}
+            {config.material.toLowerCase()} · tap to spark
           </Text>
         </View>
         <Choices
@@ -362,14 +362,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 20,
     paddingBottom: 18,
-    borderRadius: 24,
-    backgroundColor: '#0A0C10',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,229,180,0.2)',
+    borderRadius: 16,
+    backgroundColor: '#000000',
+    borderWidth: 1,
+    borderColor: '#262626',
   },
-  eyebrow: {color: '#B7A58B', fontSize: 10, letterSpacing: 2.2},
+  eyebrow: {
+    color: '#1456F0',
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 1.6,
+  },
   previewCaption: {
-    color: '#B7A58B',
+    color: '#A3A3A3',
     fontSize: 11,
     letterSpacing: 0.8,
     textTransform: 'uppercase',

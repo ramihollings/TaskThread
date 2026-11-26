@@ -271,16 +271,16 @@ Provider credentials use OS credential storage in supported integrations, and au
 
 ## Get Task Thread
 
-Choose an Android edition from the [current release page](https://github.com/ramihollings/TaskThread/releases/tag/v1.19.0-test.20261116-workspace4):
+Choose an Android edition from the [current release page](https://github.com/ramihollings/TaskThread/releases/tag/v0.40.1):
 
-- [**Play edition APK**](https://github.com/ramihollings/TaskThread/releases/download/v1.19.0-test.20261116-workspace4/TaskThread-1.19.0-build4-play-debug.apk)
-- [**Sideload edition APK**](https://github.com/ramihollings/TaskThread/releases/download/v1.19.0-test.20261116-workspace4/TaskThread-1.19.0-build4-sideload-debug.apk)
+- [**Play edition APK**](https://github.com/ramihollings/TaskThread/releases/download/v0.40.1/TaskThread-0.40.1-play-debug.apk)
+- [**Sideload edition APK**](https://github.com/ramihollings/TaskThread/releases/download/v0.40.1/TaskThread-0.40.1-sideload-debug.apk)
 
 Use the APK links above or expand **Assets** on the release page and select an `.apk` file. Sign into GitHub with repository access; the repository is private.
 
-**Workspace build 4** connects your projects, documents, meetings and next steps. Try searchable local documents, multilingual Whisper packs, reviewed meeting actions, reusable Skills and a short voice conversation with your Thread—all within the shared champagne-and-obsidian design. On an existing installation, choose **App Info → Show intro again** to replay the welcome tour.
+**Task Thread v0.40.1** brings the autonomous Living Sentient ThreadAvatar, persistent Muse/Dots Companion Dock, Supr UI Black + Cobalt redesign, Connected `#Tag` Dots constellation, Always-On Assistant, and Firebase (`task-thread-e8aad`) cloud sync. On an existing installation, choose **App Info → Show intro again** to replay the welcome tour.
 
-**Current downloads are debug-signed Android test builds, version 1.19.0 / code 4.** They support Android 7+ (API 24), arm64-v8a and x86_64. Use a test device and preserve existing app data if an installed version has a different signing identity. [Install notes, checksums and the testing guide](docs/testing-handoff.md) accompany the builds. Google Play release preparation continues in the [submission documentation](docs/play-submission-requirements.md).
+**Current downloads are debug-signed Android test builds, version 0.40.1 / code 4001.** They support Android 7+ (API 24) on arm64-v8a. Use a test device and preserve existing app data if an installed version has a different signing identity. [Install notes, checksums and the testing guide](docs/testing-handoff.md) accompany the builds. Google Play release preparation continues in the [submission documentation](docs/play-submission-requirements.md).
 
 ### Your first few minutes
 

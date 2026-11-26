@@ -55,6 +55,9 @@ export const GEOMETRY_PRESETS = [
   {label: 'Star knot', p: 4, q: 7},
 ];
 export const THREAD_PALETTES = [
+  {label: 'Supr Cobalt', color: '#1456F0'},
+  {label: 'Biolume Cyan', color: '#38BDF8'},
+  {label: 'Nebula Violet', color: '#8B5CF6'},
   {label: 'Champagne', color: '#FFE5B4'},
   {label: 'Pearl', color: '#E9E5DF'},
   {label: 'Copper', color: '#E8AE8B'},
@@ -68,6 +71,41 @@ export const THREAD_STYLE_PRESETS: Array<{
   description: string;
   config: Partial<ThreadAvatarConfig>;
 }> = [
+  {
+    id: 'supr-plasma',
+    label: 'Supr living plasma',
+    description:
+      'Electric cobalt filaments, sentient soul iris and bioluminescent pulse.',
+    config: {
+      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      baseColor: '#1456F0',
+      pattern: 'DATA_STREAM',
+      material: 'LUMINOUS',
+      density: 18,
+      glow: 0.85,
+      strandWidth: 0.88,
+      depth: 0.84,
+      motionSpeed: 0.95,
+      motionChaos: 0.36,
+    },
+  },
+  {
+    id: 'supr-origami',
+    label: 'Cobalt origami',
+    description: 'Sculpted dichroic ribbons with deep 3D parallax gaze.',
+    config: {
+      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      baseColor: '#4378F3',
+      dimension: 'ORIGAMI_RIBBON',
+      material: 'LUMINOUS',
+      density: 8,
+      strandWidth: 1.05,
+      depth: 0.92,
+      glow: 0.68,
+      motionSpeed: 0.8,
+      motionChaos: 0.28,
+    },
+  },
   {
     id: 'signature',
     label: 'Champagne filament',
@@ -290,6 +328,123 @@ export function advanceThreadMotion(
       current.expansion + (target.expansion - current.expansion) * ease,
   };
 }
+export interface ThreadSoulState {
+  bioTime: number;
+  driftX: number;
+  driftY: number;
+  gazeX: number;
+  gazeY: number;
+  curiosity: number;
+  cometPhase: number;
+  irisPhase: number;
+  pokePulse: number;
+}
+export const INITIAL_THREAD_SOUL: ThreadSoulState = {
+  bioTime: 0,
+  driftX: 0,
+  driftY: 0,
+  gazeX: 0,
+  gazeY: 0,
+  curiosity: 0,
+  cometPhase: 0,
+  irisPhase: 0,
+  pokePulse: 0,
+};
+/**
+ * Autonomous UI-thread bio-simulation giving ThreadAvatar "a life of its own":
+ * non-repeating Lissajous levitation, spontaneous curiosity perks, gaze
+ * saccades with 3D parallax, counter-rotating iris, bioluminescent comet streams,
+ * and joyful tactile touch/poke ripples.
+ */
+export function advanceThreadSoul(
+  current: ThreadSoulState,
+  deltaSeconds: number,
+  aiState: ThreadAiState,
+  motionSpeed: number,
+  pokeImpulse: number,
+): ThreadSoulState {
+  'worklet';
+  const dt = Number.isFinite(deltaSeconds)
+    ? Math.min(0.05, Math.max(0, deltaSeconds))
+    : 0;
+  if (dt === 0) {
+    return pokeImpulse > current.pokePulse
+      ? {...current, pokePulse: Math.min(1, pokeImpulse)}
+      : current;
+  }
+  const speedScale = Math.max(0.25, Math.min(2, motionSpeed));
+  const t = (current.bioTime + dt * speedScale) % 3600;
+
+  // Non-repeating Golden-Ratio Lissajous levitation
+  const targetDriftX = Math.sin(t * 0.73) * 0.65 + Math.cos(t * 1.61) * 0.35;
+  const targetDriftY = Math.cos(t * 1.18) * 0.68 + Math.sin(t * 2.09) * 0.32;
+
+  // Spontaneous curiosity waves & state-aware gaze saccades
+  const rawSpark = Math.max(0, Math.sin(t * 0.62) * Math.sin(t * 1.43 + 0.9));
+  const idleCuriosity = rawSpark * rawSpark * rawSpark;
+
+  let targetGazeX = 0;
+  let targetGazeY = 0;
+  let targetCuriosity = idleCuriosity;
+
+  if (aiState === 'LISTENING') {
+    targetGazeX = Math.sin(t * 0.9) * 0.14;
+    targetGazeY = -0.08 + Math.cos(t * 1.2) * 0.08;
+    targetCuriosity = 0.65;
+  } else if (aiState === 'THINKING') {
+    targetGazeX = Math.sin(t * 2.45) * 0.68;
+    targetGazeY = -0.3 + Math.cos(t * 1.85) * 0.28;
+    targetCuriosity = 1;
+  } else if (aiState === 'SPEAKING') {
+    targetGazeX = Math.sin(t * 1.35) * 0.26;
+    targetGazeY = Math.sin(t * 2.65) * 0.22;
+    targetCuriosity = 0.78;
+  } else if (aiState === 'ERROR') {
+    targetGazeX = 0;
+    targetGazeY = 0.12;
+    targetCuriosity = 0.2;
+  } else {
+    // IDLE: spontaneous inquisitive glances around the room
+    const saccadeX =
+      Math.sin(t * 0.47) +
+      0.62 * Math.sin(t * 1.31 + 1.7) +
+      0.34 * Math.cos(t * 2.83);
+    const saccadeY =
+      Math.cos(t * 0.53) +
+      0.55 * Math.sin(t * 1.49 + 0.6) +
+      0.28 * Math.sin(t * 2.61);
+    targetGazeX = Math.max(-0.88, Math.min(0.88, saccadeX * 0.48));
+    targetGazeY = Math.max(-0.78, Math.min(0.78, saccadeY * 0.42));
+  }
+
+  const easeDrift = 1 - Math.exp(-dt / 0.45);
+  const easeGaze = 1 - Math.exp(-dt / 0.22);
+  const easeCuriosity = 1 - Math.exp(-dt / 0.28);
+
+  const decayedPoke = current.pokePulse * Math.exp(-dt / 0.65);
+  const pokePulse = Math.min(
+    1,
+    Math.max(decayedPoke, Number.isFinite(pokeImpulse) ? pokeImpulse : 0),
+  );
+
+  const curiosity =
+    current.curiosity + (targetCuriosity - current.curiosity) * easeCuriosity;
+  const cometSpeed = (42 + curiosity * 92 + pokePulse * 165) * speedScale;
+  const irisBase = aiState === 'THINKING' ? -78 : -24;
+  const irisSpeed = (irisBase - curiosity * 36 - pokePulse * 110) * speedScale;
+
+  return {
+    bioTime: t,
+    driftX: current.driftX + (targetDriftX - current.driftX) * easeDrift,
+    driftY: current.driftY + (targetDriftY - current.driftY) * easeDrift,
+    gazeX: current.gazeX + (targetGazeX - current.gazeX) * easeGaze,
+    gazeY: current.gazeY + (targetGazeY - current.gazeY) * easeGaze,
+    curiosity,
+    cometPhase: (current.cometPhase + cometSpeed * dt) % 336,
+    irisPhase: (((current.irisPhase + irisSpeed * dt) % 360) + 360) % 360,
+    pokePulse,
+  };
+}
 export function shadeThreadColor(
   color: string,
   brightness: number,
@@ -314,6 +469,39 @@ export function shadeThreadColor(
           .toString(16)
           .padStart(2, '0'),
       )
+      .join('')
+  );
+}
+/**
+ * Computes polychromatic dichroic color stops so filaments shimmer between
+ * deep base tones, bioluminescent cyan crests, and aurora violet counter-rims.
+ */
+export function iridescentThreadStop(
+  color: string,
+  brightness: number,
+  cyanMix = 0,
+  violetMix = 0,
+): string {
+  const safe = clampThreadAvatarConfig({baseColor: color}).baseColor;
+  const rgb = [1, 3, 5].map(offset =>
+    parseInt(safe.slice(offset, offset + 2), 16),
+  );
+  const cyan = [96, 232, 255];
+  const violet = [139, 92, 246];
+  const mixTotal = Math.min(1, Math.max(0, cyanMix + violetMix));
+  const baseWeight = 1 - mixTotal;
+  return (
+    '#' +
+    rgb
+      .map((value, index) => {
+        const blended =
+          value * brightness * baseWeight +
+          cyan[index] * cyanMix +
+          violet[index] * violetMix;
+        return Math.round(Math.min(255, Math.max(0, blended)))
+          .toString(16)
+          .padStart(2, '0');
+      })
       .join('')
   );
 }
