@@ -37,9 +37,14 @@ interface NativeFirestoreModule {
 
 function tryLoadNativeFirestore(): NativeFirestoreModule | null {
   try {
-    const mod = require('@react-native-firebase/firestore');
+    const optionalRequire = (
+      globalThis as {__taskThreadOptionalRequire?: (id: string) => unknown}
+    ).__taskThreadOptionalRequire;
+    const mod = optionalRequire?.('@react-native-firebase/firestore') as
+      | NativeFirestoreModule
+      | undefined;
     if (mod && typeof mod.default === 'function') {
-      return mod as NativeFirestoreModule;
+      return mod;
     }
   } catch {
     // Native Firestore module not linked yet

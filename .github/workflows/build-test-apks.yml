@@ -36,11 +36,16 @@ jobs:
             /opt/hostedtoolcache/PyPy \
             /usr/local/share/powershell \
             /usr/local/share/chromium \
-            /usr/share/swift
+            /usr/share/swift \
+            /usr/local/julia* \
+            /usr/local/.ghcup \
+            /usr/local/lib/android/sdk/system-images \
+            /usr/local/lib/android/sdk/emulator
           if [ -d /usr/local/lib/android/sdk/ndk ]; then
             find /usr/local/lib/android/sdk/ndk -mindepth 1 -maxdepth 1 ! -name '27.3.13750724' -exec sudo rm -rf {} +
           fi
           sudo docker system prune -af --volumes >/dev/null 2>&1 || true
+          df -h
 
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -82,14 +87,6 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Setup ccache
-        uses: ./.github/actions/setup-ccache
-        with:
-          max-size: 3G
-
-      - name: Setup Hexagon SDK
-        uses: ./.github/actions/setup-hexagon-sdk
-
       - name: Restore optional Firebase google-services.json
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
@@ -98,17 +95,24 @@ jobs:
             printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
           fi
 
-      - name: Build Play & Sideload Debug APKs
+      - name: Build Standalone Play & Sideload Test APKs
+        env:
+          APP_RELEASE_VERSION_CODE: '12000'
+          APP_RELEASE_STORE_FILE: ${{ github.workspace }}/android/app/debug.keystore
+          APP_RELEASE_STORE_PASSWORD: 'android'
+          APP_RELEASE_KEY_ALIAS: 'androiddebugkey'
+          APP_RELEASE_KEY_PASSWORD: 'android'
         run: |
-          VARIANTS=$(node scripts/verify-android-payload.js --print-variants)
-          export ORG_GRADLE_PROJECT_rnllamaBuildFromSource=true
-          export ORG_GRADLE_PROJECT_rnllamaVariants="${VARIANTS}"
           mkdir -p dist
           cd android
-          ./gradlew assembleProdDebug assembleSideloadDebug --no-daemon --max-workers=2
+          ./gradlew assembleProdRelease assembleSideloadRelease \
+            -PreactNativeArchitectures=arm64-v8a \
+            -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m" \
+            --no-daemon
           cd ..
-          cp android/app/build/outputs/apk/prod/debug/app-prod-debug.apk dist/TaskThread-1.20.0-supr-play-debug.apk
-          cp android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk dist/TaskThread-1.20.0-supr-sideload-debug.apk
+          cp android/app/build/outputs/apk/prod/release/app-prod-release.apk dist/TaskThread-1.20.0-supr-play-debug.apk
+          cp android/app/build/outputs/apk/sideload/release/app-sideload-release.apk dist/TaskThread-1.20.0-supr-sideload-debug.apk
+          ls -lh dist/
           sha256sum dist/*.apk > dist/SHA256SUMS.txt
 
       - name: Upload Test APK Artifacts
@@ -128,5 +132,5 @@ jobs:
           gh release delete "$TAG" --yes --cleanup-tag >/dev/null 2>&1 || true
           gh release create "$TAG" dist/TaskThread-1.20.0-supr-play-debug.apk dist/TaskThread-1.20.0-supr-sideload-debug.apk dist/SHA256SUMS.txt \
             --title "Task Thread · Supr UI + Firebase Test Build (${TAG})" \
-            --notes "Automated debug-signed Android test APKs (Play & Sideload flavors) featuring the Supr UI Cobalt redesign, Firebase Auth/Firestore, Always-On Assistant, Connected #Tag Dots, and MCP DLC packs." \
+            --notes "Standalone Android test APKs (Play & Sideload arm64-v8a flavors, Hermes-bundled, signed with test key) featuring the Supr UI Cobalt redesign, Firebase Auth/Firestore (task-thread-e8aad), Always-On Assistant, Connected #Tag Dots, and MCP DLC packs." \
             --prerelease

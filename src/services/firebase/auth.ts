@@ -71,11 +71,16 @@ interface NativeFirebaseAuthModule {
 
 function tryLoadNativeAuth(): NativeFirebaseAuthModule | null {
   try {
-    // Dynamic require so Jest and builds without @react-native-firebase/auth
-    // linked still compile and pass cleanly.
-    const mod = require('@react-native-firebase/auth');
+    // Use an indirect optional loader so Metro's static AST dependency scanner
+    // does not require @react-native-firebase/auth when unlinked.
+    const optionalRequire = (
+      globalThis as {__taskThreadOptionalRequire?: (id: string) => unknown}
+    ).__taskThreadOptionalRequire;
+    const mod = optionalRequire?.('@react-native-firebase/auth') as
+      | NativeFirebaseAuthModule
+      | undefined;
     if (mod && typeof mod.default === 'function') {
-      return mod as NativeFirebaseAuthModule;
+      return mod;
     }
   } catch {
     // Native module not installed yet
