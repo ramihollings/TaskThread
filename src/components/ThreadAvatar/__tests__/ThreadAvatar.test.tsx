@@ -131,4 +131,40 @@ describe('ThreadAvatar', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(onLongPress).toHaveBeenCalledTimes(1);
   });
+  it('switches cleanly between Twin Eyes, Living Iris, Star Core and Pure Void expressions', () => {
+    const {getByTestId, queryByTestId, rerender} = render(
+      <ThreadAvatar
+        size={160}
+        config={{...config, eyeStyle: 'EXPRESSIVE_PAIR', texture: 'SILK_WEAVE'}}
+      />,
+    );
+    expect(getByTestId('thread-twin-eyes')).toBeTruthy();
+    expect(getByTestId('thread-eye-left')).toBeTruthy();
+    expect(getByTestId('thread-eye-right')).toBeTruthy();
+
+    rerender(
+      <ThreadAvatar
+        size={160}
+        config={{...config, eyeStyle: 'SOUL_IRIS', texture: 'STARDUST_GRAIN'}}
+      />,
+    );
+    expect(queryByTestId('thread-twin-eyes')).toBeNull();
+    expect(getByTestId('thread-single-iris')).toBeTruthy();
+
+    rerender(
+      <ThreadAvatar
+        size={160}
+        config={{...config, eyeStyle: 'STAR_CORE', texture: 'BIO_PLASMA'}}
+      />,
+    );
+    expect(getByTestId('thread-star-core')).toBeTruthy();
+
+    rerender(
+      <ThreadAvatar
+        size={160}
+        config={{...config, eyeStyle: 'MINIMAL_VOID'}}
+      />,
+    );
+    expect(queryByTestId('thread-star-core')).toBeNull();
+  });
 });

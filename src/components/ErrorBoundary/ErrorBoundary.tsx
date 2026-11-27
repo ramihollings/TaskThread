@@ -64,16 +64,25 @@ export class ErrorBoundary extends React.Component<
       return this.props.children;
     }
     const lastStage = getLastStartupStageSync();
+    const detail =
+      typeof error.message === 'string' && error.message.trim().length > 0
+        ? error.message.trim().slice(0, 140)
+        : null;
     return (
       <View testID="error-boundary-fallback" style={styles.root}>
         <Text style={styles.title}>Something went wrong</Text>
         <Text style={styles.body}>
-          The app hit a problem it couldn&apos;t handle. Your chats and
-          settings are safe — try again.
+          The app hit a problem it couldn&apos;t handle. Your chats and settings
+          are safe — try again.
         </Text>
         {lastStage ? (
           <Text testID="error-boundary-stage" style={styles.stage}>
             It stopped at: {lastStage}
+          </Text>
+        ) : null}
+        {detail ? (
+          <Text testID="error-boundary-reason" style={styles.reason}>
+            {detail}
           </Text>
         ) : null}
         <TouchableOpacity
@@ -91,7 +100,7 @@ export class ErrorBoundary extends React.Component<
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#0A0C10',
+    backgroundColor: '#000000',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 32,
@@ -99,31 +108,40 @@ const styles = StyleSheet.create({
   title: {
     color: '#FFFFFF',
     fontSize: 22,
-    fontWeight: '600',
+    fontWeight: '700',
     textAlign: 'center',
   },
   body: {
-    color: '#C9CDD3',
+    color: '#A3A3A3',
     fontSize: 16,
     lineHeight: 24,
     textAlign: 'center',
     marginTop: 12,
   },
   stage: {
-    color: '#8A919C',
+    color: '#737373',
     fontSize: 13,
     textAlign: 'center',
     marginTop: 16,
   },
+  reason: {
+    color: '#729AF6',
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: 'center',
+    marginTop: 6,
+  },
   retryButton: {
-    backgroundColor: '#FFE5B4',
-    borderRadius: 24,
+    backgroundColor: '#1456F0',
+    borderRadius: 9999,
+    borderWidth: 1,
+    borderColor: '#4378F3',
     paddingHorizontal: 28,
     paddingVertical: 12,
     marginTop: 28,
   },
   retryLabel: {
-    color: '#0A0C10',
+    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
   },

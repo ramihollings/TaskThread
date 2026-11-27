@@ -16,7 +16,13 @@
  */
 
 import React, {useEffect, useState} from 'react';
-import {AccessibilityInfo, Pressable, StyleSheet, Text, View} from 'react-native';
+import {
+  AccessibilityInfo,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import Svg, {Circle, Defs, Line, RadialGradient, Stop} from 'react-native-svg';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {observer} from 'mobx-react-lite';
@@ -35,6 +41,7 @@ import {
   ThreadCustomizationSheet,
   useThreadAvatarConfig,
   type ThreadAiState,
+  type ThreadEmoteTrigger,
 } from '../ThreadAvatar';
 import {
   SuprButton,
@@ -113,7 +120,7 @@ function readCompanionCue(): CompanionCueSnapshot {
       pendingCount,
     };
   }
-  const dotCount = threadHubStore?.thoughtDots?.length ?? 0;
+  const dotCount = threadHubStore?.dots?.length ?? 0;
   return {
     aiState: 'IDLE',
     cueLabel: 'Companion ready',
@@ -123,6 +130,15 @@ function readCompanionCue(): CompanionCueSnapshot {
         : 'Tap to drop a #dot, talk, or personalize',
     pendingCount: 0,
   };
+}
+
+const fallbackAvatarConfigHook = () => undefined;
+function useOptionalThreadAvatarConfig() {
+  const hook =
+    typeof useThreadAvatarConfig === 'function'
+      ? useThreadAvatarConfig
+      : fallbackAvatarConfigHook;
+  return hook();
 }
 
 /**
@@ -135,6 +151,7 @@ export const MuseDotsOrbitalStage: React.FC<{
   avatarSize: number;
   aiState: ThreadAiState;
   hasAttention?: boolean;
+  emoteSignal?: ThreadEmoteTrigger;
   onPress?: () => void;
   onLongPress?: () => void;
   testID?: string;
@@ -142,15 +159,13 @@ export const MuseDotsOrbitalStage: React.FC<{
   avatarSize,
   aiState,
   hasAttention = false,
+  emoteSignal,
   onPress,
   onLongPress,
   testID,
 }) => {
   const supr = useSuprTheme();
-  const avatarPrefs =
-    typeof useThreadAvatarConfig === 'function'
-      ? useThreadAvatarConfig()
-      : undefined;
+  const avatarPrefs = useOptionalThreadAvatarConfig();
   const config = avatarPrefs?.config;
   const ringPadding = avatarSize >= 120 ? supr.spacing[8] : supr.spacing[4];
   const stageSize = avatarSize + ringPadding;
@@ -311,6 +326,7 @@ export const MuseDotsOrbitalStage: React.FC<{
         size={avatarSize}
         config={resolvedAvatarConfig}
         aiState={aiState}
+        emoteSignal={emoteSignal}
         onPress={onPress}
         onLongPress={onLongPress}
       />
@@ -383,8 +399,9 @@ export const DotsConstellationCanvas: React.FC<{
 }> = ({dots, activeTag, onSelectTag}) => {
   const supr = useSuprTheme();
   const tagCounts = new Map<string, number>();
-  for (const d of dots) {
-    for (const raw of d.tags) {
+  const safeDots = Array.isArray(dots) ? dots : [];
+  for (const d of safeDots) {
+    for (const raw of Array.isArray(d?.tags) ? d.tags : []) {
       const clean = raw.replace(/^#+/, '');
       if (clean) {
         tagCounts.set(clean, (tagCounts.get(clean) ?? 0) + 1);
@@ -550,10 +567,7 @@ export const ThreadPresenceDock: React.FC<{
   onNavigate: (route: string) => void;
 }> = observer(({routeName, onNavigate}) => {
   const supr = useSuprTheme();
-  const avatarPrefs =
-    typeof useThreadAvatarConfig === 'function'
-      ? useThreadAvatarConfig()
-      : undefined;
+  const avatarPrefs = useOptionalThreadAvatarConfig();
   const config = avatarPrefs?.config;
   const updateConfig = avatarPrefs?.updateConfig ?? (() => undefined);
   const [expanded, setExpanded] = useState(false);
@@ -592,7 +606,7 @@ export const ThreadPresenceDock: React.FC<{
   }
 
   const baseCue = readCompanionCue();
-  const dotTotal = threadHubStore?.thoughtDots?.length ?? 0;
+  const dotTotal = threadHubStore?.dots?.length ?? 0;
   const idleWhispers = [
     baseCue.cueSubtle,
     dotTotal > 0
@@ -856,11 +870,7 @@ export const ThreadPresenceDock: React.FC<{
               size="sm"
               variant="secondary"
               icon={
-                <Icon
-                  name="waveform"
-                  size={15}
-                  color={supr.colors.brand}
-                />
+                <Icon name="waveform" size={15} color={supr.colors.brand} />
               }
               onPress={() => {
                 setExpanded(false);
@@ -872,11 +882,7 @@ export const ThreadPresenceDock: React.FC<{
               size="sm"
               variant="outline"
               icon={
-                <Icon
-                  name="tune-variant"
-                  size={15}
-                  color={supr.colors.text}
-                />
+                <Icon name="tune-variant" size={15} color={supr.colors.text} />
               }
               onPress={() => setCustomizing(true)}>
               Style Avatar

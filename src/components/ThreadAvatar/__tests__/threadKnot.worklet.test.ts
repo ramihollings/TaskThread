@@ -28,6 +28,7 @@ const THREAD_KNOT = path.join(
 /** Every function a worklet calls, directly or transitively. */
 const WORKLET_FUNCTIONS = [
   'getPatternDashOffset',
+  'getTextureDashOffset',
   'advanceThreadMotion',
   'advanceThreadSoul',
 ];

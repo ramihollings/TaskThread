@@ -69,7 +69,10 @@ export const LibraryHomeScreen: React.FC = observer(() => {
             Array.isArray(item.requiredTalents) &&
             item.requiredTalents.length > 0
               ? {
-                  talents: item.requiredTalents.map(name => ({name})),
+                  talents: item.requiredTalents.map(name => ({
+                    name,
+                    necessity: 'optional' as const,
+                  })),
                 }
               : undefined,
         });
@@ -82,9 +85,7 @@ export const LibraryHomeScreen: React.FC = observer(() => {
             name: String(item.payload.name || item.title),
             command: cmd,
             description: String(item.payload.description || item.description),
-            instructions: String(
-              item.payload.instructions || item.description,
-            ),
+            instructions: String(item.payload.instructions || item.description),
           },
           existing?.id,
         );
@@ -513,7 +514,9 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                       .signInWithGoogle()
                       .then(() => setHubNotice('Signed in with Google.'))
                       .catch(e =>
-                        setHubNotice(e instanceof Error ? e.message : String(e)),
+                        setHubNotice(
+                          e instanceof Error ? e.message : String(e),
+                        ),
                       );
                   }}>
                   Google Sign-In
@@ -593,7 +596,9 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                         .signUpWithEmail(email, password)
                         .then(() => {
                           setAuthMode('none');
-                          setHubNotice('Created account with Email & Password.');
+                          setHubNotice(
+                            'Created account with Email & Password.',
+                          );
                         })
                         .catch(e =>
                           setHubNotice(
@@ -623,10 +628,14 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                     void threadHubStore
                       .startPhoneAuth(phoneNumber)
                       .then(() =>
-                        setHubNotice(`Verification SMS sent to ${phoneNumber}.`),
+                        setHubNotice(
+                          `Verification SMS sent to ${phoneNumber}.`,
+                        ),
                       )
                       .catch(e =>
-                        setHubNotice(e instanceof Error ? e.message : String(e)),
+                        setHubNotice(
+                          e instanceof Error ? e.message : String(e),
+                        ),
                       );
                   }}>
                   Send SMS code

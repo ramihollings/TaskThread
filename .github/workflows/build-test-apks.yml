@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
-      NODE_OPTIONS: --max-old-space-size=3584
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - name: Free disk space and add 8GB swapfile on runner
         run: |
@@ -108,7 +108,7 @@ jobs:
 
       - name: Build Standalone Play Test APK
         env:
-          APP_RELEASE_VERSION_CODE: '4001'
+          APP_RELEASE_VERSION_CODE: '4002'
           APP_RELEASE_STORE_FILE: ${{ github.workspace }}/android/app/debug.keystore
           APP_RELEASE_STORE_PASSWORD: 'android'
           APP_RELEASE_KEY_ALIAS: 'androiddebugkey'
@@ -135,13 +135,13 @@ jobs:
         run: |
           gh release delete "$TAG" --yes --cleanup-tag >/dev/null 2>&1 || true
           gh release create "$TAG" dist/TaskThread-0.40.1-play-debug.apk dist/SHA256SUMS.txt \
-            --title "Task Thread ${TAG} · Supr UI + Living Thread Avatar (Test Build)" \
-            --notes "Standalone Android test APKs (v0.40.1 / code 4001 · Play & Sideload arm64-v8a flavors, Hermes-bundled, signed with test key) featuring the autonomous Living Sentient ThreadAvatar, persistent Muse/Dots Companion Dock, Supr UI Black + Cobalt redesign, Firebase (task-thread-e8aad), Connected #Tag Dots, and MCP DLC packs." \
+            --title "Task Thread ${TAG} · Supr UI + Living Companion Studio (Build 4002)" \
+            --notes "Standalone Android test APKs (v0.40.1 / build 4002 · Play & Sideload arm64-v8a flavors, Hermes-bundled, signed with test key). Fixes startup render crash at stores-init and upgrades ThreadAvatar with Personality modes (Curious, Playful, Zen, Energetic), Expressive Twin Soul Eyes / Living Iris / Star Core with natural blinking & happy squints, 5 tactile surface textures (Liquid Glass, Spun Silk, Stardust Grain, Brushed Alloy, Bio-Plasma), and Dual-Tone Rim Accents." \
             --prerelease
 
       - name: Build & Attach Standalone Sideload Test APK
         env:
-          APP_RELEASE_VERSION_CODE: '4001'
+          APP_RELEASE_VERSION_CODE: '4002'
           APP_RELEASE_STORE_FILE: ${{ github.workspace }}/android/app/debug.keystore
           APP_RELEASE_STORE_PASSWORD: 'android'
           APP_RELEASE_KEY_ALIAS: 'androiddebugkey'

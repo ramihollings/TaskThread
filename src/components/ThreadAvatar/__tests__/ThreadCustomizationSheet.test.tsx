@@ -117,4 +117,39 @@ describe('ThreadCustomizationSheet', () => {
       DEFAULT_THREAD_AVATAR_CONFIG,
     );
   });
+  it('customizes personality, eye expression, surface texture, dual-tone rim accent and live emotes', () => {
+    const onChange = jest.fn();
+    const {getByText, getByTestId} = renderSheet(onChange);
+
+    fireEvent.press(getByText('Playful'));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({personality: 'PLAYFUL'}),
+    );
+
+    fireEvent.press(getByText('Star core'));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({eyeStyle: 'STAR_CORE'}),
+    );
+
+    fireEvent.press(getByText('Spun silk'));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({texture: 'SILK_WEAVE'}),
+    );
+
+    fireEvent.press(getByText('Rose Prism'));
+    expect(threadAvatarPreferences.getSnapshot().config.accentColor).toBe(
+      '#F472B6',
+    );
+
+    fireEvent(getByTestId('thread-texture-slider'), 'valueChange', 0.9);
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({textureIntensity: 0.9}),
+    );
+
+    fireEvent.press(getByTestId('thread-emote-pet'));
+    fireEvent.press(getByTestId('thread-emote-spin'));
+    fireEvent.press(getByTestId('thread-emote-tilt'));
+    fireEvent.press(getByTestId('thread-randomize-button'));
+    expect(onChange).toHaveBeenCalled();
+  });
 });

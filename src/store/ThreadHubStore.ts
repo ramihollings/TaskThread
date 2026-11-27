@@ -137,7 +137,8 @@ export const CURATED_HUB_ITEMS: HubItem[] = [
     payload: {
       name: 'Sprint & Release Radar',
       kind: 'board',
-      description: 'Live collaborative board for weekly ship targets and QA checks.',
+      description:
+        'Live collaborative board for weekly ship targets and QA checks.',
       data: [
         {
           title: '16 KB page-size native verification',
@@ -259,6 +260,10 @@ export class ThreadHubStore {
     );
   }
 
+  get thoughtDots(): ThoughtDot[] {
+    return this.dots;
+  }
+
   async load(): Promise<void> {
     if (this.loaded) {
       return;
@@ -355,7 +360,10 @@ export class ThreadHubStore {
       dots: this.dots,
       lastSyncedAt: this.lastSyncedAt,
     };
-    await this.storage?.setItem?.(THREAD_HUB_STORAGE_KEY, JSON.stringify(state));
+    await this.storage?.setItem?.(
+      THREAD_HUB_STORAGE_KEY,
+      JSON.stringify(state),
+    );
   }
 
   /**
@@ -403,10 +411,12 @@ export class ThreadHubStore {
       authUser.email?.split('@')[0] ||
       authUser.phoneNumber ||
       'Task Thread User';
-    const handle = `@${baseName
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '.')
-      .replace(/^\.|\.$/g, '') || 'creator'}`;
+    const handle = `@${
+      baseName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '.')
+        .replace(/^\.|\.$/g, '') || 'creator'
+    }`;
     const now = Date.now();
     const profile: CloudUserProfile = {
       uid: authUser.uid,

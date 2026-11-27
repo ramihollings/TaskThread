@@ -186,9 +186,15 @@ export const ThreadHomeScreen: React.FC = observer(() => {
             avatarSize={wide ? 176 : 156}
             aiState={aiState}
             hasAttention={pendingApprovals > 0}
-            onPress={() =>
-              setSparkCount(prev => prev + 1)
+            emoteSignal={
+              sparkCount > 0
+                ? {
+                    id: sparkCount,
+                    code: ([1, 3, 2] as const)[(sparkCount - 1) % 3],
+                  }
+                : undefined
             }
+            onPress={() => setSparkCount(prev => prev + 1)}
             onLongPress={() => setCustomizing(true)}
           />
           <Pressable
@@ -212,7 +218,8 @@ export const ThreadHomeScreen: React.FC = observer(() => {
             />
             <Text
               style={{
-                color: sparkCount > 0 ? supr.colors.brand : supr.colors.textMuted,
+                color:
+                  sparkCount > 0 ? supr.colors.brand : supr.colors.textMuted,
                 fontSize: supr.typography.sizes.xs.fontSize,
                 lineHeight: supr.typography.sizes.xs.lineHeight,
                 fontWeight: supr.typography.weights.medium,
@@ -225,11 +232,11 @@ export const ThreadHomeScreen: React.FC = observer(() => {
                     ? 'Speaking…'
                     : sparkCount > 0
                       ? [
-                          '✦ Curious · scanning your #dots',
-                          '✦ Resonating · ready to brainstorm',
-                          '✦ Sculpt look → tap here',
+                          '✦ Beaming (^ ^) · tap again to tilt',
+                          '◔ Curious tilt · scanning your #dots',
+                          '↻ Joy spin! · tap here to sculpt',
                         ][(sparkCount - 1) % 3]
-                      : 'Style companion'}
+                      : 'Sculpt persona & texture'}
             </Text>
             <Icon name="tune-variant" size={13} color={supr.colors.brand} />
           </Pressable>
@@ -378,7 +385,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
           ) : null
         }>
         <DotsConstellationCanvas
-          dots={threadHubStore.thoughtDots}
+          dots={threadHubStore.dots}
           activeTag={activeTagFilter}
           onSelectTag={setActiveTagFilter}
         />

@@ -538,7 +538,7 @@ const createStyles = (theme: Theme) =>
 // from native on any axis and reads simply as "app launching".
 const splashStyles = StyleSheet.create({
   light: {flex: 1, backgroundColor: '#ffffff'},
-  dark: {flex: 1, backgroundColor: '#0A0C10'},
+  dark: {flex: 1, backgroundColor: '#000000'},
   stageText: {
     position: 'absolute',
     bottom: 24,

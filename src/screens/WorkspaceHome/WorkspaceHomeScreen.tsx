@@ -21,10 +21,12 @@ export const WorkspaceHomeScreen: React.FC = observer(() => {
     void spaceStore.load();
   }, []);
 
-  const openTasks = workspaceStore.tasks.filter(t => t.status !== 'done').length;
+  const openTasks = workspaceStore.tasks.filter(
+    t => t.status !== 'done',
+  ).length;
   const totalProjects = workspaceStore.projects.length;
   const totalSpaces = spaceStore.spaces.length;
-  const totalDots = threadHubStore.thoughtDots.length;
+  const totalDots = threadHubStore.dots?.length ?? 0;
 
   return (
     <ThreadPage

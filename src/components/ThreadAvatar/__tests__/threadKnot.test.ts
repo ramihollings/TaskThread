@@ -12,13 +12,16 @@ jest.mock('@react-native-async-storage/async-storage', () => {
 });
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  advanceThreadSoul,
   clampThreadAvatarConfig,
   DEFAULT_THREAD_AVATAR_CONFIG,
   GEOMETRY_PRESETS,
   getPatternDash,
   getPatternDashOffset,
   getStrandStroke,
+  getTextureOverlaySpec,
   getThreadMotionTarget,
+  INITIAL_THREAD_SOUL,
   loadThreadAvatarConfig,
   saveThreadAvatarConfig,
   THREAD_AVATAR_STORAGE_KEY,
@@ -130,5 +133,35 @@ describe('weave and motion controls', () => {
     ).toBeGreaterThan(
       getStrandStroke(DEFAULT_THREAD_AVATAR_CONFIG).strokeWidth * 3,
     );
+  });
+  it('ensures all 5 surface texture grain patterns wrap seamlessly at 336 units', () => {
+    for (const tex of [
+      'LIQUID_GLASS',
+      'SILK_WEAVE',
+      'STARDUST_GRAIN',
+      'BRUSHED_ALLOY',
+      'BIO_PLASMA',
+    ] as const) {
+      const spec = getTextureOverlaySpec(tex, 0.85, 1);
+      const period = spec.dashArray
+        .split(',')
+        .map(Number)
+        .reduce((a, b) => a + b, 0);
+      expect(336 % period).toBe(0);
+    }
+  });
+  it('drives natural blinking, happy squints, head-tilts and celebratory spins across personalities', () => {
+    let soul = {...INITIAL_THREAD_SOUL};
+    let minBlink = 1;
+    for (let i = 0; i < 300; i++) {
+      soul = advanceThreadSoul(soul, 1 / 60, 'IDLE', 1, 0, 'CURIOUS', 0);
+      minBlink = Math.min(minBlink, soul.blinkOpen);
+    }
+    expect(minBlink).toBeLessThan(0.5);
+
+    const poked = advanceThreadSoul(soul, 1 / 60, 'IDLE', 1, 1, 'PLAYFUL', 2);
+    expect(poked.pokePulse).toBe(1);
+    expect(poked.happySquint).toBeGreaterThan(soul.happySquint);
+    expect(poked.spinVelocity).toBeGreaterThan(0);
   });
 });

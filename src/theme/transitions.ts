@@ -53,9 +53,8 @@ export const fadeInEntering = FadeIn.duration(FADE_IN_DURATION_MS);
 /**
  * Supr UI light-bloom page transition (`base` 200ms–`slow` 320ms, cubic-bezier(0.22,1,0.36,1)).
  */
-export const suprPageLightEntering = FadeIn.duration(SUPR_BASE_MS).easing(
-  SUPR_EASE_OUT,
-);
+export const suprPageLightEntering =
+  FadeIn.duration(SUPR_BASE_MS).easing(SUPR_EASE_OUT);
 
 export const suprPageLightExiting = FadeOut.duration(SUPR_FAST_MS);
 
@@ -64,7 +63,6 @@ export const suprPageLightExiting = FadeOut.duration(SUPR_FAST_MS);
  */
 export function suprSectionEntering(index = 0) {
   return FadeInDown.delay(Math.min(index * 45, 220))
-    .duration(SUPR_SLOW_MS)
     .springify()
     .stiffness(SUPR_SPRING_GENTLE.stiffness)
     .damping(SUPR_SPRING_GENTLE.damping);
@@ -95,4 +93,3 @@ export const stackFadeScaleTransition = {
     close: TransitionSpecs.ScaleFromCenterAndroidSpec,
   },
 } as const;
-
