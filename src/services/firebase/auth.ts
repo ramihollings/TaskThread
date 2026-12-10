@@ -17,13 +17,13 @@
 import 'react-native-get-random-values';
 import {v4 as uuidv4} from 'uuid';
 import {assertContentNetworkAllowed} from '../privacy/contentPolicy';
+import {
+  firebaseNativeBridge,
+  type FirebaseNativeBridgeClient,
+} from './firebaseNativeBridge';
 
 export type FirebaseAuthProviderId =
-  | 'anonymous'
-  | 'password'
-  | 'google'
-  | 'phone'
-  | 'github';
+  'anonymous' | 'password' | 'google' | 'phone' | 'github';
 
 export interface FirebaseAuthUser {
   uid: string;
@@ -77,8 +77,7 @@ function tryLoadNativeAuth(): NativeFirebaseAuthModule | null {
       globalThis as {__taskThreadOptionalRequire?: (id: string) => unknown}
     ).__taskThreadOptionalRequire;
     const mod = optionalRequire?.('@react-native-firebase/auth') as
-      | NativeFirebaseAuthModule
-      | undefined;
+      NativeFirebaseAuthModule | undefined;
     if (mod && typeof mod.default === 'function') {
       return mod;
     }
@@ -106,7 +105,14 @@ function mapNativeUser(
 export class FirebaseAuthService {
   private pendingPhoneSessions = new Map<string, PhoneVerificationSession>();
 
-  validateEmailPassword(email: string, password: string): {
+  constructor(
+    private readonly bridge: FirebaseNativeBridgeClient = firebaseNativeBridge,
+  ) {}
+
+  validateEmailPassword(
+    email: string,
+    password: string,
+  ): {
     email: string;
     password: string;
   } {
@@ -130,6 +136,34 @@ export class FirebaseAuthService {
     return cleaned;
   }
 
+  async signInAnonymously(): Promise<FirebaseAuthUser> {
+    assertContentNetworkAllowed('Signing in anonymously to Firebase');
+    if (this.bridge.isNativeAvailable()) {
+      try {
+        const nativeUser = await this.bridge.signInAnonymously();
+        if (nativeUser) {
+          return nativeUser;
+        }
+      } catch {
+        // Fall through to @react-native-firebase or local fallback
+      }
+    }
+    const native = tryLoadNativeAuth();
+    if (native) {
+      const cred = await native.default().signInAnonymously();
+      return mapNativeUser(cred.user, 'anonymous');
+    }
+    return {
+      uid: `anon_${uuidv4().slice(0, 10)}`,
+      email: null,
+      phoneNumber: null,
+      displayName: 'Local Creator',
+      photoURL: null,
+      emailVerified: false,
+      provider: 'anonymous',
+    };
+  }
+
   /**
    * 1. Email/Password — Create a new Firebase Auth account
    */
@@ -140,6 +174,17 @@ export class FirebaseAuthService {
   ): Promise<FirebaseAuthUser> {
     assertContentNetworkAllowed('Signing up with Email & Password');
     const valid = this.validateEmailPassword(email, password);
+    if (this.bridge.isNativeAvailable()) {
+      const nativeUser = await this.bridge.signUpWithEmail(
+        valid.email,
+        valid.password,
+        displayName?.trim() || '',
+      );
+      if (nativeUser) {
+        return nativeUser;
+      }
+    }
+
     const native = tryLoadNativeAuth();
     if (native) {
       const cred = await native
@@ -171,6 +216,16 @@ export class FirebaseAuthService {
   ): Promise<FirebaseAuthUser> {
     assertContentNetworkAllowed('Signing in with Email & Password');
     const valid = this.validateEmailPassword(email, password);
+    if (this.bridge.isNativeAvailable()) {
+      const nativeUser = await this.bridge.signInWithEmail(
+        valid.email,
+        valid.password,
+      );
+      if (nativeUser) {
+        return nativeUser;
+      }
+    }
+
     const native = tryLoadNativeAuth();
     if (native) {
       const cred = await native
@@ -199,6 +254,15 @@ export class FirebaseAuthService {
     email?: string;
   }): Promise<FirebaseAuthUser> {
     assertContentNetworkAllowed('Signing in with Google');
+    if (this.bridge.isNativeAvailable() && options?.idToken) {
+      const nativeUser = await this.bridge.signInWithGoogleIdToken(
+        options.idToken,
+      );
+      if (nativeUser) {
+        return nativeUser;
+      }
+    }
+
     const native = tryLoadNativeAuth();
     if (native && native.GoogleAuthProvider && options?.idToken) {
       const credential = native.GoogleAuthProvider.credential(options.idToken);
@@ -218,6 +282,27 @@ export class FirebaseAuthService {
       emailVerified: true,
       provider: 'google',
     };
+  }
+
+  async sendPasswordReset(email: string): Promise<boolean> {
+    assertContentNetworkAllowed('Sending Firebase password reset email');
+    const cleanEmail = email.trim().toLowerCase();
+    if (!EMAIL_RE.test(cleanEmail)) {
+      throw new Error('Enter a valid email address.');
+    }
+    if (this.bridge.isNativeAvailable()) {
+      return this.bridge.sendPasswordReset(cleanEmail);
+    }
+    const native = tryLoadNativeAuth();
+    if (native) {
+      await native.default().sendPasswordResetEmail(cleanEmail);
+      return true;
+    }
+    return true;
+  }
+
+  async getIdToken(forceRefresh = false): Promise<string | null> {
+    return this.bridge.getIdToken(forceRefresh);
   }
 
   /**
@@ -298,6 +383,9 @@ export class FirebaseAuthService {
    * 5. Sign Out
    */
   async signOut(): Promise<void> {
+    if (this.bridge.isNativeAvailable()) {
+      await this.bridge.signOut().catch(() => false);
+    }
     const native = tryLoadNativeAuth();
     if (native) {
       try {

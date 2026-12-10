@@ -12,6 +12,10 @@
  */
 
 import {assertContentNetworkAllowed} from '../privacy/contentPolicy';
+import {
+  firebaseNativeBridge,
+  type FirebaseNativeBridgeClient,
+} from './firebaseNativeBridge';
 
 export interface FirestoreUserProfileDoc {
   uid: string;
@@ -27,8 +31,14 @@ interface NativeFirestoreModule {
   default: () => {
     collection(path: string): {
       doc(id: string): {
-        set(data: Record<string, unknown>, opts?: {merge?: boolean}): Promise<void>;
-        get(): Promise<{exists: boolean; data(): Record<string, unknown> | undefined}>;
+        set(
+          data: Record<string, unknown>,
+          opts?: {merge?: boolean},
+        ): Promise<void>;
+        get(): Promise<{
+          exists: boolean;
+          data(): Record<string, unknown> | undefined;
+        }>;
         delete(): Promise<void>;
       };
     };
@@ -41,8 +51,7 @@ function tryLoadNativeFirestore(): NativeFirestoreModule | null {
       globalThis as {__taskThreadOptionalRequire?: (id: string) => unknown}
     ).__taskThreadOptionalRequire;
     const mod = optionalRequire?.('@react-native-firebase/firestore') as
-      | NativeFirestoreModule
-      | undefined;
+      NativeFirestoreModule | undefined;
     if (mod && typeof mod.default === 'function') {
       return mod;
     }
@@ -53,8 +62,20 @@ function tryLoadNativeFirestore(): NativeFirestoreModule | null {
 }
 
 export class FirestoreDatabaseService {
+  constructor(
+    private readonly bridge: FirebaseNativeBridgeClient = firebaseNativeBridge,
+  ) {}
+
   async saveUserProfile(profile: FirestoreUserProfileDoc): Promise<void> {
     assertContentNetworkAllowed('Saving user profile to Firestore');
+    if (this.bridge.isNativeAvailable()) {
+      try {
+        await this.bridge.firestoreSetDoc('users', profile.uid, {...profile});
+        return;
+      } catch {
+        // Fall back gracefully if native app is running without google-services.json
+      }
+    }
     const native = tryLoadNativeFirestore();
     if (!native) {
       return;
@@ -68,6 +89,16 @@ export class FirestoreDatabaseService {
 
   async getUserProfile(uid: string): Promise<FirestoreUserProfileDoc | null> {
     assertContentNetworkAllowed('Reading user profile from Firestore');
+    if (this.bridge.isNativeAvailable()) {
+      try {
+        return await this.bridge.firestoreGetDoc<FirestoreUserProfileDoc>(
+          'users',
+          uid,
+        );
+      } catch {
+        // Fall back gracefully
+      }
+    }
     const native = tryLoadNativeFirestore();
     if (!native) {
       return null;
@@ -85,6 +116,14 @@ export class FirestoreDatabaseService {
     payload: Record<string, unknown>,
   ): Promise<void> {
     assertContentNetworkAllowed(`Syncing ${collection} to Firestore`);
+    if (this.bridge.isNativeAvailable()) {
+      try {
+        await this.bridge.firestoreSetDoc(collection, docId, payload);
+        return;
+      } catch {
+        // Fall back gracefully
+      }
+    }
     const native = tryLoadNativeFirestore();
     if (!native) {
       return;
@@ -94,6 +133,28 @@ export class FirestoreDatabaseService {
       .collection(collection)
       .doc(docId)
       .set(payload, {merge: true});
+  }
+
+  async deleteDocument(
+    collection: 'spaces' | 'hub_items' | 'projects',
+    docId: string,
+  ): Promise<void> {
+    assertContentNetworkAllowed(
+      `Deleting ${collection}/${docId} from Firestore`,
+    );
+    if (this.bridge.isNativeAvailable()) {
+      try {
+        await this.bridge.firestoreDeleteDoc(collection, docId);
+        return;
+      } catch {
+        // Fall back gracefully
+      }
+    }
+    const native = tryLoadNativeFirestore();
+    if (!native) {
+      return;
+    }
+    await native.default().collection(collection).doc(docId).delete();
   }
 }
 

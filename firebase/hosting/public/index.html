@@ -3,7 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Task Thread · Supr UI Workspace</title>
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        var saved = localStorage.getItem('supr-theme');
+        var scheme = saved === 'light' ? 'light' : 'dark';
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.content = scheme;
+        if (scheme === 'light') {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+    <title>Task Thread · Private On-Device + Gemini 4 Hybrid Workspace</title>
     <link rel="stylesheet" href="/supr.css" />
   </head>
   <body>
@@ -12,23 +24,28 @@
       <header class="supr-topbar">
         <a class="supr-brand" href="/">
           <span class="supr-brand-dot"></span>
-          <span>Task Thread</span>
+          <span>Task Thread · v0.40.1</span>
         </a>
-        <button class="supr-btn supr-btn-pill" id="theme-toggle" type="button">
-          Dark · Cobalt
-        </button>
+        <nav class="supr-nav" aria-label="Primary">
+          <a class="supr-btn supr-btn-sm" href="/hub">Thread Hub</a>
+          <a class="supr-btn supr-btn-sm" href="https://github.com/ramihollings/TaskThread/releases/tag/v0.40.1" target="_blank" rel="noopener">Download Android APK</a>
+          <button class="supr-btn supr-btn-sm supr-btn-pill" id="theme-toggle" type="button">
+            Dark · Cobalt
+          </button>
+        </nav>
       </header>
 
       <section class="supr-hero">
         <img class="supr-hero-art" src="/assets/supr-cobalt-aurora.jpg" alt="" />
         <div class="supr-hero-content">
-          <div class="supr-eyebrow">Supr UI · Always-On Workspace</div>
-          <h1 class="supr-h1">Your models. Your Dots. Your Thread.</h1>
-          <p class="supr-muted" style="max-width: 580px;">
-            Built on Supr UI’s dark-first cobalt design system and powered by on-device AI + Firebase Authentication, Cloud Firestore, Connected #Tag Dots, and Live Collaborative Spaces.
+          <div class="supr-eyebrow">Supr UI · Local-First + Gemini 4 Hybrid</div>
+          <h1 class="supr-h1">Your living companion. Your #Dots. Your Thread.</h1>
+          <p class="supr-muted" style="max-width: 620px;">
+            100% private on-device GGUF &amp; Whisper models when <strong>Stay on this device</strong> is active — seamlessly bursting to Firebase AI Logic &amp; Gemini 4 (<code>gemini-4-hydrogen</code>), Connected <code>#Tag</code> Dots, MCP DLC Packs, and live collaborative Spaces when you choose.
           </p>
           <div class="supr-actions">
             <a class="supr-btn supr-btn-primary supr-btn-pill" href="/hub">Explore Thread Hub</a>
+            <button class="supr-btn supr-btn-pill" id="open-ai-modal" type="button">Try Gemini 4 Hybrid Pulse</button>
             <a class="supr-btn" href="/privacy">Privacy Policy</a>
             <a class="supr-btn" href="/terms">Terms of Service</a>
           </div>
@@ -37,45 +54,144 @@
 
       <section class="supr-grid">
         <article class="supr-card" style="animation-delay: 40ms;">
-          <span class="supr-badge" style="align-self: flex-start;">Connected Dots &amp; Canvas</span>
-          <h2 style="font-size: 18px; line-height: 28px; margin: 4px 0 0;">Auto-Tagging &amp; Spatial Clusters</h2>
-          <p class="supr-muted">Drop any #tag thought or @person commitment — Task Thread bidirectionally links related Dots on a 2D spatial canvas.</p>
+          <span class="supr-badge" style="align-self: flex-start;">Living Thread Companion</span>
+          <h2 class="supr-h2">60fps Expressive Knot &amp; Presence Dock</h2>
+          <p class="supr-muted">Customize personalities (Curious, Playful, Zen, Energetic), Twin Soul Eyes, and liquid-glass textures that follow you across Capture, Dots, and Voice.</p>
         </article>
         <article class="supr-card" style="animation-delay: 90ms;">
-          <span class="supr-badge" style="align-self: flex-start;">MCP Plugin Packs (DLC)</span>
-          <h2 style="font-size: 18px; line-height: 28px; margin: 4px 0 0;">One App, Downloadable Capabilities</h2>
-          <p class="supr-muted">Unlock GitHub Shiproom, Notion Second-Brain, and Cloudflare Ops packs with companion /skills and live Spaces.</p>
+          <span class="supr-badge" style="align-self: flex-start;">Connected Dots &amp; Bot-Free Capture</span>
+          <h2 class="supr-h2">Auto-Linked #Tags &amp; Spatial Clusters</h2>
+          <p class="supr-muted">Drop a 10-second voice note, #tag thought, or @person commitment — Task Thread connects related Dots and turns meetings into structured tasks without call bots.</p>
         </article>
         <article class="supr-card" style="animation-delay: 140ms;">
-          <span class="supr-badge" style="align-self: flex-start;">OpenClaw + Genkit Loop</span>
-          <h2 style="font-size: 18px; line-height: 28px; margin: 4px 0 0;">3 AM Dream &amp; Hash Approvals</h2>
-          <p class="supr-muted">4 core context docs loaded every turn, nightly memory consolidation, and SHA-256 verified tool confirmations.</p>
+          <span class="supr-badge" style="align-self: flex-start;">Firebase × Gemini 4 Cloud Burst</span>
+          <h2 class="supr-h2">MCP DLC Packs &amp; Live Multiplayer Spaces</h2>
+          <p class="supr-muted">Native Android Firebase Auth, Firestore, App Check, Crashlytics, Remote Config, and publishable <code>*.web.app</code> Spaces &amp; Shared Projects.</p>
         </article>
       </section>
     </main>
 
+    <!-- Light-Dismiss Top-Layer Modal (`<dialog closedby="any">`) -->
+    <dialog class="supr-dialog" id="ai-dialog" closedby="any" aria-labelledby="ai-dialog-title">
+      <div class="supr-dialog-inner">
+        <div class="supr-dialog-header">
+          <div>
+            <div class="supr-eyebrow">Firebase Cloud Functions · /v1/ai/generate</div>
+            <h2 class="supr-h2" id="ai-dialog-title">Gemini 4 Hybrid Cloud Pulse</h2>
+          </div>
+          <button class="supr-btn supr-btn-sm" id="close-ai-modal" type="button" aria-label="Close dialog">Close</button>
+        </div>
+        <p class="supr-muted">Test Task Thread’s live Firebase Cloud Function router using <code>gemini-4-hydrogen</code> or <code>gemini-3.5-flash-lite</code>.</p>
+        <form id="ai-form" style="display: flex; flex-direction: column; gap: 12px;">
+          <label class="supr-muted" for="ai-model">Model Tier</label>
+          <select class="supr-select" id="ai-model">
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen (Primary Agentic Synthesis)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast Auto-Tagging &amp; Pulse)</option>
+          </select>
+          <label class="supr-muted" for="ai-prompt">Thought #Dots or Meeting Notes</label>
+          <textarea class="supr-textarea" id="ai-prompt" required>#release Ship Task Thread v0.40.1 with native Firebase AI Logic bridge, @team review live Spaces responsive table, and prepare #roadmap brief.</textarea>
+          <div style="display: flex; gap: 8px; justify-content: flex-end;">
+            <button class="supr-btn supr-btn-primary" id="ai-submit" type="submit">Synthesize Pulse</button>
+          </div>
+        </form>
+        <pre class="supr-code" id="ai-output" hidden></pre>
+      </div>
+    </dialog>
+
     <script>
       (function () {
         const root = document.documentElement;
+        const meta = document.querySelector('meta[name="color-scheme"]');
         const btn = document.getElementById('theme-toggle');
         const flash = document.getElementById('light-flash');
-        const saved = localStorage.getItem('supr-theme');
-        if (saved === 'light') {
-          root.setAttribute('data-theme', 'light');
-          btn.textContent = 'Light · Cobalt';
+        function syncLabel() {
+          btn.textContent = root.getAttribute('data-theme') === 'light' ? 'Light · Cobalt' : 'Dark · Cobalt';
         }
+        syncLabel();
         btn.addEventListener('click', function () {
           const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
           flash.classList.add('active');
+          if (meta) meta.content = next;
           if (next === 'light') {
             root.setAttribute('data-theme', 'light');
-            btn.textContent = 'Light · Cobalt';
           } else {
             root.removeAttribute('data-theme');
-            btn.textContent = 'Dark · Cobalt';
           }
           localStorage.setItem('supr-theme', next);
+          syncLabel();
           setTimeout(function () { flash.classList.remove('active'); }, 320);
+        });
+
+        // Modern Web Guidance `<dialog closedby="any">` + animated exit fallback
+        const dialog = document.getElementById('ai-dialog');
+        const openBtn = document.getElementById('open-ai-modal');
+        const closeBtn = document.getElementById('close-ai-modal');
+        const supportsDiscreteOverlay =
+          typeof CSS !== 'undefined' &&
+          CSS.supports &&
+          CSS.supports('transition-behavior', 'allow-discrete') &&
+          CSS.supports('overlay', 'auto');
+
+        function closeTopLayer(dlg) {
+          if (!dlg.open) return;
+          if (supportsDiscreteOverlay) {
+            dlg.close();
+            return;
+          }
+          dlg.classList.add('closing');
+          const done = function () {
+            dlg.classList.remove('closing');
+            dlg.close();
+          };
+          dlg.addEventListener('transitionend', done, { once: true });
+          setTimeout(done, 240);
+        }
+
+        openBtn.addEventListener('click', function () {
+          dialog.showModal();
+        });
+        closeBtn.addEventListener('click', function () {
+          closeTopLayer(dialog);
+        });
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+          dialog.addEventListener('click', function (event) {
+            if (event.target === dialog) closeTopLayer(dialog);
+          });
+        }
+
+        const form = document.getElementById('ai-form');
+        const output = document.getElementById('ai-output');
+        const submit = document.getElementById('ai-submit');
+        form.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const model = document.getElementById('ai-model').value;
+          const prompt = document.getElementById('ai-prompt').value.trim();
+          if (!prompt) return;
+          submit.disabled = true;
+          submit.textContent = 'Synthesizing…';
+          output.hidden = false;
+          output.textContent = 'Routing to Firebase Cloud Functions (' + model + ')…';
+          try {
+            const res = await fetch('/v1/ai/generate', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                model: model,
+                fast: model === 'gemini-3.5-flash-lite',
+                systemInstruction: 'Synthesize into 3 crisp Supr executive bullets: Priority Focus, Connected #Tags, and Next Commitment.',
+                prompt: prompt
+              })
+            });
+            const data = await res.json();
+            output.textContent = res.ok
+              ? '[' + (data.model || model) + ']\n' + (data.text || '')
+              : 'Error: ' + (data.error || res.status);
+          } catch (err) {
+            output.textContent = 'Network error: ' + err.message;
+          } finally {
+            submit.disabled = false;
+            submit.textContent = 'Synthesize Pulse';
+          }
         });
       })();
     </script>

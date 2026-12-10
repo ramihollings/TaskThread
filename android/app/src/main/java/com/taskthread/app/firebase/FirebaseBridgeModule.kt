@@ -1,0 +1,536 @@
+package com.taskthread.app.firebase
+
+import android.os.Bundle
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.module.annotations.ReactModule
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.FirebaseApp
+import com.google.firebase.ai.FirebaseAI
+import com.google.firebase.ai.type.Content
+import com.google.firebase.ai.type.GenerativeBackend
+import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.UserProfileChangeRequest
+import com.google.firebase.crashlytics.FirebaseCrashlytics
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
+import com.google.firebase.remoteconfig.FirebaseRemoteConfig
+import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
+import com.taskthread.app.BuildConfig
+import com.taskthread.app.R
+import com.taskthread.app.specs.NativeFirebaseBridgeSpec
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * First-party Native Firebase Bridge for Task Thread (project: task-thread-e8aad).
+ *
+ * Bridges Firebase Auth, Cloud Firestore, Firebase AI Logic (Gemini 4),
+ * Firebase Remote Config, Firebase Crashlytics, and Google Analytics for Firebase.
+ *
+ * PRIVACY INVARIANT:
+ * Telemetry (Crashlytics & Analytics) starts disabled in AndroidManifest.xml and
+ * in [telemetryEnabled] until JS explicitly enables it when PrivacyStore confirms
+ * "Stay on this device" (`localOnly`) is turned off.
+ */
+@ReactModule(name = NativeFirebaseBridgeSpec.NAME)
+class FirebaseBridgeModule(reactContext: ReactApplicationContext) :
+    NativeFirebaseBridgeSpec(reactContext) {
+
+  private val io = Executors.newCachedThreadPool()
+
+  @Volatile
+  private var telemetryEnabled: Boolean = false
+
+  private fun isFirebaseInitialized(): Boolean {
+    return try {
+      FirebaseApp.getApps(reactApplicationContext).isNotEmpty()
+    } catch (_: Throwable) {
+      false
+    }
+  }
+
+  private fun requireInitialized(promise: Promise): Boolean {
+    if (!isFirebaseInitialized()) {
+      promise.reject(
+        "E_FIREBASE_UNCONFIGURED",
+        "FirebaseApp is not initialized on this build (missing google-services.json)."
+      )
+      return false
+    }
+    return true
+  }
+
+  private fun serializeUser(user: FirebaseUser, fallbackProvider: String): String {
+    val provider = when {
+      user.isAnonymous -> "anonymous"
+      user.providerData.any { it.providerId == "google.com" } -> "google"
+      user.providerData.any { it.providerId == "phone" } -> "phone"
+      user.providerData.any { it.providerId == "github.com" } -> "github"
+      user.providerData.any { it.providerId == "password" } -> "password"
+      else -> fallbackProvider
+    }
+    return JSONObject().apply {
+      put("uid", user.uid)
+      put("email", user.email ?: JSONObject.NULL)
+      put("phoneNumber", user.phoneNumber ?: JSONObject.NULL)
+      put("displayName", user.displayName ?: JSONObject.NULL)
+      put("photoURL", user.photoUrl?.toString() ?: JSONObject.NULL)
+      put("emailVerified", user.isEmailVerified)
+      put("provider", provider)
+    }.toString()
+  }
+
+  override fun getStatusJson(promise: Promise) {
+    io.execute {
+      try {
+        val initialized = isFirebaseInitialized()
+        val json = JSONObject().apply {
+          put("available", true)
+          put("initialized", initialized)
+          put("telemetryEnabled", telemetryEnabled)
+          put("appCheckMode", if (BuildConfig.DEBUG) "debug" else "play_integrity")
+          if (initialized) {
+            val app = FirebaseApp.getInstance()
+            put("projectId", app.options.projectId ?: "task-thread-e8aad")
+            put("applicationId", app.options.applicationId ?: "")
+            val currentUser = FirebaseAuth.getInstance().currentUser
+            if (currentUser != null) {
+              put("currentUser", JSONObject(serializeUser(currentUser, "anonymous")))
+            } else {
+              put("currentUser", JSONObject.NULL)
+            }
+          } else {
+            put("projectId", "task-thread-e8aad")
+            put("currentUser", JSONObject.NULL)
+          }
+        }
+        promise.resolve(json.toString())
+      } catch (e: Exception) {
+        promise.reject("E_FIREBASE_STATUS", e.message ?: "Failed to inspect Firebase status", e)
+      }
+    }
+  }
+
+  override fun setTelemetryEnabled(enabled: Boolean, promise: Promise) {
+    io.execute {
+      telemetryEnabled = enabled
+      if (isFirebaseInitialized()) {
+        try {
+          FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(enabled)
+          FirebaseAnalytics.getInstance(reactApplicationContext)
+            .setAnalyticsCollectionEnabled(enabled)
+        } catch (_: Throwable) {
+          // Never fail startup if telemetry toggle encounters a restricted device profile.
+        }
+      }
+      promise.resolve(enabled)
+    }
+  }
+
+  override fun signInAnonymously(promise: Promise) {
+    if (!requireInitialized(promise)) return
+    io.execute {
+      try {
+        val result = Tasks.await(FirebaseAuth.getInstance().signInAnonymously(), 20, TimeUnit.SECONDS)
+        val user = result.user ?: throw IllegalStateException("Anonymous sign-in returned null user")
+        if (telemetryEnabled) {
+          FirebaseCrashlytics.getInstance().setUserId(user.uid)
+        }
+        promise.resolve(serializeUser(user, "anonymous"))
+      } catch (e: Exception) {
+        promise.reject("E_AUTH_ANON", e.message ?: "Anonymous sign-in failed", e)
+      }
+    }
+  }
+
+  override fun signUpWithEmail(
+    email: String,
+    password: String,
+    displayName: String,
+    promise: Promise
+  ) {
+    if (!requireInitialized(promise)) return
+    io.execute {
+      try {
+        val auth = FirebaseAuth.getInstance()
+        val result = Tasks.await(
+          auth.createUserWithEmailAndPassword(email.trim(), password),
+          20,
+          TimeUnit.SECONDS
+        )
+        val user = result.user ?: throw IllegalStateException("Email sign-up returned null user")
+        if (displayName.isNotBlank()) {
+          val profileUpdates = UserProfileChangeRequest.Builder()
+            .setDisplayName(displayName.trim())
+            .build()
+          Tasks.await(user.updateProfile(profileUpdates), 10, TimeUnit.SECONDS)
+        }
+        if (telemetryEnabled) {
+          FirebaseCrashlytics.getInstance().setUserId(user.uid)
+        }
+        promise.resolve(serializeUser(auth.currentUser ?: user, "password"))
+      } catch (e: Exception) {
+        promise.reject("E_AUTH_SIGNUP", e.message ?: "Email sign-up failed", e)
+      }
+    }
+  }
+
+  override fun signInWithEmail(email: String, password: String, promise: Promise) {
+    if (!requireInitialized(promise)) return
+    io.execute {
+      try {
+        val result = Tasks.await(
+          FirebaseAuth.getInstance().signInWithEmailAndPassword(email.trim(), password),
+          20,
+          TimeUnit.SECONDS
+        )
+        val user = result.user ?: throw IllegalStateException("Email sign-in returned null user")
+        if (telemetryEnabled) {
+          FirebaseCrashlytics.getInstance().setUserId(user.uid)
+        }
+        promise.resolve(serializeUser(user, "password"))
+      } catch (e: Exception) {
+        promise.reject("E_AUTH_SIGNIN", e.message ?: "Email sign-in failed", e)
+      }
+    }
+  }
+
+  override fun signInWithGoogleIdToken(idToken: String, promise: Promise) {
+    if (!requireInitialized(promise)) return
+    io.execute {
+      try {
+        val credential = GoogleAuthProvider.getCredential(idToken, null)
+        val result = Tasks.await(
+          FirebaseAuth.getInstance().signInWithCredential(credential),
+          20,
+          TimeUnit.SECONDS
+        )
+        val user = result.user ?: throw IllegalStateException("Google sign-in returned null user")
+        if (telemetryEnabled) {
+          FirebaseCrashlytics.getInstance().setUserId(user.uid)
+        }
+        promise.resolve(serializeUser(user, "google"))
+      } catch (e: Exception) {
+        promise.reject("E_AUTH_GOOGLE", e.message ?: "Google credential sign-in failed", e)
+      }
+    }
+  }
+
+  override fun sendPasswordReset(email: String, promise: Promise) {
+    if (!requireInitialized(promise)) return
+    io.execute {
+      try {
+        Tasks.await(
+          FirebaseAuth.getInstance().sendPasswordResetEmail(email.trim()),
+          15,
+          TimeUnit.SECONDS
+        )
+        promise.resolve(true)
+      } catch (e: Exception) {
+        promise.reject("E_AUTH_RESET", e.message ?: "Password reset failed", e)
+      }
+    }
+  }
+
+  override fun getIdToken(forceRefresh: Boolean, promise: Promise) {
+    if (!isFirebaseInitialized()) {
+      promise.resolve(null)
+      return
+    }
+    io.execute {
+      try {
+        val user = FirebaseAuth.getInstance().currentUser
+        if (user == null) {
+          promise.resolve(null)
+          return@execute
+        }
+        val tokenResult = Tasks.await(user.getIdToken(forceRefresh), 15, TimeUnit.SECONDS)
+        promise.resolve(tokenResult.token)
+      } catch (_: Exception) {
+        promise.resolve(null)
+      }
+    }
+  }
+
+  override fun signOut(promise: Promise) {
+    if (!isFirebaseInitialized()) {
+      promise.resolve(true)
+      return
+    }
+    io.execute {
+      try {
+        FirebaseAuth.getInstance().signOut()
+        promise.resolve(true)
+      } catch (e: Exception) {
+        promise.reject("E_AUTH_SIGNOUT", e.message ?: "Sign-out failed", e)
+      }
+    }
+  }
+
+  override fun firestoreSetDoc(
+    collectionPath: String,
+    docId: String,
+    dataJson: String,
+    promise: Promise
+  ) {
+    if (!requireInitialized(promise)) return
+    io.execute {
+      try {
+        val map = jsonObjectToMap(JSONObject(dataJson))
+        Tasks.await(
+          FirebaseFirestore.getInstance()
+            .collection(collectionPath)
+            .document(docId)
+            .set(map, SetOptions.merge()),
+          20,
+          TimeUnit.SECONDS
+        )
+        promise.resolve(true)
+      } catch (e: Exception) {
+        promise.reject("E_FIRESTORE_SET", e.message ?: "Firestore write failed", e)
+      }
+    }
+  }
+
+  override fun firestoreGetDoc(collectionPath: String, docId: String, promise: Promise) {
+    if (!requireInitialized(promise)) return
+    io.execute {
+      try {
+        val snap = Tasks.await(
+          FirebaseFirestore.getInstance()
+            .collection(collectionPath)
+            .document(docId)
+            .get(),
+          20,
+          TimeUnit.SECONDS
+        )
+        if (!snap.exists() || snap.data == null) {
+          promise.resolve(null)
+          return@execute
+        }
+        promise.resolve(valueToJson(snap.data).toString())
+      } catch (e: Exception) {
+        promise.reject("E_FIRESTORE_GET", e.message ?: "Firestore read failed", e)
+      }
+    }
+  }
+
+  override fun firestoreDeleteDoc(collectionPath: String, docId: String, promise: Promise) {
+    if (!requireInitialized(promise)) return
+    io.execute {
+      try {
+        Tasks.await(
+          FirebaseFirestore.getInstance()
+            .collection(collectionPath)
+            .document(docId)
+            .delete(),
+          20,
+          TimeUnit.SECONDS
+        )
+        promise.resolve(true)
+      } catch (e: Exception) {
+        promise.reject("E_FIRESTORE_DELETE", e.message ?: "Firestore delete failed", e)
+      }
+    }
+  }
+
+  override fun fetchRemoteConfig(promise: Promise) {
+    if (!requireInitialized(promise)) return
+    io.execute {
+      try {
+        val rc = FirebaseRemoteConfig.getInstance()
+        val settings = FirebaseRemoteConfigSettings.Builder()
+          .setMinimumFetchIntervalInSeconds(if (BuildConfig.DEBUG) 30L else 3600L)
+          .build()
+        Tasks.await(rc.setConfigSettingsAsync(settings), 10, TimeUnit.SECONDS)
+        Tasks.await(rc.setDefaultsAsync(R.xml.remote_config_defaults), 10, TimeUnit.SECONDS)
+        val activated = try {
+          Tasks.await(rc.fetchAndActivate(), 12, TimeUnit.SECONDS)
+        } catch (_: Exception) {
+          false
+        }
+        val payload = JSONObject().apply {
+          put("activated", activated)
+          put("gemini_primary_model", rc.getString("gemini_primary_model").ifBlank { "gemini-4-hydrogen" })
+          put("gemini_fast_model", rc.getString("gemini_fast_model").ifBlank { "gemini-3.5-flash-lite" })
+          put("hybrid_cloud_ai_enabled", rc.getBoolean("hybrid_cloud_ai_enabled"))
+          put("featured_hub_pack_id", rc.getString("featured_hub_pack_id"))
+          put("recommended_local_gguf", rc.getString("recommended_local_gguf"))
+        }
+        promise.resolve(payload.toString())
+      } catch (e: Exception) {
+        promise.reject("E_REMOTE_CONFIG", e.message ?: "Remote Config fetch failed", e)
+      }
+    }
+  }
+
+  override fun generateGeminiContent(
+    modelName: String,
+    systemInstruction: String,
+    prompt: String,
+    promise: Promise
+  ) {
+    if (!requireInitialized(promise)) return
+    io.execute {
+      try {
+        val targetModel = modelName.trim().ifBlank { "gemini-4-hydrogen" }
+        val ai = FirebaseAI.getInstance(GenerativeBackend.googleAI(), true)
+        val model = if (systemInstruction.isNotBlank()) {
+          val sysContent = Content.Builder().addText(systemInstruction.trim()).build()
+          ai.generativeModel(modelName = targetModel, systemInstruction = sysContent)
+        } else {
+          ai.generativeModel(modelName = targetModel)
+        }
+        val response = runBlocking {
+          model.generateContent(prompt)
+        }
+        val result = JSONObject().apply {
+          put("text", response.text ?: "")
+          put("model", targetModel)
+          put("source", "firebase-ai-logic-native")
+        }
+        promise.resolve(result.toString())
+      } catch (e: Exception) {
+        promise.reject("E_FIREBASE_AI", e.message ?: "Firebase AI Logic generation failed", e)
+      }
+    }
+  }
+
+  override fun logAnalyticsEvent(name: String, paramsJson: String) {
+    if (!telemetryEnabled || !isFirebaseInitialized()) return
+    io.execute {
+      try {
+        val safeName = name.trim().lowercase().replace(Regex("[^a-z0-9_]"), "_").take(40)
+        if (safeName.isEmpty()) return@execute
+        val bundle = Bundle()
+        if (paramsJson.isNotBlank()) {
+          val obj = JSONObject(paramsJson)
+          val keys = obj.keys()
+          while (keys.hasNext()) {
+            val k = keys.next().replace(Regex("[^a-zA-Z0-9_]"), "_").take(40)
+            when (val v = obj.opt(k)) {
+              is Boolean -> bundle.putString(k, v.toString())
+              is Int -> bundle.putLong(k, v.toLong())
+              is Long -> bundle.putLong(k, v)
+              is Double -> bundle.putDouble(k, v)
+              is String -> bundle.putString(k, v.take(100))
+            }
+          }
+        }
+        FirebaseAnalytics.getInstance(reactApplicationContext).logEvent(safeName, bundle)
+      } catch (_: Throwable) {
+        // Ignore analytics serialization errors
+      }
+    }
+  }
+
+  override fun logScreenView(screenName: String) {
+    if (!telemetryEnabled || !isFirebaseInitialized()) return
+    io.execute {
+      try {
+        val bundle = Bundle().apply {
+          putString(FirebaseAnalytics.Param.SCREEN_NAME, screenName.take(100))
+          putString(FirebaseAnalytics.Param.SCREEN_CLASS, "ReactNavigation")
+        }
+        FirebaseAnalytics.getInstance(reactApplicationContext)
+          .logEvent(FirebaseAnalytics.Event.SCREEN_VIEW, bundle)
+      } catch (_: Throwable) {
+        // Ignore screen logging errors
+      }
+    }
+  }
+
+  override fun recordNonFatalError(stage: String, message: String, stack: String) {
+    if (!telemetryEnabled || !isFirebaseInitialized()) return
+    io.execute {
+      try {
+        val crashlytics = FirebaseCrashlytics.getInstance()
+        if (stage.isNotBlank()) {
+          crashlytics.setCustomKey("startup_stage", stage.take(100))
+        }
+        if (stack.isNotBlank()) {
+          crashlytics.log(stack.take(2000))
+        }
+        crashlytics.recordException(RuntimeException("[JS:$stage] ${message.take(500)}"))
+      } catch (_: Throwable) {
+        // Diagnostic must never throw
+      }
+    }
+  }
+
+  override fun setStartupStage(stage: String) {
+    if (!telemetryEnabled || !isFirebaseInitialized()) return
+    io.execute {
+      try {
+        val crashlytics = FirebaseCrashlytics.getInstance()
+        crashlytics.setCustomKey("startup_stage", stage.take(100))
+        crashlytics.log("stage:$stage")
+      } catch (_: Throwable) {
+        // Diagnostic must never throw
+      }
+    }
+  }
+
+  private fun jsonObjectToMap(obj: JSONObject): Map<String, Any?> {
+    val map = LinkedHashMap<String, Any?>()
+    val keys = obj.keys()
+    while (keys.hasNext()) {
+      val key = keys.next()
+      val value = obj.opt(key)
+      map[key] = when {
+        value == null || value === JSONObject.NULL -> null
+        value is JSONObject -> jsonObjectToMap(value)
+        value is JSONArray -> jsonArrayToList(value)
+        else -> value
+      }
+    }
+    return map
+  }
+
+  private fun jsonArrayToList(arr: JSONArray): List<Any?> {
+    val list = ArrayList<Any?>(arr.length())
+    for (i in 0 until arr.length()) {
+      val value = arr.opt(i)
+      list.add(
+        when {
+          value == null || value === JSONObject.NULL -> null
+          value is JSONObject -> jsonObjectToMap(value)
+          value is JSONArray -> jsonArrayToList(value)
+          else -> value
+        }
+      )
+    }
+    return list
+  }
+
+  private fun valueToJson(value: Any?): Any {
+    return when (value) {
+      null -> JSONObject.NULL
+      is Map<*, *> -> {
+        val obj = JSONObject()
+        for ((k, v) in value) {
+          if (k != null) {
+            obj.put(k.toString(), valueToJson(v))
+          }
+        }
+        obj
+      }
+      is Iterable<*> -> {
+        val arr = JSONArray()
+        for (item in value) {
+          arr.put(valueToJson(item))
+        }
+        arr
+      }
+      is Number, is Boolean, is String -> value
+      else -> value.toString()
+    }
+  }
+}

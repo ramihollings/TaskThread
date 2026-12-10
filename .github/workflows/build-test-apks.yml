@@ -108,7 +108,7 @@ jobs:
 
       - name: Build Standalone Play Test APK
         env:
-          APP_RELEASE_VERSION_CODE: '4002'
+          APP_RELEASE_VERSION_CODE: '4003'
           APP_RELEASE_STORE_FILE: ${{ github.workspace }}/android/app/debug.keystore
           APP_RELEASE_STORE_PASSWORD: 'android'
           APP_RELEASE_KEY_ALIAS: 'androiddebugkey'
@@ -141,7 +141,7 @@ jobs:
 
       - name: Build & Attach Standalone Sideload Test APK
         env:
-          APP_RELEASE_VERSION_CODE: '4002'
+          APP_RELEASE_VERSION_CODE: '4003'
           APP_RELEASE_STORE_FILE: ${{ github.workspace }}/android/app/debug.keystore
           APP_RELEASE_STORE_PASSWORD: 'android'
           APP_RELEASE_KEY_ALIAS: 'androiddebugkey'

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        var saved = localStorage.getItem('supr-theme');
+        var scheme = saved === 'light' ? 'light' : 'dark';
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.content = scheme;
+        if (scheme === 'light') {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+    <title>Task Thread · Multiplayer Shared Project</title>
+    <link rel="stylesheet" href="/supr.css" />
+  </head>
+  <body>
+    <div class="supr-light-flash" id="light-flash"></div>
+    <main class="supr-shell">
+      <header class="supr-topbar">
+        <a class="supr-brand" href="/">
+          <span class="supr-brand-dot"></span>
+          <span>Task Thread · Shared Project</span>
+        </a>
+        <nav class="supr-nav" aria-label="Project controls">
+          <a class="supr-btn supr-btn-sm" href="/hub">Thread Hub</a>
+          <button class="supr-btn supr-btn-sm supr-btn-pill" id="theme-toggle" type="button">
+            Dark · Cobalt
+          </button>
+        </nav>
+      </header>
+
+      <section class="supr-hero">
+        <img class="supr-hero-art" src="/assets/supr-cobalt-aurora.jpg" alt="" />
+        <div class="supr-hero-content">
+          <div class="supr-eyebrow" id="project-members">Multiplayer Workspace</div>
+          <h1 class="supr-h1" id="project-title">Loading Shared Project…</h1>
+          <p class="supr-muted" id="project-summary"></p>
+        </div>
+      </section>
+
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="project-title">
+        <table class="supr-table">
+          <thead>
+            <tr>
+              <th scope="col">Task</th>
+              <th scope="col">Status</th>
+              <th scope="col">Details</th>
+            </tr>
+          </thead>
+          <tbody id="project-tasks"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        const root = document.documentElement;
+        const meta = document.querySelector('meta[name="color-scheme"]');
+        const btn = document.getElementById('theme-toggle');
+        const flash = document.getElementById('light-flash');
+        function syncLabel() {
+          btn.textContent = root.getAttribute('data-theme') === 'light' ? 'Light · Cobalt' : 'Dark · Cobalt';
+        }
+        syncLabel();
+        btn.addEventListener('click', function () {
+          const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+          flash.classList.add('active');
+          if (meta) meta.content = next;
+          if (next === 'light') root.setAttribute('data-theme', 'light');
+          else root.removeAttribute('data-theme');
+          localStorage.setItem('supr-theme', next);
+          syncLabel();
+          setTimeout(function () { flash.classList.remove('active'); }, 320);
+        });
+      })();
+
+      (async function () {
+        const parts = location.pathname.split('/').filter(Boolean);
+        const projectId = parts[1] || new URLSearchParams(location.search).get('id') || 'demo';
+        let envelope = {
+          projectId: projectId,
+          memberIds: ['@local.thread'],
+          project: { id: projectId, name: 'Task Thread Multiplayer Launch', summary: 'Shared tasks & resources synced via Firebase Firestore (/v1/projects/:id).' },
+          tasks: [
+            { title: 'Verify Android v0.40.1 APK with Living ThreadAvatar & Native Firebase Bridge', status: 'in_progress', notes: 'Play + Sideload variants' },
+            { title: 'Review 2026 Market Positioning & Hybrid Gemini 4 Pro Tier', status: 'todo', notes: 'Local-first privacy moat + MCP DLC' }
+          ]
+        };
+        try {
+          const res = await fetch('/v1/projects/' + encodeURIComponent(projectId));
+          if (res.ok) envelope = await res.json();
+        } catch (_) {}
+
+        const proj = envelope.project || {};
+        document.getElementById('project-members').textContent =
+          'Shared Project · ' + ((envelope.memberIds || []).join(' · ') || 'Collaborative');
+        document.getElementById('project-title').textContent = proj.name || proj.title || 'Shared Project';
+        document.getElementById('project-summary').textContent = proj.summary || proj.description || '';
+
+        const tbody = document.getElementById('project-tasks');
+        (envelope.tasks || []).forEach(function (t) {
+          const tr = document.createElement('tr');
+          const th = document.createElement('th');
+          th.scope = 'row';
+          th.textContent = t.title || 'Task';
+
+          const tdStatus = document.createElement('td');
+          tdStatus.setAttribute('data-label', 'Status');
+          const badge = document.createElement('span');
+          badge.className = 'supr-badge';
+          badge.textContent = String(t.status || 'todo').replace('_', ' ').toUpperCase();
+          tdStatus.appendChild(badge);
+
+          const tdNotes = document.createElement('td');
+          tdNotes.setAttribute('data-label', 'Details');
+          tdNotes.className = 'supr-muted';
+          tdNotes.textContent = t.notes || t.description || '—';
+
+          tr.append(th, tdStatus, tdNotes);
+          tbody.appendChild(tr);
+        });
+      })();
+    </script>
+  </body>
+</html>

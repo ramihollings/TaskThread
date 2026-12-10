@@ -3,7 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Task Thread · Live Space (Supr UI)</title>
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        var saved = localStorage.getItem('supr-theme');
+        var scheme = saved === 'light' ? 'light' : 'dark';
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.content = scheme;
+        if (scheme === 'light') {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+    <title>Task Thread · Live Collaborative Space</title>
     <link rel="stylesheet" href="/supr.css" />
   </head>
   <body>
@@ -14,9 +26,12 @@
           <span class="supr-brand-dot"></span>
           <span>Task Thread · Live Space</span>
         </a>
-        <button class="supr-btn supr-btn-pill" id="theme-toggle" type="button">
-          Dark · Cobalt
-        </button>
+        <nav class="supr-nav" aria-label="Space controls">
+          <a class="supr-btn supr-btn-sm" href="/hub">Thread Hub</a>
+          <button class="supr-btn supr-btn-sm supr-btn-pill" id="theme-toggle" type="button">
+            Dark · Cobalt
+          </button>
+        </nav>
       </header>
 
       <section class="supr-hero">
@@ -28,10 +43,33 @@
         </div>
       </section>
 
-      <section class="supr-grid" id="rows"></section>
+      <div class="supr-toolbar">
+        <span class="supr-muted" id="row-count"></span>
+        <div class="supr-nav" role="group" aria-label="View layout">
+          <button class="supr-btn supr-btn-sm" id="view-table" aria-pressed="true" type="button">Table View</button>
+          <button class="supr-btn supr-btn-sm" id="view-cards" aria-pressed="false" type="button">Card Grid</button>
+        </div>
+      </div>
 
-      <form id="add-form" hidden style="display: flex; gap: 12px; margin-top: 20px;">
-        <input class="supr-input" id="item-input" placeholder="Add a collaborative item…" maxlength="200" required />
+      <!-- Container-Query Responsive Data Table (`@container (width < 600px)`) -->
+      <div class="table-wrapper" id="table-region" tabindex="0" role="region" aria-labelledby="space-title">
+        <table class="supr-table">
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col">Status</th>
+              <th scope="col">Details</th>
+            </tr>
+          </thead>
+          <tbody id="table-rows"></tbody>
+        </table>
+      </div>
+
+      <section class="supr-grid" id="card-rows" hidden></section>
+
+      <form id="add-form" hidden style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px;">
+        <input class="supr-input" id="item-input" placeholder="Add a collaborative item…" maxlength="200" required style="flex: 2; min-width: 220px;" />
+        <input class="supr-input" id="detail-input" placeholder="Optional detail or @owner…" maxlength="200" style="flex: 2; min-width: 180px;" />
         <button class="supr-btn supr-btn-primary" type="submit">Add item</button>
       </form>
     </main>
@@ -39,87 +77,142 @@
     <script>
       (function () {
         const root = document.documentElement;
+        const meta = document.querySelector('meta[name="color-scheme"]');
         const btn = document.getElementById('theme-toggle');
         const flash = document.getElementById('light-flash');
-        if (localStorage.getItem('supr-theme') === 'light') {
-          root.setAttribute('data-theme', 'light');
-          btn.textContent = 'Light · Cobalt';
+        function syncLabel() {
+          btn.textContent = root.getAttribute('data-theme') === 'light' ? 'Light · Cobalt' : 'Dark · Cobalt';
         }
+        syncLabel();
         btn.addEventListener('click', function () {
           const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
           flash.classList.add('active');
-          if (next === 'light') {
-            root.setAttribute('data-theme', 'light');
-            btn.textContent = 'Light · Cobalt';
-          } else {
-            root.removeAttribute('data-theme');
-            btn.textContent = 'Dark · Cobalt';
-          }
+          if (meta) meta.content = next;
+          if (next === 'light') root.setAttribute('data-theme', 'light');
+          else root.removeAttribute('data-theme');
           localStorage.setItem('supr-theme', next);
+          syncLabel();
           setTimeout(function () { flash.classList.remove('active'); }, 320);
         });
       })();
 
       (async function () {
+        const tableRegion = document.getElementById('table-region');
+        const cardRows = document.getElementById('card-rows');
+        const viewTableBtn = document.getElementById('view-table');
+        const viewCardsBtn = document.getElementById('view-cards');
+
+        viewTableBtn.addEventListener('click', function () {
+          viewTableBtn.setAttribute('aria-pressed', 'true');
+          viewCardsBtn.setAttribute('aria-pressed', 'false');
+          tableRegion.hidden = false;
+          cardRows.hidden = true;
+        });
+        viewCardsBtn.addEventListener('click', function () {
+          viewCardsBtn.setAttribute('aria-pressed', 'true');
+          viewTableBtn.setAttribute('aria-pressed', 'false');
+          tableRegion.hidden = true;
+          cardRows.hidden = false;
+        });
+
         const parts = location.pathname.split('/').filter(Boolean);
-        const spaceId = parts[1] || new URLSearchParams(location.search).get('id');
-        if (!spaceId) {
-          document.getElementById('space-title').textContent = 'Select a Space link to view';
-          return;
-        }
-        const res = await fetch('/v1/spaces/' + encodeURIComponent(spaceId));
-        if (!res.ok) {
-          document.getElementById('space-title').textContent = 'Space unavailable';
-          return;
-        }
-        const space = await res.json();
+        const spaceId = parts[1] || new URLSearchParams(location.search).get('id') || 'demo-release-radar';
+        let space = {
+          id: spaceId,
+          name: 'Task Thread v0.40.1 Release Radar',
+          kind: 'board',
+          visibility: 'collaborative',
+          description: 'Live collaborative Space synced via Cloud Firestore & Firebase Hosting.',
+          data: [
+            { title: 'Native Android FirebaseBridgeModule (Auth, Firestore, AI Logic, App Check)', status: 'Done', detail: 'firebase-bom:34.2.0 Kotlin 2.1 bridge' },
+            { title: 'Gemini 4 Hybrid Cloud Pulse (gemini-4-hydrogen + gemini-3.5-flash-lite)', status: 'Done', detail: 'PrivacyStore gated local-first router' },
+            { title: 'Modern Web Guidance responsive @container Space & Project boards', status: 'Live', detail: 'task-thread-e8aad.web.app' }
+          ]
+        };
+
+        try {
+          const res = await fetch('/v1/spaces/' + encodeURIComponent(spaceId));
+          if (res.ok) {
+            space = await res.json();
+          }
+        } catch (_) {}
+
         document.getElementById('kind-label').textContent =
           'Supr Space · ' + (space.kind || 'Board').toUpperCase() + ' · ' + (space.visibility || 'unlisted');
         document.getElementById('space-title').textContent = space.name || 'Space';
         document.getElementById('space-desc').textContent = space.description || '';
-        const container = document.getElementById('rows');
+
+        const tbody = document.getElementById('table-rows');
         function renderRows(list) {
-          container.innerHTML = '';
-          (list || []).forEach(function (row, idx) {
+          const rows = Array.isArray(list) ? list : [];
+          document.getElementById('row-count').textContent = rows.length + (rows.length === 1 ? ' item' : ' items');
+          tbody.innerHTML = '';
+          cardRows.innerHTML = '';
+
+          rows.forEach(function (row, idx) {
+            // 1. Semantic Sticky + Container-Query Table Row
+            const tr = document.createElement('tr');
+            const th = document.createElement('th');
+            th.scope = 'row';
+            th.textContent = row.title || 'Untitled';
+
+            const tdStatus = document.createElement('td');
+            tdStatus.setAttribute('data-label', 'Status');
+            const badge = document.createElement('span');
+            badge.className = 'supr-badge';
+            badge.textContent = row.status || 'Open';
+            tdStatus.appendChild(badge);
+
+            const tdDetail = document.createElement('td');
+            tdDetail.setAttribute('data-label', 'Details');
+            tdDetail.className = 'supr-muted';
+            tdDetail.textContent = row.detail || '—';
+
+            tr.append(th, tdStatus, tdDetail);
+            tbody.appendChild(tr);
+
+            // 2. Supr Card Grid Item
             const card = document.createElement('article');
             card.className = 'supr-card';
             card.style.animationDelay = (idx * 35) + 'ms';
-            if (row.status) {
-              const badge = document.createElement('span');
-              badge.className = 'supr-badge';
-              badge.style.alignSelf = 'flex-start';
-              badge.textContent = row.status;
-              card.appendChild(badge);
-            }
+            const cBadge = badge.cloneNode(true);
+            cBadge.style.alignSelf = 'flex-start';
             const title = document.createElement('strong');
             title.style.fontSize = '16px';
             title.textContent = row.title || '';
-            card.appendChild(title);
+            card.append(cBadge, title);
             if (row.detail) {
               const detail = document.createElement('p');
               detail.className = 'supr-muted';
               detail.textContent = row.detail;
               card.appendChild(detail);
             }
-            container.appendChild(card);
+            cardRows.appendChild(card);
           });
         }
+
         renderRows(space.data);
+
         if (space.visibility === 'collaborative') {
           const form = document.getElementById('add-form');
           form.hidden = false;
           form.addEventListener('submit', async function (e) {
             e.preventDefault();
             const input = document.getElementById('item-input');
+            const detailInput = document.getElementById('detail-input');
             const title = input.value.trim();
+            const detail = detailInput.value.trim();
             if (!title) return;
-            space.data = [{title, status: 'Web'}].concat(space.data || []).slice(0, 50);
+            space.data = [{ title: title, detail: detail || 'Added via Web Space', status: 'Web' }]
+              .concat(space.data || [])
+              .slice(0, 50);
             input.value = '';
+            detailInput.value = '';
             renderRows(space.data);
             await fetch('/v1/spaces/' + encodeURIComponent(spaceId), {
               method: 'PUT',
-              headers: {'Content-Type': 'application/json'},
-              body: JSON.stringify({space, visibility: space.visibility}),
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ space: space, visibility: space.visibility })
             });
           });
         }

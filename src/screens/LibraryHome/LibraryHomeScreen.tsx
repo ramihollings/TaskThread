@@ -42,6 +42,7 @@ export const LibraryHomeScreen: React.FC = observer(() => {
 
   useEffect(() => {
     void threadHubStore.load();
+    void threadHubStore.refreshFirebaseBridge();
   }, []);
 
   const installHubItem = async (item: HubItem) => {
@@ -411,6 +412,30 @@ export const LibraryHomeScreen: React.FC = observer(() => {
             <View style={styles.chipRow}>
               <SuprButton
                 size="sm"
+                variant="primary"
+                icon={
+                  <Icon
+                    name="sparkles"
+                    size={15}
+                    color={supr.colors.brandForeground}
+                  />
+                }
+                onPress={() => {
+                  void threadHubStore
+                    .runHybridGeminiBrief()
+                    .then(res => {
+                      setHubNotice(
+                        `Synthesized pulse via ${res.model} (${res.source}).`,
+                      );
+                    })
+                    .catch(e => {
+                      setHubNotice(e instanceof Error ? e.message : String(e));
+                    });
+                }}>
+                Gemini 4 Hybrid Pulse
+              </SuprButton>
+              <SuprButton
+                size="sm"
                 variant="secondary"
                 icon={
                   <Icon
@@ -437,6 +462,34 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                 {showPolicyDetails ? 'Hide Policy & Docs' : 'Policy & Docs'}
               </SuprButton>
             </View>
+
+            {threadHubStore.lastHybridBrief ? (
+              <SuprCard
+                raised
+                style={{padding: supr.spacing[3], gap: supr.spacing[2]}}>
+                <Text
+                  style={{
+                    color: supr.colors.brand,
+                    fontSize: supr.typography.sizes.xs.fontSize,
+                    lineHeight: supr.typography.sizes.xs.lineHeight,
+                    fontWeight: supr.typography.weights.semibold,
+                  }}>
+                  {threadHubStore.lastHybridBrief.model.toUpperCase()} ·{' '}
+                  {threadHubStore.lastHybridBrief.source ===
+                  'firebase-ai-logic-native'
+                    ? 'FIREBASE AI LOGIC'
+                    : 'CLOUD FUNCTIONS'}
+                </Text>
+                <Text
+                  style={{
+                    color: supr.colors.text,
+                    fontSize: supr.typography.sizes.xs.fontSize,
+                    lineHeight: supr.typography.sizes.xs.lineHeight,
+                  }}>
+                  {threadHubStore.lastHybridBrief.text}
+                </Text>
+              </SuprCard>
+            ) : null}
 
             {showPolicyDetails ? (
               <SuprCard style={{gap: supr.spacing[2]}}>
@@ -501,6 +554,18 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                   ? ` · ${threadHubStore.user.phoneNumber}`
                   : ''}
               </Text>
+              <Text
+                style={{
+                  color: supr.colors.brand,
+                  fontSize: supr.typography.sizes.xs.fontSize,
+                  lineHeight: supr.typography.sizes.xs.lineHeight,
+                }}>
+                Firebase ({threadHubStore.bridgeStatus.projectId}):{' '}
+                {threadHubStore.bridgeStatus.initialized
+                  ? `Native Android SDK · App Check (${threadHubStore.bridgeStatus.appCheckMode})`
+                  : 'Cloud REST & Local-First Ready'}{' '}
+                · Model: {threadHubStore.remoteConfig.gemini_primary_model}
+              </Text>
               <View style={styles.chipRow}>
                 <SuprButton
                   size="sm"
@@ -536,6 +601,18 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                     setAuthMode(m => (m === 'phone' ? 'none' : 'phone'))
                   }>
                   Phone OTP
+                </SuprButton>
+                <SuprButton
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => {
+                    void threadHubStore.refreshFirebaseBridge().then(st => {
+                      setHubNotice(
+                        `Synced Firebase (${st.projectId}) · Primary AI: ${threadHubStore.remoteConfig.gemini_primary_model}`,
+                      );
+                    });
+                  }}>
+                  Sync Config
                 </SuprButton>
                 {threadHubStore.user.provider !== 'anonymous' ? (
                   <SuprButton

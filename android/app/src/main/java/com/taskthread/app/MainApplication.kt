@@ -20,6 +20,11 @@ import com.taskthread.app.share.ShareInboxPackage
 import com.taskthread.app.HardwareInfoPackage
 import com.taskthread.app.download.DownloadPackage
 import com.taskthread.app.automation.AutomationPackage
+import com.taskthread.app.firebase.FirebaseBridgePackage
+import com.google.firebase.FirebaseApp
+import com.google.firebase.appcheck.FirebaseAppCheck
+import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
+import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 
 class MainApplication : Application(), ReactApplication {
 
@@ -53,6 +58,7 @@ class MainApplication : Application(), ReactApplication {
               }
               add(DownloadPackage())
               add(AutomationPackage())
+              add(FirebaseBridgePackage())
             }
 
         override fun getJSMainModuleName(): String = "index"
@@ -71,6 +77,7 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
+    initFirebaseAppCheck()
     // Enable Adreno large buffer support on Qualcomm A7X/A8X GPUs.
     // The OpenCL backend in llama.rn self-gates on GPU family and the
     // cl_qcom_large_buffer extension — this is a no-op on non-Adreno devices.
@@ -81,6 +88,32 @@ class MainApplication : Application(), ReactApplication {
     if (BuildConfig.IS_NEW_ARCHITECTURE_ENABLED) {
       // If you opted-in for the New Architecture, we load the native entry point for this app.
       load()
+    }
+  }
+
+  private fun initFirebaseAppCheck() {
+    try {
+      if (FirebaseApp.getApps(this).isEmpty()) {
+        return
+      }
+      val app = FirebaseApp.getInstance()
+      if (BuildConfig.DEBUG && BuildConfig.APP_CHECK_DEBUG_TOKEN.isNotBlank()) {
+        val prefsName = "com.google.firebase.appcheck.debug.store.${app.persistenceKey}"
+        getSharedPreferences(prefsName, MODE_PRIVATE)
+          .edit()
+          .putString("com.google.firebase.appcheck.debug.DEBUG_SECRET", BuildConfig.APP_CHECK_DEBUG_TOKEN)
+          .apply()
+      }
+      val appCheck = FirebaseAppCheck.getInstance()
+      appCheck.installAppCheckProviderFactory(
+        if (BuildConfig.DEBUG) {
+          DebugAppCheckProviderFactory.getInstance()
+        } else {
+          PlayIntegrityAppCheckProviderFactory.getInstance()
+        }
+      )
+    } catch (_: Throwable) {
+      // Guarded so offline/test builds without google-services.json never crash on startup.
     }
   }
 }

@@ -8,6 +8,7 @@ apply plugin: "com.facebook.react"
 // `npx -y firebase-tools@latest apps:sdkconfig ANDROID <APP_ID> --project task-thread-e8aad > android/app/google-services.json` is run.
 if (file("google-services.json").exists()) {
     apply plugin: "com.google.gms.google-services"
+    apply plugin: "com.google.firebase.crashlytics"
 }
 
 apply from: "../../node_modules/react-native-config/android/dotenv.gradle"
@@ -120,7 +121,17 @@ android {
         versionName marketingVersion
         // react-native-app-auth (Provider Connect OAuth): the system
         // browser returns sign-ins to taskthread://oauth/callback.
-        manifestPlaceholders = [appAuthRedirectScheme: "taskthread"]
+        def localProps = new Properties()
+        def localPropsFile = rootProject.file("local.properties")
+        if (localPropsFile.exists()) {
+            localPropsFile.withInputStream { localProps.load(it) }
+        }
+        def rawAppCheckDebugToken = (localProps.getProperty("APP_CHECK_DEBUG_TOKEN") ?: System.getenv("APP_CHECK_DEBUG_TOKEN") ?: "").replaceAll('[^a-zA-Z0-9-]', '')
+        buildConfigField "String", "APP_CHECK_DEBUG_TOKEN", "\"${rawAppCheckDebugToken}\""
+        manifestPlaceholders = [
+            appAuthRedirectScheme: "taskthread",
+            firebaseAppCheckDebugSecret: rawAppCheckDebugToken
+        ]
         ndk {
             abiFilters "arm64-v8a", "x86_64"
         }
@@ -262,6 +273,10 @@ dependencies {
     implementation platform('com.google.firebase:firebase-bom:34.2.0')
     implementation 'com.google.firebase:firebase-auth'
     implementation 'com.google.firebase:firebase-firestore'
+    implementation 'com.google.firebase:firebase-ai'
+    implementation 'com.google.firebase:firebase-analytics'
+    implementation 'com.google.firebase:firebase-config'
+    implementation 'com.google.firebase:firebase-crashlytics'
     implementation 'com.google.firebase:firebase-appcheck-playintegrity'
     implementation 'com.google.firebase:firebase-appcheck-debug'
 

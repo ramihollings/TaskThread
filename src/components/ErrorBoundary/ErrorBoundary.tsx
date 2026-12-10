@@ -48,7 +48,19 @@ export class ErrorBoundary extends React.Component<
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
     // Keep the failure visible in logs, and record where startup got to —
     // the user can read that stage back in Settings if it happens again.
+    const priorStage = getLastStartupStageSync() || 'error-boundary';
     console.error('Task Thread caught a render error:', error, info);
+    try {
+      const {firebaseNativeBridge} =
+        require('../../services/firebase/firebaseNativeBridge') as typeof import('../../services/firebase/firebaseNativeBridge');
+      firebaseNativeBridge?.recordNonFatalError?.(
+        priorStage,
+        error?.message || 'Render error',
+        `${error?.stack ?? ''}\n${info?.componentStack ?? ''}`,
+      );
+    } catch {
+      // Optional Crashlytics bridge must never throw inside ErrorBoundary.
+    }
     void recordStartupStage('error-boundary').catch(() => {
       // The diagnostic must never throw; there is nothing left to report to.
     });

@@ -1,11 +1,14 @@
 /**
  * Canonical Supr UI CSS Tokens (`SuprUi_DESIGN.md` + `ramihollings/SuprUi`)
- *
- * Dark is default; light theme activates via `data-theme="light"` on `<html>`.
- * Includes subtle cobalt optical light-sweep transitions (`200ms` / `320ms`
- * `cubic-bezier(0.22, 1, 0.36, 1)`) and respects `prefers-reduced-motion`.
+ * Upgraded with Modern Web Guidance:
+ * - FOUC-free `<meta name="color-scheme">` + `:has()` root color-scheme sync
+ * - Top-layer `<dialog closedby="any">` entry/exit transitions (`@starting-style`,
+ *   `overlay`, `transition-behavior: allow-discrete`, and `.closing` fallback)
+ * - `@container (width < 600px)` responsive data table with sticky header column
  */
 :root {
+  color-scheme: dark;
+
   --color-background: #000000;
   --color-surface: #0A0A0A;
   --color-surface-raised: #141414;
@@ -42,7 +45,10 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+:root:has(> head > meta[name="color-scheme"][content="light"]),
 html[data-theme="light"] {
+  color-scheme: light;
+
   --color-background: #FFFFFF;
   --color-surface: #F5F5F5;
   --color-surface-raised: #FFFFFF;
@@ -60,6 +66,10 @@ html[data-theme="light"] {
   --color-success: #16A34A;
   --color-warning: #D97706;
   --color-focus: #1456F0;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
 }
 
 * {
@@ -94,10 +104,18 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
   padding-bottom: 16px;
   margin-bottom: 24px;
   border-bottom: var(--border-thin) solid var(--color-border);
+}
+
+.supr-nav {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .supr-brand {
@@ -141,7 +159,8 @@ body {
   transition: opacity var(--duration-slow) var(--ease-out);
 }
 
-html[data-theme="light"] .supr-hero-art {
+html[data-theme="light"] .supr-hero-art,
+:root:has(> head > meta[name="color-scheme"][content="light"]) .supr-hero-art {
   opacity: 0.08;
 }
 
@@ -180,6 +199,14 @@ html[data-theme="light"] .supr-hero-art {
   letter-spacing: -0.02em;
 }
 
+.supr-h2 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
 .supr-muted {
   color: var(--color-text-muted);
   font-size: 14px;
@@ -194,6 +221,15 @@ html[data-theme="light"] .supr-hero-art {
   margin-top: 20px;
 }
 
+.supr-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
 .supr-btn {
   display: inline-flex;
   align-items: center;
@@ -201,6 +237,7 @@ html[data-theme="light"] .supr-hero-art {
   gap: 8px;
   height: 40px;
   padding: 0 16px;
+  font-family: inherit;
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;
@@ -215,8 +252,19 @@ html[data-theme="light"] .supr-hero-art {
               transform var(--duration-fast) var(--ease-out);
 }
 
+.supr-btn:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-raised);
+}
+
 .supr-btn:active {
   transform: scale(0.98);
+}
+
+.supr-btn-sm {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
 }
 
 .supr-btn-primary {
@@ -232,6 +280,11 @@ html[data-theme="light"] .supr-hero-art {
 
 .supr-btn-pill {
   border-radius: var(--radius-circular);
+}
+
+.supr-btn[aria-pressed="true"] {
+  border-color: var(--color-brand);
+  color: var(--color-brand);
 }
 
 .supr-grid {
@@ -271,22 +324,244 @@ html[data-theme="light"] .supr-hero-art {
   color: var(--color-brand);
 }
 
-.supr-input {
-  height: 40px;
-  padding: 0 12px;
+.supr-input,
+.supr-textarea,
+.supr-select {
+  padding: 8px 12px;
   border-radius: var(--radius-rounded);
   border: var(--border-thin) solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
+  font-family: inherit;
   font-size: 14px;
   line-height: 20px;
-  flex: 1;
+  width: 100%;
 }
 
-.supr-input:focus {
+.supr-input,
+.supr-select {
+  height: 40px;
+}
+
+.supr-textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.supr-input:focus,
+.supr-textarea:focus,
+.supr-select:focus {
   border-color: var(--color-brand);
   outline: var(--border-fat) solid var(--color-focus);
   outline-offset: 1px;
+}
+
+.supr-code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  padding: 14px 16px;
+  border-radius: var(--radius-rounded);
+  border: var(--border-thin) solid var(--color-border);
+  background: var(--color-background);
+  color: var(--color-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+
+/* ==========================================================================
+   Top-Layer Light-Dismiss Dialog (`<dialog closedby="any">`)
+   ========================================================================== */
+dialog.supr-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  border: var(--border-thin) solid var(--color-border-strong);
+  border-radius: var(--radius-extra-rounded);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: var(--duration-base);
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+dialog.supr-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  transition-property: opacity, display, overlay;
+  transition-duration: var(--duration-base);
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+dialog.supr-dialog[open] {
+  opacity: 1;
+}
+
+dialog.supr-dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog.supr-dialog[open] {
+    opacity: 0;
+  }
+  dialog.supr-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+dialog.supr-dialog.closing,
+dialog.supr-dialog.closing::backdrop {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.supr-dialog {
+    transform: translateY(8px) scale(0.97);
+  }
+  dialog.supr-dialog[open] {
+    transform: translateY(0) scale(1);
+  }
+  @starting-style {
+    dialog.supr-dialog[open] {
+      transform: translateY(8px) scale(0.97);
+    }
+  }
+  dialog.supr-dialog.closing {
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+.supr-dialog-inner {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.supr-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ==========================================================================
+   Container-Query Responsive Table (`@container (width < 600px)`)
+   ========================================================================== */
+.table-wrapper {
+  container-type: inline-size;
+  overflow-x: auto;
+  border: var(--border-thin) solid var(--color-border);
+  border-radius: var(--radius-extra-rounded);
+  background: var(--color-surface);
+}
+
+table.supr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+  --label-item: "Item";
+  --label-status: "Status";
+  --label-detail: "Details";
+  --label-owner: "Owner";
+}
+
+table.supr-table th,
+table.supr-table td {
+  text-align: left;
+  padding: 14px 16px;
+  border-bottom: var(--border-thin) solid var(--color-border);
+  vertical-align: top;
+}
+
+table.supr-table thead th {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  background: var(--color-surface-raised);
+}
+
+table.supr-table tbody tr:last-child th,
+table.supr-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+table.supr-table thead th:first-child,
+table.supr-table tbody th[scope="row"] {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--color-surface);
+  font-weight: 600;
+  z-index: 1;
+}
+
+table.supr-table thead th:first-child {
+  background: var(--color-surface-raised);
+}
+
+@container (width < 600px) {
+  table.supr-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  table.supr-table,
+  table.supr-table tbody,
+  table.supr-table tr,
+  table.supr-table th,
+  table.supr-table td {
+    display: block;
+    width: 100%;
+  }
+
+  table.supr-table tbody tr {
+    padding: 14px 16px;
+    border-bottom: var(--border-thin) solid var(--color-border);
+  }
+
+  table.supr-table tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  table.supr-table tbody th[scope="row"] {
+    position: static;
+    padding: 0 0 8px;
+    border-bottom: none;
+    font-size: 16px;
+  }
+
+  table.supr-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: none;
+  }
+
+  table.supr-table tbody td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--color-text-muted);
+    flex-shrink: 0;
+  }
 }
 
 /* Light-veil flash on theme toggle */

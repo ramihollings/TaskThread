@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<defaultsMap>
+    <entry>
+        <key>gemini_primary_model</key>
+        <value>gemini-4-hydrogen</value>
+    </entry>
+    <entry>
+        <key>gemini_fast_model</key>
+        <value>gemini-3.5-flash-lite</value>
+    </entry>
+    <entry>
+        <key>hybrid_cloud_ai_enabled</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>featured_hub_pack_id</key>
+        <value>dlc_mcp_github_shiproom</value>
+    </entry>
+    <entry>
+        <key>recommended_local_gguf</key>
+        <value>Qwen_Qwen3-0.6B-Q4_K_M</value>
+    </entry>
+</defaultsMap>

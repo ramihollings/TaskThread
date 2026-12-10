@@ -33,8 +33,7 @@ export interface CoreMemoryDocs {
 }
 
 export const DEFAULT_CORE_MEMORY_DOCS: CoreMemoryDocs = {
-  soul:
-    'Warm, concise, thoughtful pocket AI partner. Turns rough words into finished work without fluff.',
+  soul: 'Warm, concise, thoughtful pocket AI partner. Turns rough words into finished work without fluff.',
   identity:
     'Task Thread — a local-first, Firebase-amplified assistant living on your Android phone.',
   user: 'Prefers actionable next steps, clear citations, and explicit approval before any external write.',
@@ -193,7 +192,10 @@ export function extractPolicySlugs(
   toolName: string,
   input: Record<string, unknown>,
 ): string[] {
-  if (toolName === 'COMPOSIO_MULTI_EXECUTE_TOOL' && Array.isArray(input?.tools)) {
+  if (
+    toolName === 'COMPOSIO_MULTI_EXECUTE_TOOL' &&
+    Array.isArray(input?.tools)
+  ) {
     const extracted = (
       input.tools as Array<{tool_slug?: string; slug?: string}>
     )
@@ -235,8 +237,7 @@ export function checkToolPolicy(
     if (
       lowerRule.includes('never email') &&
       slugs.some(s => s.toLowerCase().includes('gmail_send')) &&
-      (serializedInput.includes('external') ||
-        lowerRule.includes('anyone'))
+      (serializedInput.includes('external') || lowerRule.includes('anyone'))
     ) {
       return 'block';
     }
@@ -251,8 +252,7 @@ export function checkToolPolicy(
   // 3. Read-only tools and explicitly allowed tools run immediately
   if (
     slugs.every(
-      slug =>
-        READ_ONLY_TOOL_NAMES.has(slug) || policy.allowed.includes(slug),
+      slug => READ_ONLY_TOOL_NAMES.has(slug) || policy.allowed.includes(slug),
     )
   ) {
     return 'allow';
@@ -288,9 +288,7 @@ export function consolidateDailyNotesIntoMemory(
     .map(line => line.trim())
     .filter(Boolean)
     .slice(-10)
-    .map(line =>
-      line.length > 180 ? `${line.slice(0, 177)}...` : line,
-    );
+    .map(line => (line.length > 180 ? `${line.slice(0, 177)}...` : line));
 
   if (extractedFacts.length === 0) {
     return {updatedMemoryDoc: currentMemoryDoc, extractedFacts: []};

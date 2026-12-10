@@ -51,8 +51,16 @@
         "function": "evaluateSafety"
       },
       {
+        "source": "/v1/ai/generate",
+        "function": "hybridAiGenerate"
+      },
+      {
         "source": "/s/**",
         "destination": "/space.html"
+      },
+      {
+        "source": "/p/**",
+        "destination": "/project.html"
       },
       {
         "source": "/hub/**",

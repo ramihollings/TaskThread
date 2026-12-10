@@ -26,10 +26,13 @@ import {
   DEFAULT_ASSISTANT_POLICY,
   DEFAULT_CORE_MEMORY_DOCS,
   DEFAULT_PROACTIVE_WAKES,
+  DEFAULT_REMOTE_CONFIG_VALUES,
   firebaseAuthService,
   firebaseCloudClient,
+  firebaseNativeBridge,
   firestoreDatabaseService,
   formatCoreDocsPrompt,
+  hybridGeminiService,
   OFFICIAL_MCP_DLC_PACKS,
   PENDING_ACTION_TTL_MS,
   type AssistantPolicyConfig,
@@ -40,10 +43,15 @@ import {
   type FirebaseAuthProviderId,
   type FirebaseAuthService,
   type FirebaseAuthUser,
+  type FirebaseBridgeStatus,
   type FirebaseCloudClient,
+  type FirebaseNativeBridgeClient,
+  type FirebaseRemoteConfigValues,
   type FirestoreDatabaseService,
   type HubItem,
   type HubItemKind,
+  type HybridGeminiResponse,
+  type HybridGeminiService,
   type McpPluginPack,
   type PendingActionRecord,
   type PolicyVerdict,
@@ -239,15 +247,35 @@ export class ThreadHubStore {
   pendingPhoneVerificationId: string | null = null;
   pendingPhoneNumber: string | null = null;
 
+  bridgeStatus: FirebaseBridgeStatus = {
+    available: false,
+    initialized: false,
+    telemetryEnabled: false,
+    appCheckMode: 'js_fallback',
+    projectId: 'task-thread-e8aad',
+    currentUser: null,
+  };
+  remoteConfig: FirebaseRemoteConfigValues = {
+    ...DEFAULT_REMOTE_CONFIG_VALUES,
+  };
+  lastHybridBrief: HybridGeminiResponse | null = null;
+
   constructor(
     private readonly storage: StorageLike = safeDefaultStorage,
     private readonly client: FirebaseCloudClient = firebaseCloudClient,
     private readonly authService: FirebaseAuthService = firebaseAuthService,
     private readonly firestoreService: FirestoreDatabaseService = firestoreDatabaseService,
+    private readonly nativeBridge: FirebaseNativeBridgeClient = firebaseNativeBridge,
+    private readonly hybridAi: HybridGeminiService = hybridGeminiService,
   ) {
     makeAutoObservable<
       this,
-      'storage' | 'client' | 'authService' | 'firestoreService'
+      | 'storage'
+      | 'client'
+      | 'authService'
+      | 'firestoreService'
+      | 'nativeBridge'
+      | 'hybridAi'
     >(
       this,
       {
@@ -255,6 +283,8 @@ export class ThreadHubStore {
         client: false,
         authService: false,
         firestoreService: false,
+        nativeBridge: false,
+        hybridAi: false,
       },
       {autoBind: true},
     );
@@ -1053,6 +1083,58 @@ export class ThreadHubStore {
       pendingApprovalsCount: this.activePendingActions.length,
       installedDlcCount: this.installedMcpPackIds.length,
     });
+  }
+
+  /**
+   * Inspects Native Firebase SDK status (`FirebaseBridgeModule`) and activates
+   * Remote Config (`gemini-4-hydrogen` / `gemini-3.5-flash-lite`) when cloud is allowed.
+   */
+  async refreshFirebaseBridge(): Promise<FirebaseBridgeStatus> {
+    await this.load();
+    const [status, rc] = await Promise.all([
+      this.nativeBridge.getStatus(),
+      this.nativeBridge.fetchRemoteConfig(),
+    ]);
+    runInAction(() => {
+      this.bridgeStatus = status;
+      this.remoteConfig = rc;
+    });
+    return status;
+  }
+
+  /**
+   * Generates a Gemini 4 Hybrid executive pulse across `#Dots`, open tasks, and `MEMORY.md`
+   * using Native Firebase AI Logic (Android) or Cloud Functions (`/v1/ai/generate`).
+   */
+  async runHybridGeminiBrief(
+    openTaskTitles: string[] = [],
+    fast = false,
+  ): Promise<HybridGeminiResponse> {
+    await this.load();
+    runInAction(() => {
+      this.busy = true;
+      this.error = null;
+    });
+    try {
+      const response = await this.hybridAi.synthesizeWorkspacePulse({
+        dots: this.dots,
+        openTaskTitles,
+        memoryDoc: this.coreDocs.memory,
+        fast,
+      });
+      runInAction(() => {
+        this.lastHybridBrief = response;
+        this.lastSyncedAt = Date.now();
+        this.busy = false;
+      });
+      return response;
+    } catch (error) {
+      runInAction(() => {
+        this.busy = false;
+        this.error = error instanceof Error ? error.message : String(error);
+      });
+      throw error;
+    }
   }
 }
 

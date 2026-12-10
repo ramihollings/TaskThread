@@ -66,6 +66,13 @@ export async function recordStartupStage(stage: StartupStage): Promise<void> {
   const record: StartupStageRecord = {stage, at: Date.now()};
   lastStage = record;
   try {
+    const {firebaseNativeBridge} =
+      require('./firebase/firebaseNativeBridge') as typeof import('./firebase/firebaseNativeBridge');
+    firebaseNativeBridge?.setStartupStage?.(stage);
+  } catch {
+    // Optional telemetry bridge — never block or fail startup diagnostics.
+  }
+  try {
     await AsyncStorage.setItem(
       STARTUP_STAGE_STORAGE_KEY,
       JSON.stringify(record),
@@ -127,10 +134,7 @@ export async function beginStartupRecording(): Promise<void> {
   try {
     const previous = await AsyncStorage.getItem(STARTUP_STAGE_STORAGE_KEY);
     if (previous) {
-      await AsyncStorage.setItem(
-        PREVIOUS_STARTUP_STAGE_STORAGE_KEY,
-        previous,
-      );
+      await AsyncStorage.setItem(PREVIOUS_STARTUP_STAGE_STORAGE_KEY, previous);
     }
   } catch (error) {
     console.error('Failed to snapshot previous startup stage:', error);
@@ -151,7 +155,9 @@ export function getActiveRouteName(state: unknown): string | undefined {
     | undefined;
   while (current?.routes && current.routes.length > 0) {
     const index =
-      typeof current.index === 'number' ? current.index : current.routes.length - 1;
+      typeof current.index === 'number'
+        ? current.index
+        : current.routes.length - 1;
     const route = current.routes[index];
     if (!route) {
       return undefined;

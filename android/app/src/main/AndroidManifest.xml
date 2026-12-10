@@ -88,6 +88,15 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/automation_service_config" />
         </service>
+
+        <!-- Privacy-by-design: keep Crashlytics & Analytics off until PrivacyStore confirms
+             "Stay on this device" (localOnly) is disabled. -->
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false" />
     </application>
 
 </manifest>

@@ -13,6 +13,7 @@
  */
 
 import * as crypto from 'crypto';
+import {GoogleGenAI} from '@google/genai';
 import * as admin from 'firebase-admin';
 import {onRequest} from 'firebase-functions/v2/https';
 
@@ -21,6 +22,72 @@ if (!admin.apps.length) {
 }
 
 const db = admin.firestore();
+
+export function sanitizeCloudGeminiModel(
+  rawModel: unknown,
+  fast = false,
+): string {
+  const fallback = fast ? 'gemini-3.5-flash-lite' : 'gemini-4-hydrogen';
+  if (typeof rawModel !== 'string') {
+    return fallback;
+  }
+  const trimmed = rawModel.trim();
+  if (!trimmed || /^gemini-(1\.5|2\.0|2\.5)\b/i.test(trimmed)) {
+    return fallback;
+  }
+  return trimmed;
+}
+
+export async function runGeminiInteraction(options: {
+  prompt: string;
+  systemInstruction?: string;
+  model?: string;
+  fast?: boolean;
+  fallbackText?: string;
+}): Promise<{text: string; model: string; configured: boolean}> {
+  const model = sanitizeCloudGeminiModel(options.model, Boolean(options.fast));
+  const apiKey = (
+    process.env.GEMINI_API_KEY ||
+    process.env.GOOGLE_API_KEY ||
+    ''
+  ).trim();
+
+  if (!apiKey) {
+    const snippet = options.prompt
+      .split('\n')
+      .map(l => l.trim())
+      .filter(Boolean)
+      .slice(0, 3)
+      .join(' · ')
+      .slice(0, 220);
+    return {
+      text:
+        options.fallbackText ||
+        [
+          `• Priority Focus: ${snippet || 'Capture your first #Dot or voice note in Task Thread.'}`,
+          '• Connected Context: Hybrid Cloud Router active on task-thread-e8aad (add GEMINI_API_KEY secret or enable Firebase AI Logic in Console for live Gemini 4 cloud tokens).',
+          '• Next Move: Pin a Space or run /standup-brief to turn open commitments into action.',
+        ].join('\n'),
+      model,
+      configured: false,
+    };
+  }
+
+  const client = new GoogleGenAI({apiKey});
+  const interaction = await client.interactions.create({
+    model,
+    ...(options.systemInstruction?.trim()
+      ? {system_instruction: options.systemInstruction.trim()}
+      : {}),
+    input: options.prompt,
+  });
+  const text = (interaction.output_text ?? '').trim();
+  return {
+    text: text || options.fallbackText || 'Completed synthesis.',
+    model,
+    configured: true,
+  };
+}
 
 const RESTRICTED_PATTERNS: Array<{category: string; regex: RegExp}> = [
   {
@@ -158,7 +225,68 @@ export const evaluateSafety = onRequest({cors: true}, async (req, res) => {
   }
   const text = typeof req.body?.text === 'string' ? req.body.text : '';
   const verdict = evaluateContentSafetyPayload(text);
-  res.status(200).json(verdict);
+  res.status(200).json({...verdict, source: 'firebase-ai-logic'});
+});
+
+/**
+ * 3b. Gemini 4 Hybrid Cloud Generation (`/v1/ai/generate`)
+ * Uses `@google/genai` (`client.interactions.create`) with `gemini-4-hydrogen`
+ * (primary) and `gemini-3.5-flash-lite` (fast).
+ */
+export const hybridAiGenerate = onRequest({cors: true}, async (req, res) => {
+  if (req.method !== 'POST') {
+    res.status(405).json({error: 'Method not allowed'});
+    return;
+  }
+  try {
+    const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
+    const systemInstruction =
+      typeof req.body?.systemInstruction === 'string'
+        ? req.body.systemInstruction.trim()
+        : '';
+    if (!prompt || prompt.length > 48000) {
+      res.status(400).json({error: 'Provide a prompt under 48,000 characters.'});
+      return;
+    }
+
+    const safety = evaluateContentSafetyPayload(`${systemInstruction}\n${prompt}`);
+    if (!safety.allowed) {
+      res.status(422).json({error: safety.reason, category: safety.category});
+      return;
+    }
+
+    let uid: string | null = null;
+    const authHeader = req.headers.authorization;
+    if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+      try {
+        const decoded = await admin
+          .auth()
+          .verifyIdToken(authHeader.slice('Bearer '.length).trim());
+        uid = decoded.uid;
+      } catch {
+        // Optional progressive auth: allow unlinked anonymous clients as well
+      }
+    }
+
+    const generated = await runGeminiInteraction({
+      prompt,
+      systemInstruction,
+      model: req.body?.model,
+      fast: Boolean(req.body?.fast),
+    });
+
+    res.status(200).json({
+      text: generated.text,
+      model: generated.model,
+      configured: generated.configured,
+      authenticated: Boolean(uid),
+    });
+  } catch (error) {
+    res.status(500).json({
+      error:
+        error instanceof Error ? error.message : 'Gemini synthesis failed.',
+    });
+  }
 });
 
 /**
@@ -200,7 +328,7 @@ export const spacesApi = onRequest({cors: true}, async (req, res) => {
     res.status(200).json({
       published: true,
       spaceId: docId,
-      url: `https://taskthread.app/s/${encodeURIComponent(docId)}`,
+      url: `https://task-thread-e8aad.web.app/s/${encodeURIComponent(docId)}`,
       record,
     });
     return;
@@ -508,15 +636,27 @@ export const agentTurn = onCall({enforceAppCheck: false}, async req => {
     }
   }
 
-  const replyText = `Processed turn with OpenClaw Core Context (${coreContext.length} chars).`;
+  const generated = await runGeminiInteraction({
+    model: 'gemini-4-hydrogen',
+    systemInstruction: [
+      'You are Task Thread, a calm, high-agency personal chief of staff.',
+      coreContext,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    prompt: text,
+    fallbackText: `Processed turn with OpenClaw Core Context (${coreContext.length} chars).`,
+  });
+  const replyText = generated.text;
   await threadRef.collection('messages').add({
     role: 'assistant',
     text: replyText,
+    model: generated.model,
     createdAt: Date.now(),
   });
   await appendDailyNoteForUser(uid, text, replyText);
 
-  return {status: 'done', text: replyText};
+  return {status: 'done', text: replyText, model: generated.model};
 });
 
 /**
@@ -654,11 +794,20 @@ export const dream = onSchedule('every 60 minutes', async () => {
     if (lines.length === 0) {
       continue;
     }
-    const summaryFact = `Consolidated ${lines.length} interactions from ${yesterdayKey}.`;
+    const generated = await runGeminiInteraction({
+      model: 'gemini-3.5-flash-lite',
+      fast: true,
+      systemInstruction:
+        'Consolidate the user’s daily interaction log into concise, durable Markdown bullet points for MEMORY.md. Keep commitments, preferences, people (@mentions), and active #tag themes; omit ephemeral chatter.',
+      prompt: lines.slice(-50).join('\n'),
+      fallbackText: `Consolidated ${lines.length} interactions from ${yesterdayKey}.`,
+    });
+    const summaryFact = generated.text;
     await db.doc(`users/${uid}/core/memory`).set(
       {
         kind: 'memory',
         content: summaryFact,
+        model: generated.model,
         updatedAt: Date.now(),
       },
       {merge: true},

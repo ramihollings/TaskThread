@@ -1,0 +1,49 @@
+import type {TurboModule} from 'react-native';
+import {TurboModuleRegistry} from 'react-native';
+
+/**
+ * Codegen spec for Task Thread's first-party Native Firebase Bridge
+ * (project: task-thread-e8aad).
+ *
+ * Bridges Firebase Auth, Cloud Firestore, Firebase AI Logic (Gemini 4),
+ * Firebase Remote Config, Firebase Crashlytics, Google Analytics for Firebase,
+ * and Firebase App Check from Kotlin (`FirebaseBridgeModule.kt`) to JS while
+ * returning `null` cleanly in Jest or platforms without the native module.
+ */
+export interface Spec extends TurboModule {
+  getStatusJson(): Promise<string>;
+  setTelemetryEnabled(enabled: boolean): Promise<boolean>;
+  signInAnonymously(): Promise<string>;
+  signUpWithEmail(
+    email: string,
+    password: string,
+    displayName: string,
+  ): Promise<string>;
+  signInWithEmail(email: string, password: string): Promise<string>;
+  signInWithGoogleIdToken(idToken: string): Promise<string>;
+  sendPasswordReset(email: string): Promise<boolean>;
+  getIdToken(forceRefresh: boolean): Promise<string | null>;
+  signOut(): Promise<boolean>;
+  firestoreSetDoc(
+    collectionPath: string,
+    docId: string,
+    dataJson: string,
+  ): Promise<boolean>;
+  firestoreGetDoc(
+    collectionPath: string,
+    docId: string,
+  ): Promise<string | null>;
+  firestoreDeleteDoc(collectionPath: string, docId: string): Promise<boolean>;
+  fetchRemoteConfig(): Promise<string>;
+  generateGeminiContent(
+    modelName: string,
+    systemInstruction: string,
+    prompt: string,
+  ): Promise<string>;
+  logAnalyticsEvent(name: string, paramsJson: string): void;
+  logScreenView(screenName: string): void;
+  recordNonFatalError(stage: string, message: string, stack: string): void;
+  setStartupStage(stage: string): void;
+}
+
+export default TurboModuleRegistry.get<Spec>('FirebaseBridgeModule');

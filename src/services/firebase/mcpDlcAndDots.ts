@@ -75,7 +75,8 @@ export const OFFICIAL_MCP_DLC_PACKS: readonly McpPluginPack[] = [
     companionSkill: {
       name: 'Shiproom Readiness Check',
       command: 'ship-check',
-      description: 'Audit open PRs, CI status, and release blockers via GitHub MCP.',
+      description:
+        'Audit open PRs, CI status, and release blockers via GitHub MCP.',
       instructions:
         'Use connected GitHub MCP tools to inspect open pull requests and recent workflow runs. Group findings into: Ready to Merge, Failing Checks, and Needs Review.',
     },
@@ -84,7 +85,11 @@ export const OFFICIAL_MCP_DLC_PACKS: readonly McpPluginPack[] = [
       kind: 'board',
       description: 'Live release triage board paired with GitHub MCP.',
       data: [
-        {title: 'Review open PR queue', detail: 'Run /ship-check in chat', status: 'Doing'},
+        {
+          title: 'Review open PR queue',
+          detail: 'Run /ship-check in chat',
+          status: 'Doing',
+        },
         {title: 'Verify Android 16 KB page alignment', status: 'Done'},
       ],
     },
@@ -104,17 +109,17 @@ export const OFFICIAL_MCP_DLC_PACKS: readonly McpPluginPack[] = [
     companionSkill: {
       name: 'Notion Second-Brain Distiller',
       command: 'notion-sync',
-      description: 'Turn messy chat notes and Dots into structured Notion pages.',
+      description:
+        'Turn messy chat notes and Dots into structured Notion pages.',
       instructions:
         'Search the user’s Notion workspace first to avoid duplicates, then format the conversation into clean headings, tags, and action items before proposing an update.',
     },
     companionSpace: {
       name: 'Knowledge & Reading Queue',
       kind: 'tracker',
-      description: 'Tracks research pages and distilled insights across Notion and local Dots.',
-      data: [
-        {title: 'Distill weekly meeting captures', status: 'To do'},
-      ],
+      description:
+        'Tracks research pages and distilled insights across Notion and local Dots.',
+      data: [{title: 'Distill weekly meeting captures', status: 'To do'}],
     },
   },
   {
@@ -132,7 +137,8 @@ export const OFFICIAL_MCP_DLC_PACKS: readonly McpPluginPack[] = [
     companionSkill: {
       name: 'Edge & DNS Health Audit',
       command: 'edge-audit',
-      description: 'Inspect Workers, DNS records, and Zero Trust posture safely.',
+      description:
+        'Inspect Workers, DNS records, and Zero Trust posture safely.',
       instructions:
         'Perform read-only inspections of Cloudflare zones and Workers first. Summarize anomalies clearly and always ask confirmation before any DNS or route mutation.',
     },
@@ -161,7 +167,10 @@ const MENTION_RE = /(?:^|\s)@([a-zA-Z0-9_.-]{2,32})/g;
 
 const TOPIC_KEYWORDS: Array<{tag: string; regex: RegExp}> = [
   {tag: 'meeting', regex: /\b(meeting|call|sync|standup|agenda)\b/i},
-  {tag: 'code', regex: /\b(bug|deploy|pr|commit|api|firebase|android|build)\b/i},
+  {
+    tag: 'code',
+    regex: /\b(bug|deploy|pr|commit|api|firebase|android|build)\b/i,
+  },
   {tag: 'design', regex: /\b(ui|ux|canvas|layout|theme|icon|figma)\b/i},
   {tag: 'urgent', regex: /\b(urgent|asap|blocker|today|deadline)\b/i},
   {tag: 'finance', regex: /\b(budget|invoice|price|billing|cost|pay)\b/i},
@@ -169,7 +178,10 @@ const TOPIC_KEYWORDS: Array<{tag: string; regex: RegExp}> = [
 
 export function classifyDotIntent(text: string): DotIntent {
   const clean = text.trim();
-  if (/\?$/.test(clean) || /^(how|what|why|when|where|who|should)\b/i.test(clean)) {
+  if (
+    /\?$/.test(clean) ||
+    /^(how|what|why|when|where|who|should)\b/i.test(clean)
+  ) {
     return 'question';
   }
   if (
@@ -179,7 +191,10 @@ export function classifyDotIntent(text: string): DotIntent {
   ) {
     return 'commitment';
   }
-  if (/https?:\/\//i.test(clean) || /\b(article|paper|doc|link|read)\b/i.test(clean)) {
+  if (
+    /https?:\/\//i.test(clean) ||
+    /\b(article|paper|doc|link|read)\b/i.test(clean)
+  ) {
     return 'reference';
   }
   return 'idea';

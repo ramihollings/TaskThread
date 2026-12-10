@@ -39,6 +39,12 @@ import {VoiceConversationScreen} from './src/screens/VoiceConversationScreen';
 import {ProjectsRoute} from './src/navigation/ProjectsRoute';
 import {privacyStore} from './src/store/PrivacyStore';
 import {workspaceStore} from './src/store/WorkspaceStore';
+import {threadHubStore} from './src/store/ThreadHubStore';
+import {
+  isContentNetworkAllowed,
+  subscribeContentPolicy,
+} from './src/services/privacy/contentPolicy';
+import {firebaseNativeBridge} from './src/services/firebase/firebaseNativeBridge';
 import {ShareIntakeReview} from './src/components/ShareIntakeReview';
 
 import {
@@ -166,14 +172,27 @@ const App = observer(() => {
   // Idempotent: a second start is a no-op.
   React.useEffect(() => {
     memoryStore.startIdleScheduler();
-    void Promise.all([privacyStore.load(), workspaceStore.load()]).catch(
-      error => {
+    const syncFirebasePrivacyState = () => {
+      const allowed = isContentNetworkAllowed();
+      void firebaseNativeBridge.setTelemetryEnabled(allowed);
+      if (allowed) {
+        void threadHubStore.refreshFirebaseBridge();
+      }
+    };
+    const unsubscribePolicy = subscribeContentPolicy(syncFirebasePrivacyState);
+    void Promise.all([privacyStore.load(), workspaceStore.load()])
+      .then(() => {
+        syncFirebasePrivacyState();
+      })
+      .catch(error => {
         console.warn(
           'Workspace initialization requires attention:',
           error.message,
         );
-      },
-    );
+      });
+    return () => {
+      unsubscribePolicy();
+    };
   }, []);
 
   // Connect Play Billing and refresh the Pro entitlement from on-device
@@ -207,6 +226,7 @@ const App = observer(() => {
                     const route = getActiveRouteName(state);
                     if (route) {
                       void recordStartupStage(`screen:${route}`);
+                      firebaseNativeBridge.logScreenView(route);
                     }
                   }}>
                   <DeepLinkHandler />

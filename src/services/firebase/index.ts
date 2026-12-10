@@ -17,6 +17,7 @@ import {
   assertContentNetworkAllowed,
   withContentRequest,
 } from '../privacy/contentPolicy';
+import {firebaseNativeBridge} from './firebaseNativeBridge';
 import type {Space, SpaceDataRow} from '../spaces/types';
 import type {
   WorkspaceProject,
@@ -157,6 +158,13 @@ export class FirebaseCloudClient {
     return `${this.config.hostingOrigin}/p/${encodeURIComponent(projectId)}`;
   }
 
+  private async buildAuthHeaders(
+    base: Record<string, string>,
+  ): Promise<Record<string, string>> {
+    const token = await firebaseNativeBridge.getIdToken(false);
+    return token ? {...base, Authorization: `Bearer ${token}`} : base;
+  }
+
   /**
    * Publish or update a Space on Firebase Hosting & Firestore (`/v1/spaces/:id`).
    */
@@ -190,15 +198,16 @@ export class FirebaseCloudClient {
     };
 
     try {
+      const headers = await this.buildAuthHeaders({
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      });
       await withContentRequest('Publishing a Space to Firebase', signal =>
         this.fetcher(
           `${this.config.functionsBaseUrl}/spaces/${encodeURIComponent(space.id)}`,
           {
             method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-              Accept: 'application/json',
-            },
+            headers,
             body: JSON.stringify({
               space,
               visibility: options.visibility,
@@ -225,6 +234,7 @@ export class FirebaseCloudClient {
   ): Promise<SpaceDataRow[] | null> {
     assertContentNetworkAllowed('Syncing collaborative Space');
     try {
+      const headers = await this.buildAuthHeaders({Accept: 'application/json'});
       const res = await withContentRequest(
         'Syncing collaborative Space',
         signal =>
@@ -232,7 +242,7 @@ export class FirebaseCloudClient {
             `${this.config.functionsBaseUrl}/spaces/${encodeURIComponent(spaceId)}`,
             {
               method: 'GET',
-              headers: {Accept: 'application/json'},
+              headers,
               signal,
             },
           ),
@@ -281,13 +291,14 @@ export class FirebaseCloudClient {
     };
 
     try {
+      const headers = await this.buildAuthHeaders({
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      });
       await withContentRequest('Publishing to Thread Hub', signal =>
         this.fetcher(`${this.config.functionsBaseUrl}/hub`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
+          headers,
           body: JSON.stringify(published),
           signal,
         }),
@@ -323,15 +334,16 @@ export class FirebaseCloudClient {
     };
 
     try {
+      const headers = await this.buildAuthHeaders({
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      });
       await withContentRequest('Syncing shared project', signal =>
         this.fetcher(
           `${this.config.functionsBaseUrl}/projects/${encodeURIComponent(input.project.id)}`,
           {
             method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-              Accept: 'application/json',
-            },
+            headers,
             body: JSON.stringify(envelope),
             signal,
           },
@@ -349,8 +361,7 @@ export const firebaseCloudClient = new FirebaseCloudClient();
 
 export * from './auth';
 export * from './firestore';
+export * from './firebaseNativeBridge';
+export * from './hybridAiService';
 export * from './alwaysOnAssistant';
 export * from './mcpDlcAndDots';
-
-
-

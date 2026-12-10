@@ -16,8 +16,9 @@ buildscript {
         classpath("com.facebook.react:react-native-gradle-plugin")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
 
-        // Google Services Gradle plugin for Firebase Authentication, Firestore, and App Check
+        // Google Services & Crashlytics Gradle plugins for Firebase (task-thread-e8aad)
         classpath("com.google.gms:google-services:4.6.0")
+        classpath("com.google.firebase:firebase-crashlytics-gradle:3.0.3")
     }
 }
 

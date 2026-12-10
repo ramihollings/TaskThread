@@ -3,7 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Task Thread · Thread Hub (Supr UI)</title>
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        var saved = localStorage.getItem('supr-theme');
+        var scheme = saved === 'light' ? 'light' : 'dark';
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.content = scheme;
+        if (scheme === 'light') {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+    <title>Task Thread · Thread Hub Marketplace</title>
     <link rel="stylesheet" href="/supr.css" />
   </head>
   <body>
@@ -14,9 +26,14 @@
           <span class="supr-brand-dot"></span>
           <span>Task Thread · Hub</span>
         </a>
-        <button class="supr-btn supr-btn-pill" id="theme-toggle" type="button">
-          Dark · Cobalt
-        </button>
+        <nav class="supr-nav" aria-label="Hub controls">
+          <button class="supr-btn supr-btn-sm supr-btn-primary" id="open-publish-btn" type="button">
+            + Publish to Hub
+          </button>
+          <button class="supr-btn supr-btn-sm supr-btn-pill" id="theme-toggle" type="button">
+            Dark · Cobalt
+          </button>
+        </nav>
       </header>
 
       <section class="supr-hero">
@@ -24,75 +41,289 @@
         <div class="supr-hero-content">
           <div class="supr-eyebrow">Community &amp; MCP DLC Marketplace</div>
           <h1 class="supr-h1">Thread Hub</h1>
-          <p class="supr-muted">Install community Threads, reusable <code>/skills</code>, MCP DLC packs, and collaborative Space templates.</p>
+          <p class="supr-muted">Browse, inspect, and install community Threads, low-token <code>/skills</code>, Play-Store-safe MCP DLC packs, and collaborative Space templates.</p>
         </div>
       </section>
+
+      <div class="supr-toolbar">
+        <input class="supr-input" id="hub-search" placeholder="Filter Threads, /skills, or MCP DLC packs…" style="max-width: 360px;" aria-label="Filter Thread Hub" />
+        <div class="supr-nav" id="kind-filters" role="group" aria-label="Filter by category">
+          <button class="supr-btn supr-btn-sm" data-kind="all" aria-pressed="true" type="button">All</button>
+          <button class="supr-btn supr-btn-sm" data-kind="thread" aria-pressed="false" type="button">Threads</button>
+          <button class="supr-btn supr-btn-sm" data-kind="skill" aria-pressed="false" type="button">Skills</button>
+          <button class="supr-btn supr-btn-sm" data-kind="space_template" aria-pressed="false" type="button">Spaces</button>
+        </div>
+      </div>
 
       <section class="supr-grid" id="hub-grid"></section>
     </main>
 
+    <!-- Light-Dismiss Item Inspector Modal -->
+    <dialog class="supr-dialog" id="inspect-dialog" closedby="any" aria-labelledby="inspect-title">
+      <div class="supr-dialog-inner">
+        <div class="supr-dialog-header">
+          <div>
+            <div class="supr-eyebrow" id="inspect-kind">SKILL</div>
+            <h2 class="supr-h2" id="inspect-title">Item Details</h2>
+          </div>
+          <button class="supr-btn supr-btn-sm" data-close-dialog="inspect-dialog" type="button">Close</button>
+        </div>
+        <p class="supr-muted" id="inspect-desc"></p>
+        <pre class="supr-code" id="inspect-payload"></pre>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+          <a class="supr-btn supr-btn-primary" id="inspect-install-link" href="#">Open in Task Thread</a>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Light-Dismiss Publish to Hub Modal -->
+    <dialog class="supr-dialog" id="publish-dialog" closedby="any" aria-labelledby="publish-title">
+      <div class="supr-dialog-inner">
+        <div class="supr-dialog-header">
+          <div>
+            <div class="supr-eyebrow">Creator Submission · Safety Moderated</div>
+            <h2 class="supr-h2" id="publish-title">Publish to Thread Hub</h2>
+          </div>
+          <button class="supr-btn supr-btn-sm" data-close-dialog="publish-dialog" type="button">Close</button>
+        </div>
+        <form id="publish-form" style="display: flex; flex-direction: column; gap: 12px;">
+          <select class="supr-select" id="pub-kind" aria-label="Item kind">
+            <option value="skill">/skill Command</option>
+            <option value="thread">Assistant Thread</option>
+            <option value="space_template">Collaborative Space Template</option>
+          </select>
+          <input class="supr-input" id="pub-title" placeholder="Title (e.g. /weekly-review — Chief of Staff)" maxlength="80" required />
+          <input class="supr-input" id="pub-creator" placeholder="Creator name or @handle" maxlength="50" required />
+          <textarea class="supr-textarea" id="pub-desc" placeholder="Describe what this Thread, /skill, or Space unlocks…" maxlength="400" required></textarea>
+          <textarea class="supr-textarea" id="pub-instructions" placeholder="System prompt or /skill instructions…" maxlength="2000" required></textarea>
+          <p class="supr-muted" id="pub-status" hidden></p>
+          <div style="display: flex; justify-content: flex-end; gap: 8px;">
+            <button class="supr-btn supr-btn-primary" type="submit">Publish Item</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
     <script>
       (function () {
         const root = document.documentElement;
+        const meta = document.querySelector('meta[name="color-scheme"]');
         const btn = document.getElementById('theme-toggle');
         const flash = document.getElementById('light-flash');
-        if (localStorage.getItem('supr-theme') === 'light') {
-          root.setAttribute('data-theme', 'light');
-          btn.textContent = 'Light · Cobalt';
+        function syncLabel() {
+          btn.textContent = root.getAttribute('data-theme') === 'light' ? 'Light · Cobalt' : 'Dark · Cobalt';
         }
+        syncLabel();
         btn.addEventListener('click', function () {
           const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
           flash.classList.add('active');
-          if (next === 'light') {
-            root.setAttribute('data-theme', 'light');
-            btn.textContent = 'Light · Cobalt';
-          } else {
-            root.removeAttribute('data-theme');
-            btn.textContent = 'Dark · Cobalt';
-          }
+          if (meta) meta.content = next;
+          if (next === 'light') root.setAttribute('data-theme', 'light');
+          else root.removeAttribute('data-theme');
           localStorage.setItem('supr-theme', next);
+          syncLabel();
           setTimeout(function () { flash.classList.remove('active'); }, 320);
         });
       })();
 
       (async function () {
+        const supportsDiscreteOverlay =
+          typeof CSS !== 'undefined' &&
+          CSS.supports &&
+          CSS.supports('transition-behavior', 'allow-discrete') &&
+          CSS.supports('overlay', 'auto');
+
+        function closeTopLayer(dlg) {
+          if (!dlg || !dlg.open) return;
+          if (supportsDiscreteOverlay) {
+            dlg.close();
+            return;
+          }
+          dlg.classList.add('closing');
+          const done = function () {
+            dlg.classList.remove('closing');
+            dlg.close();
+          };
+          dlg.addEventListener('transitionend', done, { once: true });
+          setTimeout(done, 240);
+        }
+
+        document.querySelectorAll('[data-close-dialog]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            closeTopLayer(document.getElementById(btn.getAttribute('data-close-dialog')));
+          });
+        });
+
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+          document.querySelectorAll('dialog.supr-dialog').forEach(function (dlg) {
+            dlg.addEventListener('click', function (e) {
+              if (e.target === dlg) closeTopLayer(dlg);
+            });
+          });
+        }
+
+        const inspectDialog = document.getElementById('inspect-dialog');
+        const publishDialog = document.getElementById('publish-dialog');
+        document.getElementById('open-publish-btn').addEventListener('click', function () {
+          publishDialog.showModal();
+        });
+
         const fallback = [
-          {id: 'hub_thread_arch_reviewer', kind: 'thread', title: 'Systems Architect & Spec Critic', description: 'Turns rough product ideas into concrete API contracts, threat models, and milestone checklists.', averageRating: 4.9},
-          {id: 'hub_skill_meeting_brief', kind: 'skill', title: '/standup-brief — Executive Decision Brief', description: 'Distills a meeting transcript into Confirmed Decisions, Unresolved Blockers, and Next Actions.', averageRating: 4.8},
-          {id: 'dlc_mcp_github_shiproom', kind: 'mcp_dlc', title: 'GitHub Shiproom DLC Pack', description: 'GitHub MCP server + /ship-check Skill + PR Triage Board Space.', averageRating: 5.0}
+          {
+            id: 'hub_thread_arch_reviewer',
+            kind: 'thread',
+            title: 'Systems Architect & Spec Critic',
+            creatorName: 'Task Thread Studio',
+            description: 'Turns rough product ideas into concrete API contracts, threat models, and milestone checklists.',
+            averageRating: 4.9,
+            payload: { name: 'Systems Architect', systemPrompt: 'Break proposals into data models, failure modes, security boundaries, and phased milestones.' }
+          },
+          {
+            id: 'hub_skill_meeting_brief',
+            kind: 'skill',
+            title: '/standup-brief — Executive Decision Brief',
+            creatorName: 'Task Thread Studio',
+            description: 'Distills a bot-free meeting transcript into Confirmed Decisions, Unresolved Blockers, and Owner-Assigned Tasks (~78 context tokens).',
+            averageRating: 4.8,
+            payload: { command: 'standup-brief', instructions: '1) Confirmed Decisions, 2) Unresolved Blockers, 3) Next Actions with owners.' }
+          },
+          {
+            id: 'hub_space_sprint_radar',
+            kind: 'space_template',
+            title: 'Collaborative Sprint & Release Radar',
+            creatorName: 'Task Thread Studio',
+            description: 'Multiplayer release board ready to publish to task-thread-e8aad.web.app/s/...',
+            averageRating: 4.9,
+            payload: { kind: 'board', rows: 3 }
+          }
         ];
-        let items = fallback;
+
+        let items = fallback.slice();
+        let activeKind = 'all';
+        let query = '';
+
         try {
           const res = await fetch('/v1/hub');
           if (res.ok) {
             const json = await res.json();
-            if (Array.isArray(json.items) && json.items.length) items = json.items;
+            if (Array.isArray(json.items) && json.items.length) {
+              const seen = new Set(json.items.map(function (i) { return i.id; }));
+              items = json.items.concat(fallback.filter(function (f) { return !seen.has(f.id); }));
+            }
           }
         } catch (_) {}
+
         const grid = document.getElementById('hub-grid');
-        items.forEach(function (item, idx) {
-          const card = document.createElement('article');
-          card.className = 'supr-card';
-          card.style.animationDelay = (idx * 45) + 'ms';
-          const badge = document.createElement('span');
-          badge.className = 'supr-badge';
-          badge.style.alignSelf = 'flex-start';
-          badge.textContent = (item.kind || 'item').toUpperCase() + ' · ★ ' + (item.averageRating || 5).toFixed(1);
-          const h3 = document.createElement('h3');
-          h3.style.margin = '4px 0 0';
-          h3.style.fontSize = '18px';
-          h3.style.lineHeight = '28px';
-          h3.textContent = item.title;
-          const p = document.createElement('p');
-          p.className = 'supr-muted';
-          p.textContent = item.description || '';
-          const a = document.createElement('a');
-          a.className = 'supr-btn supr-btn-primary';
-          a.style.marginTop = 'auto';
-          a.href = 'taskthread://hub/' + encodeURIComponent(item.id);
-          a.textContent = 'Open in Task Thread';
-          card.append(badge, h3, p, a);
-          grid.appendChild(card);
+        function render() {
+          grid.innerHTML = '';
+          const filtered = items.filter(function (item) {
+            if (activeKind !== 'all' && item.kind !== activeKind) return false;
+            if (!query) return true;
+            const hay = ((item.title || '') + ' ' + (item.description || '') + ' ' + (item.creatorName || '')).toLowerCase();
+            return hay.indexOf(query) !== -1;
+          });
+          filtered.forEach(function (item, idx) {
+            const card = document.createElement('article');
+            card.className = 'supr-card';
+            card.style.animationDelay = (idx * 40) + 'ms';
+            const badge = document.createElement('span');
+            badge.className = 'supr-badge';
+            badge.style.alignSelf = 'flex-start';
+            badge.textContent = (item.kind || 'item').replace('_', ' ').toUpperCase() + ' · ★ ' + Number(item.averageRating || 5).toFixed(1);
+            const h3 = document.createElement('h3');
+            h3.style.margin = '4px 0 0';
+            h3.style.fontSize = '18px';
+            h3.style.lineHeight = '26px';
+            h3.textContent = item.title;
+            const p = document.createElement('p');
+            p.className = 'supr-muted';
+            p.textContent = item.description || '';
+            const row = document.createElement('div');
+            row.style.display = 'flex';
+            row.style.gap = '8px';
+            row.style.marginTop = 'auto';
+            row.style.paddingTop = '8px';
+
+            const inspectBtn = document.createElement('button');
+            inspectBtn.className = 'supr-btn supr-btn-sm';
+            inspectBtn.type = 'button';
+            inspectBtn.textContent = 'Inspect';
+            inspectBtn.addEventListener('click', function () {
+              document.getElementById('inspect-kind').textContent =
+                (item.kind || 'item').toUpperCase() + ' · by ' + (item.creatorName || 'Community');
+              document.getElementById('inspect-title').textContent = item.title;
+              document.getElementById('inspect-desc').textContent = item.description || '';
+              document.getElementById('inspect-payload').textContent = JSON.stringify(item.payload || item, null, 2);
+              document.getElementById('inspect-install-link').href = 'taskthread://hub/' + encodeURIComponent(item.id);
+              inspectDialog.showModal();
+            });
+
+            const a = document.createElement('a');
+            a.className = 'supr-btn supr-btn-sm supr-btn-primary';
+            a.href = 'taskthread://hub/' + encodeURIComponent(item.id);
+            a.textContent = 'Install in App';
+
+            row.append(inspectBtn, a);
+            card.append(badge, h3, p, row);
+            grid.appendChild(card);
+          });
+        }
+
+        render();
+
+        document.getElementById('hub-search').addEventListener('input', function (e) {
+          query = e.target.value.trim().toLowerCase();
+          render();
+        });
+
+        document.querySelectorAll('#kind-filters [data-kind]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            activeKind = b.getAttribute('data-kind');
+            document.querySelectorAll('#kind-filters [data-kind]').forEach(function (el) {
+              el.setAttribute('aria-pressed', el === b ? 'true' : 'false');
+            });
+            render();
+          });
+        });
+
+        document.getElementById('publish-form').addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const status = document.getElementById('pub-status');
+          const kind = document.getElementById('pub-kind').value;
+          const title = document.getElementById('pub-title').value.trim();
+          const creatorName = document.getElementById('pub-creator').value.trim();
+          const description = document.getElementById('pub-desc').value.trim();
+          const instructions = document.getElementById('pub-instructions').value.trim();
+          status.hidden = false;
+          status.textContent = 'Running safety moderation & publishing…';
+          try {
+            const res = await fetch('/v1/hub', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                kind: kind,
+                title: title,
+                creatorId: 'web_creator',
+                creatorName: creatorName,
+                description: description,
+                tags: [kind, 'community'],
+                requiredTalents: [],
+                payload: { name: title, instructions: instructions, systemPrompt: instructions }
+              })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              status.textContent = 'Blocked: ' + (data.error || res.status);
+              return;
+            }
+            items.unshift(data.item);
+            render();
+            e.target.reset();
+            status.hidden = true;
+            closeTopLayer(publishDialog);
+          } catch (err) {
+            status.textContent = 'Error: ' + err.message;
+          }
         });
       })();
     </script>

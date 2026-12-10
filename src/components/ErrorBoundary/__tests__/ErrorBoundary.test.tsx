@@ -40,9 +40,7 @@ describe('ErrorBoundary', () => {
   beforeEach(() => {
     shouldThrow = true;
     // React logs the caught render error to console.error; silence it.
-    consoleErrorSpy = jest
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
+    consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
