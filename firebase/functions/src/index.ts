@@ -87,16 +87,45 @@ class SecurityHttpError extends Error {
   }
 }
 
+export const MAX_RATE_LIMIT_ENTRIES = 1000;
+
 const rateLimitStore = new Map<string, number[]>();
+
+export function getRateLimitStoreSize(): number {
+  return rateLimitStore.size;
+}
+
+export function resetRateLimitStore(): void {
+  rateLimitStore.clear();
+}
 
 export function checkRateLimit(
   bucket: string,
   key: string,
   maxPerMinute: number,
 ): boolean {
+  if (maxPerMinute <= 0) {
+    return false;
+  }
   const now = Date.now();
   const windowStart = now - 60_000;
-  if (rateLimitStore.size > 1000) {
+  const storeKey = `${bucket}:${key}`;
+  const existing = rateLimitStore.get(storeKey);
+
+  if (existing !== undefined) {
+    const recent = existing.filter(t => t > windowStart);
+    if (recent.length >= maxPerMinute) {
+      rateLimitStore.delete(storeKey);
+      rateLimitStore.set(storeKey, recent);
+      return false;
+    }
+    recent.push(now);
+    rateLimitStore.delete(storeKey);
+    rateLimitStore.set(storeKey, recent);
+    return true;
+  }
+
+  if (rateLimitStore.size >= MAX_RATE_LIMIT_ENTRIES) {
     for (const [k, hits] of rateLimitStore.entries()) {
       const fresh = hits.filter(t => t > windowStart);
       if (fresh.length === 0) {
@@ -105,30 +134,73 @@ export function checkRateLimit(
         rateLimitStore.set(k, fresh);
       }
     }
+    while (rateLimitStore.size >= MAX_RATE_LIMIT_ENTRIES) {
+      const oldestKey = rateLimitStore.keys().next().value;
+      if (oldestKey === undefined) {
+        break;
+      }
+      rateLimitStore.delete(oldestKey);
+    }
   }
-  const storeKey = `${bucket}:${key}`;
-  const existing = rateLimitStore.get(storeKey) ?? [];
-  const recent = existing.filter(t => t > windowStart);
-  if (recent.length >= maxPerMinute) {
-    rateLimitStore.set(storeKey, recent);
-    return false;
-  }
-  recent.push(now);
-  rateLimitStore.set(storeKey, recent);
+
+  rateLimitStore.set(storeKey, [now]);
   return true;
 }
 
-function getCallerKey(req: Request, uid: string | null): string {
+export function getTrustedProxyHops(): number {
+  const raw = (process.env.TRUSTED_PROXY_HOPS ?? '').trim();
+  if (!raw) {
+    return 1;
+  }
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) && parsed >= 1 ? parsed : 1;
+}
+
+function parseHeaderList(value: string | string[] | undefined): string[] {
+  const joined = Array.isArray(value)
+    ? value.join(',')
+    : typeof value === 'string'
+      ? value
+      : '';
+  return joined
+    .split(',')
+    .map(part => part.trim())
+    .filter(Boolean);
+}
+
+export function getCallerKey(
+  req: Request,
+  uid: string | null,
+  trustedHops?: number,
+): string {
   if (uid) {
     return `uid:${uid}`;
   }
-  const forwarded = req.headers['x-forwarded-for'];
-  const firstForwarded = Array.isArray(forwarded)
-    ? forwarded[0]
-    : typeof forwarded === 'string'
-      ? forwarded.split(',')[0]
+  const hops =
+    typeof trustedHops === 'number' &&
+    Number.isInteger(trustedHops) &&
+    trustedHops >= 1
+      ? trustedHops
+      : getTrustedProxyHops();
+
+  const fastlyParts = parseHeaderList(req.headers?.['fastly-client-ip']);
+  const fastlyIp =
+    fastlyParts.length > 0 ? fastlyParts[fastlyParts.length - 1] : '';
+
+  const forwardedParts = parseHeaderList(req.headers?.['x-forwarded-for']);
+  const forwardedIp =
+    forwardedParts.length > 0
+      ? forwardedParts[Math.max(0, forwardedParts.length - hops)]
       : '';
-  const ip = (firstForwarded || req.ip || 'anonymous').trim();
+
+  const ip = (
+    (process.env.TRUST_FASTLY_CLIENT_IP === 'true' ? fastlyIp : '') ||
+    forwardedIp ||
+    fastlyIp ||
+    req.ip ||
+    req.socket?.remoteAddress ||
+    'anonymous'
+  ).trim();
   return `ip:${crypto.createHash('sha256').update(ip).digest('hex').slice(0, 16)}`;
 }
 
