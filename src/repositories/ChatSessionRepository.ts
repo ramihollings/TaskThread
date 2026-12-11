@@ -424,14 +424,19 @@ class ChatSessionRepository {
 
     await database.write(async () => {
       // Get the highest position
-      const messages = await database.collections
+      const [latestMessage] = await database.collections
         .get('messages')
-        .query(Q.where('session_id', sessionId))
+        .query(
+          Q.where('session_id', sessionId),
+          Q.sortBy('position', Q.desc),
+          Q.take(1),
+        )
         .fetch();
 
       // Calculate highest position - need to cast to any to access position property
-      const positions = messages.map(m => (m as any).position || 0);
-      const highestPosition = positions.length > 0 ? Math.max(...positions) : 0;
+      const highestPosition = latestMessage
+        ? (latestMessage as any).position || 0
+        : 0;
 
       // Extract author ID from User object
       const authorId = message.author.id;
