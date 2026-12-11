@@ -15,6 +15,7 @@
 import * as crypto from 'crypto';
 import {GoogleGenAI} from '@google/genai';
 import * as admin from 'firebase-admin';
+import * as logger from 'firebase-functions/logger';
 import {setGlobalOptions} from 'firebase-functions/v2';
 import {onDocumentCreated} from 'firebase-functions/v2/firestore';
 import {
@@ -57,25 +58,108 @@ function getRuntimeProjectId(): string {
   }
 }
 
+function isFirebaseEmulator(): boolean {
+  return (
+    process.env.FUNCTIONS_EMULATOR === 'true' ||
+    Boolean((process.env.FIREBASE_EMULATOR_HUB || '').trim())
+  );
+}
+
+function normalizeAllowedOrigin(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, '');
+  if (!trimmed) {
+    return '';
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      parsed.username ||
+      parsed.password ||
+      parsed.search ||
+      parsed.hash ||
+      parsed.pathname !== '/'
+    ) {
+      return '';
+    }
+    if (parsed.protocol === 'https:' && parsed.hostname) {
+      return parsed.origin;
+    }
+    if (
+      parsed.protocol === 'http:' &&
+      parsed.hostname === 'localhost' &&
+      isFirebaseEmulator()
+    ) {
+      return parsed.origin;
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
+
 export function getProjectHostingOrigin(): string {
   const explicit = (process.env.FIREBASE_HOSTING_ORIGIN || '').trim();
   if (explicit) {
-    return explicit.replace(/\/+$/, '');
+    const normalized = normalizeAllowedOrigin(explicit);
+    if (normalized) {
+      return normalized;
+    }
   }
-  const projectId = getRuntimeProjectId();
-  return projectId ? `https://${projectId}.web.app` : '';
+  const projectId = getRuntimeProjectId().trim();
+  if (projectId && /^[a-z0-9-]+$/i.test(projectId)) {
+    return normalizeAllowedOrigin(`https://${projectId}.web.app`);
+  }
+  return '';
 }
 
-export function getAllowedCorsOrigins(): Array<string | RegExp> {
-  const projectId = getRuntimeProjectId();
-  if (!projectId) {
-    return [/^https:\/\/[a-z0-9-]+\.(web\.app|firebaseapp\.com)$/];
+export function getAllowedCorsOrigins(): string[] | false {
+  const origins = new Set<string>();
+  const explicit = (process.env.FIREBASE_HOSTING_ORIGIN || '').trim();
+  if (explicit) {
+    const normalizedExplicit = normalizeAllowedOrigin(explicit);
+    if (normalizedExplicit) {
+      origins.add(normalizedExplicit);
+    } else {
+      logger.warn(
+        'Ignoring invalid FIREBASE_HOSTING_ORIGIN value; expected a valid https:// origin.',
+        {
+          component: 'cors',
+          emulator: isFirebaseEmulator(),
+        },
+      );
+    }
   }
-  return [
-    `https://${projectId}.web.app`,
-    `https://${projectId}.firebaseapp.com`,
-  ];
+
+  const projectId = getRuntimeProjectId().trim();
+  if (projectId && /^[a-z0-9-]+$/i.test(projectId)) {
+    const webAppOrigin = normalizeAllowedOrigin(`https://${projectId}.web.app`);
+    const firebaseAppOrigin = normalizeAllowedOrigin(
+      `https://${projectId}.firebaseapp.com`,
+    );
+    if (webAppOrigin) {
+      origins.add(webAppOrigin);
+    }
+    if (firebaseAppOrigin) {
+      origins.add(firebaseAppOrigin);
+    }
+  }
+
+  if (origins.size === 0) {
+    logger.warn(
+      'CORS fail-closed: no valid FIREBASE_HOSTING_ORIGIN or Firebase project ID configured; cross-origin browser requests will be rejected.',
+      {
+        component: 'cors',
+        hasExplicitHostingOrigin: Boolean(explicit),
+        emulator: isFirebaseEmulator(),
+      },
+    );
+    return false;
+  }
+
+  return Array.from(origins);
 }
+
+const allowedCorsOrigins = getAllowedCorsOrigins();
 
 class SecurityHttpError extends Error {
   constructor(
@@ -277,7 +361,7 @@ export function evaluateContentSafetyPayload(text: string): {
  * 1. Reporting Receiver (`/v1/reports`)
  */
 export const receiveReport = onRequest(
-  {cors: getAllowedCorsOrigins(), maxInstances: 2},
+  {cors: allowedCorsOrigins, maxInstances: 2},
   async (req, res) => {
     if (req.method !== 'POST') {
       res.status(405).json({accepted: false, error: 'Method not allowed'});
@@ -338,7 +422,7 @@ export const receiveReport = onRequest(
  * 2. Community Benchmark Receiver (`/v1/benchmarks`)
  */
 export const submitBenchmark = onRequest(
-  {cors: getAllowedCorsOrigins(), maxInstances: 2},
+  {cors: allowedCorsOrigins, maxInstances: 2},
   async (req, res) => {
     try {
       if (req.method === 'GET') {
@@ -404,7 +488,7 @@ export const submitBenchmark = onRequest(
  * 3. AI Content Safety & Prompt-Injection Evaluation (`/v1/moderation/evaluate`)
  */
 export const evaluateSafety = onRequest(
-  {cors: getAllowedCorsOrigins(), maxInstances: 2},
+  {cors: allowedCorsOrigins, maxInstances: 2},
   async (req, res) => {
     if (req.method !== 'POST') {
       res.status(405).json({error: 'Method not allowed'});
@@ -441,7 +525,7 @@ export const evaluateSafety = onRequest(
  * Enforces Firebase Auth or App Check whenever live GEMINI_API_KEY billing is enabled.
  */
 export const hybridAiGenerate = onRequest(
-  {cors: getAllowedCorsOrigins(), maxInstances: 3},
+  {cors: allowedCorsOrigins, maxInstances: 3},
   async (req, res) => {
     if (req.method !== 'POST') {
       res.status(405).json({error: 'Method not allowed'});
@@ -545,7 +629,7 @@ export const hybridAiGenerate = onRequest(
  * 4. Live Publishable & Collaborative Spaces API (`/v1/spaces/**`)
  */
 export const spacesApi = onRequest(
-  {cors: getAllowedCorsOrigins(), maxInstances: 3},
+  {cors: allowedCorsOrigins, maxInstances: 3},
   async (req, res) => {
     try {
       const isWrite = req.method === 'POST' || req.method === 'PUT';
@@ -649,7 +733,7 @@ export const spacesApi = onRequest(
  * 5. Thread Hub Marketplace API (`/v1/hub/**`)
  */
 export const hubApi = onRequest(
-  {cors: getAllowedCorsOrigins(), maxInstances: 3},
+  {cors: allowedCorsOrigins, maxInstances: 3},
   async (req, res) => {
     try {
       if (req.method === 'GET') {
@@ -745,7 +829,7 @@ export const hubApi = onRequest(
  * 6. Multiplayer Projects API (`/v1/projects/**`)
  */
 export const projectsApi = onRequest(
-  {cors: getAllowedCorsOrigins(), maxInstances: 3},
+  {cors: allowedCorsOrigins, maxInstances: 3},
   async (req, res) => {
     try {
       const isWrite = req.method === 'POST' || req.method === 'PUT';

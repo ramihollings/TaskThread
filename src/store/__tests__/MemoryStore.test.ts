@@ -141,6 +141,71 @@ describe('MemoryStore', () => {
       await store.deleteMemory(created.id);
       expect(store.memoryIndexText).toBe('');
     });
+
+    it('updates and prunes cached retrieval tokens across edits, deletes, reloads, and consolidation', async () => {
+      const backend = new InMemoryMemoryBackend();
+      let forgetId = '';
+      const store = new MemoryStore(
+        backend,
+        idleRuntime({
+          resolveLocalRunner: () => ({
+            kind: 'local',
+            complete: jest
+              .fn()
+              .mockImplementation(async () =>
+                JSON.stringify({ops: [{op: 'delete', id: forgetId}]}),
+              ),
+          }),
+        }),
+      );
+      await store.loadMemories();
+
+      const kept = await store.addMemory({
+        kind: 'fact',
+        title: 'Travel',
+        content: 'Prefers trains.',
+      });
+      const removed = await store.addMemory({
+        kind: 'fact',
+        title: 'Coffee',
+        content: 'Drinks espresso.',
+      });
+      const forgotten = await store.addMemory({
+        kind: 'fact',
+        title: 'Obsolete',
+        content: 'Old project note.',
+      });
+      forgetId = forgotten.id;
+
+      expect(
+        store.memoryContextForChat('trains', false).sources.map(s => s.id),
+      ).toEqual([kept.id]);
+      const cache = (store as unknown as {tokenCache: Map<string, unknown>})
+        .tokenCache;
+      expect(cache.has(kept.id)).toBe(true);
+      expect(cache.has(removed.id)).toBe(true);
+      expect(cache.has(forgotten.id)).toBe(true);
+
+      await store.updateMemory(kept.id, {content: 'Prefers ferries.'});
+      expect(store.memoryContextForChat('trains', false).sources).toEqual([]);
+      expect(
+        store.memoryContextForChat('ferries', false).sources.map(s => s.id),
+      ).toEqual([kept.id]);
+
+      await store.deleteMemory(removed.id);
+      expect(cache.has(removed.id)).toBe(false);
+      expect(store.memoryContextForChat('espresso', false).sources).toEqual([]);
+
+      const outcome = await store.runConsolidationNow();
+      expect(outcome.status).toBe('ran');
+      expect(cache.has(forgotten.id)).toBe(false);
+      expect(cache.has(kept.id)).toBe(true);
+
+      // Simulate external removal and reload
+      await backend.delete(kept.id);
+      await store.loadMemories();
+      expect(cache.has(kept.id)).toBe(false);
+    });
   });
 
   describe('defaults: on-device only', () => {
