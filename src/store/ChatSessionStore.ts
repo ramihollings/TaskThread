@@ -688,7 +688,7 @@ class ChatSessionStore {
             return session.messages.slice(messageIndex + 1);
           }
         }
-        return session.messages;
+        return session.messages.slice();
       }
     }
     return [];

@@ -247,7 +247,7 @@ export const ChatView = observer(
     // ============ THEME & LOCALIZATION ============
     const l10n = React.useContext(L10nContext);
     const theme = useTheme();
-    const styles = createStyles({theme});
+    const styles = React.useMemo(() => createStyles({theme}), [theme]);
     const insets = useSafeAreaInsets();
     const isFocused = useIsFocused();
 
@@ -512,13 +512,25 @@ export const ChatView = observer(
 
     // ============ MESSAGE PROCESSING & CALCULATIONS ============
     // Calculate chat messages with date headers and user names
-    const {chatMessages, gallery} = calculateChatMessages(messages, user, {
-      customDateHeaderText,
-      dateFormat,
-      showUserNames,
-      timeFormat,
-      showDateHeaders,
-    });
+    const {chatMessages, gallery} = React.useMemo(
+      () =>
+        calculateChatMessages(messages, user, {
+          customDateHeaderText,
+          dateFormat,
+          showUserNames,
+          timeFormat,
+          showDateHeaders,
+        }),
+      [
+        messages,
+        user,
+        customDateHeaderText,
+        dateFormat,
+        showUserNames,
+        timeFormat,
+        showDateHeaders,
+      ],
+    );
 
     const previousChatMessages = usePrevious(chatMessages);
 
