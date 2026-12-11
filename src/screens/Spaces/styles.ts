@@ -1,50 +1,53 @@
 import {StyleSheet} from 'react-native';
-import {Theme} from '../../utils/types';
+import type {SuprTheme} from '../../theme/suprTokens';
 
-export const createSpacesStyles = (theme: Theme) =>
+export const createSpacesStyles = (supr: SuprTheme) =>
   StyleSheet.create({
     safeArea: {
       flex: 1,
-      backgroundColor: theme.colors.background,
+      backgroundColor: supr.colors.background,
     },
     container: {
       flex: 1,
     },
-    intro: {
-      paddingHorizontal: 0,
-      paddingTop: 12,
-      opacity: 0.8,
-    },
     listContent: {
-      paddingHorizontal: 20,
+      paddingHorizontal: 16,
       paddingBottom: 32,
-      gap: 16,
+      gap: 12,
       flexGrow: 1,
     },
-    cardHeading: {flexDirection: 'row', alignItems: 'center', gap: 8},
-    cardCopy: {flex: 1, gap: 8},
-    card: {
-      marginHorizontal: 16,
-      marginVertical: 8,
+    cardHeading: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    cardCopy: {
+      flex: 1,
+      gap: 4,
     },
     kindLabel: {
-      ...theme.typography.statusLabel,
-      color: theme.colors.textSecondary,
+      fontSize: supr.typography.sizes.xs.fontSize,
+      lineHeight: supr.typography.sizes.xs.lineHeight,
+      fontWeight: supr.typography.weights.semibold,
+      color: supr.colors.brand,
     },
     meta: {
       marginTop: 4,
-      color: theme.colors.textSecondary,
+      fontSize: supr.typography.sizes.xs.fontSize,
+      lineHeight: supr.typography.sizes.xs.lineHeight,
+      color: supr.colors.textMuted,
     },
     empty: {
       alignItems: 'center',
-      paddingVertical: 40,
-      gap: 16,
-      paddingHorizontal: 24,
+      paddingVertical: 32,
+      gap: 12,
+      paddingHorizontal: 20,
     },
     emptySub: {
-      color: theme.colors.textSecondary,
+      color: supr.colors.textMuted,
       textAlign: 'center',
-      marginTop: 8,
+      fontSize: supr.typography.sizes.sm.fontSize,
+      lineHeight: supr.typography.sizes.sm.lineHeight,
     },
     loading: {
       flex: 1,
@@ -53,8 +56,14 @@ export const createSpacesStyles = (theme: Theme) =>
     },
     webview: {
       height: 400,
-      borderRadius: 20,
-      backgroundColor: theme.colors.background,
+      borderRadius: supr.radii.extraRounded,
+      backgroundColor: supr.colors.background,
+    },
+    detailBar: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 8,
     },
     detailActions: {
       flexDirection: 'row',
@@ -65,7 +74,6 @@ export const createSpacesStyles = (theme: Theme) =>
     editor: {
       marginTop: 8,
       gap: 8,
-      paddingHorizontal: 0,
     },
     editorActions: {
       flexDirection: 'row',
@@ -76,13 +84,33 @@ export const createSpacesStyles = (theme: Theme) =>
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: 8,
-      paddingHorizontal: 0,
-      paddingBottom: 12,
+      paddingBottom: 4,
     },
     intervalLabel: {
-      ...theme.typography.statusLabel,
-      paddingHorizontal: 0,
-      paddingTop: 8,
-      color: theme.colors.textSecondary,
+      fontSize: supr.typography.sizes.xs.fontSize,
+      lineHeight: supr.typography.sizes.xs.lineHeight,
+      fontWeight: supr.typography.weights.medium,
+      color: supr.colors.textMuted,
+    },
+    pinButton: {
+      width: 36,
+      height: 36,
+      borderRadius: supr.radii.circular,
+      borderWidth: supr.borderWidth.thin,
+      borderColor: supr.colors.border,
+      backgroundColor: supr.colors.surfaceRaised,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    sheetContent: {
+      paddingHorizontal: 16,
+      paddingBottom: 32,
+      gap: 12,
+    },
+    revisionCard: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: supr.colors.border,
+      paddingTop: 10,
+      gap: 6,
     },
   });

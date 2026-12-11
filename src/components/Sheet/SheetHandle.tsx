@@ -1,15 +1,15 @@
 import React from 'react';
 import {View, StyleSheet} from 'react-native';
 import {BottomSheetHandleProps} from '@gorhom/bottom-sheet';
-import {useTheme} from '../../hooks';
+import {useSuprTheme} from '../SuprSurface';
 
 export const SheetHandle: React.FC<BottomSheetHandleProps> = () => {
-  const theme = useTheme();
+  const supr = useSuprTheme();
 
   return (
     <View style={styles.container} testID="sheet-handle">
       <View
-        style={[styles.indicator, {backgroundColor: theme.colors.champagne}]}
+        style={[styles.indicator, {backgroundColor: supr.colors.borderStrong}]}
       />
     </View>
   );

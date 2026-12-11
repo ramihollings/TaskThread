@@ -16,17 +16,12 @@
  * opacities, and dash offsets on the Reanimated UI thread.
  */
 import * as React from 'react';
-import {
-  AccessibilityInfo,
-  AppState,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import {StyleSheet, TouchableOpacity, View} from 'react-native';
 import Svg, {
   Circle,
   Defs,
   Ellipse,
+  G,
   LinearGradient,
   Path,
   RadialGradient,
@@ -34,7 +29,6 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
-import {NavigationContext} from '@react-navigation/native';
 import Reanimated, {
   useAnimatedProps,
   useAnimatedStyle,
@@ -75,6 +69,7 @@ import {
   threadAvatarPreferences,
   useThreadAvatarConfig,
 } from './avatarPreferences';
+import {useAnimationGate} from './useAnimationGate';
 
 const AnimatedPath = Reanimated.createAnimatedComponent(Path);
 
@@ -399,77 +394,564 @@ export interface ThreadAvatarProps {
   testID?: string;
 }
 
-export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
-  size = 96,
-  config: configProp,
-  aiState = 'IDLE',
-  audioAmplitude,
-  emoteSignal,
-  paused = false,
-  onPress,
-  onLongPress,
-  testID = 'thread-avatar',
+const StaticDepthLayer = ({
+  layer,
+  index,
+  config,
+  gradientId,
+}: {
+  layer: ThreadGeometryLayer;
+  index: number;
+  config: ResolvedThreadAvatarConfig;
+  gradientId: string;
 }) => {
-  const {config: savedConfig} = useThreadAvatarConfig();
-  const rawConfig = configProp ?? savedConfig;
-  const config = React.useMemo(
-    () => clampThreadAvatarConfig(rawConfig),
-    [rawConfig],
-  );
-  const navigation = React.useContext(NavigationContext);
-  const subscribeToFocus = React.useCallback(
-    (callback: () => void) => {
-      const focus = navigation?.addListener('focus', callback);
-      const blur = navigation?.addListener('blur', callback);
-      return () => {
-        focus?.();
-        blur?.();
-      };
-    },
-    [navigation],
-  );
-  const getFocused = React.useCallback(
-    () => navigation?.isFocused() ?? true,
-    [navigation],
-  );
-  const screenFocused = React.useSyncExternalStore(
-    subscribeToFocus,
-    getFocused,
-    getFocused,
-  );
-  const [reducedMotion, setReducedMotion] = React.useState(true);
-  const [appActive, setAppActive] = React.useState(
-    AppState.currentState === 'active',
-  );
-  React.useEffect(() => {
-    let mounted = true;
-    let changed = false;
-    const preference = AccessibilityInfo.addEventListener(
-      'reduceMotionChanged',
-      enabled => {
-        changed = true;
-        setReducedMotion(enabled);
-      },
+  const stroke = getStrandStroke(config);
+  const {
+    pattern,
+    dimension,
+    baseColor,
+    accentColor,
+    texture,
+    textureIntensity,
+  } = config;
+  const texSpec = getTextureOverlaySpec(texture, textureIntensity, layer.depth);
+  const textureTint =
+    texture === 'LIQUID_GLASS'
+      ? '#FFFFFF'
+      : texture === 'SILK_WEAVE'
+        ? shadeThreadColor(baseColor, 1.15, 0.55)
+        : iridescentThreadStop(
+            baseColor,
+            1.22,
+            texSpec.specularBoost,
+            0.08,
+            accentColor,
+          );
+  const showTexture = textureIntensity > 0.05 && texSpec.opacity > 0.02;
+
+  if (dimension === 'ORIGAMI_RIBBON') {
+    return (
+      <>
+        <Path
+          testID={`thread-ribbon-facet-${index}`}
+          d={layer.surfaceD}
+          fill={`url(#${gradientId}-${index})`}
+          stroke={shadeThreadColor(baseColor, 0.25 + layer.depth * 0.35)}
+          strokeWidth={0.36}
+          strokeLinejoin="round"
+        />
+        {layer.edgeD ? (
+          <Path
+            d={layer.edgeD}
+            fill="none"
+            stroke={textureTint}
+            strokeWidth={0.4 + textureIntensity * 0.32}
+            strokeOpacity={0.26 + layer.depth * 0.42 * textureIntensity}
+            strokeLinecap="round"
+          />
+        ) : null}
+        {showTexture ? (
+          <Path
+            d={layer.d}
+            fill="none"
+            stroke={textureTint}
+            strokeWidth={Math.max(
+              0.32,
+              stroke.strokeWidth * texSpec.widthScale * 0.5,
+            )}
+            strokeOpacity={texSpec.opacity * 0.65}
+            strokeLinecap="round"
+            strokeDasharray={texSpec.dashArray}
+          />
+        ) : null}
+        {pattern !== 'SOLID' ? (
+          <Path
+            d={layer.d}
+            fill="none"
+            stroke={iridescentThreadStop(baseColor, 1.16, 0.45, 0, accentColor)}
+            strokeWidth={stroke.strokeWidth * 0.64}
+            strokeOpacity={0.82}
+            strokeDasharray={getPatternDash(pattern)}
+          />
+        ) : null}
+      </>
     );
-    void AccessibilityInfo.isReduceMotionEnabled()
-      .then(enabled => {
-        if (mounted && !changed) {
-          setReducedMotion(enabled);
-        }
-      })
-      .catch(() => {});
-    const lifecycle = AppState.addEventListener('change', state => {
-      setAppActive(state === 'active');
-      if (state !== 'active') {
-        void threadAvatarPreferences.flush();
+  }
+
+  return (
+    <>
+      <Path
+        d={layer.d}
+        fill="none"
+        stroke={shadeThreadColor(baseColor, 0.14 + layer.depth * 0.14)}
+        strokeWidth={stroke.strokeWidth + 0.16}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        testID={`thread-depth-layer-${index}`}
+        d={layer.d}
+        fill="none"
+        stroke={`url(#${gradientId}-${index})`}
+        strokeWidth={stroke.strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeOpacity={stroke.strokeOpacity}
+        strokeDasharray={getPatternDash(pattern)}
+        strokeDashoffset={pattern === 'BRAIDED' ? index * 7 : 0}
+      />
+      {showTexture ? (
+        <Path
+          d={layer.d}
+          fill="none"
+          stroke={textureTint}
+          strokeWidth={Math.max(
+            0.15,
+            stroke.strokeWidth * texSpec.widthScale * 0.9,
+          )}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeOpacity={texSpec.opacity * 0.85}
+          strokeDasharray={texSpec.dashArray}
+        />
+      ) : null}
+    </>
+  );
+};
+
+interface ResolvedThreadAvatarInnerProps {
+  size: number;
+  config: ResolvedThreadAvatarConfig;
+  aiState: ThreadAiState;
+  audioAmplitude?: number;
+  emoteSignal?: ThreadEmoteTrigger;
+  paused: boolean;
+  onPress?: () => void;
+  onLongPress?: () => void;
+  testID: string;
+}
+
+const StaticThreadAvatar: React.FC<
+  Omit<
+    ResolvedThreadAvatarInnerProps,
+    'audioAmplitude' | 'emoteSignal' | 'paused'
+  >
+> = ({size, config, aiState, onPress, onLongPress, testID}) => {
+  const {density, dimension, strandWidth, depth} = config;
+  const knotP = config.geometryPreset.p;
+  const knotQ = config.geometryPreset.q;
+  const geometry = React.useMemo(
+    () =>
+      buildThreadGeometry({
+        ...DEFAULT_THREAD_AVATAR_CONFIG,
+        density,
+        dimension,
+        strandWidth,
+        depth,
+        geometryPreset: {p: knotP, q: knotQ},
+      }),
+    [density, dimension, strandWidth, depth, knotP, knotQ],
+  );
+
+  const {backLayers, frontLayers} = React.useMemo(() => {
+    const back: Array<{layer: ThreadGeometryLayer; index: number}> = [];
+    const front: Array<{layer: ThreadGeometryLayer; index: number}> = [];
+    geometry.layers.forEach((layer, index) => {
+      if (layer.depth < BACK_HEMISPHERE_CUTOFF) {
+        back.push({layer, index});
+      } else {
+        front.push({layer, index});
       }
     });
-    return () => {
-      mounted = false;
-      preference.remove();
-      lifecycle.remove();
-    };
-  }, []);
+    return {backLayers: back, frontLayers: front};
+  }, [geometry.layers]);
+
+  const gradientId = `thread-${React.useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const l10n = React.useContext(L10nContext);
+  const labels =
+    (l10n.components as {threadAvatar?: typeof en.components.threadAvatar})
+      .threadAvatar ?? en.components.threadAvatar;
+  const interactive = Boolean(onPress || onLongPress);
+
+  const primaryHighlight = iridescentThreadStop(
+    config.baseColor,
+    1.2,
+    0.6,
+    0,
+    config.accentColor,
+  );
+  const irisUpperTone = iridescentThreadStop(
+    config.baseColor,
+    0.76,
+    0.22,
+    0.08,
+    config.accentColor,
+  );
+  const counterRim = iridescentThreadStop(
+    config.baseColor,
+    0.92,
+    0.1,
+    0.48,
+    config.accentColor,
+  );
+  const coreAccent =
+    aiState === 'LISTENING'
+      ? '#34D399'
+      : aiState === 'ERROR'
+        ? '#F59E0B'
+        : primaryHighlight;
+
+  const sphereCoreOpacity = 0.28 + config.coreDepth * 0.6;
+  const sphereMidOpacity = 0.2 + config.coreDepth * 0.5;
+  const domeHighlightOpacity = 0.14 + config.coreDepth * 0.3;
+
+  const vbEyeW = THREAD_VIEWBOX_SIZE * 0.114 * config.eyeSize;
+  const vbEyeH = THREAD_VIEWBOX_SIZE * 0.154 * config.eyeSize;
+  const vbHalfGap = THREAD_VIEWBOX_SIZE * 0.072 * config.eyeSpacing;
+  const vbEyeTop = THREAD_VIEWBOX_SIZE * 0.5 - vbEyeH * 0.52;
+  const vbLeftEyeX = THREAD_VIEWBOX_SIZE * 0.5 - vbHalfGap - vbEyeW * 0.5;
+  const vbRightEyeX = THREAD_VIEWBOX_SIZE * 0.5 + vbHalfGap - vbEyeW * 0.5;
+  const eyeScaleX = vbEyeW / 40;
+  const eyeScaleY = vbEyeH / 54;
+
+  const renderStaticTwinEye = (side: 'left' | 'right') => (
+    <G
+      key={side}
+      testID={`thread-eye-${side}`}
+      transform={`translate(${side === 'left' ? vbLeftEyeX : vbRightEyeX}, ${vbEyeTop}) scale(${eyeScaleX}, ${eyeScaleY})`}>
+      <Rect
+        x={2}
+        y={2}
+        width={36}
+        height={50}
+        rx={18}
+        fill={coreAccent}
+        fillOpacity={0.22}
+      />
+      <Rect
+        x={5}
+        y={4}
+        width={30}
+        height={46}
+        rx={15}
+        fill={`url(#${gradientId}-iris)`}
+      />
+      <Path
+        d="M 11,38 Q 20,46 29,38"
+        fill="none"
+        stroke="#FFFFFF"
+        strokeWidth={2.4}
+        strokeOpacity={0.42}
+        strokeLinecap="round"
+      />
+      <Rect
+        x={13.5}
+        y={15.5}
+        width={13}
+        height={22}
+        rx={6.5}
+        fill="#040711"
+        fillOpacity={0.82}
+      />
+      <Path
+        d="M 7.5,13.5 Q 20,6.5 32.5,13.5"
+        fill="none"
+        stroke="#040711"
+        strokeWidth={2.1}
+        strokeOpacity={0.25}
+        strokeLinecap="round"
+      />
+      <Circle cx={14.5} cy={16} r={4.1} fill="#FFFFFF" fillOpacity={0.98} />
+      <Circle cx={25.2} cy={34} r={1.8} fill="#FFFFFF" fillOpacity={0.78} />
+    </G>
+  );
+
+  const artwork = (
+    <View style={{width: size, height: size}}>
+      <Svg
+        testID={`${testID}-svg`}
+        width={size}
+        height={size}
+        viewBox={`0 0 ${THREAD_VIEWBOX_SIZE} ${THREAD_VIEWBOX_SIZE}`}>
+        <Defs>
+          {renderWeaveGradientDefs(
+            [...backLayers, ...frontLayers],
+            config,
+            gradientId,
+          )}
+          <RadialGradient
+            id={`${gradientId}-optical-body`}
+            cx="46%"
+            cy="42%"
+            r="56%">
+            <Stop
+              offset="0"
+              stopColor="#040711"
+              stopOpacity={sphereCoreOpacity}
+            />
+            <Stop
+              offset="0.64"
+              stopColor={shadeThreadColor(config.baseColor, 0.18)}
+              stopOpacity={sphereMidOpacity}
+            />
+            <Stop
+              offset="0.9"
+              stopColor={shadeThreadColor(config.baseColor, 0.55)}
+              stopOpacity={0.22 + config.coreDepth * 0.24}
+            />
+            <Stop
+              offset="1"
+              stopColor={primaryHighlight}
+              stopOpacity={0.14 + config.glow * 0.16}
+            />
+          </RadialGradient>
+          <LinearGradient
+            id={`${gradientId}-optical-rim`}
+            x1="0.15"
+            y1="0.1"
+            x2="0.85"
+            y2="0.9">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
+            <Stop
+              offset="0.45"
+              stopColor={primaryHighlight}
+              stopOpacity={0.35}
+            />
+            <Stop offset="1" stopColor={counterRim} stopOpacity={0.28} />
+          </LinearGradient>
+          <RadialGradient id={`${gradientId}-inner-aura`}>
+            <Stop
+              offset="0"
+              stopColor={coreAccent}
+              stopOpacity={0.24 + config.glow * 0.2}
+            />
+            <Stop
+              offset="0.7"
+              stopColor={config.baseColor}
+              stopOpacity={0.08}
+            />
+            <Stop offset="1" stopColor={config.baseColor} stopOpacity={0} />
+          </RadialGradient>
+          {config.eyeStyle === 'EXPRESSIVE_PAIR' ? (
+            <LinearGradient
+              id={`${gradientId}-iris`}
+              x1="0.5"
+              y1="0"
+              x2="0.5"
+              y2="1">
+              <Stop offset="0" stopColor={irisUpperTone} stopOpacity={0.96} />
+              <Stop
+                offset="0.52"
+                stopColor={primaryHighlight}
+                stopOpacity={0.98}
+              />
+              <Stop offset="1" stopColor={coreAccent} stopOpacity={1} />
+            </LinearGradient>
+          ) : null}
+          {config.eyeStyle === 'SOUL_IRIS' ? (
+            <RadialGradient id={`${gradientId}-mono-iris`}>
+              <Stop offset="0.25" stopColor={irisUpperTone} />
+              <Stop offset="0.78" stopColor={primaryHighlight} />
+              <Stop offset="1" stopColor={coreAccent} />
+            </RadialGradient>
+          ) : null}
+        </Defs>
+
+        {/* Back-hemisphere weave */}
+        {config.glow > 0 ? (
+          <Path
+            testID="thread-halo"
+            d={geometry.glowD}
+            stroke={coreAccent}
+            strokeWidth={6 + config.glow * 3.6}
+            strokeOpacity={config.glow * 0.065}
+            fill="none"
+            strokeLinecap="round"
+          />
+        ) : null}
+        {backLayers.map(({layer, index}) => (
+          <StaticDepthLayer
+            key={index}
+            layer={layer}
+            index={index}
+            config={config}
+            gradientId={gradientId}
+          />
+        ))}
+
+        {/* Optical glass sphere */}
+        <G testID="thread-optical-sphere">
+          <Circle
+            cx={100}
+            cy={100}
+            r={47}
+            fill={`url(#${gradientId}-optical-body)`}
+          />
+          <Circle
+            cx={100}
+            cy={102}
+            r={38}
+            fill={`url(#${gradientId}-inner-aura)`}
+          />
+          <Circle
+            cx={100}
+            cy={100}
+            r={46.5}
+            fill="none"
+            stroke={`url(#${gradientId}-optical-rim)`}
+            strokeWidth={1.15}
+          />
+        </G>
+
+        {/* Eye core */}
+        {config.eyeStyle === 'EXPRESSIVE_PAIR' ? (
+          <G testID="thread-twin-eyes">
+            {renderStaticTwinEye('left')}
+            {renderStaticTwinEye('right')}
+          </G>
+        ) : null}
+
+        {config.eyeStyle === 'SOUL_IRIS' ? (
+          <G testID="thread-single-iris">
+            <Circle
+              cx={100}
+              cy={100}
+              r={19.5 * config.eyeSize}
+              fill={coreAccent}
+              fillOpacity={0.2}
+            />
+            <Circle
+              cx={100}
+              cy={100}
+              r={16 * config.eyeSize}
+              fill={`url(#${gradientId}-mono-iris)`}
+              fillOpacity={0.96}
+            />
+            <Circle
+              cx={100}
+              cy={100}
+              r={12.5 * config.eyeSize}
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth={0.9}
+              strokeOpacity={0.32}
+            />
+            <Circle
+              cx={100}
+              cy={100}
+              r={7.4 * config.eyeSize}
+              fill="#040711"
+              fillOpacity={0.86}
+            />
+            <Circle
+              cx={95.5}
+              cy={95}
+              r={3.2 * config.eyeSize}
+              fill="#FFFFFF"
+              fillOpacity={0.98}
+            />
+            <Circle
+              cx={104.5}
+              cy={104.5}
+              r={1.4 * config.eyeSize}
+              fill="#FFFFFF"
+              fillOpacity={0.78}
+            />
+          </G>
+        ) : null}
+
+        {config.eyeStyle === 'STAR_CORE' ? (
+          <G testID="thread-star-core">
+            <Circle
+              cx={100}
+              cy={100}
+              r={19 * config.eyeSize}
+              fill={coreAccent}
+              fillOpacity={0.18}
+            />
+            <Path
+              d="M100,76 Q103,97 124,100 Q103,103 100,124 Q97,103 76,100 Q97,97 100,76 Z"
+              fill={primaryHighlight}
+              fillOpacity={0.94}
+            />
+            <Path
+              d="M89,89 Q100,97 111,89 Q103,100 111,111 Q100,103 89,111 Q97,100 89,89 Z"
+              fill="#FFFFFF"
+              fillOpacity={0.72}
+            />
+            <Circle cx={100} cy={100} r={3.4} fill="#FFFFFF" />
+          </G>
+        ) : null}
+
+        {/* Front-hemisphere weave */}
+        {frontLayers.map(({layer, index}) => (
+          <StaticDepthLayer
+            key={index}
+            layer={layer}
+            index={index}
+            config={config}
+            gradientId={gradientId}
+          />
+        ))}
+
+        {/* Glass dome highlight */}
+        <Path
+          d="M 67,79 A 40,40 0 0 1 124,65"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeWidth={1.8}
+          strokeOpacity={domeHighlightOpacity}
+          strokeLinecap="round"
+        />
+        <Path
+          d="M 78,134 A 40,40 0 0 0 129,127"
+          fill="none"
+          stroke={counterRim}
+          strokeWidth={1.1}
+          strokeOpacity={domeHighlightOpacity * 0.55}
+          strokeLinecap="round"
+        />
+      </Svg>
+    </View>
+  );
+
+  if (interactive) {
+    return (
+      <TouchableOpacity
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={labels.customizeLabel}
+        onPress={onPress}
+        onLongPress={onLongPress}
+        activeOpacity={0.94}
+        style={styles.interactive}>
+        {artwork}
+      </TouchableOpacity>
+    );
+  }
+  return (
+    <View testID={testID} accessible={false}>
+      {artwork}
+    </View>
+  );
+};
+
+const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
+  size,
+  config,
+  aiState,
+  audioAmplitude,
+  emoteSignal,
+  paused,
+  onPress,
+  onLongPress,
+  testID,
+}) => {
+  const shouldAnimate = useAnimationGate({
+    onBackground: () => {
+      void threadAvatarPreferences.flush();
+    },
+  });
 
   // Appearance-only changes do not rebuild the projected 3D torus knot.
   const {density, dimension, strandWidth, depth} = config;
@@ -598,13 +1080,7 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
   );
 
   const frame = useFrameCallback(onFrame, false);
-  const animate =
-    size >= 56 &&
-    !paused &&
-    !reducedMotion &&
-    appActive &&
-    screenFocused &&
-    config.motionSpeed > 0;
+  const animate = !paused && shouldAnimate && config.motionSpeed > 0;
 
   React.useEffect(() => {
     frame.setActive(animate);
@@ -1270,6 +1746,52 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
     <View testID={testID} accessible={false} onTouchStart={triggerPoke}>
       {artwork}
     </View>
+  );
+};
+
+export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
+  size = 96,
+  config: configProp,
+  aiState = 'IDLE',
+  audioAmplitude,
+  emoteSignal,
+  paused = false,
+  onPress,
+  onLongPress,
+  testID = 'thread-avatar',
+}) => {
+  const {config: savedConfig} = useThreadAvatarConfig();
+  const rawConfig = configProp ?? savedConfig;
+  const config = React.useMemo(
+    () => clampThreadAvatarConfig(rawConfig),
+    [rawConfig],
+  );
+
+  if (size < 56) {
+    return (
+      <StaticThreadAvatar
+        size={size}
+        config={config}
+        aiState={aiState}
+        onPress={onPress}
+        onLongPress={onLongPress}
+        testID={testID}
+      />
+    );
+  }
+
+  return (
+    <AnimatedThreadAvatar
+      size={size}
+      config={config}
+      aiState={aiState}
+      audioAmplitude={audioAmplitude}
+      emoteSignal={emoteSignal}
+      paused={paused}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      testID={testID}
+    />
   );
 };
 

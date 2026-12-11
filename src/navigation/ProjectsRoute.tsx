@@ -24,7 +24,7 @@ export const ProjectsRoute = (props: any) => {
         chatSessionStore.setIsPreparing(true);
         const revision = chatSessionStore.sessionNavigationRevision;
         try {
-          await chatSessionStore.loadSessionList();
+          await chatSessionStore.loadSessionList({force: true});
           if (chatSessionStore.sessionNavigationRevision !== revision) {
             throw new Error(
               'The selected conversation changed. Open the project source again.',

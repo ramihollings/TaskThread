@@ -1,8 +1,12 @@
 import {act, fireEvent, render} from '@testing-library/react-native';
 import * as React from 'react';
 import {AccessibilityInfo, AppState, type AppStateStatus} from 'react-native';
+import Svg from 'react-native-svg';
 import {NavigationContext} from '@react-navigation/native';
+import {runInAction} from 'mobx';
 import * as Reanimated from 'react-native-reanimated';
+import {chatSessionStore, modelStore} from '../../../store';
+import {meetingStore} from '../../../store/MeetingStore';
 import * as geometry from '../threadKnot';
 import {ThreadAvatar} from '../ThreadAvatar';
 
@@ -33,7 +37,14 @@ describe('ThreadAvatar', () => {
       return {remove: jest.fn()};
     }) as unknown as typeof AccessibilityInfo.addEventListener);
   });
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    runInAction(() => {
+      modelStore.inferencing = false;
+      (chatSessionStore as {isGenerating?: boolean}).isGenerating = false;
+      meetingStore.state = 'idle';
+    });
+    jest.restoreAllMocks();
+  });
 
   it('uses bounded precomputed layers and keeps geometry through state changes', async () => {
     const build = jest.spyOn(geometry, 'buildThreadGeometry');
@@ -57,16 +68,110 @@ describe('ThreadAvatar', () => {
   it('keeps small indicators static and animates avatars at 56dp and above', async () => {
     const {rerender} = render(<ThreadAvatar size={36} config={config} />);
     await act(async () => {});
-    act(() => appState('active'));
+    expect(Reanimated.useFrameCallback).not.toHaveBeenCalled();
+    expect(AppState.addEventListener).not.toHaveBeenCalled();
     expect(active).not.toHaveBeenCalledWith(true);
+
     rerender(<ThreadAvatar size={56} config={config} />);
+    await act(async () => {});
+    act(() => appState('active'));
     expect(active).toHaveBeenLastCalledWith(true);
+
     rerender(<ThreadAvatar size={56} config={config} paused />);
     expect(active).toHaveBeenLastCalledWith(false);
+
     rerender(<ThreadAvatar size={168} config={config} />);
+    await act(async () => {});
+    act(() => appState('active'));
     expect(active).toHaveBeenLastCalledWith(true);
+
     rerender(<ThreadAvatar size={168} config={config} paused />);
     expect(active).toHaveBeenLastCalledWith(false);
+  });
+
+  it('renders 32dp avatars with a single Svg and zero animation hooks or listeners', async () => {
+    const navAddListener = jest.fn(() => jest.fn());
+    const navigation = {
+      isFocused: () => true,
+      addListener: navAddListener,
+    } as unknown as React.ContextType<typeof NavigationContext>;
+    const onPress = jest.fn();
+
+    const {UNSAFE_getAllByType, getByTestId} = render(
+      <NavigationContext.Provider value={navigation}>
+        <ThreadAvatar
+          size={32}
+          config={config}
+          paused
+          onPress={onPress}
+          testID="assistant-message-avatar"
+        />
+      </NavigationContext.Provider>,
+    );
+    await act(async () => {});
+
+    expect(UNSAFE_getAllByType(Svg)).toHaveLength(1);
+    expect(AppState.addEventListener).not.toHaveBeenCalled();
+    expect(navAddListener).not.toHaveBeenCalled();
+    expect(AccessibilityInfo.isReduceMotionEnabled).not.toHaveBeenCalled();
+    expect(AccessibilityInfo.addEventListener).not.toHaveBeenCalled();
+    expect(Reanimated.useFrameCallback).not.toHaveBeenCalled();
+    expect(getByTestId('assistant-message-avatar-svg')).toBeTruthy();
+    expect(getByTestId('thread-optical-sphere')).toBeTruthy();
+    expect(getByTestId('thread-twin-eyes')).toBeTruthy();
+
+    fireEvent.press(getByTestId('assistant-message-avatar'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('pauses hero avatar frame callback during active local inference and resumes after', async () => {
+    render(<ThreadAvatar size={168} config={config} />);
+    await act(async () => {});
+    act(() => appState('active'));
+    expect(active).toHaveBeenLastCalledWith(true);
+
+    act(() => {
+      runInAction(() => {
+        modelStore.inferencing = true;
+      });
+    });
+    expect(active).toHaveBeenLastCalledWith(false);
+
+    act(() => {
+      runInAction(() => {
+        modelStore.inferencing = false;
+      });
+    });
+    expect(active).toHaveBeenLastCalledWith(true);
+
+    act(() => {
+      runInAction(() => {
+        meetingStore.state = 'transcribing';
+      });
+    });
+    expect(active).toHaveBeenLastCalledWith(false);
+
+    act(() => {
+      runInAction(() => {
+        meetingStore.state = 'summarizing';
+      });
+    });
+    expect(active).toHaveBeenLastCalledWith(false);
+
+    act(() => {
+      runInAction(() => {
+        meetingStore.state = 'idle';
+      });
+    });
+    expect(active).toHaveBeenLastCalledWith(true);
+  });
+
+  it('starts paused when chatSessionStore.isGenerating is true on mount', async () => {
+    (chatSessionStore as {isGenerating?: boolean}).isGenerating = true;
+    render(<ThreadAvatar size={168} config={config} />);
+    await act(async () => {});
+    act(() => appState('active'));
+    expect(active).not.toHaveBeenCalledWith(true);
   });
   it('pauses for backgrounding and reduced motion, preserving geometry on resume', async () => {
     const {getByTestId} = render(<ThreadAvatar size={168} config={config} />);

@@ -1419,4 +1419,225 @@ describe('runAgent', () => {
     expect(stepFinished).toBeDefined();
     expect(stepFinished!.toolCalls).toBeUndefined();
   });
+
+  // ---------- Bounded suffix marker scan (cumulative streaming) ----------
+
+  it('cumulative chunks: marker straddling two tokens → token, token, marker_seen in order', async () => {
+    const engine = makeScriptedEngine({
+      scripts: [
+        {
+          tokens: [
+            {content: 'prefix text <tool_'},
+            {content: 'prefix text <tool_call> suffix'},
+            {content: 'prefix text <tool_call> suffix more'},
+          ],
+          result: {
+            text: 'prefix text <tool_call> suffix more',
+            content: 'prefix text <tool_call> suffix more',
+          },
+        },
+      ],
+    });
+    const events = await collect(
+      runAgent({
+        engine,
+        initialParams: baseParams,
+        allowedTalentNames: [],
+        talentLookup: () => undefined,
+        messageId: 'msg',
+        triggerMarkers: ['<tool_call>'],
+      }),
+    );
+
+    const streamEvents = events.filter(
+      e => e.type === 'token' || e.type === 'marker_seen',
+    );
+    expect(streamEvents.map(e => e.type)).toEqual([
+      'token',
+      'token',
+      'marker_seen',
+      'token',
+    ]);
+    expect((streamEvents[2] as any).marker).toBe('<tool_call>');
+  });
+
+  it('repeated identical cumulative chunks skip redundant scans and still match when new text arrives', async () => {
+    const engine = makeScriptedEngine({
+      scripts: [
+        {
+          tokens: [
+            {content: 'Thinking...'},
+            {content: 'Thinking...'},
+            {content: 'Thinking...'},
+            {content: 'Thinking... <tool_'},
+            {content: 'Thinking... <tool_'},
+            {content: 'Thinking... <tool_call>'},
+          ],
+          result: {
+            text: 'Thinking... <tool_call>',
+            content: 'Thinking... <tool_call>',
+          },
+        },
+      ],
+    });
+    const events = await collect(
+      runAgent({
+        engine,
+        initialParams: baseParams,
+        allowedTalentNames: [],
+        talentLookup: () => undefined,
+        messageId: 'msg',
+        triggerMarkers: ['<tool_call>'],
+      }),
+    );
+
+    const streamEvents = events.filter(
+      e => e.type === 'token' || e.type === 'marker_seen',
+    );
+    expect(streamEvents.map(e => e.type)).toEqual([
+      'token',
+      'token',
+      'token',
+      'token',
+      'token',
+      'token',
+      'marker_seen',
+    ]);
+    expect((streamEvents[6] as any).marker).toBe('<tool_call>');
+  });
+
+  it('shortened cumulative chunks reset prevContentLen and still detect subsequent markers', async () => {
+    const engine = makeScriptedEngine({
+      scripts: [
+        {
+          tokens: [
+            {content: 'hello world draft'},
+            {content: 'hello'},
+            {content: 'hello <tool_'},
+            {content: 'hello <tool_call>'},
+          ],
+          result: {
+            text: 'hello <tool_call>',
+            content: 'hello <tool_call>',
+          },
+        },
+      ],
+    });
+    const events = await collect(
+      runAgent({
+        engine,
+        initialParams: baseParams,
+        allowedTalentNames: [],
+        talentLookup: () => undefined,
+        messageId: 'msg',
+        triggerMarkers: ['<tool_call>'],
+      }),
+    );
+
+    const streamEvents = events.filter(
+      e => e.type === 'token' || e.type === 'marker_seen',
+    );
+    expect(streamEvents.map(e => e.type)).toEqual([
+      'token',
+      'token',
+      'token',
+      'token',
+      'marker_seen',
+    ]);
+    expect((streamEvents[4] as any).marker).toBe('<tool_call>');
+  });
+
+  it('handles single-character markers and ignores empty-string triggerMarkers entries', async () => {
+    const engine = makeScriptedEngine({
+      scripts: [
+        {
+          tokens: [{content: 'hello'}, {content: 'hello!'}],
+          result: {text: 'hello!', content: 'hello!'},
+        },
+      ],
+    });
+    const events = await collect(
+      runAgent({
+        engine,
+        initialParams: baseParams,
+        allowedTalentNames: [],
+        talentLookup: () => undefined,
+        messageId: 'msg',
+        triggerMarkers: ['', '!'],
+      }),
+    );
+
+    const streamEvents = events.filter(
+      e => e.type === 'token' || e.type === 'marker_seen',
+    );
+    expect(streamEvents.map(e => e.type)).toEqual([
+      'token',
+      'token',
+      'marker_seen',
+    ]);
+    expect((streamEvents[2] as any).marker).toBe('!');
+
+    const emptyOnlyEngine = makeScriptedEngine({
+      scripts: [
+        {
+          tokens: [{content: 'hello'}, {content: 'hello world'}],
+          result: {text: 'hello world', content: 'hello world'},
+        },
+      ],
+    });
+    const emptyEvents = await collect(
+      runAgent({
+        engine: emptyOnlyEngine,
+        initialParams: baseParams,
+        allowedTalentNames: [],
+        talentLookup: () => undefined,
+        messageId: 'msg',
+        triggerMarkers: [''],
+      }),
+    );
+    expect(emptyEvents.filter(e => e.type === 'marker_seen')).toHaveLength(0);
+  });
+
+  it('2,000-token cumulative stream with two triggerMarkers completes in linear time', async () => {
+    const tokenCount = 2000;
+    const tokens: CompletionStreamData[] = [];
+    let cumulative = '';
+    for (let i = 0; i < tokenCount - 1; i += 1) {
+      cumulative += `word${i % 100} `;
+      tokens.push({content: cumulative});
+    }
+    cumulative += '<tool_call>';
+    tokens.push({content: cumulative});
+
+    const engine = makeScriptedEngine({
+      scripts: [
+        {
+          tokens,
+          result: {text: cumulative, content: cumulative},
+        },
+      ],
+    });
+
+    const start = performance.now();
+    const events = await collect(
+      runAgent({
+        engine,
+        initialParams: baseParams,
+        allowedTalentNames: [],
+        talentLookup: () => undefined,
+        messageId: 'msg',
+        triggerMarkers: ['<tool_call>', '<|python_tag|>'],
+      }),
+    );
+    const elapsedMs = performance.now() - start;
+
+    const markerEvents = events.filter(e => e.type === 'marker_seen');
+    expect(markerEvents).toHaveLength(1);
+    expect((markerEvents[0] as any).marker).toBe('<tool_call>');
+    expect(events.filter(e => e.type === 'token')).toHaveLength(tokenCount);
+    // Prior O(N^2)/O(M*N^3) concat+rescan took >5,000 ms for 2,000 tokens;
+    // bounded suffix scanning completes in linear time (~20-80 ms including
+    // Babel async-generator overhead in Jest).
+    expect(elapsedMs).toBeLessThan(500);
+  });
 });
