@@ -1,6 +1,21 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    function isHubItemCreator(itemId) {
+      return request.auth != null
+             && firestore.exists(/databases/(default)/documents/hub_items/$(itemId))
+             && firestore.get(/databases/(default)/documents/hub_items/$(itemId)).data.creatorId == request.auth.uid;
+    }
+
+    function isAllowedHubContentType() {
+      return request.resource.contentType != null
+             && request.resource.contentType in [
+               'application/json',
+               'text/markdown',
+               'application/zip'
+             ];
+    }
+
     // User-scoped encrypted document & meeting capture audio vault
     match /users/{uid}/vault/{allPaths=**} {
       allow read, write: if request.auth != null
@@ -11,8 +26,10 @@ service firebase.storage {
     // Public Thread Hub skill & pattern bundles
     match /hub/{itemId}/{fileName} {
       allow read: if true;
-      allow write: if request.auth != null
-                   && request.resource.size < 2 * 1024 * 1024;
+      allow create, update: if isHubItemCreator(itemId)
+                            && request.resource.size < 2 * 1024 * 1024
+                            && isAllowedHubContentType();
+      allow delete: if isHubItemCreator(itemId);
     }
   }
 }

@@ -23,7 +23,10 @@ import {workspaceStore} from '../store/WorkspaceStore';
 import {privacyStore} from '../store/PrivacyStore';
 import {assertContentNetworkAllowed} from '../services/privacy/contentPolicy';
 import {chatContextDraft} from '../services/workspace/chatContext';
-import {prepareWorkspaceContext} from '../services/workspace/prepareChatContext';
+import {
+  prepareWorkspaceContext,
+  type WorkspaceContextMemo,
+} from '../services/workspace/prepareChatContext';
 import type {ChatContextSnapshot} from '../services/workspace/contextTypes';
 import {fitLocalWorkspaceContext} from '../services/workspace/contextBudget';
 import {
@@ -816,6 +819,7 @@ export const useChatSession = (
         assertSameTarget();
         return result.cleanCompletionParams;
       };
+      const workspaceMemo: WorkspaceContextMemo = {};
       const buildWorkspace = async (maxContextChars: number) => {
         const context = await prepareWorkspaceContext({
           query: message.text,
@@ -823,6 +827,7 @@ export const useChatSession = (
           documentIds: selectedDocumentIds,
           isRemote,
           maxContextChars,
+          memo: workspaceMemo,
         });
         assertSameTarget();
         return context;
