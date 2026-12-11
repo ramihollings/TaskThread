@@ -1,4 +1,5 @@
 import {
+  calculateChatMessages,
   deepMerge,
   extractHFModelTitle,
   extractHFModelType,
@@ -8,6 +9,7 @@ import {
   safeParseJSON,
   unwrap,
 } from '..';
+import {MessageType, User} from '../types';
 
 describe('formatBytes', () => {
   it('formats bytes correctly when the size is 0', () => {
@@ -367,5 +369,200 @@ describe('enrichSiblingsWithStorage', () => {
     });
     expect(enriched[0].canFitInStorage).toBe(true);
     expect(enriched[1].canFitInStorage).toBe(false);
+  });
+});
+
+describe('calculateChatMessages', () => {
+  const currentUser: User = {id: 'user-1', firstName: 'Me'};
+  const otherUser: User = {id: 'user-2', firstName: 'Alice'};
+  const namelessUser: User = {id: 'user-3'};
+
+  const makeText = (
+    id: string,
+    author: User,
+    createdAt?: number,
+    text = id,
+  ): MessageType.Text => ({
+    id,
+    author,
+    createdAt,
+    text,
+    type: 'text',
+  });
+
+  const makeImage = (
+    id: string,
+    author: User,
+    uri: string,
+    createdAt?: number,
+  ): MessageType.Image => ({
+    id,
+    author,
+    createdAt,
+    name: `${id}.png`,
+    size: 100,
+    uri,
+    type: 'image',
+  });
+
+  it('returns empty arrays for an empty messages list', () => {
+    const result = calculateChatMessages([], currentUser, {
+      showUserNames: true,
+      showDateHeaders: true,
+    });
+
+    expect(result).toEqual({chatMessages: [], gallery: []});
+  });
+
+  it('preserves exact chatMessages and gallery order with date headers disabled', () => {
+    const t0 = new Date(2025, 0, 10, 10, 0, 0).getTime();
+    // Messages are stored newest-first in ChatSessionStore
+    const messages: MessageType.Any[] = [
+      makeImage('img-2', otherUser, 'file:///img2.png', t0 + 120_000),
+      makeText('msg-2', currentUser, t0 + 60_000),
+      makeImage('img-1', currentUser, 'file:///img1.png', t0 + 30_000),
+      makeText('msg-1', otherUser, t0),
+    ];
+
+    const {chatMessages, gallery} = calculateChatMessages(
+      messages,
+      currentUser,
+      {
+        showUserNames: false,
+        showDateHeaders: false,
+      },
+    );
+
+    expect(chatMessages.map(m => m.id)).toEqual([
+      'img-2',
+      'msg-2',
+      'img-1',
+      'msg-1',
+    ]);
+    // Gallery is collected chronologically (oldest to newest)
+    expect(gallery).toEqual([
+      {id: 'img-1', uri: 'file:///img1.png'},
+      {id: 'img-2', uri: 'file:///img2.png'},
+    ]);
+  });
+
+  it('inserts date headers for initial message, 15-minute gaps, and day boundaries', () => {
+    const day1Late = new Date(2025, 0, 10, 23, 55, 0).getTime();
+    const day2Early = new Date(2025, 0, 11, 0, 5, 0).getTime(); // 10 min later, different day
+    const day2Later = day2Early + 15 * 60 * 1000; // 15 min threshold
+
+    const messages: MessageType.Any[] = [
+      makeText('m3', currentUser, day2Later),
+      makeText('m2', otherUser, day2Early),
+      makeText('m1', currentUser, day1Late),
+    ];
+
+    const customDateHeaderText = (ts: number) => `header-${ts}`;
+
+    const {chatMessages} = calculateChatMessages(messages, currentUser, {
+      showUserNames: false,
+      showDateHeaders: true,
+      customDateHeaderText,
+    });
+
+    expect(chatMessages.map(m => ({id: m.id, type: m.type}))).toEqual([
+      {id: 'm3', type: 'text'},
+      {id: `header-${day2Later}`, type: 'dateHeader'},
+      {id: 'm2', type: 'text'},
+      {id: `header-${day2Early}`, type: 'dateHeader'},
+      {id: 'm1', type: 'text'},
+      {id: `header-${day1Late}`, type: 'dateHeader'},
+    ]);
+  });
+
+  it('computes nextMessageInGroup and offset flags accurately', () => {
+    const t0 = new Date(2025, 0, 10, 12, 0, 0).getTime();
+    // Chronological: m1 (t0, other), m2 (t0+30s, other), m3 (t0+120s, other), m4 (t0+130s, me)
+    const messages: MessageType.Any[] = [
+      makeText('m4', currentUser, t0 + 130_000),
+      makeText('m3', otherUser, t0 + 120_000),
+      makeText('m2', otherUser, t0 + 30_000),
+      makeText('m1', otherUser, t0),
+    ];
+
+    const {chatMessages} = calculateChatMessages(messages, currentUser, {
+      showUserNames: false,
+      showDateHeaders: false,
+    });
+
+    const summary = chatMessages.map(m => {
+      if (m.type === 'dateHeader') {
+        return null;
+      }
+      return {
+        id: m.id,
+        nextMessageInGroup: m.nextMessageInGroup,
+        offset: m.offset,
+      };
+    });
+
+    expect(summary).toEqual([
+      {id: 'm4', nextMessageInGroup: false, offset: 12},
+      {id: 'm3', nextMessageInGroup: false, offset: 12},
+      {id: 'm2', nextMessageInGroup: false, offset: 12},
+      {id: 'm1', nextMessageInGroup: true, offset: 0},
+    ]);
+  });
+
+  it('computes showName when showUserNames is true, including non-text followed by text', () => {
+    const t0 = new Date(2025, 0, 10, 12, 0, 0).getTime();
+    // Chronological:
+    // 1. img-1 by Alice (non-text starts group -> defers showName to next text)
+    // 2. txt-1 by Alice +10s (text in same group -> showName: true)
+    // 3. txt-2 by Alice +20s (subsequent text in same group -> showName: false)
+    // 4. txt-3 by Alice +90s (>60s gap -> new group -> showName: true)
+    // 5. txt-4 by currentUser +95s (own message -> showName: false)
+    // 6. txt-5 by namelessUser +100s (no name -> showName: false)
+    const messages: MessageType.Any[] = [
+      makeText('txt-5', namelessUser, t0 + 100_000),
+      makeText('txt-4', currentUser, t0 + 95_000),
+      makeText('txt-3', otherUser, t0 + 90_000),
+      makeText('txt-2', otherUser, t0 + 20_000),
+      makeText('txt-1', otherUser, t0 + 10_000),
+      makeImage('img-1', otherUser, 'file:///a.png', t0),
+    ];
+
+    const {chatMessages} = calculateChatMessages(messages, currentUser, {
+      showUserNames: true,
+      showDateHeaders: false,
+    });
+
+    const showNames = chatMessages.map(m =>
+      m.type === 'dateHeader' ? null : {id: m.id, showName: m.showName},
+    );
+
+    expect(showNames).toEqual([
+      {id: 'txt-5', showName: false},
+      {id: 'txt-4', showName: false},
+      {id: 'txt-3', showName: true},
+      {id: 'txt-2', showName: false},
+      {id: 'txt-1', showName: true},
+      {id: 'img-1', showName: false},
+    ]);
+  });
+
+  it('handles messages without createdAt without emitting date headers', () => {
+    const messages: MessageType.Any[] = [
+      makeText('m2', currentUser, undefined),
+      makeText('m1', otherUser, undefined),
+    ];
+
+    const {chatMessages, gallery} = calculateChatMessages(
+      messages,
+      currentUser,
+      {
+        showUserNames: true,
+        showDateHeaders: true,
+      },
+    );
+
+    expect(gallery).toEqual([]);
+    expect(chatMessages.map(m => m.id)).toEqual(['m2', 'm1']);
+    expect(chatMessages.every(m => m.type === 'text')).toBe(true);
   });
 });

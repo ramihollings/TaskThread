@@ -1,6 +1,8 @@
 //import {fireEvent, render} from '@testing-library/react-native';
 import * as React from 'react';
+import {Text} from 'react-native';
 import {runInAction} from 'mobx';
+import {observer} from 'mobx-react';
 
 import {
   fileMessage,
@@ -11,9 +13,13 @@ import {
 import {l10n} from '../../../locales';
 import {MessageType} from '../../../utils/types';
 import {ChatView} from '../ChatView';
-import {fireEvent, render} from '../../../../jest/test-utils';
+import {act, fireEvent, render} from '../../../../jest/test-utils';
 import {ChatEmptyPlaceholder} from '../../ChatEmptyPlaceholder';
 import {chatSessionStore, modelStore} from '../../../store';
+import {
+  chatSessionStore as realChatSessionStore,
+  defaultCompletionSettings,
+} from '../../../store/ChatSessionStore';
 import {registerDefaultTalents} from '../../../services/talents';
 import DeviceInfo from 'react-native-device-info';
 
@@ -361,6 +367,130 @@ describe('chat', () => {
       const newChat = getByTestId('increase-context-new-chat');
       fireEvent.press(newChat);
       expect(chatSessionStore.resetActiveSession).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('memoization and store reactivity', () => {
+    it('does not re-render existing Message rows when typing into the input', () => {
+      const messages: MessageType.Any[] = [
+        {
+          ...textMessage,
+          id: 'msg-2',
+          text: 'Second message',
+          createdAt: 2000,
+        },
+        {
+          ...textMessage,
+          id: 'msg-1',
+          text: 'First message',
+          createdAt: 1000,
+        },
+      ];
+
+      const renderTextMessage = jest.fn((msg: MessageType.Text) => (
+        <Text>{msg.text}</Text>
+      ));
+
+      const {getByPlaceholderText} = render(
+        <ChatView
+          messages={messages}
+          onSendPress={jest.fn()}
+          user={user}
+          renderTextMessage={renderTextMessage}
+        />,
+        {withNavigation: true, withBottomSheetProvider: true},
+      );
+
+      expect(renderTextMessage).toHaveBeenCalledTimes(2);
+      renderTextMessage.mockClear();
+
+      const textInput = getByPlaceholderText(
+        l10n.en.components.chatInput.inputPlaceholder,
+      );
+
+      fireEvent.changeText(textInput, 'H');
+      fireEvent.changeText(textInput, 'He');
+      fireEvent.changeText(textInput, 'Hel');
+      fireEvent.changeText(textInput, 'Hell');
+      fireEvent.changeText(textInput, 'Hello');
+
+      expect(renderTextMessage).not.toHaveBeenCalled();
+    });
+
+    it('updates rendered list when chatSessionStore adds and updates messages', async () => {
+      const sessionId = 'reactive-session-1';
+      runInAction(() => {
+        realChatSessionStore.sessions = [
+          {
+            id: sessionId,
+            title: 'Test Session',
+            date: new Date().toISOString(),
+            messages: [
+              {
+                ...textMessage,
+                id: 'initial-msg',
+                text: 'Initial message',
+                createdAt: 1000,
+              },
+            ],
+            completionSettings: {...defaultCompletionSettings},
+            settingsSource: 'custom',
+            messagesLoaded: true,
+          },
+        ];
+        realChatSessionStore.activeSessionId = sessionId;
+        realChatSessionStore.isEditMode = false;
+        realChatSessionStore.editingMessageId = null;
+      });
+
+      const ReactiveChat = observer(() => (
+        <ChatView
+          messages={realChatSessionStore.currentSessionMessages}
+          onSendPress={jest.fn()}
+          user={user}
+          renderTextMessage={(msg: MessageType.Text) => <Text>{msg.text}</Text>}
+        />
+      ));
+
+      const {getByText, unmount} = render(<ReactiveChat />, {
+        withNavigation: true,
+        withBottomSheetProvider: true,
+      });
+
+      expect(getByText('Initial message')).toBeTruthy();
+
+      const prevSnapshot = realChatSessionStore.currentSessionMessages;
+
+      const addedMessage: MessageType.Text = {
+        ...textMessage,
+        id: 'added-msg',
+        text: 'Added message',
+        createdAt: 2000,
+      };
+      await act(async () => {
+        await realChatSessionStore.addMessageToCurrentSession(addedMessage);
+      });
+
+      const afterAddSnapshot = realChatSessionStore.currentSessionMessages;
+      expect(afterAddSnapshot).not.toBe(prevSnapshot);
+      expect(getByText('Added message')).toBeTruthy();
+
+      await act(async () => {
+        await realChatSessionStore.updateMessage(addedMessage.id, sessionId, {
+          text: 'Updated message',
+        });
+      });
+
+      expect(realChatSessionStore.currentSessionMessages).not.toBe(
+        afterAddSnapshot,
+      );
+      expect(getByText('Updated message')).toBeTruthy();
+
+      unmount();
+      runInAction(() => {
+        realChatSessionStore.sessions = [];
+        realChatSessionStore.activeSessionId = null;
+      });
     });
   });
 });
