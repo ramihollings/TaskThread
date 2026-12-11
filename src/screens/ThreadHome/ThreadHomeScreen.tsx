@@ -232,11 +232,11 @@ export const ThreadHomeScreen: React.FC = observer(() => {
                     ? 'Speaking…'
                     : sparkCount > 0
                       ? [
-                          '✦ Beaming (^ ^) · tap again to tilt',
-                          '◔ Curious tilt · scanning your #dots',
-                          '↻ Joy spin! · tap here to sculpt',
+                          '✦ Warm greeting · tap again to glance',
+                          '◔ Attentive glance · watching your #dots',
+                          '↻ Harmonic spin · tap here to customize',
                         ][(sparkCount - 1) % 3]
-                      : 'Sculpt persona & texture'}
+                      : 'Customize optical presence'}
             </Text>
             <Icon name="tune-variant" size={13} color={supr.colors.brand} />
           </Pressable>

@@ -49,7 +49,7 @@ jobs:
         run: npx jest --no-coverage
 
   build-android-apks:
-    name: Build Prod AAB and Prod & Sideload APKs
+    name: Build Prod AAB and Prod APK
     needs: checks
     runs-on: ubuntu-latest
     environment: android-release
@@ -180,11 +180,10 @@ jobs:
         run: |
           mkdir -p dist
           cd android
-          ./gradlew bundleProdRelease assembleProdRelease assembleSideloadRelease --no-daemon
+          ./gradlew bundleProdRelease assembleProdRelease --no-daemon
           cd ..
           cp android/app/build/outputs/bundle/prodRelease/app-prod-release.aab dist/taskthread-prod.aab
           cp android/app/build/outputs/apk/prod/release/app-prod-release.apk dist/taskthread-prod.apk
-          cp android/app/build/outputs/apk/sideload/release/app-sideload-release.apk dist/taskthread-sideload.apk
 
       - name: Verify native payloads and release identity before offering artifacts
         env:
@@ -192,11 +191,9 @@ jobs:
           APP_RELEASE_CERTIFICATE_SHA256: ${{ secrets.APP_RELEASE_CERTIFICATE_SHA256 }}
         run: |
           node scripts/verify-android-payload.js --apk dist/taskthread-prod.apk --aab dist/taskthread-prod.aab
-          node scripts/verify-android-payload.js --apk dist/taskthread-sideload.apk
           VERSION_NAME=$(node -p "require('./package.json').version")
           node scripts/verify-android-release.js --artifact dist/taskthread-prod.aab --edition prod --version-code "$APP_RELEASE_VERSION_CODE" --version-name "$VERSION_NAME" --certificate-sha256 "$APP_RELEASE_CERTIFICATE_SHA256"
           node scripts/verify-android-release.js --artifact dist/taskthread-prod.apk --edition prod --version-code "$APP_RELEASE_VERSION_CODE" --version-name "$VERSION_NAME" --certificate-sha256 "$APP_RELEASE_CERTIFICATE_SHA256"
-          node scripts/verify-android-release.js --artifact dist/taskthread-sideload.apk --edition sideload --version-code "$APP_RELEASE_VERSION_CODE" --version-name "$VERSION_NAME" --certificate-sha256 "$APP_RELEASE_CERTIFICATE_SHA256"
 
       - name: Upload verified artifacts for manual review
         uses: actions/upload-artifact@v4

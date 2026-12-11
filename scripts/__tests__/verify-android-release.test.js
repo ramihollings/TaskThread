@@ -524,14 +524,8 @@ describe('built Android release inspection', () => {
       verifyDexEntries([{name: 'classes2.dex', data: loopback}], 'prod'),
     ).toThrow(/native Loopback/);
     expect(() =>
-      verifyDexEntries(
-        [{name: 'base/dex/classes.dex', data: loopback}],
-        'sideload',
-      ),
-    ).not.toThrow();
-    expect(() =>
       verifyDexEntries([{name: 'classes.dex', data: normal}], 'sideload'),
-    ).toThrow(/missing native Loopback/);
+    ).toThrow(/Only prod release edition/);
     expect(() => verifyDexEntries([], 'prod')).toThrow(/no readable/);
     expect(() =>
       verifyDexEntries(
@@ -566,17 +560,12 @@ describe('built Android release inspection', () => {
       verifyBundle(Buffer.from('var x="LoopbackModule";'), 'prod'),
     ).toThrow(/Loopback/);
     expect(() =>
-      verifyBundle(Buffer.from('var x="bench-run-button";'), 'sideload'),
+      verifyBundle(Buffer.from('var x="bench-run-button";'), 'prod'),
     ).toThrow(/automation/);
+    expect(() => verifyBundle(Buffer.from('var x=1;'), 'prod')).not.toThrow();
     expect(() => verifyBundle(Buffer.from('var x=1;'), 'sideload')).toThrow(
-      /phone/,
+      /Only prod release edition/,
     );
-    expect(() =>
-      verifyBundle(
-        Buffer.from('var x="phoneAgent/PhoneAgentSession";'),
-        'sideload',
-      ),
-    ).not.toThrow();
   });
   test('rejects actual SDK36 debug attributes and badging without missing namespace expansion', () => {
     const args = {
@@ -844,10 +833,20 @@ else process.exit(1);`,
     );
     execFileSync(compiler, ['-emit-binary', '-out', bytecode, source]);
     const data = fs.readFileSync(bytecode);
-    expect(() => verifyBundle(data, 'sideload', bytecode)).not.toThrow();
+    const cleanSource = path.join(root, 'clean.js'),
+      cleanBytecode = path.join(root, 'clean.android.bundle');
+    fs.writeFileSync(cleanSource, 'global.releaseReady = true;');
+    execFileSync(compiler, [
+      '-emit-binary',
+      '-out',
+      cleanBytecode,
+      cleanSource,
+    ]);
+    const cleanData = fs.readFileSync(cleanBytecode);
+    expect(() => verifyBundle(cleanData, 'prod', cleanBytecode)).not.toThrow();
     expect(() => verifyBundle(data, 'prod', bytecode)).toThrow(/phone/);
     fs.unlinkSync(bytecode);
-    expect(() => verifyBundle(data, 'sideload', bytecode)).toThrow(
+    expect(() => verifyBundle(data, 'prod', bytecode)).toThrow(
       /Inspection command failed/,
     );
   });

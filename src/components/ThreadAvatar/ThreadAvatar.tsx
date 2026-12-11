@@ -1,18 +1,18 @@
 /**
- * Living Sentient ThreadAvatar (`src/components/ThreadAvatar/ThreadAvatar.tsx`)
+ * Unified Optical Presence Sphere (`src/components/ThreadAvatar/ThreadAvatar.tsx`)
  *
- * Precomputed depth-layered Catmull-Rom 3D torus knot brought to life with a
- * 60–120fps UI-thread character soul (`advanceThreadSoul`) and physical SVG
- * surface textures:
- * - Personality temperaments (`CURIOUS`, `PLAYFUL`, `ZEN`, `ENERGETIC`)
- * - Natural eyelid blinking, inquisitive double-blinks, asymmetric thinking
- *   squints, and beaming happy crescent eyes (`^ ^`) when petted
- * - 4 selectable Soul/Eye styles (`EXPRESSIVE_PAIR`, `SOUL_IRIS`, `STAR_CORE`, `MINIMAL_VOID`)
- * - 5 physical surface textures (`LIQUID_GLASS`, `SILK_WEAVE`, `STARDUST_GRAIN`,
- *   `BRUSHED_ALLOY`, `BIO_PLASMA`) + dual-tone dichroic color pairing
- * - Tactile touch/poke shockwave ripples & celebratory 360° spin-hops
+ * One cohesive, lifelike, trustworthy companion anatomy across every screen:
+ * 1. Back-hemisphere 3D Catmull-Rom torus filaments (`depth < 0.46`) receding behind the core.
+ * 2. Translucent 3D obsidian-tinted Optical Glass Sphere (`coreDepth`) with dichroic rim
+ *    refraction and physical upper-left glass dome specular reflection.
+ * 3. Lifelike, calm, steady-contact ocular core (`advanceThreadSoul` dwell-gated gaze):
+ *    layered iris bowl gradient, velvet dilating pupil, upper-lid contour, anchored
+ *    window catchlights, natural synchronized blinks, and warm greet crescents.
+ * 4. Front-hemisphere torus filaments (`depth >= 0.46`) cradling the optical sphere in
+ *    true 3D depth occlusion, with physical surface finishes (Liquid Glass, Spun Silk,
+ *    Stardust, Brushed Alloy, Bio-Plasma).
  *
- * Zero per-frame path (`d`) regeneration — every frame mutates only transforms,
+ * Zero per-frame SVG path (`d`) regeneration — every frame mutates only transforms,
  * opacities, and dash offsets on the Reanimated UI thread.
  */
 import * as React from 'react';
@@ -40,8 +40,8 @@ import Reanimated, {
   useAnimatedStyle,
   useFrameCallback,
   useSharedValue,
-  type SharedValue,
   type FrameInfo,
+  type SharedValue,
 } from 'react-native-reanimated';
 import {L10nContext} from '../../utils';
 import en from '../../locales/en.json';
@@ -50,18 +50,19 @@ import {
   advanceThreadSoul,
   buildThreadGeometry,
   clampThreadAvatarConfig,
+  DEFAULT_THREAD_AVATAR_CONFIG,
   getPatternDash,
   getPatternDashOffset,
   getStrandStroke,
   getTextureDashOffset,
   getTextureOverlaySpec,
   getThreadMotionTarget,
-  iridescentThreadStop,
-  DEFAULT_THREAD_AVATAR_CONFIG,
   INITIAL_THREAD_MOTION,
   INITIAL_THREAD_SOUL,
+  iridescentThreadStop,
   shadeThreadColor,
   THREAD_VIEWBOX_SIZE,
+  type ResolvedThreadAvatarConfig,
   type ThreadAiState,
   type ThreadAvatarConfig,
   type ThreadEmoteCode,
@@ -69,7 +70,6 @@ import {
   type ThreadMotion,
   type ThreadPersonality,
   type ThreadSoulState,
-  type ResolvedThreadAvatarConfig,
 } from './threadKnot';
 import {
   threadAvatarPreferences,
@@ -77,6 +77,8 @@ import {
 } from './avatarPreferences';
 
 const AnimatedPath = Reanimated.createAnimatedComponent(Path);
+
+const BACK_HEMISPHERE_CUTOFF = 0.46;
 
 const DepthLayer = React.memo(
   ({
@@ -138,7 +140,7 @@ const DepthLayer = React.memo(
           ? shadeThreadColor(baseColor, 1.15, 0.55)
           : iridescentThreadStop(
               baseColor,
-              1.25,
+              1.22,
               texSpec.specularBoost,
               0.08,
               accentColor,
@@ -163,8 +165,8 @@ const DepthLayer = React.memo(
               d={layer.edgeD}
               fill="none"
               stroke={textureTint}
-              strokeWidth={0.42 + textureIntensity * 0.35}
-              strokeOpacity={0.28 + layer.depth * 0.44 * textureIntensity}
+              strokeWidth={0.4 + textureIntensity * 0.32}
+              strokeOpacity={0.26 + layer.depth * 0.42 * textureIntensity}
               strokeLinecap="round"
             />
           ) : null}
@@ -174,10 +176,10 @@ const DepthLayer = React.memo(
               fill="none"
               stroke={textureTint}
               strokeWidth={Math.max(
-                0.35,
-                stroke.strokeWidth * texSpec.widthScale * 0.55,
+                0.32,
+                stroke.strokeWidth * texSpec.widthScale * 0.5,
               )}
-              strokeOpacity={texSpec.opacity * 0.72}
+              strokeOpacity={texSpec.opacity * 0.65}
               strokeLinecap="round"
               strokeDasharray={texSpec.dashArray}
               animatedProps={textureAnimatedProps}
@@ -189,13 +191,13 @@ const DepthLayer = React.memo(
               fill="none"
               stroke={iridescentThreadStop(
                 baseColor,
-                1.18,
-                0.48,
+                1.16,
+                0.45,
                 0,
                 accentColor,
               )}
-              strokeWidth={stroke.strokeWidth * 0.68}
-              strokeOpacity={0.85}
+              strokeWidth={stroke.strokeWidth * 0.64}
+              strokeOpacity={0.82}
               strokeDasharray={getPatternDash(pattern)}
               animatedProps={animatedProps}
             />
@@ -206,7 +208,6 @@ const DepthLayer = React.memo(
 
     return (
       <>
-        {/* Cord relief under-shadow gives crossing fibers physical separation */}
         <Path
           d={layer.d}
           fill="none"
@@ -228,19 +229,18 @@ const DepthLayer = React.memo(
           strokeDashoffset={pattern === 'BRAIDED' ? index * 7 : 0}
           animatedProps={animatedProps}
         />
-        {/* Physical micro-texture shader layer (Silk Weave / Liquid Glass / Stardust / Alloy / Plasma) */}
         {showTexture ? (
           <AnimatedPath
             d={layer.d}
             fill="none"
             stroke={textureTint}
             strokeWidth={Math.max(
-              0.16,
-              stroke.strokeWidth * texSpec.widthScale,
+              0.15,
+              stroke.strokeWidth * texSpec.widthScale * 0.9,
             )}
             strokeLinecap="round"
             strokeLinejoin="round"
-            strokeOpacity={texSpec.opacity}
+            strokeOpacity={texSpec.opacity * 0.85}
             strokeDasharray={texSpec.dashArray}
             animatedProps={textureAnimatedProps}
           />
@@ -250,7 +250,7 @@ const DepthLayer = React.memo(
   },
 );
 
-const SynapticComets = React.memo(
+const CausticLightStream = React.memo(
   ({
     glowD,
     baseColor,
@@ -269,52 +269,115 @@ const SynapticComets = React.memo(
         strokeDashoffset: -soul.value.cometPhase,
       }),
     );
-    const counterCometProps = useAnimatedProps<{strokeDashoffset: number}>(
-      () => ({
-        strokeDashoffset: soul.value.cometPhase * 1.5 + 84,
-      }),
-    );
     const primaryCrest = iridescentThreadStop(
       baseColor,
-      1.25,
-      0.72,
+      1.22,
+      0.66,
       0,
-      accentColor,
-    );
-    const counterTail = iridescentThreadStop(
-      baseColor,
-      1.1,
-      0.12,
-      0.62,
       accentColor,
     );
 
     return (
-      <>
-        <AnimatedPath
-          d={glowD}
-          fill="none"
-          stroke={primaryCrest}
-          strokeWidth={1.15 + glow * 0.92}
-          strokeOpacity={0.34 + glow * 0.46}
-          strokeLinecap="round"
-          strokeDasharray="22, 146"
-          animatedProps={primaryCometProps}
-        />
-        <AnimatedPath
-          d={glowD}
-          fill="none"
-          stroke={counterTail}
-          strokeWidth={0.95 + glow * 0.65}
-          strokeOpacity={0.26 + glow * 0.38}
-          strokeLinecap="round"
-          strokeDasharray="12, 156"
-          animatedProps={counterCometProps}
-        />
-      </>
+      <AnimatedPath
+        d={glowD}
+        fill="none"
+        stroke={primaryCrest}
+        strokeWidth={0.95 + glow * 0.72}
+        strokeOpacity={0.22 + glow * 0.34}
+        strokeLinecap="round"
+        strokeDasharray="28, 140"
+        animatedProps={primaryCometProps}
+      />
     );
   },
 );
+
+const renderWeaveGradientDefs = (
+  layers: Array<{layer: ThreadGeometryLayer; index: number}>,
+  config: ResolvedThreadAvatarConfig,
+  gradientId: string,
+) =>
+  layers.map(({layer, index}) => {
+    const shade =
+      config.dimension === 'ORIGAMI_RIBBON'
+        ? 0.64 + layer.depth * 0.45
+        : 0.38 + layer.depth * 0.64;
+    const isAlloy =
+      config.texture === 'BRUSHED_ALLOY' || config.material === 'BRUSHED';
+    const isSilk =
+      config.texture === 'SILK_WEAVE' || config.material === 'SATIN';
+    const accentBoost = isAlloy
+      ? 0.5
+      : isSilk
+        ? 0.24
+        : 0.4 * (0.35 + layer.depth * 0.65);
+    const counterBoost = isSilk ? 0.14 : 0.28 * (1 - layer.depth * 0.45);
+    return (
+      <LinearGradient
+        key={index}
+        id={`${gradientId}-${index}`}
+        gradientUnits="userSpaceOnUse"
+        x1={16}
+        y1={10}
+        x2={184}
+        y2={190}>
+        <Stop
+          offset="0"
+          stopColor={iridescentThreadStop(
+            config.baseColor,
+            isAlloy ? shade * 0.7 : shade,
+            0.14,
+            0.05,
+            config.accentColor,
+          )}
+        />
+        <Stop
+          offset="0.35"
+          stopColor={iridescentThreadStop(
+            config.baseColor,
+            Math.min(1.26, shade + (isAlloy ? 0.44 : 0.32)),
+            accentBoost,
+            0,
+            config.accentColor,
+          )}
+        />
+        <Stop
+          offset="0.55"
+          stopColor={
+            config.texture === 'LIQUID_GLASS'
+              ? shadeThreadColor(config.baseColor, shade + 0.24, 0.34)
+              : iridescentThreadStop(
+                  config.baseColor,
+                  shade * 0.94,
+                  0.22,
+                  0.12,
+                  config.accentColor,
+                )
+          }
+        />
+        <Stop
+          offset="0.78"
+          stopColor={iridescentThreadStop(
+            config.baseColor,
+            isAlloy ? shade * 0.64 : shade * 0.82,
+            0,
+            counterBoost,
+            config.accentColor,
+          )}
+        />
+        <Stop
+          offset="1"
+          stopColor={iridescentThreadStop(
+            config.baseColor,
+            shade + 0.16,
+            0.24,
+            0.1,
+            config.accentColor,
+          )}
+        />
+      </LinearGradient>
+    );
+  });
 
 export interface ThreadEmoteTrigger {
   id: number;
@@ -327,7 +390,7 @@ export interface ThreadAvatarProps {
   config?: ThreadAvatarConfig;
   aiState?: ThreadAiState;
   audioAmplitude?: number;
-  /** Optional external emote trigger (e.g. customization studio Pet / Spin / Tilt buttons). */
+  /** Optional external emote trigger (e.g. customization studio Greet / Spin / Glance). */
   emoteSignal?: ThreadEmoteTrigger;
   /** Pauses explicitly. Small avatars below 64dp are always static. */
   paused?: boolean;
@@ -408,7 +471,7 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
     };
   }, []);
 
-  // Appearance-only changes do not rebuild the projected shape.
+  // Appearance-only changes do not rebuild the projected 3D torus knot.
   const {density, dimension, strandWidth, depth} = config;
   const knotP = config.geometryPreset.p;
   const knotQ = config.geometryPreset.q;
@@ -425,12 +488,26 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
     [density, dimension, strandWidth, depth, knotP, knotQ],
   );
 
+  const {backLayers, frontLayers} = React.useMemo(() => {
+    const back: Array<{layer: ThreadGeometryLayer; index: number}> = [];
+    const front: Array<{layer: ThreadGeometryLayer; index: number}> = [];
+    geometry.layers.forEach((layer, index) => {
+      if (layer.depth < BACK_HEMISPHERE_CUTOFF) {
+        back.push({layer, index});
+      } else {
+        front.push({layer, index});
+      }
+    });
+    return {backLayers: back, frontLayers: front};
+  }, [geometry.layers]);
+
   const motion = useSharedValue({...INITIAL_THREAD_MOTION});
   const soul = useSharedValue({...INITIAL_THREAD_SOUL});
   const pokeImpulse = useSharedValue(0);
   const emoteCodeShared = useSharedValue<number>(0);
   const aiStateShared = useSharedValue<ThreadAiState>(aiState);
   const speedShared = useSharedValue(config.motionSpeed);
+  const attentivenessShared = useSharedValue(config.attentiveness);
   const personalityShared = useSharedValue<ThreadPersonality>(
     config.personality,
   );
@@ -441,6 +518,7 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
   React.useEffect(() => {
     aiStateShared.value = aiState;
     speedShared.value = config.motionSpeed;
+    attentivenessShared.value = config.attentiveness;
     personalityShared.value = config.personality;
     target.value = getThreadMotionTarget(config, aiState, audioAmplitude);
   }, [
@@ -450,6 +528,7 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
     target,
     aiStateShared,
     speedShared,
+    attentivenessShared,
     personalityShared,
   ]);
 
@@ -502,6 +581,7 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
         impulse,
         personalityShared.value,
         emote,
+        attentivenessShared.value,
       );
     },
     [
@@ -513,6 +593,7 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
       aiStateShared,
       speedShared,
       personalityShared,
+      attentivenessShared,
     ],
   );
 
@@ -530,51 +611,66 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
     return () => frame.setActive(false);
   }, [animate, frame]);
 
-  // Plane 0: Floor reflection breathes inversely as the creature levitates
+  // Plane 0: Subtle grounded ambient light reflection beneath the sphere
   const floorAnimatedStyle = useAnimatedStyle(() => {
     const s = soul.value;
-    const heightScale = 1 - s.driftY * 0.16 + s.pokePulse * 0.15;
+    const heightScale = 1 - s.driftY * 0.14 + s.pokePulse * 0.12;
     return {
       opacity: Math.min(
-        1,
-        Math.max(0.32, 0.78 - s.driftY * 0.22 + s.curiosity * 0.2),
+        0.92,
+        Math.max(0.28, 0.68 - s.driftY * 0.18 + s.curiosity * 0.16),
       ),
-      transform: [{translateX: s.driftX * size * 0.022}, {scaleX: heightScale}],
+      transform: [{translateX: s.driftX * size * 0.02}, {scaleX: heightScale}],
     };
   });
 
-  // Plane 1: Sentient Soul Stage inside the central aperture (3D gaze parallax + head tilt)
+  // Plane 2: 3D Translucent Optical Glass Sphere body (buoyant levitation + gentle breath)
+  const opticalSphereStyle = useAnimatedStyle(() => {
+    const s = soul.value;
+    const m = motion.value;
+    const breathScale =
+      1 + Math.sin(m.breathPhase) * 0.016 + s.pokePulse * 0.045;
+    return {
+      transform: [
+        {translateX: s.driftX * size * 0.022 + s.gazeX * size * 0.012},
+        {translateY: s.driftY * size * 0.028 + s.gazeY * size * 0.012},
+        {scale: breathScale},
+      ],
+    };
+  });
+
+  // Plane 3: Lifelike Ocular Stage inside the Optical Glass Sphere (3D gaze parallax + poised tilt)
   const coreParallaxStyle = useAnimatedStyle(() => {
     const s = soul.value;
     const m = motion.value;
     const pulseBoost =
       1 +
-      Math.sin(m.breathPhase * 1.5) * 0.05 +
-      s.curiosity * 0.08 +
-      s.pokePulse * 0.14;
+      Math.sin(m.breathPhase * 1.3) * 0.024 +
+      s.curiosity * 0.04 +
+      s.pokePulse * 0.08;
     return {
-      opacity: 0.85 + s.curiosity * 0.1 + s.pokePulse * 0.05,
+      opacity: 0.92 + s.curiosity * 0.06 + s.pokePulse * 0.02,
       transform: [
-        {translateX: s.driftX * size * 0.026 + s.gazeX * size * 0.068},
-        {translateY: s.driftY * size * 0.034 + s.gazeY * size * 0.064},
-        {rotate: `${s.headTilt * 0.75}deg`},
+        {translateX: s.driftX * size * 0.022 + s.gazeX * size * 0.056},
+        {translateY: s.driftY * size * 0.028 + s.gazeY * size * 0.052},
+        {rotate: `${s.headTilt * 0.68}deg`},
         {scale: pulseBoost},
       ],
     };
   });
 
-  // Expressive Left & Right Eye Eyelid Blink + Inquisitive Asymmetry
+  // Synchronized lifelike eyelids with subtle cognitive focus asymmetry during THINKING
   const leftEyeAnimStyle = useAnimatedStyle(() => {
     const s = soul.value;
-    const inquisitiveLift =
-      aiStateShared.value === 'THINKING' ? 1.07 : 1 + s.curiosity * 0.05;
+    const focusLift =
+      aiStateShared.value === 'THINKING' ? 1.04 : 1 + s.curiosity * 0.035;
     const openScale = Math.max(
       0.06,
-      s.blinkOpen * (1 - s.happySquint * 0.35) * s.pupilScale * inquisitiveLift,
+      s.blinkOpen * (1 - s.happySquint * 0.34) * s.pupilScale * focusLift,
     );
     return {
       transform: [
-        {scaleX: s.pupilScale * (1 + s.happySquint * 0.08)},
+        {scaleX: s.pupilScale * (1 + s.happySquint * 0.06)},
         {scaleY: openScale},
       ],
     };
@@ -582,21 +678,17 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
 
   const rightEyeAnimStyle = useAnimatedStyle(() => {
     const s = soul.value;
-    // Subtle Pixar inquisitive squint on right eye during deep thinking / curiosity
-    const inquisitiveNarrow =
+    const focusNarrow =
       aiStateShared.value === 'THINKING'
-        ? 0.82
-        : 1 - Math.max(0, s.curiosity - 0.45) * 0.18;
+        ? 0.88
+        : 1 - Math.max(0, s.curiosity - 0.55) * 0.12;
     const openScale = Math.max(
       0.06,
-      s.blinkOpen *
-        (1 - s.happySquint * 0.35) *
-        s.pupilScale *
-        inquisitiveNarrow,
+      s.blinkOpen * (1 - s.happySquint * 0.34) * s.pupilScale * focusNarrow,
     );
     return {
       transform: [
-        {scaleX: s.pupilScale * (1 + s.happySquint * 0.08)},
+        {scaleX: s.pupilScale * (1 + s.happySquint * 0.06)},
         {scaleY: openScale},
       ],
     };
@@ -608,7 +700,7 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
 
   const happyCrescentStyle = useAnimatedStyle(() => ({
     opacity: Math.min(1, soul.value.happySquint * 1.25),
-    transform: [{translateY: -soul.value.happySquint * 1.5}],
+    transform: [{translateY: -soul.value.happySquint * 1.2}],
   }));
 
   const singleIrisBlinkStyle = useAnimatedStyle(() => {
@@ -621,59 +713,40 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
     };
   });
 
-  const irisSpinStyle = useAnimatedStyle(() => ({
-    transform: [{rotate: `${soul.value.irisPhase}deg`}],
-  }));
-
-  // Plane 2: Main 9-layer Torus Knot with organic sway, head-tilt, celebratory spin & poke bounce
+  // Back & Front Hemisphere Torus Weave transform (locked together on UI thread)
   const animatedStyle = useAnimatedStyle(() => {
     const current = motion.value;
     const s = soul.value;
-    const wave = Math.sin(current.breathPhase) * (0.25 + current.energy * 0.75);
+    const wave = Math.sin(current.breathPhase) * (0.22 + current.energy * 0.68);
     const pokeBounce =
-      1 + Math.sin(s.pokePulse * Math.PI * 3.5) * 0.08 * s.pokePulse;
+      1 + Math.sin(s.pokePulse * Math.PI * 3.2) * 0.065 * s.pokePulse;
     const baseScale =
-      current.expansion * (1 + wave * 0.022 + s.curiosity * 0.02) * pokeBounce;
-    const tiltSquashX = 1 - Math.abs(s.gazeX) * 0.036;
-    const tiltSquashY = 1 - Math.abs(s.gazeY) * 0.036;
+      current.expansion * (1 + wave * 0.018 + s.curiosity * 0.016) * pokeBounce;
+    const tiltSquashX = 1 - Math.abs(s.gazeX) * 0.028;
+    const tiltSquashY = 1 - Math.abs(s.gazeY) * 0.028;
     const organicAngle =
       current.phase +
-      s.headTilt * 0.65 +
+      s.headTilt * 0.5 +
       s.emoteSpin +
-      Math.sin(s.bioTime * 0.85) * (5 + s.curiosity * 8);
+      Math.sin(s.bioTime * 0.72) * (3.5 + s.curiosity * 5.5);
 
     return {
       transform: [
-        {translateX: s.driftX * size * 0.026 + s.gazeX * size * 0.018},
-        {translateY: s.driftY * size * 0.034 + s.gazeY * size * 0.018},
+        {translateX: s.driftX * size * 0.022 + s.gazeX * size * 0.016},
+        {translateY: s.driftY * size * 0.028 + s.gazeY * size * 0.016},
         {rotate: `${organicAngle}deg`},
-        {scaleX: baseScale * (1 + wave * 0.022) * tiltSquashX},
-        {scaleY: baseScale * (1 - wave * 0.014) * tiltSquashY},
+        {scaleX: baseScale * (1 + wave * 0.018) * tiltSquashX},
+        {scaleY: baseScale * (1 - wave * 0.012) * tiltSquashY},
       ],
     };
   });
 
-  // Plane 3: Orbiting Firefly Satellites (counter-tilted background parallax)
-  const satelliteStyle = useAnimatedStyle(() => {
-    const s = soul.value;
-    const expand = 1 + s.curiosity * 0.06 + s.pokePulse * 0.16;
-    return {
-      opacity: 0.58 + s.curiosity * 0.28 + s.pokePulse * 0.14,
-      transform: [
-        {translateX: s.driftX * size * 0.018 - s.gazeX * size * 0.024},
-        {translateY: s.driftY * size * 0.024 - s.gazeY * size * 0.024},
-        {rotate: `${-s.irisPhase * 0.55}deg`},
-        {scale: expand},
-      ],
-    };
-  });
-
-  // Plane 4: Tactile Touch / Emote Shockwave Ring
+  // Tactile Greeting / Touch Acoustic Ripple (clean smooth ring)
   const pokeRippleStyle = useAnimatedStyle(() => {
     const p = soul.value.pokePulse;
     return {
-      opacity: p > 0.02 ? p * 0.72 : 0,
-      transform: [{scale: 0.56 + (1 - p) * 0.52}],
+      opacity: p > 0.02 ? p * 0.58 : 0,
+      transform: [{scale: 0.58 + (1 - p) * 0.46}],
     };
   });
 
@@ -687,30 +760,42 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
 
   const primaryHighlight = iridescentThreadStop(
     config.baseColor,
-    1.22,
-    0.62,
+    1.2,
+    0.6,
     0,
+    config.accentColor,
+  );
+  const irisUpperTone = iridescentThreadStop(
+    config.baseColor,
+    0.76,
+    0.22,
+    0.08,
     config.accentColor,
   );
   const counterRim = iridescentThreadStop(
     config.baseColor,
-    0.95,
-    0.08,
-    0.54,
+    0.92,
+    0.1,
+    0.48,
     config.accentColor,
   );
   const coreAccent =
     aiState === 'LISTENING'
-      ? '#22C55E'
+      ? '#34D399'
       : aiState === 'ERROR'
         ? '#F59E0B'
         : primaryHighlight;
 
-  const eyeWidth = size * 0.115;
-  const eyeHeight = size * 0.165;
-  const eyeTop = size * 0.418;
-  const leftEyeLeft = size * 0.372;
-  const rightEyeLeft = size * 0.513;
+  const eyeWidth = size * 0.114 * config.eyeSize;
+  const eyeHeight = size * 0.154 * config.eyeSize;
+  const halfEyeGap = size * 0.072 * config.eyeSpacing;
+  const eyeTop = size * 0.5 - eyeHeight * 0.52;
+  const leftEyeLeft = size * 0.5 - halfEyeGap - eyeWidth * 0.5;
+  const rightEyeLeft = size * 0.5 + halfEyeGap - eyeWidth * 0.5;
+
+  const sphereCoreOpacity = 0.28 + config.coreDepth * 0.6;
+  const sphereMidOpacity = 0.2 + config.coreDepth * 0.5;
+  const domeHighlightOpacity = 0.14 + config.coreDepth * 0.3;
 
   const renderTwinEye = (side: 'left' | 'right') => (
     <Reanimated.View
@@ -726,57 +811,93 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
         },
         side === 'left' ? leftEyeAnimStyle : rightEyeAnimStyle,
       ]}>
-      {/* Open Luminous Soul Eye */}
+      {/* Lifelike Multi-Layer Optical Eye (Iris Bowl + Velvet Pupil + Window Catchlight) */}
       <Reanimated.View style={[StyleSheet.absoluteFill, openIrisFadeStyle]}>
-        <Svg width={eyeWidth} height={eyeHeight} viewBox="0 0 32 46">
+        <Svg width={eyeWidth} height={eyeHeight} viewBox="0 0 40 54">
+          <Defs>
+            <LinearGradient
+              id={`${gradientId}-iris-${side}`}
+              x1="0.5"
+              y1="0"
+              x2="0.5"
+              y2="1">
+              <Stop offset="0" stopColor={irisUpperTone} stopOpacity={0.96} />
+              <Stop
+                offset="0.52"
+                stopColor={primaryHighlight}
+                stopOpacity={0.98}
+              />
+              <Stop offset="1" stopColor={coreAccent} stopOpacity={1} />
+            </LinearGradient>
+          </Defs>
+          {/* Subsurface ocular glow */}
           <Rect
-            x={3}
+            x={2}
             y={2}
-            width={26}
-            height={42}
-            rx={13}
+            width={36}
+            height={50}
+            rx={18}
             fill={coreAccent}
-            fillOpacity={0.28}
+            fillOpacity={0.22}
           />
+          {/* Sculpted optical iris body */}
           <Rect
-            x={6}
-            y={5}
-            width={20}
-            height={36}
-            rx={10}
-            fill={primaryHighlight}
-            fillOpacity={0.95}
+            x={5}
+            y={4}
+            width={30}
+            height={46}
+            rx={15}
+            fill={`url(#${gradientId}-iris-${side})`}
           />
+          {/* Lower iris caustic bowl reflection */}
+          <Path
+            d="M 11,38 Q 20,46 29,38"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth={2.4}
+            strokeOpacity={0.42}
+            strokeLinecap="round"
+          />
+          {/* Velvet dilating pupil center for calm, trustworthy focal depth */}
           <Rect
-            x={9}
-            y={9}
-            width={14}
-            height={26}
-            rx={7}
-            fill="#FFFFFF"
-            fillOpacity={0.34}
+            x={13.5}
+            y={15.5}
+            width={13}
+            height={22}
+            rx={6.5}
+            fill="#040711"
+            fillOpacity={0.82}
           />
-          {/* Dual Pixar Specular Catchlights */}
-          <Circle cx={12.5} cy={14} r={3.6} fill="#FFFFFF" fillOpacity={0.98} />
-          <Circle cx={19.5} cy={29} r={1.7} fill="#FFFFFF" fillOpacity={0.82} />
+          {/* Upper eyelid socket contour */}
+          <Path
+            d="M 7.5,13.5 Q 20,6.5 32.5,13.5"
+            fill="none"
+            stroke="#040711"
+            strokeWidth={2.1}
+            strokeOpacity={0.25}
+            strokeLinecap="round"
+          />
+          {/* Anchored upper-left window catchlight + subtle lower-right bounce */}
+          <Circle cx={14.5} cy={16} r={4.1} fill="#FFFFFF" fillOpacity={0.98} />
+          <Circle cx={25.2} cy={34} r={1.8} fill="#FFFFFF" fillOpacity={0.78} />
         </Svg>
       </Reanimated.View>
 
-      {/* Joyful Crescent Squint (^ ^) on Pet / Poke / Playful Joy */}
+      {/* Warm Greeting / Smile Crescent (^ ^) */}
       <Reanimated.View style={[StyleSheet.absoluteFill, happyCrescentStyle]}>
-        <Svg width={eyeWidth} height={eyeHeight} viewBox="0 0 32 46">
+        <Svg width={eyeWidth} height={eyeHeight} viewBox="0 0 40 54">
           <Path
-            d="M4,29 Q16,10 28,29"
+            d="M 6,34 Q 20,13 34,34"
             fill="none"
             stroke={primaryHighlight}
-            strokeWidth={5.4}
+            strokeWidth={6.2}
             strokeLinecap="round"
           />
           <Path
-            d="M6,28.5 Q16,12.5 26,28.5"
+            d="M 8.5,33.5 Q 20,16 31.5,33.5"
             fill="none"
             stroke="#FFFFFF"
-            strokeWidth={2.3}
+            strokeWidth={2.4}
             strokeLinecap="round"
             strokeOpacity={0.92}
           />
@@ -787,7 +908,7 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
 
   const artwork = (
     <View style={{width: size, height: size}}>
-      {/* Plane 0: Living Floor Reflection */}
+      {/* Plane 0: Grounded Subsurface Floor Reflection */}
       {isHero && config.glow > 0 ? (
         <Reanimated.View
           pointerEvents="none"
@@ -804,348 +925,49 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
                 <Stop
                   offset="0"
                   stopColor={primaryHighlight}
-                  stopOpacity={Math.min(0.68, config.glow * 0.44)}
+                  stopOpacity={Math.min(0.56, config.glow * 0.38)}
                 />
                 <Stop
-                  offset="0.5"
+                  offset="0.55"
                   stopColor={config.baseColor}
-                  stopOpacity={config.glow * 0.22}
+                  stopOpacity={config.glow * 0.18}
                 />
                 <Stop offset="1" stopColor={config.baseColor} stopOpacity={0} />
               </RadialGradient>
             </Defs>
             <Ellipse
               cx={100}
-              cy={185}
-              rx={46}
-              ry={6.5}
+              cy={186}
+              rx={44}
+              ry={5.5}
               fill={`url(#${gradientId}-floor)`}
             />
           </Svg>
         </Reanimated.View>
       ) : null}
 
-      {/* Plane 3 (deep orbital layer): Bioluminescent Firefly Spores + Atmospheric Grain Ring */}
-      {isHero && config.glow > 0 ? (
-        <Reanimated.View
-          pointerEvents="none"
-          testID="thread-firefly-satellites"
-          style={[StyleSheet.absoluteFill, satelliteStyle]}>
-          <Svg width={size} height={size} viewBox="0 0 200 200">
-            {config.textureIntensity > 0.2 ? (
-              <Circle
-                cx={100}
-                cy={100}
-                r={88}
-                fill="none"
-                stroke={primaryHighlight}
-                strokeWidth={0.9}
-                strokeOpacity={0.18 * config.textureIntensity}
-                strokeLinecap="round"
-                strokeDasharray="1, 9"
-              />
-            ) : null}
-            <Circle
-              cx={100}
-              cy={15}
-              r={2.5}
-              fill={primaryHighlight}
-              fillOpacity={0.92}
-            />
-            <Circle
-              cx={100}
-              cy={15}
-              r={5.8}
-              fill={primaryHighlight}
-              fillOpacity={0.18}
-            />
-            <Circle
-              cx={182}
-              cy={74}
-              r={2}
-              fill={counterRim}
-              fillOpacity={0.85}
-            />
-            <Circle
-              cx={153}
-              cy={170}
-              r={2.2}
-              fill={coreAccent}
-              fillOpacity={0.85}
-            />
-            <Circle
-              cx={47}
-              cy={170}
-              r={1.9}
-              fill={primaryHighlight}
-              fillOpacity={0.78}
-            />
-            <Circle
-              cx={18}
-              cy={74}
-              r={2.3}
-              fill={coreAccent}
-              fillOpacity={0.88}
-            />
-            <Circle
-              cx={18}
-              cy={74}
-              r={5.2}
-              fill={coreAccent}
-              fillOpacity={0.16}
-            />
-          </Svg>
-        </Reanimated.View>
-      ) : null}
-
-      {/* Plane 1: Sentient Soul Stage (Twin Eyes / Living Iris / Star Core / Minimal Void) */}
-      {isHero ? (
-        <Reanimated.View
-          pointerEvents="none"
-          testID="thread-soul-core"
-          style={[StyleSheet.absoluteFill, coreParallaxStyle]}>
-          <Svg width={size} height={size} viewBox="0 0 200 200">
-            <Defs>
-              <RadialGradient id={`${gradientId}-soul-nebula`}>
-                <Stop
-                  offset="0"
-                  stopColor={primaryHighlight}
-                  stopOpacity={0.38 + config.glow * 0.28}
-                />
-                <Stop
-                  offset="0.48"
-                  stopColor={coreAccent}
-                  stopOpacity={0.16 + config.glow * 0.16}
-                />
-                <Stop offset="1" stopColor={config.baseColor} stopOpacity={0} />
-              </RadialGradient>
-            </Defs>
-            <Circle
-              cx={100}
-              cy={100}
-              r={50}
-              fill={`url(#${gradientId}-soul-nebula)`}
-            />
-          </Svg>
-
-          {config.eyeStyle === 'EXPRESSIVE_PAIR' ? (
-            <View
-              pointerEvents="none"
-              testID="thread-twin-eyes"
-              style={StyleSheet.absoluteFill}>
-              {renderTwinEye('left')}
-              {renderTwinEye('right')}
-            </View>
-          ) : null}
-
-          {config.eyeStyle === 'SOUL_IRIS' ? (
-            <Reanimated.View
-              pointerEvents="none"
-              testID="thread-single-iris"
-              style={[StyleSheet.absoluteFill, singleIrisBlinkStyle]}>
-              <Svg width={size} height={size} viewBox="0 0 200 200">
-                <Circle
-                  cx={100}
-                  cy={100}
-                  r={17}
-                  fill={coreAccent}
-                  fillOpacity={0.22}
-                />
-                {/* Fine radial iris fiber texture */}
-                <Circle
-                  cx={100}
-                  cy={100}
-                  r={13.5}
-                  fill="none"
-                  stroke={primaryHighlight}
-                  strokeWidth={4.5}
-                  strokeOpacity={0.55}
-                  strokeDasharray="1.2, 2.4"
-                />
-                <Circle
-                  cx={100}
-                  cy={100}
-                  r={7.2}
-                  fill={primaryHighlight}
-                  fillOpacity={0.9}
-                />
-                <Circle
-                  cx={96.2}
-                  cy={95.5}
-                  r={2.8}
-                  fill="#FFFFFF"
-                  fillOpacity={0.96}
-                />
-                <Circle
-                  cx={103.5}
-                  cy={103.5}
-                  r={1.3}
-                  fill="#FFFFFF"
-                  fillOpacity={0.78}
-                />
-              </Svg>
-            </Reanimated.View>
-          ) : null}
-
-          {config.eyeStyle === 'STAR_CORE' ? (
-            <Reanimated.View
-              pointerEvents="none"
-              testID="thread-star-core"
-              style={[StyleSheet.absoluteFill, singleIrisBlinkStyle]}>
-              <Svg width={size} height={size} viewBox="0 0 200 200">
-                <Path
-                  d="M100,74 Q103,97 126,100 Q103,103 100,126 Q97,103 74,100 Q97,97 100,74 Z"
-                  fill={primaryHighlight}
-                  fillOpacity={0.92}
-                />
-                <Path
-                  d="M86,86 Q100,97 114,86 Q103,100 114,114 Q100,103 86,114 Q97,100 86,86 Z"
-                  fill="#FFFFFF"
-                  fillOpacity={0.68}
-                />
-                <Circle cx={100} cy={100} r={3.5} fill="#FFFFFF" />
-              </Svg>
-            </Reanimated.View>
-          ) : null}
-
-          {config.eyeStyle !== 'MINIMAL_VOID' ? (
-            <Reanimated.View
-              pointerEvents="none"
-              style={[StyleSheet.absoluteFill, irisSpinStyle]}>
-              <Svg width={size} height={size} viewBox="0 0 200 200">
-                <Circle
-                  cx={100}
-                  cy={100}
-                  r={26}
-                  fill="none"
-                  stroke={primaryHighlight}
-                  strokeWidth={1.05}
-                  strokeOpacity={0.44}
-                  strokeDasharray="5, 9, 1.8, 9"
-                />
-                <Circle
-                  cx={100}
-                  cy={100}
-                  r={32}
-                  fill="none"
-                  stroke={counterRim}
-                  strokeWidth={0.8}
-                  strokeOpacity={0.32}
-                  strokeDasharray="12, 18"
-                />
-              </Svg>
-            </Reanimated.View>
-          ) : null}
-        </Reanimated.View>
-      ) : null}
-
-      {/* Plane 2: 9-Layer Dichroic Textured Torus Knot + Synaptic Comets */}
+      {/* Plane 1: Back-Hemisphere Torus Weave (recedes behind the 3D Optical Glass Sphere) */}
       <Reanimated.View
-        testID={`${testID}-motion`}
-        style={[{width: size, height: size}, animatedStyle]}>
+        pointerEvents="none"
+        testID={`${testID}-back-motion`}
+        style={[StyleSheet.absoluteFill, animatedStyle]}>
         <Svg
-          testID={`${testID}-svg`}
           width={size}
           height={size}
           viewBox={`0 0 ${THREAD_VIEWBOX_SIZE} ${THREAD_VIEWBOX_SIZE}`}>
-          <Defs>
-            {geometry.layers.map((layer, index) => {
-              const shade =
-                config.dimension === 'ORIGAMI_RIBBON'
-                  ? 0.64 + layer.depth * 0.45
-                  : 0.36 + layer.depth * 0.66;
-              const isAlloy =
-                config.texture === 'BRUSHED_ALLOY' ||
-                config.material === 'BRUSHED';
-              const isSilk =
-                config.texture === 'SILK_WEAVE' || config.material === 'SATIN';
-              const accentBoost = isAlloy
-                ? 0.54
-                : isSilk
-                  ? 0.24
-                  : 0.42 * (0.35 + layer.depth * 0.65);
-              const counterBoost = isSilk
-                ? 0.16
-                : 0.34 * (1 - layer.depth * 0.45);
-              return (
-                <LinearGradient
-                  key={index}
-                  id={`${gradientId}-${index}`}
-                  gradientUnits="userSpaceOnUse"
-                  x1={14}
-                  y1={8}
-                  x2={184}
-                  y2={192}>
-                  <Stop
-                    offset="0"
-                    stopColor={iridescentThreadStop(
-                      config.baseColor,
-                      isAlloy ? shade * 0.68 : shade,
-                      0.14,
-                      0.06,
-                      config.accentColor,
-                    )}
-                  />
-                  <Stop
-                    offset="0.34"
-                    stopColor={iridescentThreadStop(
-                      config.baseColor,
-                      Math.min(1.28, shade + (isAlloy ? 0.46 : 0.34)),
-                      accentBoost,
-                      0,
-                      config.accentColor,
-                    )}
-                  />
-                  <Stop
-                    offset="0.54"
-                    stopColor={
-                      config.texture === 'LIQUID_GLASS'
-                        ? shadeThreadColor(config.baseColor, shade + 0.25, 0.38)
-                        : iridescentThreadStop(
-                            config.baseColor,
-                            shade * 0.92,
-                            0.22,
-                            0.14,
-                            config.accentColor,
-                          )
-                    }
-                  />
-                  <Stop
-                    offset="0.76"
-                    stopColor={iridescentThreadStop(
-                      config.baseColor,
-                      isAlloy ? shade * 0.62 : shade * 0.8,
-                      0,
-                      counterBoost,
-                      config.accentColor,
-                    )}
-                  />
-                  <Stop
-                    offset="1"
-                    stopColor={iridescentThreadStop(
-                      config.baseColor,
-                      shade + 0.16,
-                      0.24,
-                      0.12,
-                      config.accentColor,
-                    )}
-                  />
-                </LinearGradient>
-              );
-            })}
-          </Defs>
+          <Defs>{renderWeaveGradientDefs(backLayers, config, gradientId)}</Defs>
           {config.glow > 0 ? (
             <Path
               testID="thread-halo"
               d={geometry.glowD}
               stroke={coreAccent}
-              strokeWidth={6 + config.glow * 3.8}
-              strokeOpacity={config.glow * 0.06}
+              strokeWidth={6 + config.glow * 3.6}
+              strokeOpacity={config.glow * 0.065}
               fill="none"
               strokeLinecap="round"
             />
           ) : null}
-          {geometry.layers.map((layer, index) => (
+          {backLayers.map(({layer, index}) => (
             <DepthLayer
               key={index}
               layer={layer}
@@ -1155,8 +977,226 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
               motion={motion}
             />
           ))}
-          {isHero && config.glow > 0 ? (
-            <SynapticComets
+        </Svg>
+      </Reanimated.View>
+
+      {/* Plane 2: Unified 3D Translucent Optical Glass Sphere */}
+      <Reanimated.View
+        pointerEvents="none"
+        testID="thread-optical-sphere"
+        style={[StyleSheet.absoluteFill, opticalSphereStyle]}>
+        <Svg width={size} height={size} viewBox="0 0 200 200">
+          <Defs>
+            <RadialGradient
+              id={`${gradientId}-optical-body`}
+              cx="46%"
+              cy="42%"
+              r="56%">
+              <Stop
+                offset="0"
+                stopColor="#040711"
+                stopOpacity={sphereCoreOpacity}
+              />
+              <Stop
+                offset="0.64"
+                stopColor={shadeThreadColor(config.baseColor, 0.18)}
+                stopOpacity={sphereMidOpacity}
+              />
+              <Stop
+                offset="0.9"
+                stopColor={shadeThreadColor(config.baseColor, 0.55)}
+                stopOpacity={0.22 + config.coreDepth * 0.24}
+              />
+              <Stop
+                offset="1"
+                stopColor={primaryHighlight}
+                stopOpacity={0.14 + config.glow * 0.16}
+              />
+            </RadialGradient>
+            <LinearGradient
+              id={`${gradientId}-optical-rim`}
+              x1="0.15"
+              y1="0.1"
+              x2="0.85"
+              y2="0.9">
+              <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
+              <Stop
+                offset="0.45"
+                stopColor={primaryHighlight}
+                stopOpacity={0.35}
+              />
+              <Stop offset="1" stopColor={counterRim} stopOpacity={0.28} />
+            </LinearGradient>
+            <RadialGradient id={`${gradientId}-inner-aura`}>
+              <Stop
+                offset="0"
+                stopColor={coreAccent}
+                stopOpacity={0.24 + config.glow * 0.2}
+              />
+              <Stop
+                offset="0.7"
+                stopColor={config.baseColor}
+                stopOpacity={0.08}
+              />
+              <Stop offset="1" stopColor={config.baseColor} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+
+          {/* Translucent dark glass sphere occluding rear filaments */}
+          <Circle
+            cx={100}
+            cy={100}
+            r={47}
+            fill={`url(#${gradientId}-optical-body)`}
+          />
+          {/* Soft internal bioluminescent depth pool */}
+          <Circle
+            cx={100}
+            cy={102}
+            r={38}
+            fill={`url(#${gradientId}-inner-aura)`}
+          />
+          {/* Dichroic optical glass rim refraction */}
+          <Circle
+            cx={100}
+            cy={100}
+            r={46.5}
+            fill="none"
+            stroke={`url(#${gradientId}-optical-rim)`}
+            strokeWidth={1.15}
+          />
+        </Svg>
+      </Reanimated.View>
+
+      {/* Plane 3: Lifelike Ocular Stage inside the Optical Glass Sphere */}
+      <Reanimated.View
+        pointerEvents="none"
+        testID="thread-soul-core"
+        style={[StyleSheet.absoluteFill, coreParallaxStyle]}>
+        {config.eyeStyle === 'EXPRESSIVE_PAIR' ? (
+          <View
+            pointerEvents="none"
+            testID="thread-twin-eyes"
+            style={StyleSheet.absoluteFill}>
+            {renderTwinEye('left')}
+            {renderTwinEye('right')}
+          </View>
+        ) : null}
+
+        {config.eyeStyle === 'SOUL_IRIS' ? (
+          <Reanimated.View
+            pointerEvents="none"
+            testID="thread-single-iris"
+            style={[StyleSheet.absoluteFill, singleIrisBlinkStyle]}>
+            <Svg width={size} height={size} viewBox="0 0 200 200">
+              <Defs>
+                <RadialGradient id={`${gradientId}-mono-iris`}>
+                  <Stop offset="0.25" stopColor={irisUpperTone} />
+                  <Stop offset="0.78" stopColor={primaryHighlight} />
+                  <Stop offset="1" stopColor={coreAccent} />
+                </RadialGradient>
+              </Defs>
+              <Circle
+                cx={100}
+                cy={100}
+                r={19.5 * config.eyeSize}
+                fill={coreAccent}
+                fillOpacity={0.2}
+              />
+              <Circle
+                cx={100}
+                cy={100}
+                r={16 * config.eyeSize}
+                fill={`url(#${gradientId}-mono-iris)`}
+                fillOpacity={0.96}
+              />
+              <Circle
+                cx={100}
+                cy={100}
+                r={12.5 * config.eyeSize}
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth={0.9}
+                strokeOpacity={0.32}
+              />
+              <Circle
+                cx={100}
+                cy={100}
+                r={7.4 * config.eyeSize}
+                fill="#040711"
+                fillOpacity={0.86}
+              />
+              <Circle
+                cx={95.5}
+                cy={95}
+                r={3.2 * config.eyeSize}
+                fill="#FFFFFF"
+                fillOpacity={0.98}
+              />
+              <Circle
+                cx={104.5}
+                cy={104.5}
+                r={1.4 * config.eyeSize}
+                fill="#FFFFFF"
+                fillOpacity={0.78}
+              />
+            </Svg>
+          </Reanimated.View>
+        ) : null}
+
+        {config.eyeStyle === 'STAR_CORE' ? (
+          <Reanimated.View
+            pointerEvents="none"
+            testID="thread-star-core"
+            style={[StyleSheet.absoluteFill, singleIrisBlinkStyle]}>
+            <Svg width={size} height={size} viewBox="0 0 200 200">
+              <Circle
+                cx={100}
+                cy={100}
+                r={19 * config.eyeSize}
+                fill={coreAccent}
+                fillOpacity={0.18}
+              />
+              <Path
+                d="M100,76 Q103,97 124,100 Q103,103 100,124 Q97,103 76,100 Q97,97 100,76 Z"
+                fill={primaryHighlight}
+                fillOpacity={0.94}
+              />
+              <Path
+                d="M89,89 Q100,97 111,89 Q103,100 111,111 Q100,103 89,111 Q97,100 89,89 Z"
+                fill="#FFFFFF"
+                fillOpacity={0.72}
+              />
+              <Circle cx={100} cy={100} r={3.4} fill="#FFFFFF" />
+            </Svg>
+          </Reanimated.View>
+        ) : null}
+      </Reanimated.View>
+
+      {/* Plane 4: Front-Hemisphere Torus Weave + Subtle Specular Glass Dome */}
+      <Reanimated.View
+        testID={`${testID}-motion`}
+        style={[StyleSheet.absoluteFill, animatedStyle]}>
+        <Svg
+          testID={`${testID}-svg`}
+          width={size}
+          height={size}
+          viewBox={`0 0 ${THREAD_VIEWBOX_SIZE} ${THREAD_VIEWBOX_SIZE}`}>
+          <Defs>
+            {renderWeaveGradientDefs(frontLayers, config, gradientId)}
+          </Defs>
+          {frontLayers.map(({layer, index}) => (
+            <DepthLayer
+              key={index}
+              layer={layer}
+              index={index}
+              config={config}
+              gradientId={gradientId}
+              motion={motion}
+            />
+          ))}
+          {isHero && config.glow > 0.12 ? (
+            <CausticLightStream
               glowD={geometry.glowD}
               baseColor={config.baseColor}
               accentColor={config.accentColor}
@@ -1167,7 +1207,30 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
         </Svg>
       </Reanimated.View>
 
-      {/* Plane 4: Tactile Touch / Emote Shockwave Ring */}
+      {/* Plane 5: Stationary Curved Glass Dome Highlight + Clean Greeting Ripple */}
+      <Reanimated.View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, opticalSphereStyle]}>
+        <Svg width={size} height={size} viewBox="0 0 200 200">
+          <Path
+            d="M 67,79 A 40,40 0 0 1 124,65"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth={1.8}
+            strokeOpacity={domeHighlightOpacity}
+            strokeLinecap="round"
+          />
+          <Path
+            d="M 78,134 A 40,40 0 0 0 129,127"
+            fill="none"
+            stroke={counterRim}
+            strokeWidth={1.1}
+            strokeOpacity={domeHighlightOpacity * 0.55}
+            strokeLinecap="round"
+          />
+        </Svg>
+      </Reanimated.View>
+
       {isHero ? (
         <Reanimated.View
           pointerEvents="none"
@@ -1177,11 +1240,10 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
             <Circle
               cx={100}
               cy={100}
-              r={78}
+              r={76}
               fill="none"
               stroke={primaryHighlight}
-              strokeWidth={1.6}
-              strokeDasharray="10, 6"
+              strokeWidth={1.3}
             />
           </Svg>
         </Reanimated.View>

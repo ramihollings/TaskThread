@@ -38,25 +38,37 @@ export interface ThreadAvatarConfig {
   texture?: ThreadTexture;
   textureIntensity?: number;
   accentColor?: string;
+  /** Ocular scale inside the 3D optical lens (0.75..1.30, default 1.0) */
+  eyeSize?: number;
+  /** Inter-ocular spacing balance (0.75..1.30, default 1.0) */
+  eyeSpacing?: number;
+  /** Calm direct eye-contact steadiness vs exploratory glances (0..1, default 0.82) */
+  attentiveness?: number;
+  /** 3D translucent optical glass sphere depth & dome contrast (0..1, default 0.84) */
+  coreDepth?: number;
 }
 export type ResolvedThreadAvatarConfig = Required<ThreadAvatarConfig>;
 export const DEFAULT_THREAD_AVATAR_CONFIG: ResolvedThreadAvatarConfig = {
   density: 16,
   pattern: 'SOLID',
   dimension: 'GLOWING_FIBERS',
-  motionChaos: 0.12,
+  motionChaos: 0.14,
   geometryPreset: {p: 5, q: 6},
-  baseColor: '#FFE5B4',
+  baseColor: '#1456F0',
   material: 'LUMINOUS',
-  motionSpeed: 0.7,
-  glow: 0.45,
-  strandWidth: 0.8,
-  depth: 0.7,
+  motionSpeed: 0.65,
+  glow: 0.52,
+  strandWidth: 0.88,
+  depth: 0.74,
   personality: 'CURIOUS',
   eyeStyle: 'EXPRESSIVE_PAIR',
   texture: 'LIQUID_GLASS',
-  textureIntensity: 0.72,
-  accentColor: '#38BDF8',
+  textureIntensity: 0.68,
+  accentColor: '#729AF6',
+  eyeSize: 1,
+  eyeSpacing: 1,
+  attentiveness: 0.82,
+  coreDepth: 0.84,
 };
 export const THREAD_AVATAR_STORAGE_KEY = '@botmind/threadAvatarConfig/v1';
 export const DENSITY_MIN = 4;
@@ -80,25 +92,26 @@ export const GEOMETRY_PRESETS = [
 export const THREAD_PALETTES = [
   {label: 'Supr Cobalt', color: '#1456F0'},
   {label: 'Biolume Cyan', color: '#38BDF8'},
-  {label: 'Nebula Violet', color: '#8B5CF6'},
-  {label: 'Rose Quartz', color: '#F472B6'},
-  {label: 'Emerald Pulse', color: '#34D399'},
-  {label: 'Solar Amber', color: '#FBBF24'},
-  {label: 'Champagne', color: '#FFE5B4'},
-  {label: 'Pearl', color: '#E9E5DF'},
-  {label: 'Copper', color: '#E8AE8B'},
-  {label: 'Sage', color: '#B9D4BC'},
   {label: 'Glacier', color: '#B7DDF2'},
+  {label: 'Pearl', color: '#E9E5DF'},
+  {label: 'Champagne', color: '#FFE5B4'},
   {label: 'Lavender', color: '#D7C3F1'},
+  {label: 'Nebula Violet', color: '#8B5CF6'},
+  {label: 'Emerald Pulse', color: '#34D399'},
+  {label: 'Sage', color: '#B9D4BC'},
+  {label: 'Solar Amber', color: '#FBBF24'},
+  {label: 'Copper', color: '#E8AE8B'},
+  {label: 'Rose Quartz', color: '#F472B6'},
 ];
 export const THREAD_ACCENT_PALETTES = [
+  {label: 'Cobalt Sky', color: '#729AF6'},
   {label: 'Cyan Spark', color: '#38BDF8'},
   {label: 'Cobalt Core', color: '#1456F0'},
-  {label: 'Violet Aura', color: '#8B5CF6'},
-  {label: 'Rose Prism', color: '#F472B6'},
-  {label: 'Solar Gold', color: '#FBBF24'},
-  {label: 'Mint Biolume', color: '#34D399'},
   {label: 'Ivory Pearl', color: '#FFF8EB'},
+  {label: 'Violet Aura', color: '#8B5CF6'},
+  {label: 'Mint Biolume', color: '#34D399'},
+  {label: 'Solar Gold', color: '#FBBF24'},
+  {label: 'Rose Prism', color: '#F472B6'},
 ];
 export const THREAD_STYLE_PRESETS: Array<{
   id: string;
@@ -107,106 +120,17 @@ export const THREAD_STYLE_PRESETS: Array<{
   config: Partial<ThreadAvatarConfig>;
 }> = [
   {
-    id: 'muse-sprite',
-    label: 'Muse twin-sprite',
+    id: 'supr-sentinel',
+    label: 'Supr sentinel',
     description:
-      'Playful twin light-eyes, spun silk micro-weave, and joyful spin-hops.',
-    config: {
-      ...DEFAULT_THREAD_AVATAR_CONFIG,
-      baseColor: '#1456F0',
-      accentColor: '#38BDF8',
-      personality: 'PLAYFUL',
-      eyeStyle: 'EXPRESSIVE_PAIR',
-      texture: 'SILK_WEAVE',
-      textureIntensity: 0.88,
-      pattern: 'BRAIDED',
-      material: 'LUMINOUS',
-      density: 18,
-      glow: 0.82,
-      strandWidth: 0.95,
-      depth: 0.84,
-      motionSpeed: 1.05,
-      motionChaos: 0.38,
-    },
-  },
-  {
-    id: 'supr-plasma',
-    label: 'Supr living plasma',
-    description:
-      'Electric cobalt bio-plasma tendrils, hyper-synaptic gaze, and violet rim.',
-    config: {
-      ...DEFAULT_THREAD_AVATAR_CONFIG,
-      baseColor: '#1456F0',
-      accentColor: '#8B5CF6',
-      personality: 'ENERGETIC',
-      eyeStyle: 'EXPRESSIVE_PAIR',
-      texture: 'BIO_PLASMA',
-      textureIntensity: 0.9,
-      pattern: 'DATA_STREAM',
-      material: 'LUMINOUS',
-      density: 18,
-      glow: 0.88,
-      strandWidth: 0.88,
-      depth: 0.84,
-      motionSpeed: 1.15,
-      motionChaos: 0.42,
-    },
-  },
-  {
-    id: 'stardust-oracle',
-    label: 'Stardust oracle',
-    description:
-      'Celestial 4-point nova core dusted in sparkling diamond grain.',
-    config: {
-      ...DEFAULT_THREAD_AVATAR_CONFIG,
-      baseColor: '#8B5CF6',
-      accentColor: '#F472B6',
-      personality: 'CURIOUS',
-      eyeStyle: 'STAR_CORE',
-      texture: 'STARDUST_GRAIN',
-      textureIntensity: 0.92,
-      geometryPreset: {p: 5, q: 8},
-      density: 16,
-      glow: 0.8,
-      strandWidth: 0.85,
-      depth: 0.86,
-      motionSpeed: 0.85,
-      motionChaos: 0.3,
-    },
-  },
-  {
-    id: 'supr-origami',
-    label: 'Cobalt origami',
-    description:
-      'Sculpted liquid-glass ribbons with caustic highlights and living iris.',
-    config: {
-      ...DEFAULT_THREAD_AVATAR_CONFIG,
-      baseColor: '#4378F3',
-      accentColor: '#38BDF8',
-      personality: 'CURIOUS',
-      eyeStyle: 'SOUL_IRIS',
-      texture: 'LIQUID_GLASS',
-      textureIntensity: 0.85,
-      dimension: 'ORIGAMI_RIBBON',
-      material: 'LUMINOUS',
-      density: 8,
-      strandWidth: 1.05,
-      depth: 0.92,
-      glow: 0.68,
-      motionSpeed: 0.8,
-      motionChaos: 0.28,
-    },
-  },
-  {
-    id: 'signature',
-    label: 'Champagne filament',
-    description: 'Fine luminous fibers, expressive eyes and curious poise.',
+      'Calm cobalt optical glass sphere, steady trustworthy gaze, and fine luminous filaments.',
     config: {...DEFAULT_THREAD_AVATAR_CONFIG},
   },
   {
     id: 'silk',
     label: 'Pearl silk',
-    description: 'Soft spun-silk strands with serene Zen breathing.',
+    description:
+      'Warm spun-silk filaments cradling a serene Zen glass core with gentle breathing.',
     config: {
       ...DEFAULT_THREAD_AVATAR_CONFIG,
       baseColor: '#E9E5DF',
@@ -214,58 +138,140 @@ export const THREAD_STYLE_PRESETS: Array<{
       personality: 'ZEN',
       eyeStyle: 'EXPRESSIVE_PAIR',
       texture: 'SILK_WEAVE',
-      textureIntensity: 0.82,
+      textureIntensity: 0.76,
       material: 'SATIN',
       density: 20,
-      glow: 0.22,
-      strandWidth: 0.72,
-      motionSpeed: 0.45,
+      glow: 0.34,
+      strandWidth: 0.78,
+      motionSpeed: 0.48,
+      attentiveness: 0.9,
+      coreDepth: 0.88,
+    },
+  },
+  {
+    id: 'signature',
+    label: 'Champagne filament',
+    description:
+      'Heirloom champagne filaments, warm ivory catchlights, and attentive poise.',
+    config: {
+      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      baseColor: '#FFE5B4',
+      accentColor: '#FFF8EB',
+      personality: 'CURIOUS',
+      eyeStyle: 'EXPRESSIVE_PAIR',
+      texture: 'LIQUID_GLASS',
+      textureIntensity: 0.65,
+      glow: 0.45,
+      attentiveness: 0.85,
+    },
+  },
+  {
+    id: 'supr-origami',
+    label: 'Cobalt lens',
+    description:
+      'Sculpted liquid-glass ribbons framing a single precision camera-like iris.',
+    config: {
+      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      baseColor: '#4378F3',
+      accentColor: '#38BDF8',
+      personality: 'CURIOUS',
+      eyeStyle: 'SOUL_IRIS',
+      texture: 'LIQUID_GLASS',
+      textureIntensity: 0.8,
+      dimension: 'ORIGAMI_RIBBON',
+      material: 'LUMINOUS',
+      density: 8,
+      strandWidth: 1.02,
+      depth: 0.88,
+      glow: 0.58,
+      motionSpeed: 0.62,
+      coreDepth: 0.9,
+    },
+  },
+  {
+    id: 'muse-sprite',
+    label: 'Aurora companion',
+    description:
+      'Warm playful demeanor, wider luminous eyes, and braided cyan-cobalt silk.',
+    config: {
+      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      baseColor: '#1456F0',
+      accentColor: '#38BDF8',
+      personality: 'PLAYFUL',
+      eyeStyle: 'EXPRESSIVE_PAIR',
+      texture: 'SILK_WEAVE',
+      textureIntensity: 0.8,
+      pattern: 'BRAIDED',
+      material: 'LUMINOUS',
+      density: 18,
+      glow: 0.68,
+      strandWidth: 0.92,
+      depth: 0.82,
+      motionSpeed: 0.88,
+      motionChaos: 0.28,
+      eyeSize: 1.08,
+      eyeSpacing: 1.04,
+      attentiveness: 0.78,
     },
   },
   {
     id: 'ribbon',
-    label: 'Folded champagne',
-    description: 'Sculpted anodized alloy ribbons with brushed ivory ridges.',
+    label: 'Anodized ribbon',
+    description:
+      'Precision brushed-alloy ribbons with crisp ivory edge caustics and calm focus.',
     config: {
       ...DEFAULT_THREAD_AVATAR_CONFIG,
+      baseColor: '#E8AE8B',
       dimension: 'ORIGAMI_RIBBON',
       material: 'BRUSHED',
       texture: 'BRUSHED_ALLOY',
-      textureIntensity: 0.85,
+      textureIntensity: 0.8,
       accentColor: '#FFF8EB',
       density: 6,
-      strandWidth: 1.1,
-      depth: 0.9,
-      glow: 0.16,
+      strandWidth: 1.08,
+      depth: 0.88,
+      glow: 0.26,
+      attentiveness: 0.88,
+    },
+  },
+  {
+    id: 'stardust-oracle',
+    label: 'Harmonic prism',
+    description:
+      'Deep violet optical lens housing a symmetrical astroid light-core and fine grain.',
+    config: {
+      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      baseColor: '#8B5CF6',
+      accentColor: '#D7C3F1',
+      personality: 'ZEN',
+      eyeStyle: 'STAR_CORE',
+      texture: 'STARDUST_GRAIN',
+      textureIntensity: 0.78,
+      geometryPreset: {p: 5, q: 8},
+      density: 16,
+      glow: 0.64,
+      strandWidth: 0.84,
+      depth: 0.84,
+      motionSpeed: 0.58,
+      motionChaos: 0.2,
+      coreDepth: 0.92,
     },
   },
   {
     id: 'signal',
-    label: 'Glacier signal',
-    description: 'A flowing liquid-glass weave with cool bioluminescent glow.',
+    label: 'Glacier analyst',
+    description:
+      'Cool glacier optical glass with quiet data-stream pulse and composed eye contact.',
     config: {
       ...DEFAULT_THREAD_AVATAR_CONFIG,
       baseColor: '#B7DDF2',
       accentColor: '#38BDF8',
       texture: 'LIQUID_GLASS',
       pattern: 'DATA_STREAM',
-      density: 12,
-      motionSpeed: 1.1,
-      motionChaos: 0.3,
-    },
-  },
-  {
-    id: 'flow',
-    label: 'Open flow',
-    description: 'A playful looser trefoil with room to breathe and bounce.',
-    config: {
-      ...DEFAULT_THREAD_AVATAR_CONFIG,
-      personality: 'PLAYFUL',
-      texture: 'SILK_WEAVE',
-      geometryPreset: {p: 2, q: 3},
-      depth: 0.5,
-      density: 12,
-      motionChaos: 0.45,
+      density: 14,
+      motionSpeed: 0.78,
+      motionChaos: 0.22,
+      attentiveness: 0.92,
     },
   },
 ];
@@ -349,6 +355,10 @@ export function clampThreadAvatarConfig(
     accentColor: isHexColor(raw.accentColor)
       ? raw.accentColor
       : fallback.accentColor,
+    eyeSize: bounded(raw.eyeSize, 0.75, 1.3, fallback.eyeSize),
+    eyeSpacing: bounded(raw.eyeSpacing, 0.75, 1.3, fallback.eyeSpacing),
+    attentiveness: bounded(raw.attentiveness, 0, 1, fallback.attentiveness),
+    coreDepth: bounded(raw.coreDepth, 0, 1, fallback.coreDepth),
   };
 }
 
@@ -585,11 +595,11 @@ export const INITIAL_THREAD_SOUL: ThreadSoulState = {
 };
 
 /**
- * Autonomous UI-thread bio-simulation giving ThreadAvatar rich character & life:
- * - Personality-tuned Golden-Ratio Lissajous levitation & head-tilts
- * - Natural eyelid blinking + spontaneous inquisitive double-blinks
- * - Joyful crescent eye-squints (`^ ^`), celebratory 360° spin-hops, and pupil dilation
- * - Counter-streaming synaptic comets & tactile poke/pet ripples
+ * Autonomous UI-thread bio-simulation giving ThreadAvatar lifelike presence & trust:
+ * - Calm, attentive eye-contact dwell punctuated by natural micro-saccade glances
+ * - Poised breathing levitation & subtle inquisitive head-tilts
+ * - Natural synchronized eyelid blinks + gentle warm expression arcs
+ * - Tactile touch/greet response & smooth harmonic light flow
  */
 export function advanceThreadSoul(
   current: ThreadSoulState,
@@ -599,6 +609,7 @@ export function advanceThreadSoul(
   pokeImpulse: number,
   personality: ThreadPersonality = 'CURIOUS',
   emoteCode: number = 0,
+  attentiveness: number = 0.82,
 ): ThreadSoulState {
   'worklet';
   const dt = Number.isFinite(deltaSeconds)
@@ -613,7 +624,7 @@ export function advanceThreadSoul(
           1,
           Math.max(current.pokePulse, validImpulse, emoteCode > 0 ? 0.95 : 0),
         ),
-        spinVelocity: emoteCode === 2 ? 540 : current.spinVelocity,
+        spinVelocity: emoteCode === 2 ? 520 : current.spinVelocity,
       };
     }
     return current;
@@ -624,92 +635,125 @@ export function advanceThreadSoul(
   const isEnergetic = personality === 'ENERGETIC';
   const isCurious = personality === 'CURIOUS';
 
-  const tempoMult = isZen ? 0.62 : isPlayful ? 1.24 : isEnergetic ? 1.48 : 1.0;
-  const driftMult = isZen ? 0.72 : isPlayful ? 1.28 : isEnergetic ? 0.96 : 1.04;
-  const gazeMult = isZen ? 0.55 : isEnergetic ? 1.22 : 1.06;
-  const tiltAmp = isZen ? 4.5 : isPlayful ? 15.5 : isCurious ? 14 : 10;
-  const blinkFreq = isZen ? 0.15 : isPlayful ? 0.27 : isEnergetic ? 0.31 : 0.23;
+  const tempoMult = isZen ? 0.65 : isPlayful ? 1.15 : isEnergetic ? 1.32 : 1.0;
+  const driftMult = isZen ? 0.62 : isPlayful ? 1.08 : isEnergetic ? 0.9 : 0.86;
+  const gazeMult = isZen ? 0.45 : isEnergetic ? 1.08 : 0.88;
+  const tiltAmp = isZen ? 3.5 : isPlayful ? 11.5 : isCurious ? 10 : 7.5;
+  const blinkFreq = isZen ? 0.16 : isPlayful ? 0.25 : isEnergetic ? 0.28 : 0.22;
 
   const speedScale = Math.max(0.25, Math.min(2, motionSpeed)) * tempoMult;
   const t = (current.bioTime + dt * speedScale) % 3600;
 
-  // Non-repeating Golden-Ratio Lissajous levitation + playful figure-8 bounce
+  // Poised, calm Golden-Ratio breathing levitation
   const targetDriftX =
-    (Math.sin(t * 0.73) * 0.65 + Math.cos(t * 1.61) * 0.35) * driftMult;
+    (Math.sin(t * 0.61) * 0.62 + Math.cos(t * 1.38) * 0.38) * driftMult;
   const targetDriftY =
-    (Math.cos(t * 1.18) * 0.68 +
-      Math.sin(t * 2.09) * 0.32 -
-      (isPlayful ? Math.abs(Math.sin(t * 1.9)) * 0.22 : 0)) *
+    (Math.cos(t * 0.98) * 0.66 +
+      Math.sin(t * 1.72) * 0.34 -
+      (isPlayful ? Math.abs(Math.sin(t * 1.6)) * 0.16 : 0)) *
     driftMult;
 
-  // Spontaneous curiosity waves & state-aware gaze saccades
-  const rawSpark = Math.max(0, Math.sin(t * 0.62) * Math.sin(t * 1.43 + 0.9));
-  const idleCuriosity = rawSpark * rawSpark * (isCurious ? 0.95 : 0.75);
+  // Spontaneous attentive interest waves
+  const rawSpark = Math.max(0, Math.sin(t * 0.54) * Math.sin(t * 1.29 + 0.9));
+  const idleCuriosity = rawSpark * rawSpark * (isCurious ? 0.92 : 0.72);
+
+  const safeAttentiveness = Number.isFinite(attentiveness)
+    ? Math.max(0, Math.min(1, attentiveness))
+    : 0.82;
 
   let targetGazeX = 0;
-  let targetGazeY = 0;
+  let targetGazeY = -0.02;
   let targetCuriosity = idleCuriosity;
   let targetPupil = 1;
-  let targetTilt = Math.sin(t * 0.68) * (tiltAmp * 0.45);
+  let targetTilt = Math.sin(t * 0.52) * (tiltAmp * 0.32);
 
   if (aiState === 'LISTENING') {
-    targetGazeX = Math.sin(t * 0.9) * 0.16;
-    targetGazeY = -0.1 + Math.cos(t * 1.2) * 0.08;
-    targetCuriosity = 0.72;
-    targetPupil = 1.18;
-    targetTilt = Math.sin(t * 0.95) * 9;
+    // Steady, devoted eye contact while listening to the user
+    targetGazeX = Math.sin(t * 0.72) * 0.08;
+    targetGazeY = -0.05 + Math.cos(t * 0.95) * 0.05;
+    targetCuriosity = 0.76;
+    targetPupil = 1.15;
+    targetTilt = Math.sin(t * 0.78) * 5.5;
   } else if (aiState === 'THINKING') {
-    targetGazeX = Math.sin(t * 2.45) * 0.74;
-    targetGazeY = -0.32 + Math.cos(t * 1.85) * 0.28;
-    targetCuriosity = 1;
-    targetPupil = 0.9;
-    targetTilt = -11 + Math.cos(t * 1.4) * 7;
+    // Natural cognitive upward-lateral fixation with composed poise
+    const side = Math.sin(t * 0.68) >= 0 ? 1 : -1;
+    targetGazeX = side * (0.34 + Math.abs(Math.sin(t * 1.36)) * 0.18);
+    targetGazeY = -0.26 + Math.cos(t * 1.45) * 0.12;
+    targetCuriosity = 0.95;
+    targetPupil = 0.92;
+    targetTilt = -6.5 * side + Math.cos(t * 1.1) * 3.5;
   } else if (aiState === 'SPEAKING') {
-    targetGazeX = Math.sin(t * 1.35) * 0.28;
-    targetGazeY = Math.sin(t * 2.65) * 0.22;
-    targetCuriosity = 0.8;
-    targetPupil = 1.08 + Math.sin(t * 5.2) * 0.08;
-    targetTilt = Math.sin(t * 2.1) * 8;
+    // Warm, engaged conversational eye contact
+    targetGazeX = Math.sin(t * 1.05) * 0.14;
+    targetGazeY = -0.03 + Math.sin(t * 2.1) * 0.09;
+    targetCuriosity = 0.82;
+    targetPupil = 1.07 + Math.sin(t * 4.6) * 0.06;
+    targetTilt = Math.sin(t * 1.55) * 5.5;
   } else if (aiState === 'ERROR') {
-    targetGazeX = Math.sin(t * 4.5) * 0.18;
-    targetGazeY = 0.18;
-    targetCuriosity = 0.2;
-    targetPupil = 0.88;
-    targetTilt = Math.sin(t * 5.5) * 10;
+    targetGazeX = Math.sin(t * 2.6) * 0.1;
+    targetGazeY = 0.12;
+    targetCuriosity = 0.25;
+    targetPupil = 0.9;
+    targetTilt = Math.sin(t * 3.2) * 5;
   } else {
-    const saccadeX =
-      Math.sin(t * 0.47) +
-      0.62 * Math.sin(t * 1.31 + 1.7) +
-      0.34 * Math.cos(t * 2.83);
-    const saccadeY =
-      Math.cos(t * 0.53) +
-      0.55 * Math.sin(t * 1.49 + 0.6) +
-      0.28 * Math.sin(t * 2.61);
-    targetGazeX = Math.max(-0.92, Math.min(0.92, saccadeX * 0.48 * gazeMult));
-    targetGazeY = Math.max(-0.82, Math.min(0.82, saccadeY * 0.42 * gazeMult));
-    targetPupil = 1 + idleCuriosity * 0.16;
-    targetTilt += targetGazeX * (tiltAmp * 0.65);
+    // Dwell-gated fixation: rests in calm, trustworthy direct eye contact for
+    // most of the cycle, punctuated by brief natural glances.
+    const glanceCarrier = Math.abs(
+      Math.sin(t * 0.39 + 0.4) * Math.cos(t * 0.83 - 0.7),
+    );
+    const dwellGate = 0.18 + safeAttentiveness * 0.66;
+    const glanceWeight =
+      glanceCarrier > dwellGate
+        ? Math.min(
+            1,
+            (glanceCarrier - dwellGate) / Math.max(0.1, 1 - dwellGate),
+          )
+        : 0;
+    const microPresenceX = Math.sin(t * 0.43) * 0.04;
+    const microPresenceY = -0.02 + Math.cos(t * 0.51) * 0.03;
+    const glanceDirX =
+      Math.sin(t * 0.47) * 0.65 + 0.35 * Math.sin(t * 1.19 + 1.4);
+    const glanceDirY =
+      Math.cos(t * 0.53) * 0.55 + 0.3 * Math.sin(t * 1.37 + 0.5);
+    targetGazeX = Math.max(
+      -0.78,
+      Math.min(
+        0.78,
+        microPresenceX + glanceDirX * glanceWeight * 0.68 * gazeMult,
+      ),
+    );
+    targetGazeY = Math.max(
+      -0.68,
+      Math.min(
+        0.68,
+        microPresenceY + glanceDirY * glanceWeight * 0.56 * gazeMult,
+      ),
+    );
+    targetPupil = 1 + idleCuriosity * 0.12 + (1 - glanceWeight) * 0.03;
+    targetTilt += targetGazeX * (tiltAmp * 0.52);
   }
 
-  // Triggered poke / studio emote reactions
+  // Triggered touch / studio emote reactions
   const decayedPoke = current.pokePulse * Math.exp(-dt / 0.72);
   const impulseBoost = Math.max(validImpulse, emoteCode > 0 ? 1 : 0);
   const pokePulse = Math.min(1, Math.max(decayedPoke, impulseBoost));
 
   if (emoteCode === 3) {
-    targetTilt = 16;
+    targetTilt = 13.5;
+    targetGazeX = 0.22;
+    targetGazeY = -0.14;
     targetCuriosity = 1;
-    targetPupil = 1.2;
+    targetPupil = 1.18;
   }
 
-  // Celebratory spin-hop velocity (triggered by emoteCode === 2 or playful poke)
+  // Celebratory spin-hop velocity (triggered by emoteCode === 2 or playful tap)
   let spinVelocity = current.spinVelocity * Math.exp(-dt / 0.42);
   if (emoteCode === 2 || (isPlayful && validImpulse > 0.5)) {
-    spinVelocity = 560;
+    spinVelocity = 520;
   }
   const emoteSpin = (current.emoteSpin + spinVelocity * dt) % 360;
 
-  // Natural eyelid blink + spontaneous inquisitive double-blink
+  // Natural synchronized eyelid blink + occasional soft double-blink
   const blinkPhase = (t * blinkFreq) % 1;
   const doubleBlinkGate = Math.sin(t * 0.37 + 1.1);
   let targetBlink = 1;
@@ -717,47 +761,47 @@ export function advanceThreadSoul(
     targetBlink = 1 - 0.94 * Math.sin((blinkPhase / 0.042) * Math.PI);
   } else if (
     (isCurious || isPlayful || emoteCode === 3) &&
-    doubleBlinkGate > 0.1 &&
-    blinkPhase >= 0.062 &&
+    doubleBlinkGate > 0.18 &&
+    blinkPhase >= 0.064 &&
     blinkPhase < 0.1
   ) {
-    targetBlink = 1 - 0.92 * Math.sin(((blinkPhase - 0.062) / 0.038) * Math.PI);
+    targetBlink = 1 - 0.9 * Math.sin(((blinkPhase - 0.064) / 0.036) * Math.PI);
   }
 
-  // Joyful crescent squint (^ ^) when petted, speaking warmly, or playfully delighted
+  // Warm expression arc (^ ^) when greeted/petted, speaking warmly, or delighted
   const playfulJoyWave = isPlayful
-    ? Math.max(0, Math.sin(t * 0.51 - 0.4) * Math.sin(t * 1.17)) * 0.55
+    ? Math.max(0, Math.sin(t * 0.46 - 0.4) * Math.sin(t * 1.09)) * 0.42
     : 0;
   const targetSquint = Math.min(
     1,
     Math.max(
-      pokePulse * 0.96,
+      pokePulse * 0.94,
       playfulJoyWave,
-      aiState === 'SPEAKING' ? 0.24 : 0,
+      aiState === 'SPEAKING' ? 0.18 : 0,
     ),
   );
 
-  const easeDrift = 1 - Math.exp(-dt / 0.42);
-  const easeGaze = 1 - Math.exp(-dt / 0.19);
-  const easeCuriosity = 1 - Math.exp(-dt / 0.26);
-  const easeFast = 1 - Math.exp(-dt / 0.055);
+  const easeDrift = 1 - Math.exp(-dt / 0.46);
+  const easeGaze = 1 - Math.exp(-dt / 0.17);
+  const easeCuriosity = 1 - Math.exp(-dt / 0.28);
+  const easeFast = 1 - Math.exp(-dt / 0.052);
   const easeSquint = 1 - Math.exp(-dt / 0.16);
 
   const curiosity =
     current.curiosity + (targetCuriosity - current.curiosity) * easeCuriosity;
-  const cometSpeed = (44 + curiosity * 96 + pokePulse * 175) * speedScale;
-  const irisBase = aiState === 'THINKING' ? -82 : -26;
-  const irisSpeed = (irisBase - curiosity * 38 - pokePulse * 120) * speedScale;
+  const cometSpeed = (34 + curiosity * 72 + pokePulse * 140) * speedScale;
+  const irisBase = aiState === 'THINKING' ? -64 : -18;
+  const irisSpeed = (irisBase - curiosity * 28 - pokePulse * 95) * speedScale;
 
   const wiggleTilt =
-    pokePulse > 0.12 ? Math.sin(pokePulse * Math.PI * 4) * 12 * pokePulse : 0;
+    pokePulse > 0.12 ? Math.sin(pokePulse * Math.PI * 3.5) * 9 * pokePulse : 0;
 
   return {
     bioTime: t,
     driftX: current.driftX + (targetDriftX - current.driftX) * easeDrift,
     driftY:
       current.driftY +
-      (targetDriftY - pokePulse * 0.35 - current.driftY) * easeDrift,
+      (targetDriftY - pokePulse * 0.28 - current.driftY) * easeDrift,
     gazeX: current.gazeX + (targetGazeX - current.gazeX) * easeGaze,
     gazeY: current.gazeY + (targetGazeY - current.gazeY) * easeGaze,
     curiosity,
@@ -774,7 +818,7 @@ export function advanceThreadSoul(
     spinVelocity,
     pupilScale:
       current.pupilScale +
-      (targetPupil + pokePulse * 0.14 - current.pupilScale) * easeCuriosity,
+      (targetPupil + pokePulse * 0.12 - current.pupilScale) * easeCuriosity,
   };
 }
 

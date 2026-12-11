@@ -146,6 +146,21 @@ describe('ThreadCustomizationSheet', () => {
       expect.objectContaining({textureIntensity: 0.9}),
     );
 
+    fireEvent(getByTestId('thread-attentiveness-slider'), 'valueChange', 0.95);
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({attentiveness: 0.95}),
+    );
+
+    fireEvent(getByTestId('thread-eye-size-slider'), 'valueChange', 1.15);
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({eyeSize: 1.15}),
+    );
+
+    fireEvent(getByTestId('thread-core-depth-slider'), 'valueChange', 0.9);
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({coreDepth: 0.9}),
+    );
+
     fireEvent.press(getByTestId('thread-emote-pet'));
     fireEvent.press(getByTestId('thread-emote-spin'));
     fireEvent.press(getByTestId('thread-emote-tilt'));

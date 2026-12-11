@@ -3,26 +3,21 @@ module.exports = function (api) {
     const envName =
       process.env.BABEL_ENV || process.env.NODE_ENV || 'development';
     const variant = process.env.TASKTHREAD_ANDROID_VARIANT;
-    if (
-      variant &&
-      !/^(prod|sideload|e2e)(Debug|Release|ReleaseE2e)$/.test(variant)
-    ) {
+    if (variant && !/^(prod|e2e)(Debug|Release|ReleaseE2e)$/.test(variant)) {
       throw new Error('Unknown Android bundle variant');
     }
     const isE2E = variant
       ? variant.startsWith('e2e')
       : process.env.E2E_BUILD === 'true';
-    // Lane B (autonomous phone agent): PHONE_AGENT_BUILD=true enables the
-    // sideload-only phone agent. Mirrors the __E2E__ pattern exactly —
-    // Google Play prohibits accessibility-based autonomous agents, so this
-    // must stay false for every prod Play build.
+    // Google Play prohibits accessibility-based autonomous agents, so
+    // __PHONE_AGENT__ stays false for every Android bundle variant.
     const isPhoneAgent = variant
-      ? variant.startsWith('sideload')
+      ? false
       : process.env.PHONE_AGENT_BUILD === 'true';
     if (
       variant &&
       process.env.PHONE_AGENT_BUILD &&
-      process.env.PHONE_AGENT_BUILD !== String(isPhoneAgent)
+      process.env.PHONE_AGENT_BUILD !== 'false'
     ) {
       throw new Error('Android variant conflicts with PHONE_AGENT_BUILD');
     }

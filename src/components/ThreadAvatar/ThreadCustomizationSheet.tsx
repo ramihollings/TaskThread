@@ -1,12 +1,13 @@
 import * as React from 'react';
 import {
+  Pressable,
   StyleSheet,
+  Text,
   TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
-import {Button, Text} from 'react-native-paper';
-import {useTheme} from '../../hooks';
+import {useSuprTheme} from '../SuprSurface';
 import {InputSlider} from '../InputSlider';
 import {Sheet} from '../Sheet';
 import {ThreadAvatar, type ThreadEmoteTrigger} from './ThreadAvatar';
@@ -15,6 +16,7 @@ import {
   useThreadAvatarConfig,
 } from './avatarPreferences';
 import {
+  clampThreadAvatarConfig,
   DEFAULT_THREAD_AVATAR_CONFIG,
   DENSITY_MAX,
   DENSITY_MIN,
@@ -22,7 +24,6 @@ import {
   THREAD_ACCENT_PALETTES,
   THREAD_PALETTES,
   THREAD_STYLE_PRESETS,
-  clampThreadAvatarConfig,
   type ThreadAiState,
   type ThreadAvatarConfig,
   type ThreadEmoteCode,
@@ -41,6 +42,19 @@ export interface ThreadCustomizationSheetProps {
 
 type StudioTab = 'all' | 'soul' | 'texture' | 'sculpture';
 
+const HARMONIC_COLOR_PAIRS: ReadonlyArray<{base: string; accent: string}> = [
+  {base: '#1456F0', accent: '#729AF6'},
+  {base: '#1456F0', accent: '#38BDF8'},
+  {base: '#38BDF8', accent: '#729AF6'},
+  {base: '#B7DDF2', accent: '#38BDF8'},
+  {base: '#E9E5DF', accent: '#FFF8EB'},
+  {base: '#FFE5B4', accent: '#FFF8EB'},
+  {base: '#D7C3F1', accent: '#8B5CF6'},
+  {base: '#8B5CF6', accent: '#F472B6'},
+  {base: '#34D399', accent: '#38BDF8'},
+  {base: '#E8AE8B', accent: '#FFF8EB'},
+];
+
 const Choices = ({
   value,
   options,
@@ -49,22 +63,49 @@ const Choices = ({
   value: string;
   options: Array<{value: string; label: string}>;
   onChange: (value: string) => void;
-}) => (
-  <View style={styles.choices}>
-    {options.map(option => (
-      <Button
-        key={option.value}
-        mode={value === option.value ? 'contained-tonal' : 'outlined'}
-        accessibilityLabel={option.label}
-        accessibilityState={{selected: value === option.value}}
-        style={styles.choice}
-        contentStyle={styles.buttonContent}
-        onPress={() => onChange(option.value)}>
-        {option.label}
-      </Button>
-    ))}
-  </View>
-);
+}) => {
+  const supr = useSuprTheme();
+  return (
+    <View style={styles.choices}>
+      {options.map(option => {
+        const selected = value === option.value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="button"
+            accessibilityLabel={option.label}
+            accessibilityState={{selected}}
+            onPress={() => onChange(option.value)}
+            style={[
+              styles.choicePill,
+              {
+                borderRadius: supr.radii.rounded,
+                borderWidth: supr.borderWidth.thin,
+                borderColor: selected ? supr.colors.brand : supr.colors.border,
+                backgroundColor: selected
+                  ? supr.colors.brand
+                  : supr.colors.surfaceRaised,
+              },
+            ]}>
+            <Text
+              style={{
+                color: selected
+                  ? supr.colors.brandForeground
+                  : supr.colors.text,
+                fontSize: supr.typography.sizes.sm.fontSize,
+                lineHeight: supr.typography.sizes.sm.lineHeight,
+                fontWeight: selected
+                  ? supr.typography.weights.semibold
+                  : supr.typography.weights.medium,
+              }}>
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+};
 
 const states: Array<{value: ThreadAiState; label: string}> = [
   {value: 'IDLE', label: 'Idle'},
@@ -95,10 +136,22 @@ const EYE_LABELS: Record<ThreadEyeStyle, string> = {
   MINIMAL_VOID: 'Pure void',
 };
 
+type NumericSliderKey =
+  | 'motionChaos'
+  | 'motionSpeed'
+  | 'glow'
+  | 'strandWidth'
+  | 'depth'
+  | 'textureIntensity'
+  | 'eyeSize'
+  | 'eyeSpacing'
+  | 'attentiveness'
+  | 'coreDepth';
+
 export const ThreadCustomizationSheet: React.FC<
   ThreadCustomizationSheetProps
 > = ({visible, config: configProp, onChange, onClose}) => {
-  const theme = useTheme();
+  const supr = useSuprTheme();
   const {width} = useWindowDimensions();
   const {updateConfig, resetConfig, saving, error} = useThreadAvatarConfig();
   const config = clampThreadAvatarConfig(configProp);
@@ -121,7 +174,7 @@ export const ThreadCustomizationSheet: React.FC<
     }
   };
 
-  const randomizeCompanion = () => {
+  const harmonizeCompanion = () => {
     const pick = <T,>(items: readonly T[]): T =>
       items[Math.floor(Math.random() * items.length)];
     const personalities: ThreadPersonality[] = [
@@ -131,6 +184,7 @@ export const ThreadCustomizationSheet: React.FC<
       'ENERGETIC',
     ];
     const eyes: ThreadEyeStyle[] = [
+      'EXPRESSIVE_PAIR',
       'EXPRESSIVE_PAIR',
       'SOUL_IRIS',
       'STAR_CORE',
@@ -144,30 +198,33 @@ export const ThreadCustomizationSheet: React.FC<
     ];
     const patterns: ThreadPattern[] = [
       'SOLID',
+      'BRAIDED',
       'DASHED',
       'DATA_STREAM',
-      'BRAIDED',
     ];
     const geo = pick(GEOMETRY_PRESETS);
-    const primary = pick(THREAD_PALETTES);
-    const accent = pick(THREAD_ACCENT_PALETTES);
-    const ribbon = Math.random() > 0.72;
+    const pair = pick(HARMONIC_COLOR_PAIRS);
+    const ribbon = Math.random() > 0.74;
     update({
       personality: pick(personalities),
       eyeStyle: pick(eyes),
       texture: pick(textures),
-      textureIntensity: Number((0.65 + Math.random() * 0.35).toFixed(2)),
-      baseColor: primary.color,
-      accentColor: accent.color,
+      textureIntensity: Number((0.55 + Math.random() * 0.35).toFixed(2)),
+      baseColor: pair.base,
+      accentColor: pair.accent,
       dimension: ribbon ? 'ORIGAMI_RIBBON' : 'GLOWING_FIBERS',
       pattern: pick(patterns),
       geometryPreset: {p: geo.p, q: geo.q},
-      density: ribbon ? 8 : 12 + Math.floor(Math.random() * 10),
-      glow: Number((0.55 + Math.random() * 0.4).toFixed(2)),
-      motionSpeed: Number((0.65 + Math.random() * 0.75).toFixed(2)),
-      motionChaos: Number((0.2 + Math.random() * 0.45).toFixed(2)),
+      density: ribbon ? 8 : 14 + Math.floor(Math.random() * 8),
+      glow: Number((0.4 + Math.random() * 0.4).toFixed(2)),
+      motionSpeed: Number((0.5 + Math.random() * 0.55).toFixed(2)),
+      motionChaos: Number((0.12 + Math.random() * 0.28).toFixed(2)),
+      eyeSize: Number((0.92 + Math.random() * 0.22).toFixed(2)),
+      eyeSpacing: Number((0.94 + Math.random() * 0.16).toFixed(2)),
+      attentiveness: Number((0.72 + Math.random() * 0.24).toFixed(2)),
+      coreDepth: Number((0.76 + Math.random() * 0.2).toFixed(2)),
     });
-    fireEmote(2);
+    fireEmote(1);
   };
 
   const close = () => {
@@ -180,31 +237,38 @@ export const ThreadCustomizationSheet: React.FC<
       onChange({...DEFAULT_THREAD_AVATAR_CONFIG});
     }
   };
+
   const section = (title: string, description?: string) => (
     <View style={styles.sectionHeading}>
-      <Text variant="titleMedium">{title}</Text>
+      <Text
+        style={{
+          color: supr.colors.text,
+          fontSize: supr.typography.sizes.base.fontSize,
+          lineHeight: supr.typography.sizes.base.lineHeight,
+          fontWeight: supr.typography.weights.semibold,
+        }}>
+        {title}
+      </Text>
       {description ? (
         <Text
-          variant="bodySmall"
-          style={{color: theme.colors.onSurfaceVariant}}>
+          style={{
+            color: supr.colors.textMuted,
+            fontSize: supr.typography.sizes.xs.fontSize,
+            lineHeight: supr.typography.sizes.xs.lineHeight,
+          }}>
           {description}
         </Text>
       ) : null}
     </View>
   );
+
   const slider = (
     id: string,
     label: string,
     value: number,
     min: number,
     max: number,
-    key:
-      | 'motionChaos'
-      | 'motionSpeed'
-      | 'glow'
-      | 'strandWidth'
-      | 'depth'
-      | 'textureIntensity',
+    key: NumericSliderKey,
     description: string,
   ) => (
     <InputSlider
@@ -231,20 +295,49 @@ export const ThreadCustomizationSheet: React.FC<
     <Sheet isVisible={visible} onClose={close} title="Your Thread">
       <Sheet.ScrollView
         testID="thread-customization-content"
-        contentContainerStyle={styles.content}>
-        {/* Interactive Companion Stage */}
-        <View testID="thread-customization-preview" style={styles.previewStage}>
-          <Text style={styles.eyebrow}>LIVING COMPANION STUDIO</Text>
+        contentContainerStyle={[
+          styles.content,
+          {backgroundColor: supr.colors.background},
+        ]}>
+        {/* Unified Optical Presence Preview Stage */}
+        <View
+          testID="thread-customization-preview"
+          style={[
+            styles.previewStage,
+            {
+              borderRadius: supr.radii.extraRounded,
+              backgroundColor: supr.colors.surface,
+              borderWidth: supr.borderWidth.thin,
+              borderColor: supr.colors.border,
+            },
+          ]}>
+          <Text
+            style={[
+              styles.eyebrow,
+              {
+                color: supr.colors.brand,
+                fontWeight: supr.typography.weights.bold,
+              },
+            ]}>
+            OPTICAL PRESENCE STUDIO
+          </Text>
           <ThreadAvatar
             testID="thread-customization-preview-avatar"
-            size={Math.min(220, width - 64)}
+            size={Math.min(212, width - 64)}
             config={config}
             aiState={previewState}
             emoteSignal={emoteSignal}
             paused={!visible}
             onPress={() => fireEmote(1)}
           />
-          <Text style={styles.previewCaption}>
+          <Text
+            style={[
+              styles.previewCaption,
+              {
+                color: supr.colors.textMuted,
+                fontWeight: supr.typography.weights.semibold,
+              },
+            ]}>
             {PERSONALITY_LABELS[config.personality]} ·{' '}
             {EYE_LABELS[config.eyeStyle]} · {TEXTURE_LABELS[config.texture]}
           </Text>
@@ -252,35 +345,77 @@ export const ThreadCustomizationSheet: React.FC<
             <TouchableOpacity
               testID="thread-emote-pet"
               accessibilityRole="button"
-              accessibilityLabel="Pet avatar"
+              accessibilityLabel="Greet avatar"
               onPress={() => fireEmote(1)}
-              style={styles.emotePill}>
-              <Text style={styles.emotePillText}>✦ Pet</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              testID="thread-emote-spin"
-              accessibilityRole="button"
-              accessibilityLabel="Spin avatar"
-              onPress={() => fireEmote(2)}
-              style={styles.emotePill}>
-              <Text style={styles.emotePillText}>↻ Joy spin</Text>
+              style={[
+                styles.emotePill,
+                {
+                  borderRadius: supr.radii.circular,
+                  borderWidth: supr.borderWidth.thin,
+                  borderColor: supr.colors.border,
+                  backgroundColor: supr.colors.surfaceRaised,
+                },
+              ]}>
+              <Text style={[styles.emotePillText, {color: supr.colors.text}]}>
+                ✦ Greet
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
               testID="thread-emote-tilt"
               accessibilityRole="button"
               accessibilityLabel="Curious head tilt"
               onPress={() => fireEmote(3)}
-              style={styles.emotePill}>
-              <Text style={styles.emotePillText}>◔ Tilt</Text>
+              style={[
+                styles.emotePill,
+                {
+                  borderRadius: supr.radii.circular,
+                  borderWidth: supr.borderWidth.thin,
+                  borderColor: supr.colors.border,
+                  backgroundColor: supr.colors.surfaceRaised,
+                },
+              ]}>
+              <Text style={[styles.emotePillText, {color: supr.colors.text}]}>
+                ◔ Glance
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              testID="thread-emote-spin"
+              accessibilityRole="button"
+              accessibilityLabel="Spin avatar"
+              onPress={() => fireEmote(2)}
+              style={[
+                styles.emotePill,
+                {
+                  borderRadius: supr.radii.circular,
+                  borderWidth: supr.borderWidth.thin,
+                  borderColor: supr.colors.border,
+                  backgroundColor: supr.colors.surfaceRaised,
+                },
+              ]}>
+              <Text style={[styles.emotePillText, {color: supr.colors.text}]}>
+                ↻ Celebrate
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
               testID="thread-randomize-button"
               accessibilityRole="button"
-              accessibilityLabel="Surprise me"
-              onPress={randomizeCompanion}
-              style={[styles.emotePill, styles.emotePillAccent]}>
-              <Text style={[styles.emotePillText, styles.emotePillAccentText]}>
-                ⚡ Surprise
+              accessibilityLabel="Harmonize appearance"
+              onPress={harmonizeCompanion}
+              style={[
+                styles.emotePill,
+                {
+                  borderRadius: supr.radii.circular,
+                  borderWidth: supr.borderWidth.thin,
+                  borderColor: supr.colors.brand,
+                  backgroundColor: supr.colors.brand,
+                },
+              ]}>
+              <Text
+                style={[
+                  styles.emotePillText,
+                  {color: supr.colors.brandForeground},
+                ]}>
+                ⚡ Harmonize
               </Text>
             </TouchableOpacity>
           </View>
@@ -292,13 +427,13 @@ export const ThreadCustomizationSheet: React.FC<
           onChange={value => setPreviewState(value as ThreadAiState)}
         />
 
-        {/* Quick Studio Focus Filter */}
+        {/* Focus Filter Tabs */}
         <View style={styles.tabRow}>
           {(
             [
               {id: 'all', label: 'All studio'},
-              {id: 'soul', label: 'Persona & eyes'},
-              {id: 'texture', label: 'Texture & tint'},
+              {id: 'soul', label: 'Identity & gaze'},
+              {id: 'texture', label: 'Optics & finish'},
               {id: 'sculpture', label: 'Weave & motion'},
             ] as const
           ).map(tab => {
@@ -313,20 +448,26 @@ export const ThreadCustomizationSheet: React.FC<
                 style={[
                   styles.tabChip,
                   {
+                    borderRadius: supr.radii.circular,
+                    borderWidth: supr.borderWidth.thin,
                     backgroundColor: active
-                      ? theme.colors.primary
-                      : theme.colors.surface,
+                      ? supr.colors.brand
+                      : supr.colors.surface,
                     borderColor: active
-                      ? theme.colors.primary
-                      : theme.colors.outlineVariant,
+                      ? supr.colors.brand
+                      : supr.colors.border,
                   },
                 ]}>
                 <Text
-                  variant="labelSmall"
                   style={{
                     color: active
-                      ? theme.colors.onPrimary
-                      : theme.colors.onSurfaceVariant,
+                      ? supr.colors.brandForeground
+                      : supr.colors.textMuted,
+                    fontSize: supr.typography.sizes.xs.fontSize,
+                    lineHeight: supr.typography.sizes.xs.lineHeight,
+                    fontWeight: active
+                      ? supr.typography.weights.semibold
+                      : supr.typography.weights.medium,
                   }}>
                   {tab.label}
                 </Text>
@@ -338,40 +479,78 @@ export const ThreadCustomizationSheet: React.FC<
         {showSoul ? (
           <>
             {section(
-              'Find your starting point',
-              'Choose an archetype, then sculpt personality, texture and color.',
+              'Companion archetypes',
+              'Unified optical identities tuned for warmth, clarity, and trust.',
             )}
             <View style={styles.presets}>
-              {THREAD_STYLE_PRESETS.map(preset => (
-                <TouchableOpacity
-                  key={preset.id}
-                  testID={`thread-style-${preset.id}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={preset.label}
-                  onPress={() => {
-                    update(preset.config);
-                    fireEmote(1);
-                  }}
-                  style={[
-                    styles.preset,
-                    {
-                      backgroundColor: theme.colors.surface,
-                      borderColor: theme.colors.outlineVariant,
-                    },
-                  ]}>
-                  <Text variant="titleSmall">{preset.label}</Text>
-                  <Text
-                    variant="bodySmall"
-                    style={{color: theme.colors.onSurfaceVariant}}>
-                    {preset.description}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+              {THREAD_STYLE_PRESETS.map(preset => {
+                const isSelected =
+                  config.baseColor === preset.config.baseColor &&
+                  config.eyeStyle === preset.config.eyeStyle &&
+                  config.texture === preset.config.texture &&
+                  config.dimension === preset.config.dimension;
+                return (
+                  <TouchableOpacity
+                    key={preset.id}
+                    testID={`thread-style-${preset.id}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={preset.label}
+                    accessibilityState={{selected: isSelected}}
+                    onPress={() => {
+                      update(preset.config);
+                      fireEmote(1);
+                    }}
+                    style={[
+                      styles.preset,
+                      {
+                        borderRadius: supr.radii.extraRounded,
+                        borderWidth: supr.borderWidth.thin,
+                        backgroundColor: supr.colors.surface,
+                        borderColor: isSelected
+                          ? supr.colors.brand
+                          : supr.colors.border,
+                      },
+                    ]}>
+                    <View style={styles.presetHeader}>
+                      <View
+                        style={[
+                          styles.presetOrbDot,
+                          {
+                            backgroundColor:
+                              preset.config.baseColor ??
+                              DEFAULT_THREAD_AVATAR_CONFIG.baseColor,
+                            borderColor:
+                              preset.config.accentColor ??
+                              DEFAULT_THREAD_AVATAR_CONFIG.accentColor,
+                          },
+                        ]}
+                      />
+                      <Text
+                        style={{
+                          color: supr.colors.text,
+                          fontSize: supr.typography.sizes.sm.fontSize,
+                          lineHeight: supr.typography.sizes.sm.lineHeight,
+                          fontWeight: supr.typography.weights.semibold,
+                        }}>
+                        {preset.label}
+                      </Text>
+                    </View>
+                    <Text
+                      style={{
+                        color: supr.colors.textMuted,
+                        fontSize: supr.typography.sizes.xs.fontSize,
+                        lineHeight: supr.typography.sizes.xs.lineHeight,
+                      }}>
+                      {preset.description}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             {section(
-              'Personality',
-              'Shapes how your companion blinks, tilts its head, floats and reacts.',
+              'Demeanor',
+              'Shapes breathing cadence, poised head-tilts, and blink rhythm.',
             )}
             <View testID="thread-personality-segmented">
               <Choices
@@ -393,8 +572,8 @@ export const ThreadCustomizationSheet: React.FC<
             </View>
 
             {section(
-              'Expression core',
-              'Twin expressive eyes, a single living iris, a celestial star or open void.',
+              'Ocular architecture',
+              'Choose how your companion holds gaze inside its 3D optical glass sphere.',
             )}
             <View testID="thread-eye-segmented">
               <Choices
@@ -413,14 +592,53 @@ export const ThreadCustomizationSheet: React.FC<
                 }}
               />
             </View>
+
+            {slider(
+              'thread-attentiveness-slider',
+              'Eye-contact steadiness',
+              config.attentiveness,
+              0,
+              1,
+              'attentiveness',
+              'Steady, devoted eye contact vs calm contemplative glances',
+            )}
+            {slider(
+              'thread-eye-size-slider',
+              'Eye scale',
+              config.eyeSize,
+              0.75,
+              1.3,
+              'eyeSize',
+              'Proportion of the iris and pupil within the glass core',
+            )}
+            {config.eyeStyle === 'EXPRESSIVE_PAIR'
+              ? slider(
+                  'thread-eye-spacing-slider',
+                  'Eye balance',
+                  config.eyeSpacing,
+                  0.75,
+                  1.3,
+                  'eyeSpacing',
+                  'Horizontal spacing between left and right optical irises',
+                )
+              : null}
+            {slider(
+              'thread-core-depth-slider',
+              'Optical glass depth',
+              config.coreDepth,
+              0,
+              1,
+              'coreDepth',
+              'Translucent obsidian lens richness and dome specular reflection',
+            )}
           </>
         ) : null}
 
         {showTexture ? (
           <>
             {section(
-              'Surface texture',
-              'Tactile physical relief — blown glass caustics, spun silk grain or stardust.',
+              'Surface finish',
+              'Physical filament relief — liquid glass caustics, spun silk, or stardust.',
             )}
             <View testID="thread-texture-segmented">
               <Choices
@@ -444,71 +662,101 @@ export const ThreadCustomizationSheet: React.FC<
               0,
               1,
               'textureIntensity',
-              'Micro-weave, specular glint and stipple relief intensity',
+              'Micro-weave, specular glint, and tactile surface relief',
             )}
 
-            {section('Palette', 'Primary body filament color.')}
+            {section('Primary palette', 'Core filament and upper-iris hue.')}
             <View style={styles.choices}>
-              {THREAD_PALETTES.map(palette => (
-                <TouchableOpacity
-                  key={palette.color}
-                  accessibilityRole="button"
-                  accessibilityLabel={palette.label}
-                  accessibilityState={{
-                    selected: config.baseColor === palette.color,
-                  }}
-                  onPress={() => update({baseColor: palette.color})}
-                  style={[
-                    styles.palette,
-                    {
-                      borderColor:
-                        config.baseColor === palette.color
-                          ? theme.colors.primary
-                          : theme.colors.outlineVariant,
-                    },
-                  ]}>
-                  <View
-                    style={[styles.swatch, {backgroundColor: palette.color}]}
-                  />
-                  <Text variant="labelSmall">{palette.label}</Text>
-                </TouchableOpacity>
-              ))}
+              {THREAD_PALETTES.map(palette => {
+                const selected = config.baseColor === palette.color;
+                return (
+                  <TouchableOpacity
+                    key={palette.color}
+                    accessibilityRole="button"
+                    accessibilityLabel={palette.label}
+                    accessibilityState={{selected}}
+                    onPress={() => update({baseColor: palette.color})}
+                    style={[
+                      styles.palette,
+                      {
+                        borderRadius: supr.radii.extraRounded,
+                        borderWidth: supr.borderWidth.thin,
+                        backgroundColor: supr.colors.surface,
+                        borderColor: selected
+                          ? supr.colors.brand
+                          : supr.colors.border,
+                      },
+                    ]}>
+                    <View
+                      style={[styles.swatch, {backgroundColor: palette.color}]}
+                    />
+                    <Text
+                      style={{
+                        color: selected
+                          ? supr.colors.text
+                          : supr.colors.textMuted,
+                        fontSize: supr.typography.sizes.xs.fontSize,
+                        lineHeight: supr.typography.sizes.xs.lineHeight,
+                        fontWeight: selected
+                          ? supr.typography.weights.semibold
+                          : supr.typography.weights.medium,
+                      }}>
+                      {palette.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             {section(
-              'Iridescent rim accent',
-              'Secondary highlight blended across eyes, comets and strand crests.',
+              'Iris & dichroic rim accent',
+              'Lower-iris bowl illumination and glass rim refraction.',
             )}
             <View style={styles.choices}>
-              {THREAD_ACCENT_PALETTES.map(accent => (
-                <TouchableOpacity
-                  key={accent.color}
-                  accessibilityRole="button"
-                  accessibilityLabel={accent.label}
-                  accessibilityState={{
-                    selected: config.accentColor === accent.color,
-                  }}
-                  onPress={() => update({accentColor: accent.color})}
-                  style={[
-                    styles.palette,
-                    {
-                      borderColor:
-                        config.accentColor === accent.color
-                          ? theme.colors.primary
-                          : theme.colors.outlineVariant,
-                    },
-                  ]}>
-                  <View
-                    style={[styles.swatch, {backgroundColor: accent.color}]}
-                  />
-                  <Text variant="labelSmall">{accent.label}</Text>
-                </TouchableOpacity>
-              ))}
+              {THREAD_ACCENT_PALETTES.map(accent => {
+                const selected = config.accentColor === accent.color;
+                return (
+                  <TouchableOpacity
+                    key={accent.color}
+                    accessibilityRole="button"
+                    accessibilityLabel={accent.label}
+                    accessibilityState={{selected}}
+                    onPress={() => update({accentColor: accent.color})}
+                    style={[
+                      styles.palette,
+                      {
+                        borderRadius: supr.radii.extraRounded,
+                        borderWidth: supr.borderWidth.thin,
+                        backgroundColor: supr.colors.surface,
+                        borderColor: selected
+                          ? supr.colors.brand
+                          : supr.colors.border,
+                      },
+                    ]}>
+                    <View
+                      style={[styles.swatch, {backgroundColor: accent.color}]}
+                    />
+                    <Text
+                      style={{
+                        color: selected
+                          ? supr.colors.text
+                          : supr.colors.textMuted,
+                        fontSize: supr.typography.sizes.xs.fontSize,
+                        lineHeight: supr.typography.sizes.xs.lineHeight,
+                        fontWeight: selected
+                          ? supr.typography.weights.semibold
+                          : supr.typography.weights.medium,
+                      }}>
+                      {accent.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             {section(
-              'Material',
-              'Luminous light, brushed highlights or a softer satin finish.',
+              'Material sheen',
+              'Luminous transmission, brushed metallic highlights, or soft satin.',
             )}
             <Choices
               value={config.material}
@@ -521,12 +769,24 @@ export const ThreadCustomizationSheet: React.FC<
                 update({material: material as ThreadAvatarConfig['material']})
               }
             />
+            {slider(
+              'thread-glow-slider',
+              'Halo',
+              config.glow,
+              0,
+              1,
+              'glow',
+              'Subsurface aura and caustic light stream around the sphere',
+            )}
           </>
         ) : null}
 
         {showSculpture ? (
           <>
-            {section('Construction')}
+            {section(
+              'Weave construction',
+              'Fine optical filaments or sculpted 3D ribbons cradling the glass sphere.',
+            )}
             <View testID="thread-dimension-segmented">
               <Choices
                 value={config.dimension}
@@ -545,7 +805,7 @@ export const ThreadCustomizationSheet: React.FC<
               testID="thread-density-slider"
               label="Density"
               accessibilityLabel="Density"
-              description="The number of strands in your weave"
+              description="Number of woven filaments cradling the optical core"
               value={config.density}
               min={DENSITY_MIN}
               max={DENSITY_MAX}
@@ -562,9 +822,9 @@ export const ThreadCustomizationSheet: React.FC<
               0.4,
               2,
               'strandWidth',
-              'From fine threads to a fuller presence',
+              'From delicate threads to a sculptural presence',
             )}
-            {section('Weave')}
+            {section('Weave pattern')}
             <View testID="thread-pattern-segmented">
               <Choices
                 value={config.pattern}
@@ -579,7 +839,7 @@ export const ThreadCustomizationSheet: React.FC<
                 }
               />
             </View>
-            {section('Shape')}
+            {section('Knot topology')}
             <View testID="thread-geometry-segmented">
               <Choices
                 value={`${config.geometryPreset.p}:${config.geometryPreset.q}`}
@@ -600,20 +860,11 @@ export const ThreadCustomizationSheet: React.FC<
               0,
               1,
               'depth',
-              'An open weave or a more dimensional knot',
-            )}
-            {slider(
-              'thread-glow-slider',
-              'Halo',
-              config.glow,
-              0,
-              1,
-              'glow',
-              'A restrained pool of light around the strands',
+              'Dimensional curvature of the 3D torus cradle around the lens',
             )}
             {section(
-              'Movement',
-              'Speed and energy are independent. Set speed to zero for stillness.',
+              'Kinematics',
+              'Speed and breathing energy are independent. Set speed to zero for stillness.',
             )}
             {slider(
               'thread-speed-slider',
@@ -622,7 +873,7 @@ export const ThreadCustomizationSheet: React.FC<
               0,
               2,
               'motionSpeed',
-              'How slowly or quickly your Thread turns and flows',
+              'How gently or briskly your companion turns and flows',
             )}
             {slider(
               'thread-motion-slider',
@@ -631,7 +882,7 @@ export const ThreadCustomizationSheet: React.FC<
               0,
               1,
               'motionChaos',
-              'How much the shape breathes as it moves',
+              'Breathing amplitude of the woven torus envelope',
             )}
           </>
         ) : null}
@@ -641,59 +892,86 @@ export const ThreadCustomizationSheet: React.FC<
           accessibilityLiveRegion="polite"
           style={styles.saveStatus}>
           <Text
-            variant="bodySmall"
             style={{
-              color: error ? theme.colors.error : theme.colors.onSurfaceVariant,
+              color: error ? supr.colors.danger : supr.colors.textMuted,
+              fontSize: supr.typography.sizes.xs.fontSize,
+              lineHeight: supr.typography.sizes.xs.lineHeight,
             }}>
             {error ??
               (saving
                 ? 'Saving appearance…'
-                : 'Your appearance follows you across the app.')}
+                : 'Your unified companion follows you across every screen.')}
           </Text>
           {error ? (
-            <Button
+            <Pressable
+              accessibilityRole="button"
               onPress={() => {
                 void threadAvatarPreferences.flush();
-              }}>
-              Try again
-            </Button>
+              }}
+              style={[
+                styles.retryButton,
+                {
+                  borderRadius: supr.radii.rounded,
+                  borderWidth: supr.borderWidth.thin,
+                  borderColor: supr.colors.border,
+                  backgroundColor: supr.colors.surfaceRaised,
+                },
+              ]}>
+              <Text
+                style={{
+                  color: supr.colors.text,
+                  fontSize: supr.typography.sizes.xs.fontSize,
+                  fontWeight: supr.typography.weights.semibold,
+                }}>
+                Try again
+              </Text>
+            </Pressable>
           ) : null}
         </View>
-        <Button
+        <Pressable
           testID="thread-reset-button"
-          mode="text"
-          contentStyle={styles.buttonContent}
-          onPress={reset}>
-          Reset to defaults
-        </Button>
+          accessibilityRole="button"
+          accessibilityLabel="Reset to defaults"
+          onPress={reset}
+          style={[
+            styles.resetButton,
+            {
+              borderRadius: supr.radii.rounded,
+              borderWidth: supr.borderWidth.thin,
+              borderColor: supr.colors.border,
+              backgroundColor: supr.colors.surface,
+            },
+          ]}>
+          <Text
+            style={{
+              color: supr.colors.textMuted,
+              fontSize: supr.typography.sizes.sm.fontSize,
+              lineHeight: supr.typography.sizes.sm.lineHeight,
+              fontWeight: supr.typography.weights.medium,
+            }}>
+            Reset to defaults
+          </Text>
+        </Pressable>
       </Sheet.ScrollView>
     </Sheet>
   );
 };
 
 const styles = StyleSheet.create({
-  content: {paddingHorizontal: 20, paddingBottom: 28, gap: 20},
+  content: {paddingHorizontal: 20, paddingBottom: 32, gap: 20},
   previewStage: {
     alignItems: 'center',
     paddingTop: 18,
     paddingBottom: 16,
     paddingHorizontal: 12,
-    borderRadius: 16,
-    backgroundColor: '#000000',
-    borderWidth: 1,
-    borderColor: '#262626',
-    gap: 6,
+    gap: 8,
   },
   eyebrow: {
-    color: '#1456F0',
     fontSize: 11,
-    fontWeight: '700',
     letterSpacing: 1.6,
   },
   previewCaption: {
-    color: '#A3A3A3',
     fontSize: 11,
-    fontWeight: '600',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
   },
@@ -702,27 +980,15 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: 8,
-    marginTop: 6,
+    marginTop: 4,
   },
   emotePill: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 9999,
-    borderWidth: 1,
-    borderColor: '#262626',
-    backgroundColor: '#141414',
-  },
-  emotePillAccent: {
-    borderColor: '#1456F0',
-    backgroundColor: 'rgba(20, 86, 240, 0.22)',
+    paddingHorizontal: 13,
+    paddingVertical: 8,
   },
   emotePillText: {
-    color: '#E5E5E5',
     fontSize: 12,
     fontWeight: '600',
-  },
-  emotePillAccentText: {
-    color: '#729AF6',
   },
   tabRow: {
     flexDirection: 'row',
@@ -730,34 +996,57 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   tabChip: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 13,
     paddingVertical: 8,
-    borderRadius: 9999,
-    borderWidth: 1,
   },
   choices: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
-  choice: {flexGrow: 1, minWidth: 100},
-  buttonContent: {minHeight: 48},
-  sectionHeading: {gap: 5, marginTop: 6},
+  choicePill: {
+    flexGrow: 1,
+    minWidth: 96,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionHeading: {gap: 4, marginTop: 6},
   presets: {gap: 10},
   preset: {
-    padding: 16,
-    minHeight: 76,
-    borderRadius: 16,
-    borderWidth: 1,
-    gap: 5,
+    padding: 15,
+    minHeight: 74,
+    gap: 6,
+  },
+  presetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  presetOrbDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 2,
   },
   palette: {
-    minWidth: 82,
-    minHeight: 70,
+    minWidth: 84,
+    minHeight: 68,
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderRadius: 16,
     gap: 6,
     padding: 8,
   },
-  swatch: {width: 24, height: 24, borderRadius: 12},
+  swatch: {width: 22, height: 22, borderRadius: 11},
   saveStatus: {gap: 8},
+  retryButton: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  resetButton: {
+    minHeight: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
 });

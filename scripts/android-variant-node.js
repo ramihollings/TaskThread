@@ -2,16 +2,12 @@
 // Gradle supplies immutable per-task arguments; never mutate the daemon environment.
 const {spawnSync} = require('child_process');
 const [variant, skipOnboarding, script, ...args] = process.argv.slice(2);
-if (
-  !/^(prod|sideload|e2e)(Debug|Release|ReleaseE2e)$/.test(variant || '') ||
-  !script
-) {
+if (!/^(prod|e2e)(Debug|Release|ReleaseE2e)$/.test(variant || '') || !script) {
   throw new Error('Android bundle requires a concrete variant and script');
 }
-const phoneAgent = variant.startsWith('sideload');
 if (
   process.env.PHONE_AGENT_BUILD &&
-  process.env.PHONE_AGENT_BUILD !== String(phoneAgent)
+  process.env.PHONE_AGENT_BUILD !== 'false'
 ) {
   throw new Error('Android variant conflicts with PHONE_AGENT_BUILD');
 }
@@ -20,7 +16,7 @@ const result = spawnSync(process.execPath, [script, ...args], {
   env: {
     ...process.env,
     TASKTHREAD_ANDROID_VARIANT: variant,
-    PHONE_AGENT_BUILD: String(phoneAgent),
+    PHONE_AGENT_BUILD: 'false',
     E2E_BUILD: String(variant.startsWith('e2e')),
     E2E_SKIP_ONBOARDING: skipOnboarding,
   },

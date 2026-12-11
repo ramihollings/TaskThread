@@ -19,7 +19,7 @@ test('prod rejects a conflicting phone agent shell flag', () => {
   ).toThrow(/conflict/i);
 });
 
-test('switching variants in the same process derives fresh flags', () => {
+test('switching variants in the same process derives fresh flags and rejects retired sideload flavor', () => {
   const flags = variant =>
     config({
       BABEL_ENV: 'production',
@@ -27,9 +27,12 @@ test('switching variants in the same process derives fresh flags', () => {
       PHONE_AGENT_BUILD: '',
       E2E_BUILD: 'true',
     }).plugins.find(p => Array.isArray(p) && p[0] === 'transform-define')[1];
-  expect(flags('sideloadRelease').__PHONE_AGENT__).toBe(true);
+  expect(() => flags('sideloadRelease')).toThrow(
+    /Unknown Android bundle variant/,
+  );
   expect(flags('prodRelease').__PHONE_AGENT__).toBe(false);
   expect(flags('prodRelease').__E2E__).toBe(false);
+  expect(flags('e2eReleaseE2e').__E2E__).toBe(true);
 });
 
 const {spawnSync} = require('child_process');
@@ -48,13 +51,8 @@ const runVariant = (variant, extra = {}) =>
     {encoding: 'utf8', env: {...process.env, PHONE_AGENT_BUILD: '', ...extra}},
   );
 
-test('bundle process receives fresh isolated flags when switching flavors', () => {
-  expect(JSON.parse(runVariant('sideloadRelease').stdout)).toEqual([
-    'sideloadRelease',
-    'true',
-    'false',
-    'false',
-  ]);
+test('bundle process receives fresh isolated flags when switching variants', () => {
+  expect(runVariant('sideloadRelease').status).not.toBe(0);
   expect(
     JSON.parse(runVariant('prodRelease', {E2E_BUILD: 'true'}).stdout),
   ).toEqual(['prodRelease', 'false', 'false', 'false']);

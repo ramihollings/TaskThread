@@ -166,5 +166,25 @@ describe('ThreadAvatar', () => {
       />,
     );
     expect(queryByTestId('thread-star-core')).toBeNull();
+    expect(getByTestId('thread-optical-sphere')).toBeTruthy();
+  });
+
+  it('sandwiches the 3D optical glass sphere between back and front hemisphere weave layers', () => {
+    const {getByTestId} = render(
+      <ThreadAvatar
+        size={160}
+        config={{
+          ...config,
+          eyeSize: 1.15,
+          eyeSpacing: 1.1,
+          attentiveness: 0.9,
+          coreDepth: 0.92,
+        }}
+      />,
+    );
+    expect(getByTestId('thread-avatar-back-motion')).toBeTruthy();
+    expect(getByTestId('thread-optical-sphere')).toBeTruthy();
+    expect(getByTestId('thread-soul-core')).toBeTruthy();
+    expect(getByTestId('thread-avatar-motion')).toBeTruthy();
   });
 });

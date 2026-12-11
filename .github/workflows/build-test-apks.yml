@@ -18,9 +18,9 @@ concurrency:
 
 jobs:
   build-debug-apks:
-    name: Build Play & Sideload Debug APKs (Firebase + Supr UI)
+    name: Build Task Thread Test APK (Firebase + Supr UI)
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 120
     env:
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
@@ -115,9 +115,9 @@ jobs:
             printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
           fi
 
-      - name: Build Standalone Play Test APK
+      - name: Build Standalone Task Thread APK
         env:
-          APP_RELEASE_VERSION_CODE: '4003'
+          APP_RELEASE_VERSION_CODE: '4004'
           APP_RELEASE_STORE_FILE: ${{ github.workspace }}/android/app/debug.keystore
           APP_RELEASE_STORE_PASSWORD: 'android'
           APP_RELEASE_KEY_ALIAS: 'androiddebugkey'
@@ -131,52 +131,27 @@ jobs:
             -PreactNativeArchitectures=arm64-v8a \
             -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m" \
             --no-daemon --max-workers=2
-          cp app/build/outputs/apk/prod/release/app-prod-release.apk ../dist/TaskThread-0.40.1-play-debug.apk
+          cp app/build/outputs/apk/prod/release/app-prod-release.apk ../dist/TaskThread-0.40.1.apk
           cd ..
           sha256sum dist/*.apk > dist/SHA256SUMS.txt
           ls -lh dist/
 
-      - name: Publish GitHub Pre-Release with Play Test APK
+      - name: Publish GitHub Pre-Release with Task Thread APK
         if: ${{ inputs.release_tag != '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.release_tag }}
         run: |
           gh release delete "$TAG" --yes --cleanup-tag >/dev/null 2>&1 || true
-          gh release create "$TAG" dist/TaskThread-0.40.1-play-debug.apk dist/SHA256SUMS.txt \
-            --title "Task Thread ${TAG} · Native Firebase Bridge + Gemini 4 + Living Avatar (Build 4003)" \
-            --notes "Standalone Android test APKs (v0.40.1 / build 4003 · Play & Sideload arm64-v8a flavors, Hermes-bundled, signed with test key). Adds Native Android FirebaseBridgeModule (Auth, Firestore, AI Logic, Remote Config, Crashlytics, Analytics, App Check), Gemini 4 Hybrid Cloud AI router, hardened Cloud Functions, decoupled BYO/CI-secret Firebase boundary, and Living ThreadAvatar + Connected #Dots." \
+          gh release create "$TAG" dist/TaskThread-0.40.1.apk dist/SHA256SUMS.txt \
+            --title "Task Thread ${TAG} · Unified Optical Avatar + Supr UI + Firebase (Build 4004)" \
+            --notes "Single unified Android APK (v0.40.1 / build 4004 · com.taskthread.app arm64-v8a, Hermes-bundled, signed with test key). Unifies ThreadAvatar into one cohesive 3D Optical Presence Sphere with calm lifelike gaze, deep Supr UI customization studio, Native Firebase Bridge + Gemini 4 Hybrid AI, and consolidated single-app distribution." \
             --prerelease
-
-      - name: Build & Attach Standalone Sideload Test APK
-        env:
-          APP_RELEASE_VERSION_CODE: '4003'
-          APP_RELEASE_STORE_FILE: ${{ github.workspace }}/android/app/debug.keystore
-          APP_RELEASE_STORE_PASSWORD: 'android'
-          APP_RELEASE_KEY_ALIAS: 'androiddebugkey'
-          APP_RELEASE_KEY_PASSWORD: 'android'
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ inputs.release_tag }}
-        run: |
-          cd android
-          ./gradlew assembleSideloadRelease \
-            -x lintVitalSideloadRelease \
-            -x lintVitalAnalyzeSideloadRelease \
-            -PreactNativeArchitectures=arm64-v8a \
-            -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m" \
-            --no-daemon --max-workers=2
-          cp app/build/outputs/apk/sideload/release/app-sideload-release.apk ../dist/TaskThread-0.40.1-sideload-debug.apk
-          cd ..
-          sha256sum dist/*.apk > dist/SHA256SUMS.txt
-          ls -lh dist/
-          if [ -n "$TAG" ]; then
-            gh release upload "$TAG" dist/TaskThread-0.40.1-sideload-debug.apk dist/SHA256SUMS.txt --clobber
-          fi
 
       - name: Upload Test APK Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: taskthread-0.40.1-debug-apks
+          name: taskthread-0.40.1-apk
           path: dist/*
           if-no-files-found: error
           retention-days: 30

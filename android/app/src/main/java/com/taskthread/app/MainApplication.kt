@@ -40,22 +40,6 @@ class MainApplication : Application(), ReactApplication {
               add(DocumentExtractorPackage())
               add(BoundedFilePackage())
               add(ShareInboxPackage())
-              // LoopbackPackage is sideload-only (src/sideload/java) and
-              // does not exist in the prod flavor, so load it by
-              // reflection behind BuildConfig.PHONE_AGENT_ENABLED (true
-              // only for the sideload flavor). The class-name string
-              // names only the package — no "LoopbackModule" reference
-              // may reach the prod DEX. A sideload build without its
-              // loopback module is a broken build: fail loudly rather
-              // than silently skipping it.
-              if (BuildConfig.PHONE_AGENT_ENABLED) {
-                val loopbackPackageClass =
-                    Class.forName("com.taskthread.app.LoopbackPackage")
-                add(
-                    loopbackPackageClass
-                        .getDeclaredConstructor()
-                        .newInstance() as ReactPackage)
-              }
               add(DownloadPackage())
               add(AutomationPackage())
               add(FirebaseBridgePackage())

@@ -407,6 +407,10 @@ function inspectDex(data) {
   return {descriptors, definitions};
 }
 function verifyDexEntries(entries, edition) {
+  requireCondition(
+    edition === 'prod',
+    'Only prod release edition is supported',
+  );
   const dex = entries.filter(entry =>
     /(?:^|\/)classes(?:[2-9]\d*|1\d+)?\.dex$/.test(entry.name),
   );
@@ -414,25 +418,10 @@ function verifyDexEntries(entries, edition) {
   const inspected = dex.map(entry => inspectDex(entry.data));
   const loopback =
     /^Lcom\/taskthread\/app\/(?:Loopback(?:Module|Package)(?:\$[^;]+)?|specs\/NativeLoopbackSpec);$/;
-  if (edition === 'prod')
-    requireCondition(
-      !inspected.some(file =>
-        file.descriptors.some(name => loopback.test(name)),
-      ),
-      'Production DEX contains native Loopback implementation/package/spec',
-    );
-  else {
-    const definitions = inspected.flatMap(file => file.definitions);
-    for (const name of [
-      'Lcom/taskthread/app/LoopbackModule;',
-      'Lcom/taskthread/app/LoopbackPackage;',
-      'Lcom/taskthread/app/specs/NativeLoopbackSpec;',
-    ])
-      requireCondition(
-        definitions.includes(name),
-        `Sideload DEX missing native Loopback definition: ${name}`,
-      );
-  }
+  requireCondition(
+    !inspected.some(file => file.descriptors.some(name => loopback.test(name))),
+    'Production DEX contains native Loopback implementation/package/spec',
+  );
 }
 function run(command, args) {
   try {
@@ -499,21 +488,19 @@ function verifyBundle(data, edition, filename) {
       !text.includes(marker),
       `Release includes automation marker: ${marker}`,
     );
-  if (edition === 'prod') {
-    for (const marker of [
-      ...phone,
-      'LoopbackModule',
-      'connectChatGPTOssLoopback',
-      'ossLoopback/',
-    ])
-      requireCondition(
-        !text.includes(marker),
-        `Production includes forbidden marker: ${marker}`,
-      );
-  } else
+  requireCondition(
+    edition === 'prod',
+    'Only prod release edition is supported',
+  );
+  for (const marker of [
+    ...phone,
+    'LoopbackModule',
+    'connectChatGPTOssLoopback',
+    'ossLoopback/',
+  ])
     requireCondition(
-      phone.some(marker => text.includes(marker)),
-      'Sideload bundle missing actual phone-agent implementation marker',
+      !text.includes(marker),
+      `Production includes forbidden marker: ${marker}`,
     );
 }
 function verifyMetadata(xml, args) {
@@ -530,8 +517,7 @@ function verifyMetadata(xml, args) {
     'Decoded manifest unreadable',
   );
   requireCondition(
-    m.package ===
-      `com.taskthread.app${args.edition === 'sideload' ? '.sideload' : ''}`,
+    args.edition === 'prod' && m.package === 'com.taskthread.app',
     'Wrong application package',
   );
   requireCondition(
@@ -623,7 +609,7 @@ function parseArgs(argv) {
   }
   requireCondition(
     allowed.every(k => args[k]) &&
-      ['prod', 'sideload'].includes(args.edition) &&
+      args.edition === 'prod' &&
       /^[1-9]\d*$/.test(args['version-code']) &&
       /^[a-fA-F0-9]{64}$/.test(args['certificate-sha256'].replace(/:/g, '')),
     'Required artifact, edition, positive version-code, version-name, and certificate-sha256 arguments are invalid',

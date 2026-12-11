@@ -19,8 +19,7 @@ try {
       def app = gradle.rootProject.findProject(':app')
       // The init script also runs for Gradle plugin included builds.
       if (app == null) return
-      def variants = ['prodDebug', 'prodRelease', 'sideloadDebug',
-                      'sideloadRelease', 'e2eDebug', 'e2eReleaseE2e']
+      def variants = ['prodDebug', 'prodRelease', 'e2eDebug', 'e2eReleaseE2e']
       def wrapper = app.file('../../scripts/android-variant-node.js').canonicalFile
       def babel = app.file('../../babel.config.js').canonicalFile
       variants.each { variant ->
@@ -61,8 +60,6 @@ try {
       cwd: path.resolve(__dirname, '../android'),
       encoding: 'utf8',
       timeout: 180000,
-      // No release task is selected or executed. Inspect all six variants
-      // after the plugin configures them, including release/E2E without keys.
       env: {
         ...process.env,
         PHONE_AGENT_BUILD: '',
@@ -75,11 +72,11 @@ try {
   assert.strictEqual(result.status, 0, result.stdout + result.stderr);
   assert.strictEqual(
     (result.stdout.match(/TASKTHREAD_BUNDLE_VARIANT_OK /g) || []).length,
-    6,
+    4,
     'Every real React Native bundle variant must be inspected',
   );
   console.log(
-    'PASS actual Android plugin bundle arguments and tracked flag inputs for all six variants',
+    'PASS actual Android plugin bundle arguments and tracked flag inputs for all four variants',
   );
 } finally {
   fs.rmSync(temporary, {recursive: true, force: true});

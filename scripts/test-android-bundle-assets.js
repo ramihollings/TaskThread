@@ -29,8 +29,7 @@ gradle.taskGraph.whenReady {
   if (app.layout.buildDirectory.get().asFile.canonicalFile != isolatedBuild.canonicalFile) {
     throw new GradleException('Bundle asset fixture did not isolate app build outputs')
   }
-  def variants = ['prodDebug', 'prodRelease', 'sideloadDebug',
-                  'sideloadRelease', 'e2eDebug', 'e2eReleaseE2e']
+  def variants = ['prodDebug', 'prodRelease', 'e2eDebug', 'e2eReleaseE2e']
   def expectedInputs = [
     '../../src/assets/images/engines/kitten.png',
     '../../src/assets/onboarding/chip-icons/smart-chat.svg',
@@ -149,11 +148,11 @@ gradle.taskGraph.whenReady {
   assert.strictEqual(result.status, 0, result.stdout + result.stderr);
   assert.strictEqual(
     (result.stdout.match(/TASKTHREAD_BUNDLE_ASSET_OK /g) || []).length,
-    6,
+    4,
     'Every real React Native bundle variant must pass asset cleanup checks',
   );
   console.log(
-    'PASS actual Android plugin asset inputs, stale-output cleanup, sibling/native preservation and invalid-path rejection for all six variants',
+    'PASS actual Android plugin asset inputs, stale-output cleanup, sibling/native preservation and invalid-path rejection for all four variants',
   );
 } finally {
   fs.rmSync(temporary, {recursive: true, force: true});

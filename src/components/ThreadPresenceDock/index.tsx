@@ -228,17 +228,10 @@ export const MuseDotsOrbitalStage: React.FC<{
         ? supr.colors.danger
         : hasAttention
           ? supr.colors.warning
-          : supr.colors.brand;
+          : (config?.baseColor ?? supr.colors.brand);
 
-  const resolvedAvatarConfig = config
-    ? {
-        ...config,
-        baseColor:
-          config.baseColor === '#FFE5B4' ? supr.colors.brand : config.baseColor,
-      }
-    : undefined;
-
-  const dotRadius = avatarSize >= 120 ? 4.2 : 2.8;
+  const secondaryCueColor = config?.accentColor ?? SUPR_COBALT_RAMP[300];
+  const dotRadius = avatarSize >= 120 ? 3.4 : 2.3;
 
   return (
     <View
@@ -258,7 +251,7 @@ export const MuseDotsOrbitalStage: React.FC<{
               <Stop
                 offset="0%"
                 stopColor={cueColor}
-                stopOpacity={supr.mode === 'dark' ? 0.24 : 0.12}
+                stopOpacity={supr.mode === 'dark' ? 0.2 : 0.1}
               />
               <Stop offset="100%" stopColor={cueColor} stopOpacity={0} />
             </RadialGradient>
@@ -267,64 +260,47 @@ export const MuseDotsOrbitalStage: React.FC<{
           <Circle
             cx="60"
             cy="60"
-            r="52"
+            r="53"
             fill="none"
             stroke={cueColor}
-            strokeWidth="1"
-            strokeOpacity={aiState === 'IDLE' ? 0.28 : 0.62}
-            strokeDasharray={aiState === 'THINKING' ? '8 6' : undefined}
+            strokeWidth="0.85"
+            strokeOpacity={aiState === 'IDLE' ? 0.22 : 0.52}
+            strokeDasharray={aiState === 'THINKING' ? '14 8' : undefined}
           />
-          {aiState === 'THINKING' ? (
-            <>
-              <Line
-                x1="60"
-                y1="8"
-                x2="112"
-                y2="60"
-                stroke={SUPR_COBALT_RAMP[300]}
-                strokeWidth="0.9"
-                strokeOpacity={0.5}
-              />
-              <Line
-                x1="112"
-                y1="60"
-                x2="60"
-                y2="112"
-                stroke={SUPR_COBALT_RAMP[300]}
-                strokeWidth="0.9"
-                strokeOpacity={0.5}
-              />
-              <Line
-                x1="60"
-                y1="112"
-                x2="8"
-                y2="60"
-                stroke={SUPR_COBALT_RAMP[300]}
-                strokeWidth="0.9"
-                strokeOpacity={0.5}
-              />
-            </>
-          ) : null}
-          {/* 4 OpenAI-Dots / Meta-Muse Cardinal Cue Nodes */}
-          <Circle cx="60" cy="8" r={dotRadius} fill={cueColor} />
+          {/* 4 Restrained Cardinal Presence Nodes */}
           <Circle
-            cx="112"
-            cy="60"
-            r={dotRadius * 0.85}
-            fill={SUPR_COBALT_RAMP[300]}
+            cx="60"
+            cy="7"
+            r={dotRadius}
+            fill={cueColor}
+            fillOpacity={aiState === 'IDLE' ? 0.78 : 0.96}
           />
-          <Circle cx="60" cy="112" r={dotRadius} fill={cueColor} />
           <Circle
-            cx="8"
+            cx="113"
             cy="60"
-            r={dotRadius * 0.85}
-            fill={hasAttention ? supr.colors.warning : SUPR_COBALT_RAMP[300]}
+            r={dotRadius * 0.82}
+            fill={secondaryCueColor}
+            fillOpacity={0.72}
+          />
+          <Circle
+            cx="60"
+            cy="113"
+            r={dotRadius}
+            fill={cueColor}
+            fillOpacity={aiState === 'IDLE' ? 0.78 : 0.96}
+          />
+          <Circle
+            cx="7"
+            cy="60"
+            r={dotRadius * 0.82}
+            fill={hasAttention ? supr.colors.warning : secondaryCueColor}
+            fillOpacity={hasAttention ? 0.98 : 0.72}
           />
         </Svg>
       </Animated.View>
       <ThreadAvatar
         size={avatarSize}
-        config={resolvedAvatarConfig}
+        config={config}
         aiState={aiState}
         emoteSignal={emoteSignal}
         onPress={onPress}

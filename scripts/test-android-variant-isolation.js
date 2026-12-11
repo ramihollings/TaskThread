@@ -26,11 +26,6 @@ try {
     path.join(project, 'build', shared),
     'package com.taskthread.app.specs; public abstract class NativeLoopbackSpec {}',
   );
-  fs.mkdirSync(path.join(project, 'sideload'), {recursive: true});
-  fs.writeFileSync(
-    path.join(project, 'sideload/Loopback.java'),
-    'public class Loopback extends com.taskthread.app.specs.NativeLoopbackSpec {}',
-  );
   fs.mkdirSync(path.join(project, 'prod'), {recursive: true});
   fs.writeFileSync(
     path.join(project, 'prod/Main.java'),
@@ -48,12 +43,6 @@ try {
       classpath = files()
       destinationDirectory = layout.buildDirectory.dir('prod-classes')
     }
-    tasks.register('compileSideloadReleaseJavaWithJavac', JavaCompile) {
-      dependsOn 'compileProdReleaseJavaWithJavac'
-      source fileTree('build/generated/source/codegen/java'), fileTree('sideload')
-      classpath = files()
-      destinationDirectory = layout.buildDirectory.dir('sideload-classes')
-    }
   `,
   );
   const run = env =>
@@ -64,7 +53,7 @@ try {
         '--no-daemon',
         '--max-workers=1',
         '--console=plain',
-        'compileSideloadReleaseJavaWithJavac',
+        'compileProdReleaseJavaWithJavac',
       ],
       {
         cwd: project,
@@ -85,11 +74,7 @@ try {
         'build/prod-classes/com/taskthread/app/specs/NativeLoopbackSpec.class',
       ),
     ),
-    'Prod compiled sideload-only spec',
-  );
-  assert(
-    fs.existsSync(path.join(project, 'build/sideload-classes/Loopback.class')),
-    'Sideload did not compile',
+    'Prod compiled retired NativeLoopbackSpec',
   );
   result = run({PHONE_AGENT_BUILD: 'true'});
   assert.notStrictEqual(

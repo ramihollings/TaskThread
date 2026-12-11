@@ -164,4 +164,36 @@ describe('weave and motion controls', () => {
     expect(poked.happySquint).toBeGreaterThan(soul.happySquint);
     expect(poked.spinVelocity).toBeGreaterThan(0);
   });
+
+  it('holds calmer, steadier direct eye contact when attentiveness is high', () => {
+    let devoted = {...INITIAL_THREAD_SOUL};
+    let wandering = {...INITIAL_THREAD_SOUL};
+    let devotedGazeSum = 0;
+    let wanderingGazeSum = 0;
+    for (let i = 0; i < 360; i++) {
+      devoted = advanceThreadSoul(
+        devoted,
+        1 / 60,
+        'IDLE',
+        1,
+        0,
+        'CURIOUS',
+        0,
+        0.98,
+      );
+      wandering = advanceThreadSoul(
+        wandering,
+        1 / 60,
+        'IDLE',
+        1,
+        0,
+        'CURIOUS',
+        0,
+        0.05,
+      );
+      devotedGazeSum += Math.hypot(devoted.gazeX, devoted.gazeY);
+      wanderingGazeSum += Math.hypot(wandering.gazeX, wandering.gazeY);
+    }
+    expect(devotedGazeSum).toBeLessThan(wanderingGazeSum * 0.5);
+  });
 });

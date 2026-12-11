@@ -204,30 +204,16 @@ android {
             dimension "distribution"
             applicationIdSuffix ".e2e"
             // Effective applicationId: com.taskthread.app.e2e
-            // Separate sandbox; installs side-by-side with prod.
+            // Separate sandbox for automated E2E verification.
             buildConfigField "boolean", "PHONE_AGENT_ENABLED", "false"
-        }
-        sideload {
-            dimension "distribution"
-            applicationIdSuffix ".sideload"
-            // Effective applicationId: com.taskthread.app.sideload
-            // Direct-download only (never uploaded to Play); installs
-            // side-by-side with prod. Built with:
-            //   ./gradlew assembleSideloadRelease
-            buildConfigField "boolean", "PHONE_AGENT_ENABLED", "true"
         }
     }
 
     // Keep the variant matrix narrow: only prodDebug, prodRelease,
-    // e2eDebug, e2eReleaseE2e, sideloadDebug, and sideloadRelease are
-    // valid combinations.
+    // e2eDebug, and e2eReleaseE2e are valid combinations.
     //   - e2e + release  → unsigned E2E APK nobody asked for; drop it
     //   - prod + releaseE2e → debuggable prod APK that would ship via the
     //     prod applicationId; drop it
-    //   - sideload + releaseE2e → debuggable sideload APK; the sideload
-    //     lane uses the standard release buildType; drop it
-    // Without this filter, a bare `./gradlew assembleRelease` or
-    // `assembleReleaseE2e` would build extra, confusing variants.
     variantFilter { variant ->
         def flavors = variant.flavors*.name
         def buildType = variant.buildType.name
@@ -235,9 +221,6 @@ android {
             setIgnore(true)
         }
         if (flavors.contains('prod') && buildType == 'releaseE2e') {
-            setIgnore(true)
-        }
-        if (flavors.contains('sideload') && buildType == 'releaseE2e') {
             setIgnore(true)
         }
     }
@@ -315,9 +298,7 @@ project.ext.vectoricons = [
 
 apply from: file("../../node_modules/react-native-vector-icons/fonts.gradle")
 
-// SIWC loopback cleanup: generated sources are shared across variants.
-// Exclude the sideload-only superclass from each non-sideload Java compile
-// input instead of deleting another variant's codegen output.
+// SIWC loopback cleanup: exclude retired NativeLoopbackSpec codegen superclass from Java compiles.
 tasks.withType(JavaCompile).configureEach { task ->
     if (task.name ==~ /compile(Prod|E2e).+JavaWithJavac/) {
         task.exclude("**/NativeLoopbackSpec.java")
@@ -327,21 +308,18 @@ tasks.withType(JavaCompile).configureEach { task ->
 // This gate runs for every selected graph, even when bundles/compiles are cached.
 gradle.taskGraph.whenReady { graph ->
     def phoneAgentFlag = System.getenv("PHONE_AGENT_BUILD")
-    if (phoneAgentFlag) {
+    if (phoneAgentFlag && phoneAgentFlag != "false") {
         graph.allTasks.each { task ->
-            def variant = task.name =~ /.*(Prod|E2e|Sideload)(Debug|Release).*/
+            def variant = task.name =~ /.*(Prod|E2e)(Debug|Release).*/
             if (variant.matches()) {
-                def expectedFlag = variant[0][1] == "Sideload" ? "true" : "false"
-                if (phoneAgentFlag != expectedFlag) {
-                    throw new GradleException("Selected Android variant conflicts with PHONE_AGENT_BUILD")
-                }
+                throw new GradleException("Selected Android variant conflicts with PHONE_AGENT_BUILD")
             }
         }
     }
 }
 // Release validation belongs to the selected task graph, leaving debug/E2E usable.
 tasks.configureEach { task ->
-    if (task.name ==~ /.*(Prod|Sideload)Release.*/) {
+    if (task.name ==~ /.*ProdRelease.*/) {
         task.dependsOn(validateReleaseInputs)
     }
 }
