@@ -1,7 +1,7 @@
 import {appSchema, tableSchema} from '@nozbe/watermelondb';
 
 export default appSchema({
-  version: 10,
+  version: 11,
   tables: [
     tableSchema({
       name: 'chat_sessions',
@@ -111,6 +111,7 @@ export default appSchema({
         {name: 'prompt_generation_model', type: 'string', isOptional: true}, // JSON stringified
         {name: 'generating_prompt', type: 'string', isOptional: true},
         {name: 'color', type: 'string', isOptional: true}, // JSON stringified [string, string]
+        {name: 'avatar_config', type: 'string', isOptional: true}, // JSON stringified Partial<ThreadAvatarConfig>
         {name: 'capabilities', type: 'string'}, // JSON stringified PalCapabilities
         {name: 'parameters', type: 'string'}, // JSON stringified Record<string, any>
         {name: 'parameter_schema', type: 'string'}, // JSON stringified ParameterDefinition[]

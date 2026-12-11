@@ -228,6 +228,34 @@ describe('importUtils', () => {
         expect(created.pact).toEqual(palWithTalents.pact);
         expect(created.greeting).toEqual(palWithTalents.greeting);
       });
+
+      it('preserves avatarConfig when present and tolerates legacy exports without it', async () => {
+        const avatarConfig = {
+          baseColor: '#8B5CF6',
+          eyeStyle: 'STAR_CORE',
+        };
+        (RNFS.readFile as jest.Mock).mockResolvedValueOnce(
+          JSON.stringify({
+            ...mockImportedPal,
+            avatarConfig,
+          }),
+        );
+
+        await importPals();
+        expect(
+          (palStore.createPal as jest.Mock).mock.calls[0][0].avatarConfig,
+        ).toEqual(avatarConfig);
+
+        (palStore.createPal as jest.Mock).mockClear();
+        (RNFS.readFile as jest.Mock).mockResolvedValueOnce(
+          JSON.stringify(mockImportedPal),
+        );
+
+        await importPals();
+        expect(
+          (palStore.createPal as jest.Mock).mock.calls[0][0].avatarConfig,
+        ).toBeUndefined();
+      });
     });
   });
 });

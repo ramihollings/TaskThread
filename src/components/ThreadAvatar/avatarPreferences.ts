@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {useEffect, useSyncExternalStore} from 'react';
+import {useEffect, useMemo, useSyncExternalStore} from 'react';
 
 import {
   clampThreadAvatarConfig,
   DEFAULT_THREAD_AVATAR_CONFIG,
   THREAD_AVATAR_STORAGE_KEY,
+  type ResolvedThreadAvatarConfig,
   type ThreadAvatarConfig,
 } from './threadKnot';
 
@@ -196,5 +197,80 @@ export function useThreadAvatarConfig() {
     error: snapshot.error,
     updateConfig: threadAvatarPreferences.updateConfig,
     resetConfig: threadAvatarPreferences.resetConfig,
+  };
+}
+
+export function hasCustomAvatarConfig(
+  override?: Partial<ThreadAvatarConfig> | null,
+): boolean {
+  return Boolean(
+    override &&
+      typeof override === 'object' &&
+      !Array.isArray(override) &&
+      Object.values(override).some(value => value !== undefined),
+  );
+}
+
+/**
+ * Safely merges a global ThreadAvatarConfig with an optional per-Pal override
+ * through clampThreadAvatarConfig so malformed or partial overrides never crash.
+ */
+export function resolveThreadAvatarConfig(
+  globalConfig: ThreadAvatarConfig,
+  override?: Partial<ThreadAvatarConfig> | null,
+): ResolvedThreadAvatarConfig {
+  const base = clampThreadAvatarConfig(globalConfig);
+  if (!override || typeof override !== 'object' || Array.isArray(override)) {
+    return base;
+  }
+
+  const definedOverride: Partial<ThreadAvatarConfig> = {};
+  for (const [key, value] of Object.entries(override)) {
+    if (value !== undefined) {
+      (definedOverride as Record<string, unknown>)[key] = value;
+    }
+  }
+
+  const geometryPreset =
+    definedOverride.geometryPreset &&
+    typeof definedOverride.geometryPreset === 'object' &&
+    !Array.isArray(definedOverride.geometryPreset)
+      ? {
+          p:
+            definedOverride.geometryPreset.p !== undefined
+              ? definedOverride.geometryPreset.p
+              : base.geometryPreset.p,
+          q:
+            definedOverride.geometryPreset.q !== undefined
+              ? definedOverride.geometryPreset.q
+              : base.geometryPreset.q,
+        }
+      : base.geometryPreset;
+
+  return clampThreadAvatarConfig({
+    ...base,
+    ...definedOverride,
+    geometryPreset,
+  });
+}
+
+/**
+ * Shared resolver hook that merges the global workspace ThreadAvatarConfig
+ * with an optional per-Pal override.
+ */
+export function useResolvedThreadAvatarConfig(
+  override?: Partial<ThreadAvatarConfig> | null,
+) {
+  const global = useThreadAvatarConfig();
+  const hasCustomConfig = hasCustomAvatarConfig(override);
+  const config = useMemo(
+    () => resolveThreadAvatarConfig(global.config, override),
+    [global.config, override],
+  );
+  return {
+    ...global,
+    config,
+    globalConfig: global.config,
+    hasCustomConfig,
   };
 }

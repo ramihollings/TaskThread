@@ -4,11 +4,14 @@ import {Button, Text, TextInput} from 'react-native-paper';
 import {observer} from 'mobx-react';
 import {useIsFocused, useNavigation} from '@react-navigation/native';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
-import {ThreadAvatar} from '../../components/ThreadAvatar';
+import {
+  ThreadAvatar,
+  useResolvedThreadAvatarConfig,
+} from '../../components/ThreadAvatar';
 import {SpeechPackPicker} from '../CaptureScreen/components/SpeechPackPicker';
 import {openWorkspaceChat} from '../../services/workspace/openWorkspaceChat';
 import {VoiceConversation} from '../../services/meetings/voiceConversation';
-import {modelStore, chatSessionStore, ttsStore} from '../../store';
+import {modelStore, chatSessionStore, palStore, ttsStore} from '../../store';
 import {sttStore} from '../../store/STTStore';
 import {memoryStore} from '../../store/MemoryStore';
 import {inferenceOwnership} from '../../services/inferenceOwnership';
@@ -19,6 +22,11 @@ export const VoiceConversationScreen = observer(() => {
   const theme = useTheme();
   const navigation = useNavigation<any>();
   const isFocused = useIsFocused();
+  const activePalId = chatSessionStore.activePalId;
+  const activePal = activePalId ? palStore.getPalById(activePalId) : undefined;
+  const {config: avatarConfig} = useResolvedThreadAvatarConfig(
+    activePal?.avatarConfig,
+  );
   const focused = useRef(isFocused);
   focused.current = isFocused;
   const [draft, setDraft] = useState('');
@@ -199,6 +207,7 @@ export const VoiceConversationScreen = observer(() => {
       <View style={styles.avatarSection}>
         <ThreadAvatar
           size={210}
+          config={avatarConfig}
           aiState={
             sttStore.isListening && ownsCapture.current
               ? 'LISTENING'

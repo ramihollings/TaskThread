@@ -53,6 +53,8 @@ class MockPalStore {
 
   getAllPals = jest.fn(() => this.pals);
 
+  getPalById = jest.fn((id: string) => this.pals.find(p => p.id === id));
+
   // Capability-based methods
   getVideoPals = jest.fn(() =>
     this.pals.filter(p => p.capabilities?.video === true),

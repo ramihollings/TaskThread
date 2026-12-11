@@ -24,7 +24,12 @@ import {ModelSelector} from './ModelSelector';
 import {GreetingSection} from './GreetingSection';
 import {SectionDivider} from './SectionDivider';
 import {ThreadSection} from '../ThreadScaffold';
-import {ThreadAvatar, useThreadAvatarConfig} from '../ThreadAvatar';
+import {
+  ThreadAvatar,
+  ThreadCustomizationSheet,
+  useResolvedThreadAvatarConfig,
+  type ThreadAvatarConfig,
+} from '../ThreadAvatar';
 import {ModelNotAvailable} from './ModelNotAvailable';
 import {SystemPromptSection} from './SystemPromptSection';
 import {DynamicParameterForm} from '../DynamicParameters';
@@ -65,9 +70,26 @@ export const PalSheet: React.FC<PalSheetProps> = observer(
   ({isVisible, onClose, pal}) => {
     const theme = useTheme();
     const styles = createStyles(theme);
-    const {config} = useThreadAvatarConfig();
+    const [draftAvatarConfig, setDraftAvatarConfig] = useState<
+      Partial<ThreadAvatarConfig> | undefined
+    >(pal.avatarConfig);
+    const [showAvatarStudio, setShowAvatarStudio] = useState(false);
+    const {config: resolvedAvatarConfig, hasCustomConfig} =
+      useResolvedThreadAvatarConfig(draftAvatarConfig);
     const [saveError, setSaveError] = useState<string | null>(null);
     const l10n = useContext(L10nContext);
+
+    const handleOpenAvatarStudio = useCallback(() => {
+      setShowAvatarStudio(true);
+    }, []);
+
+    const handleCloseAvatarStudio = useCallback(() => {
+      setShowAvatarStudio(false);
+    }, []);
+
+    const handleResetAvatarConfig = useCallback(() => {
+      setDraftAvatarConfig(undefined);
+    }, []);
 
     // Internal state for generation settings sheet
     const [showGenerationSettings, setShowGenerationSettings] = useState(false);
@@ -138,8 +160,9 @@ export const PalSheet: React.FC<PalSheetProps> = observer(
       defaultValues: INITIAL_STATE,
     });
 
-    // Watch the current defaultModel value to update ModelNotAvailable component
+    // Watch the current defaultModel and name values for live UI updates
     const currentDefaultModel = methods.watch('defaultModel');
+    const currentName = methods.watch('name');
 
     // Handler for updating completion settings
     const handleUpdateCompletionSettings = useCallback(
@@ -171,11 +194,14 @@ export const PalSheet: React.FC<PalSheetProps> = observer(
         ...pal.parameters, // Spread dynamic parameters
       };
       setCurrentCompletionSettings(pal.completionSettings);
+      setDraftAvatarConfig(pal.avatarConfig);
       methods.reset(formData);
     }, [pal, methods]);
 
     const resetForm = useCallback(() => {
       setSaveError(null);
+      setDraftAvatarConfig(pal.avatarConfig);
+      setShowAvatarStudio(false);
       const formData: PalFormData = {
         name: pal.name || '',
         description: pal.description || '',
@@ -299,6 +325,7 @@ export const PalSheet: React.FC<PalSheetProps> = observer(
           originalSystemPrompt,
           isSystemPromptChanged: data.isSystemPromptChanged,
           color: data.color,
+          avatarConfig: draftAvatarConfig,
           promptGenerationModel: data.promptGenerationModel,
           generatingPrompt: data.generatingPrompt,
           parameters,
@@ -349,6 +376,10 @@ export const PalSheet: React.FC<PalSheetProps> = observer(
 
     // Determine if we should show parameters section
     const showParametersSection = activeSchema.length > 0;
+    const displayName = (currentName || pal.name || '').trim();
+    const identityTitle = displayName
+      ? `${displayName}'s look`
+      : "Thread's look";
 
     return (
       <>
@@ -363,15 +394,40 @@ export const PalSheet: React.FC<PalSheetProps> = observer(
               contentContainerStyle={styles.scrollviewContainer}>
               <View style={styles.form}>
                 <View style={styles.identityPreview}>
-                  <ThreadAvatar size={84} config={config} paused />
+                  <View style={styles.identityAvatarFrame}>
+                    <ThreadAvatar
+                      size={80}
+                      config={resolvedAvatarConfig}
+                      paused={!isVisible}
+                      testID="pal-sheet-avatar"
+                    />
+                  </View>
                   <View style={styles.identityCopy}>
-                    <Text variant="titleMedium">
-                      Your Thread, with a purpose
-                    </Text>
+                    <Text variant="titleMedium">{identityTitle}</Text>
                     <Text style={styles.sublabel}>
-                      Instructions shape this mode. Your personal avatar is
-                      shared across your workspace.
+                      {hasCustomConfig
+                        ? 'Custom look saved with this Thread.'
+                        : 'Using your workspace default look.'}
                     </Text>
+                    <View style={styles.identityActions}>
+                      <Button
+                        mode="outlined"
+                        style={styles.customizeLookButton}
+                        onPress={handleOpenAvatarStudio}
+                        testID="pal-customize-look-button">
+                        Customize look
+                      </Button>
+                      {hasCustomConfig && (
+                        <Button
+                          mode="text"
+                          style={styles.resetLookButton}
+                          textColor={theme.colors.onSurfaceVariant}
+                          onPress={handleResetAvatarConfig}
+                          testID="pal-reset-look-button">
+                          Reset to default
+                        </Button>
+                      )}
+                    </View>
                   </View>
                 </View>
                 <ThreadSection title="Name & purpose">
@@ -518,6 +574,23 @@ export const PalSheet: React.FC<PalSheetProps> = observer(
           palName={pal.name || 'Thread'}
           completionSettings={currentCompletionSettings}
           onUpdateSettings={handleUpdateCompletionSettings}
+        />
+
+        {/* Per-Thread Avatar Customization Studio */}
+        <ThreadCustomizationSheet
+          visible={showAvatarStudio}
+          config={resolvedAvatarConfig}
+          onChange={setDraftAvatarConfig}
+          onReset={handleResetAvatarConfig}
+          onClose={handleCloseAvatarStudio}
+          title={identityTitle}
+          statusText={
+            hasCustomConfig
+              ? 'Custom look saved with this Thread.'
+              : 'Using your workspace default look.'
+          }
+          resetLabel="Reset to default"
+          persistGlobal={false}
         />
       </>
     );

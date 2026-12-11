@@ -259,6 +259,7 @@ export interface ImportedPal {
   promptGenerationModel?: any;
   generatingPrompt?: string;
   color?: [string, string];
+  avatarConfig?: Pal['avatarConfig'];
   capabilities?: any;
   // Talent set + greeting; round-tripped from exportUtils since migration v7+
   // promoted them to first-class persisted state. Optional on read so legacy
@@ -436,6 +437,12 @@ const transformImportPal = async (
     promptGenerationModel: pal.promptGenerationModel,
     generatingPrompt: pal.generatingPrompt,
     color: pal.color,
+    avatarConfig:
+      pal.avatarConfig &&
+      typeof pal.avatarConfig === 'object' &&
+      !Array.isArray(pal.avatarConfig)
+        ? pal.avatarConfig
+        : undefined,
     capabilities: pal.capabilities || {},
     pact: pal.pact,
     greeting: pal.greeting,

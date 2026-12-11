@@ -119,6 +119,13 @@ describe('PalStore', () => {
 
       expect(lookieCall).toBeDefined();
       expect(lookieCall![0].defaultModel).toBe(LOOKIE_DEFAULT_MODEL);
+      expect(lookieCall![0].avatarConfig).toEqual(
+        expect.objectContaining({
+          baseColor: '#4378F3',
+          eyeStyle: 'SOUL_IRIS',
+          dimension: 'ORIGAMI_RIBBON',
+        }),
+      );
     });
 
     it('does not recreate the Lookie pal if one already exists', async () => {
@@ -169,6 +176,12 @@ describe('PalStore', () => {
       expect(pip).toBeDefined();
       expect(pip?.type).toBe('local');
       expect(pip?.defaultModel).toBeUndefined();
+      expect(pip?.avatarConfig).toEqual(
+        expect.objectContaining({
+          baseColor: '#FFE5B4',
+          eyeStyle: 'EXPRESSIVE_PAIR',
+        }),
+      );
       expect(palRepository.createPal).toHaveBeenCalledTimes(1);
     });
 

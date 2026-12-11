@@ -71,3 +71,14 @@ it('migrates existing memories to an optional durable scope without recreating t
     columns: [{name: 'scope', type: 'string', isOptional: true}],
   });
 });
+
+it('migrates local_pals to version 11 with an optional avatar_config column', () => {
+  const migration = migrationList.find(item => item.toVersion === 11);
+  expect(migration).toBeDefined();
+  expect(migration.steps).toHaveLength(1);
+  expect(migration.steps[0].type).toBe('add_columns');
+  expect(stepPayload(migration.steps[0])).toEqual({
+    table: 'local_pals',
+    columns: [{name: 'avatar_config', type: 'string', isOptional: true}],
+  });
+});

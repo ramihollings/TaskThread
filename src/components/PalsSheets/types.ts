@@ -1,4 +1,5 @@
 import {Model} from '../../utils/types';
+import type {ThreadAvatarConfig} from '../ThreadAvatar/threadKnot';
 
 // Form data structure for the pal sheet
 export interface PalFormData {
@@ -10,6 +11,7 @@ export interface PalFormData {
   originalSystemPrompt?: string;
   isSystemPromptChanged: boolean;
   color?: [string, string];
+  avatarConfig?: Partial<ThreadAvatarConfig>;
   promptGenerationModel?: Model;
   generatingPrompt?: string;
   completionSettings?: Record<string, any>;

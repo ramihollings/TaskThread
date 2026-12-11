@@ -167,4 +167,36 @@ describe('ThreadCustomizationSheet', () => {
     fireEvent.press(getByTestId('thread-randomize-button'));
     expect(onChange).toHaveBeenCalled();
   });
+
+  it('keeps per-Pal edits and resets scoped without mutating global preferences when persistGlobal is false', () => {
+    const onChange = jest.fn();
+    const onReset = jest.fn();
+    const initialGlobal = threadAvatarPreferences.getSnapshot().config;
+
+    const {getByTestId, getByText} = render(
+      <ThreadCustomizationSheet
+        visible
+        config={DEFAULT_THREAD_AVATAR_CONFIG}
+        onChange={onChange}
+        onReset={onReset}
+        onClose={jest.fn()}
+        title="Lookie's look"
+        resetLabel="Reset to default"
+        persistGlobal={false}
+      />,
+    );
+
+    fireEvent.press(getByTestId('thread-style-ribbon'));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        dimension: 'ORIGAMI_RIBBON',
+        material: 'BRUSHED',
+      }),
+    );
+    expect(threadAvatarPreferences.getSnapshot().config).toEqual(initialGlobal);
+
+    fireEvent.press(getByText('Reset to default'));
+    expect(onReset).toHaveBeenCalledTimes(1);
+    expect(threadAvatarPreferences.getSnapshot().config).toEqual(initialGlobal);
+  });
 });

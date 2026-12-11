@@ -94,4 +94,24 @@ describe('LocalPal.toPal - pact / greeting round-trip', () => {
     expect(LocalPal.safeStringifyArray([])).toBe('[]');
     expect(LocalPal.safeStringifyArray(['a', 'b'])).toBe('["a","b"]');
   });
+
+  it('round-trips avatarConfig via safeStringify and avatarConfigObject', () => {
+    const avatarConfig = {
+      baseColor: '#4378F3',
+      accentColor: '#38BDF8',
+      eyeStyle: 'SOUL_IRIS' as const,
+      dimension: 'ORIGAMI_RIBBON' as const,
+    };
+    const stringified = LocalPal.safeStringify(avatarConfig);
+    const pal = makePal({avatarConfig: stringified});
+    expect(pal.avatarConfigObject).toEqual(avatarConfig);
+    expect(pal.toPal().avatarConfig).toEqual(avatarConfig);
+  });
+
+  it('returns undefined for unset or malformed avatar_config JSON', () => {
+    expect(makePal({}).toPal().avatarConfig).toBeUndefined();
+    expect(makePal({avatarConfig: '{broken'}).toPal().avatarConfig).toBeUndefined();
+    expect(makePal({avatarConfig: '[]'}).toPal().avatarConfig).toBeUndefined();
+    expect(makePal({avatarConfig: '"str"'}).toPal().avatarConfig).toBeUndefined();
+  });
 });

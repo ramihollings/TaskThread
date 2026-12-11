@@ -1,10 +1,12 @@
 import * as React from 'react';
 import {StyleSheet, View} from 'react-native';
+import {observer} from 'mobx-react';
+import {chatSessionStore, palStore} from '../../store';
 import {MessageType, Theme} from '../../utils/types';
-import {ThreadAvatar, useThreadAvatarConfig} from '../ThreadAvatar';
+import {ThreadAvatar, useResolvedThreadAvatarConfig} from '../ThreadAvatar';
 
-/** Historical author pictures remain in exported data; the personal Thread is the UI identity. */
-export const Avatar = React.memo(
+/** Historical author pictures remain in exported data; the active Thread persona is the UI identity. */
+export const Avatar = observer(
   ({
     currentUserIsAuthor,
     showAvatar,
@@ -16,7 +18,11 @@ export const Avatar = React.memo(
     showUserAvatars?: boolean;
     theme: Theme;
   }) => {
-    const {config} = useThreadAvatarConfig();
+    const activePalId = chatSessionStore?.activePalId;
+    const activePal = activePalId
+      ? palStore?.getPalById?.(activePalId)
+      : undefined;
+    const {config} = useResolvedThreadAvatarConfig(activePal?.avatarConfig);
     return !currentUserIsAuthor && showUserAvatars ? (
       <View testID="AvatarContainer" style={styles.container}>
         {showAvatar ? (

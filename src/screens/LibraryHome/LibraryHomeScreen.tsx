@@ -17,7 +17,7 @@ import {
   useSuprTheme,
 } from '../../components/SuprSurface';
 import {WorkspaceLink} from '../../navigation/WorkspaceLink';
-import {modelStore, palStore} from '../../store';
+import {modelStore, palStore, type Pal} from '../../store';
 import {threadHubStore} from '../../store/ThreadHubStore';
 import {skillStore} from '../../store/SkillStore';
 import {spaceStore} from '../../services/spaces/store';
@@ -65,6 +65,12 @@ export const LibraryHomeScreen: React.FC = observer(() => {
           color: Array.isArray(item.payload.color)
             ? (item.payload.color as [string, string])
             : ['#1456F0', '#0A0A0A'],
+          avatarConfig:
+            item.payload.avatarConfig &&
+            typeof item.payload.avatarConfig === 'object' &&
+            !Array.isArray(item.payload.avatarConfig)
+              ? (item.payload.avatarConfig as Pal['avatarConfig'])
+              : undefined,
           source: 'local',
           pact:
             Array.isArray(item.requiredTalents) &&

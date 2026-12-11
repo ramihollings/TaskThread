@@ -8,7 +8,10 @@ import {act, renderHook} from '@testing-library/react-native';
 
 import {
   createThreadAvatarPreferences,
+  hasCustomAvatarConfig,
+  resolveThreadAvatarConfig,
   threadAvatarPreferences,
+  useResolvedThreadAvatarConfig,
   useThreadAvatarConfig,
   type AvatarPreferenceStorage,
 } from '../avatarPreferences';
@@ -240,5 +243,55 @@ describe('shared avatar preferences', () => {
     first.unmount();
     second.unmount();
     await threadAvatarPreferences.flush();
+  });
+
+  it('merges per-Pal overrides over global config and clamps malformed fields safely', () => {
+    const globalConfig = {
+      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      baseColor: '#FFE5B4',
+      density: 18,
+      geometryPreset: {p: 3, q: 5},
+    };
+
+    const merged = resolveThreadAvatarConfig(globalConfig, {
+      baseColor: '#38BDF8',
+      density: undefined,
+      geometryPreset: {p: 4, q: 7},
+    });
+    expect(merged).toMatchObject({
+      baseColor: '#38BDF8',
+      density: 18,
+      geometryPreset: {p: 4, q: 7},
+    });
+
+    const malformed = resolveThreadAvatarConfig(globalConfig, {
+      baseColor: 'not-a-hex',
+      density: 999,
+      pattern: 'INVALID' as any,
+    });
+    expect(malformed.baseColor).toBe(DEFAULT_THREAD_AVATAR_CONFIG.baseColor);
+    expect(malformed.density).toBe(24);
+    expect(malformed.pattern).toBe(DEFAULT_THREAD_AVATAR_CONFIG.pattern);
+
+    expect(resolveThreadAvatarConfig(globalConfig, null)).toEqual(globalConfig);
+    expect(hasCustomAvatarConfig(undefined)).toBe(false);
+    expect(hasCustomAvatarConfig({baseColor: undefined})).toBe(false);
+    expect(hasCustomAvatarConfig({baseColor: '#38BDF8'})).toBe(true);
+  });
+
+  it('useResolvedThreadAvatarConfig reflects per-Pal override and falls back to global when cleared', () => {
+    const {result, rerender} = renderHook(
+      ({override}: {override?: Partial<typeof DEFAULT_THREAD_AVATAR_CONFIG>}) =>
+        useResolvedThreadAvatarConfig(override),
+      {initialProps: {override: {baseColor: '#8B5CF6', eyeStyle: 'STAR_CORE'}}},
+    );
+
+    expect(result.current.hasCustomConfig).toBe(true);
+    expect(result.current.config.baseColor).toBe('#8B5CF6');
+    expect(result.current.config.eyeStyle).toBe('STAR_CORE');
+
+    rerender({override: undefined});
+    expect(result.current.hasCustomConfig).toBe(false);
+    expect(result.current.config).toEqual(result.current.globalConfig);
   });
 });

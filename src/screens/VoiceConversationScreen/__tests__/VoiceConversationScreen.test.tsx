@@ -3,16 +3,22 @@ import {AppState} from 'react-native';
 import {act, fireEvent, render, waitFor} from '../../../../jest/test-utils';
 import {VoiceConversationScreen} from '../VoiceConversationScreen';
 import {sttStore} from '../../../store/STTStore';
-import {ttsStore} from '../../../store';
+import {chatSessionStore, palStore, ttsStore} from '../../../store';
+import {createPal} from '../../../../jest/fixtures/pals';
 let mockFocused = true;
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
   useNavigation: () => ({navigate: jest.fn()}),
   useIsFocused: () => mockFocused,
 }));
-jest.mock('../../../components/ThreadAvatar', () => ({
-  ThreadAvatar: () => null,
-}));
+const mockThreadAvatar = jest.fn((_props?: any) => null);
+jest.mock('../../../components/ThreadAvatar', () => {
+  const actual = jest.requireActual('../../../components/ThreadAvatar');
+  return {
+    ...actual,
+    ThreadAvatar: (props: any) => mockThreadAvatar(props),
+  };
+});
 jest.mock('../../CaptureScreen/components/SpeechPackPicker', () => ({
   SpeechPackPicker: () => null,
 }));
@@ -98,4 +104,27 @@ it('does not cancel someone else’s dictation after its own capture failed to s
   );
   expect(sttStore.cancelListening).not.toHaveBeenCalled();
   stop.mockRestore();
+});
+
+it('renders the active Pal avatarConfig on the voice hero ThreadAvatar', () => {
+  const pal = createPal({
+    id: 'voice-pal-1',
+    name: 'Lookie',
+    avatarConfig: {baseColor: '#4378F3', eyeStyle: 'SOUL_IRIS'},
+  });
+  palStore.pals = [pal];
+  Object.defineProperty(chatSessionStore, 'activePalId', {
+    configurable: true,
+    get: () => pal.id,
+  });
+
+  render(<VoiceConversationScreen />);
+  const lastProps =
+    mockThreadAvatar.mock.calls[mockThreadAvatar.mock.calls.length - 1]?.[0];
+  expect(lastProps?.config).toEqual(
+    expect.objectContaining({
+      baseColor: '#4378F3',
+      eyeStyle: 'SOUL_IRIS',
+    }),
+  );
 });

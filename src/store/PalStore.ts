@@ -23,8 +23,19 @@ import {registerDefaultTalents} from '../services/talents';
 import {LOOKIE_DEFAULT_MODEL} from './builtinPalModels';
 
 import type {Pal} from '../types/pal';
+import {
+  THREAD_STYLE_PRESETS,
+  type ThreadAvatarConfig,
+} from '../components/ThreadAvatar/threadKnot';
 
 import {deletePalThumbnail} from '../utils/imageUtils';
+
+const getBuiltinPresetAvatarConfig = (
+  presetId: string,
+): Partial<ThreadAvatarConfig> | undefined => {
+  const preset = THREAD_STYLE_PRESETS.find(item => item.id === presetId);
+  return preset ? {...preset.config} : undefined;
+};
 
 class PalStore {
   // Core pals storage
@@ -240,6 +251,7 @@ class PalStore {
           ],
           capabilities: {video: true},
           color: ['#9E204F', '#F6E1EA'], // Original Lookie colors
+          avatarConfig: getBuiltinPresetAvatarConfig('supr-origami'),
           source: 'local',
         };
 
@@ -282,6 +294,7 @@ class PalStore {
         parameterSchema: [],
         capabilities: {},
         color: ['#0E0D0C', '#FAFAFA'],
+        avatarConfig: getBuiltinPresetAvatarConfig('signature'),
         source: 'local',
       };
 

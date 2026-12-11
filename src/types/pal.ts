@@ -1,4 +1,5 @@
 import type {Model} from '../utils/types';
+import type {ThreadAvatarConfig} from '../components/ThreadAvatar/threadKnot';
 
 export type ParameterType = 'text' | 'select' | 'combobox' | 'datetime_tag';
 
@@ -83,6 +84,8 @@ export interface Pal {
   // ============================================================================
   /** Gradient colors for pal card [primary, secondary] */
   color?: [string, string];
+  /** Optional per-persona ThreadAvatar appearance overrides (merges over global config) */
+  avatarConfig?: Partial<ThreadAvatarConfig>;
 
   // ============================================================================
   // CAPABILITIES

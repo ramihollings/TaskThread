@@ -6,6 +6,7 @@ import type {
   ParameterDefinition,
   TalentRef,
 } from '../../types/pal';
+import type {ThreadAvatarConfig} from '../../components/ThreadAvatar/threadKnot';
 import type {Model as LlamaModel} from '../../utils/types';
 import {CompletionParams} from '../../utils/completionTypes';
 
@@ -23,6 +24,7 @@ export default class LocalPal extends Model {
   @field('prompt_generation_model') promptGenerationModel?: string; // JSON stringified
   @field('generating_prompt') generatingPrompt?: string;
   @field('color') color?: string; // JSON stringified [string, string]
+  @field('avatar_config') avatarConfig?: string; // JSON stringified Partial<ThreadAvatarConfig>
   @field('capabilities') capabilities?: string; // JSON stringified PalCapabilities
   @field('parameters') parameters?: string; // JSON stringified Record<string, any>
   @field('parameter_schema') parameterSchema?: string; // JSON stringified ParameterDefinition[]
@@ -64,6 +66,20 @@ export default class LocalPal extends Model {
   get colorArray(): [string, string] | undefined {
     try {
       return this.color ? JSON.parse(this.color) : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  get avatarConfigObject(): Partial<ThreadAvatarConfig> | undefined {
+    try {
+      if (!this.avatarConfig) {
+        return undefined;
+      }
+      const parsed = JSON.parse(this.avatarConfig);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as Partial<ThreadAvatarConfig>)
+        : undefined;
     } catch {
       return undefined;
     }
@@ -187,6 +203,7 @@ export default class LocalPal extends Model {
       promptGenerationModel: this.promptGenerationModelObject,
       generatingPrompt: this.generatingPrompt,
       color: this.colorArray,
+      avatarConfig: this.avatarConfigObject,
       capabilities: this.capabilitiesObject,
       parameters: this.parametersObject,
       parameterSchema: this.parameterSchemaArray,

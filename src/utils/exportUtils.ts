@@ -215,6 +215,7 @@ const transformExportPal = async (pal: Pal) => {
     promptGenerationModel: pal.promptGenerationModel,
     generatingPrompt: pal.generatingPrompt,
     color: pal.color,
+    avatarConfig: pal.avatarConfig,
     capabilities: pal.capabilities,
     // Talent set (pact.talents) and the optional greeting/suggestedPrompts
     // are first-class persisted state from migration v7+; round-tripping

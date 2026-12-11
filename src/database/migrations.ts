@@ -182,5 +182,15 @@ export default schemaMigrations({
         }),
       ],
     },
+    // Migration to version 11: Add optional per-Pal avatar_config JSON column to local_pals
+    {
+      toVersion: 11,
+      steps: [
+        addColumns({
+          table: 'local_pals',
+          columns: [{name: 'avatar_config', type: 'string', isOptional: true}],
+        }),
+      ],
+    },
   ],
 });

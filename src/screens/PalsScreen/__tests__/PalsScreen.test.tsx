@@ -6,7 +6,14 @@ import {render} from '../../../../jest/test-utils';
 import {PalsScreen} from '../PalsScreen';
 
 import {palStore} from '../../../store';
+import {threadHubStore} from '../../../store/ThreadHubStore';
 import {createPal} from '../../../../jest/fixtures/pals';
+
+jest.mock('../../../store/ThreadHubStore', () => ({
+  threadHubStore: {
+    publishToHub: jest.fn(),
+  },
+}));
 
 describe('PalsScreen', () => {
   beforeEach(() => {
@@ -239,6 +246,47 @@ describe('PalsScreen', () => {
 
       await waitFor(() => {
         expect(getByText('Test Pal')).toBeTruthy();
+      });
+    });
+
+    it('includes avatarConfig and legacy color when publishing a Thread to Thread Hub', async () => {
+      const publishMock = threadHubStore.publishToHub as jest.Mock;
+      publishMock.mockResolvedValueOnce({} as any);
+      const avatarConfig = {
+        baseColor: '#4378F3',
+        accentColor: '#38BDF8',
+        eyeStyle: 'SOUL_IRIS' as const,
+      };
+      palStore.pals = [
+        createPal({
+          id: 'hub-pal-1',
+          name: 'Lookie',
+          source: 'local',
+          color: ['#9E204F', '#F6E1EA'],
+          avatarConfig,
+        }),
+      ];
+
+      const {getByText} = render(<PalsScreen />, {
+        withNavigation: true,
+        withSafeArea: true,
+        withBottomSheetProvider: true,
+      });
+
+      fireEvent.press(getByText('Share Lookie to Thread Hub'));
+
+      await waitFor(() => {
+        expect(publishMock).toHaveBeenCalledWith(
+          expect.objectContaining({
+            kind: 'thread',
+            title: 'Lookie',
+            payload: expect.objectContaining({
+              name: 'Lookie',
+              color: ['#9E204F', '#F6E1EA'],
+              avatarConfig,
+            }),
+          }),
+        );
       });
     });
   });

@@ -16,7 +16,7 @@ import {
 import {useTheme} from '../../../../hooks';
 import {
   ThreadAvatar,
-  useThreadAvatarConfig,
+  useResolvedThreadAvatarConfig,
 } from '../../../../components/ThreadAvatar';
 
 import {createStyles} from './styles';
@@ -115,8 +115,8 @@ const ModeIdentity: React.FC<{
   const theme = useTheme();
   const styles = createStyles(theme);
 
-  // Stored thumbnails remain compatible with imports/exports; workspace identity is shared.
-  const {config} = useThreadAvatarConfig();
+  // Stored thumbnails remain compatible with imports/exports; resolve per-Pal filament overrides over global workspace defaults.
+  const {config} = useResolvedThreadAvatarConfig(pal.avatarConfig);
 
   // Get chat navigation icon (combines type + chat functionality)
   const getChatNavigationIcon = () => {

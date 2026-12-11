@@ -38,6 +38,16 @@ export interface ThreadCustomizationSheetProps {
   config: ThreadAvatarConfig;
   onChange: (config: ThreadAvatarConfig) => void;
   onClose: () => void;
+  /** Optional custom sheet title (defaults to "Your Thread"). */
+  title?: string;
+  /** Optional status caption shown in the footer when editing a scoped persona. */
+  statusText?: string;
+  /** Optional label for the reset action (defaults to "Reset to defaults"). */
+  resetLabel?: string;
+  /** Optional reset callback for scoped per-Pal editing (clears override instead of global reset). */
+  onReset?: () => void;
+  /** When false, edits and resets stay scoped to onChange/onReset without mutating global preferences. */
+  persistGlobal?: boolean;
 }
 
 type StudioTab = 'all' | 'soul' | 'texture' | 'sculpture';
@@ -150,7 +160,17 @@ type NumericSliderKey =
 
 export const ThreadCustomizationSheet: React.FC<
   ThreadCustomizationSheetProps
-> = ({visible, config: configProp, onChange, onClose}) => {
+> = ({
+  visible,
+  config: configProp,
+  onChange,
+  onClose,
+  title = 'Your Thread',
+  statusText,
+  resetLabel = 'Reset to defaults',
+  onReset,
+  persistGlobal = true,
+}) => {
   const supr = useSuprTheme();
   const {width} = useWindowDimensions();
   const {updateConfig, resetConfig, saving, error} = useThreadAvatarConfig();
@@ -168,8 +188,12 @@ export const ThreadCustomizationSheet: React.FC<
 
   const update = (patch: Partial<ThreadAvatarConfig>) => {
     const next = clampThreadAvatarConfig({...config, ...patch});
-    updateConfig(patch);
-    if (onChange !== updateConfig) {
+    if (persistGlobal) {
+      updateConfig(patch);
+      if (onChange !== updateConfig) {
+        onChange(next);
+      }
+    } else {
       onChange(next);
     }
   };
@@ -228,17 +252,27 @@ export const ThreadCustomizationSheet: React.FC<
   };
 
   const close = () => {
-    void threadAvatarPreferences.flush();
+    if (persistGlobal) {
+      void threadAvatarPreferences.flush();
+    }
     onClose();
   };
   const reset = () => {
-    resetConfig();
-    if (onChange !== updateConfig) {
+    if (onReset) {
+      onReset();
+      return;
+    }
+    if (persistGlobal) {
+      resetConfig();
+      if (onChange !== updateConfig) {
+        onChange({...DEFAULT_THREAD_AVATAR_CONFIG});
+      }
+    } else {
       onChange({...DEFAULT_THREAD_AVATAR_CONFIG});
     }
   };
 
-  const section = (title: string, description?: string) => (
+  const section = (headingTitle: string, description?: string) => (
     <View style={styles.sectionHeading}>
       <Text
         style={{
@@ -247,7 +281,7 @@ export const ThreadCustomizationSheet: React.FC<
           lineHeight: supr.typography.sizes.base.lineHeight,
           fontWeight: supr.typography.weights.semibold,
         }}>
-        {title}
+        {headingTitle}
       </Text>
       {description ? (
         <Text
@@ -292,7 +326,7 @@ export const ThreadCustomizationSheet: React.FC<
   const showSculpture = studioTab === 'all' || studioTab === 'sculpture';
 
   return (
-    <Sheet isVisible={visible} onClose={close} title="Your Thread">
+    <Sheet isVisible={visible} onClose={close} title={title}>
       <Sheet.ScrollView
         testID="thread-customization-content"
         contentContainerStyle={[
@@ -893,16 +927,22 @@ export const ThreadCustomizationSheet: React.FC<
           style={styles.saveStatus}>
           <Text
             style={{
-              color: error ? supr.colors.danger : supr.colors.textMuted,
+              color:
+                persistGlobal && error
+                  ? supr.colors.danger
+                  : supr.colors.textMuted,
               fontSize: supr.typography.sizes.xs.fontSize,
               lineHeight: supr.typography.sizes.xs.lineHeight,
             }}>
-            {error ??
-              (saving
-                ? 'Saving appearance…'
-                : 'Your unified companion follows you across every screen.')}
+            {persistGlobal
+              ? (error ??
+                (saving
+                  ? 'Saving appearance…'
+                  : (statusText ??
+                    'Your unified companion follows you across every screen.')))
+              : (statusText ?? 'Custom look saved with this Thread.')}
           </Text>
-          {error ? (
+          {persistGlobal && error ? (
             <Pressable
               accessibilityRole="button"
               onPress={() => {
@@ -931,7 +971,7 @@ export const ThreadCustomizationSheet: React.FC<
         <Pressable
           testID="thread-reset-button"
           accessibilityRole="button"
-          accessibilityLabel="Reset to defaults"
+          accessibilityLabel={resetLabel}
           onPress={reset}
           style={[
             styles.resetButton,
@@ -949,7 +989,7 @@ export const ThreadCustomizationSheet: React.FC<
               lineHeight: supr.typography.sizes.sm.lineHeight,
               fontWeight: supr.typography.weights.medium,
             }}>
-            Reset to defaults
+            {resetLabel}
           </Text>
         </Pressable>
       </Sheet.ScrollView>

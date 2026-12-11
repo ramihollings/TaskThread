@@ -898,4 +898,40 @@ describe('exportUtils', () => {
       );
     });
   });
+
+  describe('exportPal avatarConfig round-trip', () => {
+    it('exports avatarConfig while preserving legacy thumbnail_url and color', async () => {
+      const avatarConfig = {
+        baseColor: '#4378F3',
+        accentColor: '#38BDF8',
+        eyeStyle: 'SOUL_IRIS' as const,
+      };
+      palStore.pals = [
+        {
+          type: 'local',
+          id: 'pal-avatar-1',
+          name: 'Lookie',
+          description: 'Video assistant',
+          thumbnail_url: 'https://example.com/lookie.png',
+          systemPrompt: 'Describe video.',
+          isSystemPromptChanged: false,
+          useAIPrompt: false,
+          color: ['#9E204F', '#F6E1EA'],
+          avatarConfig,
+          capabilities: {video: true},
+          parameters: {},
+          parameterSchema: [],
+          source: 'local',
+        },
+      ];
+
+      await exportPal('pal-avatar-1');
+
+      const writtenJson = (RNFS.writeFile as jest.Mock).mock.calls[0][1];
+      const parsed = JSON.parse(writtenJson);
+      expect(parsed.avatarConfig).toEqual(avatarConfig);
+      expect(parsed.thumbnail_url).toBe('https://example.com/lookie.png');
+      expect(parsed.color).toEqual(['#9E204F', '#F6E1EA']);
+    });
+  });
 });

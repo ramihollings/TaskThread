@@ -101,6 +101,9 @@ export const PalsScreen: React.FC = observer(() => {
                         name: item.name,
                         systemPrompt: item.systemPrompt,
                         color: item.color,
+                        ...(item.avatarConfig
+                          ? {avatarConfig: item.avatarConfig}
+                          : {}),
                       },
                     });
                     setHubNotice(`Published “${item.name}” to Thread Hub.`);

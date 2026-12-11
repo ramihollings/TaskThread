@@ -70,6 +70,7 @@ class PalRepository {
               );
               record.generatingPrompt = pal.generatingPrompt;
               record.color = LocalPal.safeStringify(pal.color);
+              record.avatarConfig = LocalPal.safeStringify(pal.avatarConfig);
               record.capabilities = LocalPal.safeStringify(pal.capabilities);
               record.parameters = LocalPal.safeStringify(pal.parameters);
               record.parameterSchema = LocalPal.safeStringifyArray(
@@ -160,6 +161,7 @@ class PalRepository {
             );
             record.generatingPrompt = palData.generatingPrompt;
             record.color = LocalPal.safeStringify(palData.color);
+            record.avatarConfig = LocalPal.safeStringify(palData.avatarConfig);
             record.capabilities = LocalPal.safeStringify(palData.capabilities);
             record.parameters = LocalPal.safeStringify(palData.parameters);
             record.parameterSchema = LocalPal.safeStringifyArray(
@@ -237,6 +239,9 @@ class PalRepository {
           }
           if (updates.color !== undefined) {
             record.color = LocalPal.safeStringify(updates.color);
+          }
+          if ('avatarConfig' in updates) {
+            record.avatarConfig = LocalPal.safeStringify(updates.avatarConfig);
           }
           if (updates.capabilities !== undefined) {
             record.capabilities = LocalPal.safeStringify(updates.capabilities);

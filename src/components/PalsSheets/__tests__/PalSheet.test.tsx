@@ -1076,4 +1076,76 @@ describe('PalSheet', () => {
       });
     });
   });
+
+  describe('Per-Pal Avatar Customization', () => {
+    it('shows default workspace look status and hides Reset to default when unset', () => {
+      const {getByText, queryByTestId} = renderPalSheet(
+        createExistingPal({name: 'Lookie', avatarConfig: undefined}),
+      );
+
+      expect(getByText("Lookie's look")).toBeTruthy();
+      expect(getByText('Using your workspace default look.')).toBeTruthy();
+      expect(getByText('Customize look')).toBeTruthy();
+      expect(queryByTestId('pal-reset-look-button')).toBeNull();
+    });
+
+    it('lets the user customize a persona look in ThreadCustomizationSheet and persists it on Save', async () => {
+      const {getAllByText, getByTestId} = renderPalSheet(
+        createExistingPal({name: 'Lookie', avatarConfig: undefined}),
+      );
+
+      fireEvent.press(getByTestId('pal-customize-look-button'));
+      fireEvent.press(getByTestId('thread-style-ribbon'));
+
+      expect(
+        getAllByText('Custom look saved with this Thread.').length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(getByTestId('pal-reset-look-button')).toBeTruthy();
+
+      await act(async () => {
+        fireEvent.press(getByTestId('submit-button'));
+      });
+
+      await waitFor(() => {
+        expect(palStore.updatePal).toHaveBeenCalledWith(
+          'test-pal-id',
+          expect.objectContaining({
+            avatarConfig: expect.objectContaining({
+              dimension: 'ORIGAMI_RIBBON',
+              material: 'BRUSHED',
+              baseColor: '#E8AE8B',
+            }),
+          }),
+        );
+      });
+    });
+
+    it('clears avatarConfig when Reset to default is pressed and saves undefined override', async () => {
+      const {getByTestId, getByText, queryByTestId} = renderPalSheet(
+        createExistingPal({
+          name: 'Lookie',
+          avatarConfig: {baseColor: '#4378F3', eyeStyle: 'SOUL_IRIS'},
+        }),
+      );
+
+      expect(getByText('Custom look saved with this Thread.')).toBeTruthy();
+      fireEvent.press(getByTestId('pal-reset-look-button'));
+
+      expect(getByText('Using your workspace default look.')).toBeTruthy();
+      expect(queryByTestId('pal-reset-look-button')).toBeNull();
+
+      await act(async () => {
+        fireEvent.press(getByTestId('submit-button'));
+      });
+
+      await waitFor(() => {
+        expect(palStore.updatePal).toHaveBeenCalledWith(
+          'test-pal-id',
+          expect.objectContaining({
+            avatarConfig: undefined,
+          }),
+        );
+      });
+    });
+  });
 });
