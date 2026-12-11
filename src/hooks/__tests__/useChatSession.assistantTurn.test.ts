@@ -195,15 +195,17 @@ describe('useChatSession — AssistantTurn integration', () => {
       await result.current.handleSendPress(textMessage);
     });
 
-    // Rollback path: updateMessage called with {interrupted: true,
-    // copyable: true}. Seed includes partial step content so the
-    // preserve branch (not the delete-empty branch) must run.
+    // Rollback path: flushStreamingUpdate drains buffered tokens before
+    // checking hasPartialContent, then updateMessage persists BOTH steps
+    // and {interrupted: true, copyable: true}.
+    expect(chatSessionStore.flushStreamingUpdate).toHaveBeenCalled();
     const updateMessageCalls = (chatSessionStore.updateMessage as jest.Mock)
       .mock.calls;
     const interruptedCall = updateMessageCalls.find(
       c => c[2]?.metadata?.interrupted === true,
     );
     expect(interruptedCall).toBeDefined();
+    expect(interruptedCall![2].steps).toEqual([{content: 'partial'}]);
     expect(interruptedCall![2].metadata.copyable).toBe(true);
     // Generic engine failure (not a tool-arg parse error), so
     // truncationLikely should NOT be set.
@@ -1089,7 +1091,9 @@ describe('useChatSession — AssistantTurn integration', () => {
       await result.current.handleSendPress(textMessage);
     });
 
-    // PATH B: the empty turn is deleted from the repository.
+    // PATH B: any pending streaming timer is cancelled and the empty turn is
+    // deleted from the repository.
+    expect(chatSessionStore.cancelStreamingUpdate).toHaveBeenCalledWith(turnId);
     expect(deleteMessageSpy).toHaveBeenCalledWith(turnId);
 
     // No `interrupted` metadata write — that branch only fires when

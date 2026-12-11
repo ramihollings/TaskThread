@@ -1251,8 +1251,8 @@ describe('chatSessionStore', () => {
       expect(metadata?.newKey).toBe('new value');
     });
 
-    it('should persist updates to database asynchronously', () => {
-      const update = {text: 'Persisted text'};
+    it('should update in-memory state without writing to database during streaming', () => {
+      const update = {text: 'Streamed text'};
 
       chatSessionStore.updateMessageStreaming(
         testMessage.id,
@@ -1260,10 +1260,10 @@ describe('chatSessionStore', () => {
         update,
       );
 
-      expect(chatSessionRepository.updateMessage).toHaveBeenCalledWith(
-        testMessage.id,
-        update,
-      );
+      expect(
+        (chatSessionStore.sessions[0].messages[0] as MessageType.Text).text,
+      ).toBe('Streamed text');
+      expect(chatSessionRepository.updateMessage).not.toHaveBeenCalled();
     });
 
     it('should handle session not found gracefully', () => {
@@ -1323,7 +1323,7 @@ describe('chatSessionStore', () => {
       ).toBe('Active session update');
     });
 
-    it('should handle database persistence errors gracefully', async () => {
+    it('should handle database persistence errors gracefully on flushAndPersistStreamingMessage', async () => {
       const consoleErrorSpy = jest
         .spyOn(console, 'error')
         .mockImplementation(() => {});
@@ -1336,18 +1336,21 @@ describe('chatSessionStore', () => {
         text: 'Test update',
       });
 
-      // Message should still be updated in memory
+      // Message should still be updated in memory without hitting DB yet
       expect(
         (chatSessionStore.sessions[0].messages[0] as MessageType.Text).text,
       ).toBe('Test update');
+      expect(chatSessionRepository.updateMessage).not.toHaveBeenCalled();
 
-      // Wait for async DB operation to complete
-      await waitFor(() => {
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
-          'Failed to persist streaming update to DB:',
-          expect.any(Error),
-        );
-      });
+      await chatSessionStore.flushAndPersistStreamingMessage(
+        testMessage.id,
+        'session1',
+      );
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        'Failed to persist streaming update to DB:',
+        expect.any(Error),
+      );
 
       consoleErrorSpy.mockRestore();
     });
