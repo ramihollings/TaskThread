@@ -121,11 +121,16 @@ describe('SpacesScreen', () => {
         },
       });
     });
-    const {getByText, queryByText} = render(<SpacesScreen />);
+    const {getByText, getByTestId, queryByText} = render(<SpacesScreen />);
     await waitFor(() => {
       expect(getByText('Temp Board')).toBeTruthy();
     });
     fireEvent.press(getByText('Temp Board'));
+    await waitFor(() => {
+      expect(getByTestId('space-manage-share')).toBeTruthy();
+    });
+    expect(queryByText('Delete')).toBeNull();
+    fireEvent.press(getByTestId('space-manage-share'));
     await waitFor(() => {
       expect(getByText('Delete')).toBeTruthy();
     });
@@ -159,9 +164,11 @@ describe('SpacesScreen', () => {
       });
     });
 
-    const {getByText, queryByText} = render(<SpacesScreen />);
+    const {getByText, getByTestId, queryByText} = render(<SpacesScreen />);
     await waitFor(() => expect(getByText('Local Tracker')).toBeTruthy());
     fireEvent.press(getByText('Local Tracker'));
+    await waitFor(() => expect(getByTestId('space-manage-share')).toBeTruthy());
+    fireEvent.press(getByTestId('space-manage-share'));
     await waitFor(() => expect(getByText('Export HTML')).toBeTruthy());
 
     expect(queryByText('Live on Firebase · Share & Collaborate')).toBeNull();

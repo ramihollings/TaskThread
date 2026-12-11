@@ -1,4 +1,5 @@
 import React from 'react';
+import {StyleSheet} from 'react-native';
 import {runInAction} from 'mobx';
 
 import {render, fireEvent} from '../../../../jest/test-utils';
@@ -83,6 +84,29 @@ describe('AssistantTurnFooter', () => {
     expect(
       require('@react-native-clipboard/clipboard').setString,
     ).toHaveBeenCalledWith('Sure, here it is.\n\nHope this helps.');
+  });
+
+  it('enforces 24x24 dp touch target, hitSlop, and 8 dp row gap for copy button', () => {
+    const message = baseTurn({
+      metadata: {copyable: true},
+    });
+    const {getByTestId} = render(<AssistantTurnFooter message={message} />);
+
+    const footer = getByTestId('assistant-turn-footer');
+    const footerStyle = StyleSheet.flatten(footer.props.style);
+    expect(footerStyle.gap).toBe(8);
+
+    const copyButton = getByTestId('footer-copy');
+    const copyStyle = StyleSheet.flatten(copyButton.props.style);
+    expect(copyStyle.minWidth).toBeGreaterThanOrEqual(24);
+    expect(copyStyle.minHeight).toBeGreaterThanOrEqual(24);
+    expect(copyStyle.padding).toBe(4);
+    expect(copyButton.props.hitSlop).toEqual({
+      top: 8,
+      bottom: 8,
+      left: 0,
+      right: 4,
+    });
   });
 
   it('copy button is a no-op for unsupported message types', () => {

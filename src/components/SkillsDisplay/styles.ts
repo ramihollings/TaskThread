@@ -23,6 +23,18 @@ export const createStyles = (theme: Theme, compact: boolean = false) =>
       alignItems: 'center',
       marginLeft: 4,
     },
+    skillTouchable: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minWidth: 24,
+      minHeight: 24,
+      padding: 4,
+    },
+    skillBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
     specialSkill: {
       // Additional styling for special skills like vision
     },
@@ -46,8 +58,13 @@ export const createStyles = (theme: Theme, compact: boolean = false) =>
       flexShrink: 1,
     },
     warningBadge: {
-      marginLeft: 2,
-      padding: 0,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginLeft: 8,
+      minWidth: 24,
+      minHeight: 24,
+      padding: 4,
     },
     warningIcon: {
       margin: 0,

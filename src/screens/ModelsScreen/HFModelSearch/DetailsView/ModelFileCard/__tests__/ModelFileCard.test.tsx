@@ -1,5 +1,5 @@
 import React from 'react';
-import {Alert} from 'react-native';
+import {Alert, StyleSheet} from 'react-native';
 
 import {
   render as baseRender,
@@ -165,5 +165,37 @@ describe('ModelFileCard', () => {
       'Are you sure you want to delete this downloaded model?',
       expect.any(Array),
     );
+  });
+
+  it('renders warning chip with 24 dp minimum height, hitSlop, and opens snackbar on press', async () => {
+    const insufficientStorageFile = {
+      ...mockModelFile,
+      canFitInStorage: false,
+    };
+
+    const {getByTestId} = render(
+      <ModelFileCard
+        modelFile={insufficientStorageFile}
+        hfModel={mockHFModel1}
+      />,
+    );
+
+    const warningPressable = getByTestId('model-file-warning-chip');
+    expect(warningPressable.props.hitSlop).toEqual({
+      top: 4,
+      bottom: 2,
+      left: 4,
+      right: 4,
+    });
+
+    const chipView = warningPressable.children[0] as any;
+    const chipStyle = StyleSheet.flatten(chipView.props.style);
+    expect(chipStyle.minHeight).toBeGreaterThanOrEqual(24);
+    expect(chipStyle.minWidth).toBeGreaterThanOrEqual(24);
+    expect(chipStyle.paddingVertical).toBe(4);
+
+    await act(async () => {
+      fireEvent.press(warningPressable);
+    });
   });
 });

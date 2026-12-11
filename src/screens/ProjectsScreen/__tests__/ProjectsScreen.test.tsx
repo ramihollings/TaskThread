@@ -69,6 +69,10 @@ describe('ProjectsScreen', () => {
   });
 
   it('opens exact sources and keeps tasks when deleting their project', async () => {
+    runInAction(() => {
+      privacyStore.hydrated = true;
+      privacyStore.localOnly = false;
+    });
     const store = makeStore();
     const project = await store.createProject({name: 'Planning'});
     const source = {
@@ -96,6 +100,9 @@ describe('ProjectsScreen', () => {
       expect.objectContaining(source),
     );
     const alert = jest.spyOn(Alert, 'alert');
+    expect(screen.queryByText('Remove project')).toBeNull();
+    fireEvent.press(screen.getByTestId('project-manage-share'));
+    expect(screen.getByTestId('project-collaborator-input')).toBeTruthy();
     fireEvent.press(screen.getByText('Remove project'));
     const buttons = alert.mock.calls[0][2]!;
     await act(async () => {
@@ -133,8 +140,13 @@ describe('ProjectsScreen', () => {
         route={{params: {projectId: project.id}}}
       />,
     );
+    await waitFor(() =>
+      expect(screen.getByTestId('project-manage-share')).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByTestId('project-manage-share'));
     await waitFor(() => expect(screen.getByText('Edit project')).toBeTruthy());
     expect(screen.queryByText('Share project')).toBeNull();
+    expect(screen.queryByTestId('project-collaborator-input')).toBeNull();
     expect(screen.queryByText(/Firebase Firestore/i)).toBeNull();
 
     act(() => {
@@ -145,5 +157,6 @@ describe('ProjectsScreen', () => {
     });
 
     expect(screen.getByText('Share project')).toBeTruthy();
+    expect(screen.getByTestId('project-collaborator-input')).toBeTruthy();
   });
 });
