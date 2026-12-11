@@ -739,6 +739,7 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                         onOpenServerDetails(model.serverId);
                       }
                     }}
+                    hitSlop={{top: 6, bottom: 6, left: 4, right: 4}}
                     style={styles.serverLink}>
                     <Icon
                       source="cloud-outline"

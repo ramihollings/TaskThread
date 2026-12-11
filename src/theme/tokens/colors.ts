@@ -28,7 +28,7 @@ import {TokenColors} from './types';
 const LIGHT_PRIMARY = '#66502C';
 const LIGHT_SECONDARY = '#74592C';
 const LIGHT_TERTIARY = '#7880FF';
-const LIGHT_ERROR = '#FF653F';
+const LIGHT_ERROR = '#C93312';
 const LIGHT_BACKGROUND = '#FAF8F4';
 const LIGHT_ON_BACKGROUND = '#1B2028';
 const LIGHT_SURFACE = '#FFFDFA';
@@ -59,7 +59,7 @@ export const lightColors: TokenColors = {
   onSurface: LIGHT_ON_SURFACE,
   surfaceVariant: '#EEE9E0',
   onSurfaceVariant: '#5A626D',
-  outline: withOpacity(LIGHT_PRIMARY, 0.05),
+  outline: '#85745B',
   outlineVariant: '#65707F',
   mutedLight: '#e5e3e1',
   // Figma `Color/Secondary/Default` — the secondary surface used by
@@ -68,7 +68,7 @@ export const lightColors: TokenColors = {
   // MD3 extras
   surfaceDisabled: withOpacity('#fcfcfc', 0.12),
   onSurfaceDisabled: withOpacity('#333333', 0.38),
-  inverseSurface: '#858585',
+  inverseSurface: '#52565E',
   inverseOnSurface: LIGHT_INVERSE_ON_SURFACE,
   inversePrimary: '#DEE0E6',
   inverseSecondary: '#95ABE6',
@@ -92,7 +92,7 @@ export const lightColors: TokenColors = {
   inverseTextSecondary: withOpacity(LIGHT_INVERSE_ON_SURFACE, 0.5),
 
   // Border / placeholder
-  border: withOpacity(LIGHT_ON_SURFACE, 0.05),
+  border: withOpacity(LIGHT_ON_SURFACE, 0.54),
   placeholder: withOpacity(LIGHT_ON_SURFACE, 0.66),
 
   // Interactive state opacities
@@ -133,8 +133,8 @@ export const lightColors: TokenColors = {
   thinkingBubbleChevronBorder: 'rgba(10, 89, 153, 0.2)',
 
   // Status bar
-  bgStatusActive: '#22c55e',
-  bgStatusIdle: '#d1d5db',
+  bgStatusActive: '#15803D',
+  bgStatusIdle: '#7C8490',
 
   // Buttons
   btnPrimaryBg: '#F2EBDD',
@@ -165,7 +165,7 @@ export const lightColors: TokenColors = {
   champagne: '#795A28',
   divider: 'rgba(0, 0, 0, 0.08)',
   dividerChampagne: 'rgba(146, 109, 44, 0.30)',
-  activeBorder: 'rgba(146, 109, 44, 0.45)',
+  activeBorder: 'rgba(121, 90, 40, 0.75)',
 };
 
 // Dark uses the shared Thread obsidian/champagne visual direction.
@@ -241,8 +241,8 @@ export const darkColors: TokenColors = {
   inverseText: DARK_INVERSE_ON_SURFACE,
   inverseTextSecondary: withOpacity(DARK_INVERSE_ON_SURFACE, 0.5),
 
-  // Border / placeholder — hairline white 10% (luminous refresh).
-  border: 'rgba(255, 255, 255, 0.10)',
+  // Border / placeholder — calibrated white 42% for WCAG 2.2 SC 1.4.11 contrast.
+  border: 'rgba(255, 255, 255, 0.42)',
   placeholder: withOpacity(DARK_ON_SURFACE, 0.6),
 
   // Interactive state opacities
@@ -285,7 +285,7 @@ export const darkColors: TokenColors = {
 
   // Status bar
   bgStatusActive: '#22c55e',
-  bgStatusIdle: '#4b5563',
+  bgStatusIdle: '#717B8A',
 
   // Buttons
   btnPrimaryBg: '#29251F',

@@ -18,6 +18,7 @@ import {
   GEOMETRY_PRESETS,
   getPatternDash,
   getPatternDashOffset,
+  getStateParams,
   getStrandStroke,
   getTextureOverlaySpec,
   getThreadMotionTarget,
@@ -195,5 +196,30 @@ describe('weave and motion controls', () => {
       wanderingGazeSum += Math.hypot(wandering.gazeX, wandering.gazeY);
     }
     expect(devotedGazeSum).toBeLessThan(wanderingGazeSum * 0.5);
+  });
+
+  it('does not accelerate weave or iris speeds during THINKING', () => {
+    const idle = getStateParams('IDLE');
+    const thinking = getStateParams('THINKING');
+    expect(thinking.rotationSpeed).toBeLessThanOrEqual(idle.rotationSpeed);
+    expect(thinking.dashSpeed).toBeLessThanOrEqual(idle.dashSpeed);
+
+    const idleSoul = advanceThreadSoul(
+      {...INITIAL_THREAD_SOUL},
+      1 / 60,
+      'IDLE',
+      1,
+      0,
+    );
+    const thinkingSoul = advanceThreadSoul(
+      {...INITIAL_THREAD_SOUL},
+      1 / 60,
+      'THINKING',
+      1,
+      0,
+    );
+    const idleDelta = (360 - idleSoul.irisPhase) % 360;
+    const thinkingDelta = (360 - thinkingSoul.irisPhase) % 360;
+    expect(thinkingDelta).toBeLessThanOrEqual(idleDelta + 0.05);
   });
 });

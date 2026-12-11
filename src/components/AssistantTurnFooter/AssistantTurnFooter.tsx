@@ -119,6 +119,8 @@ export const AssistantTurnFooter: React.FC<AssistantTurnFooterProps> = observer(
         {copyable && (
           <IconButton
             onPress={copyToClipboard}
+            style={componentStyles.copyButton}
+            hitSlop={{top: 8, bottom: 8, left: 0, right: 4}}
             testID="footer-copy"
             size="s"
             accessibilityLabel={l10n.accessibility.copyMessage}

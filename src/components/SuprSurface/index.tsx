@@ -17,7 +17,6 @@
 
 import React, {createContext, useContext, useEffect, useState} from 'react';
 import {
-  AccessibilityInfo,
   Pressable,
   StyleSheet,
   Text,
@@ -25,6 +24,7 @@ import {
   View,
   type KeyboardTypeOptions,
   type StyleProp,
+  type TextStyle,
   type ViewStyle,
 } from 'react-native';
 import Svg, {
@@ -38,6 +38,7 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
@@ -47,6 +48,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import {useAnimationGate} from '../ThreadAvatar/useAnimationGate';
 import {uiStore} from '../../store/UIStore';
 import {
   resolveSuprTheme,
@@ -73,35 +75,34 @@ export const SuprLightSweepSvg: React.FC<{
   const t = useSuprTheme();
   const sweep = useSharedValue(0);
   const pulse = useSharedValue(0.65);
+  const shouldAnimate = useAnimationGate();
 
   useEffect(() => {
-    let cancelled = false;
-    AccessibilityInfo.isReduceMotionEnabled?.()
-      .then(reduced => {
-        if (cancelled || reduced) {
-          sweep.value = 0.5;
-          pulse.value = 0.85;
-          return;
-        }
-        sweep.value = 0;
-        sweep.value = withTiming(1, {
-          duration: t.motion.durationSlow,
-          easing: Easing.bezier(0.22, 1, 0.36, 1),
-        });
-        pulse.value = withRepeat(
-          withSequence(
-            withTiming(1, {duration: 2400}),
-            withTiming(0.55, {duration: 2400}),
-          ),
-          -1,
-          true,
-        );
-      })
-      .catch(() => undefined);
+    if (!shouldAnimate) {
+      cancelAnimation(sweep);
+      cancelAnimation(pulse);
+      sweep.value = 0.5;
+      pulse.value = 0.85;
+      return;
+    }
+    sweep.value = 0;
+    sweep.value = withTiming(1, {
+      duration: t.motion.durationSlow,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+    });
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1, {duration: 2400}),
+        withTiming(0.55, {duration: 2400}),
+      ),
+      -1,
+      true,
+    );
     return () => {
-      cancelled = true;
+      cancelAnimation(sweep);
+      cancelAnimation(pulse);
     };
-  }, [triggerKey, pulse, sweep, t.motion.durationSlow]);
+  }, [triggerKey, pulse, shouldAnimate, sweep, t.motion.durationSlow]);
 
   const beamAnimatedStyle = useAnimatedStyle(() => ({
     opacity: pulse.value,
@@ -537,26 +538,36 @@ export const SuprInput: React.FC<{
   onChangeText: (text: string) => void;
   placeholder?: string;
   label?: string;
+  accessibilityLabel?: string;
   error?: string | null;
   secureTextEntry?: boolean;
   keyboardType?: KeyboardTypeOptions;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   maxLength?: number;
+  multiline?: boolean;
+  numberOfLines?: number;
+  editable?: boolean;
   onSubmitEditing?: () => void;
   style?: StyleProp<ViewStyle>;
+  inputStyle?: StyleProp<TextStyle>;
   testID?: string;
 }> = ({
   value,
   onChangeText,
   placeholder,
   label,
+  accessibilityLabel,
   error,
   secureTextEntry,
   keyboardType,
   autoCapitalize,
   maxLength,
+  multiline = false,
+  numberOfLines,
+  editable = true,
   onSubmitEditing,
   style,
+  inputStyle,
   testID,
 }) => {
   const t = useSuprTheme();
@@ -576,7 +587,7 @@ export const SuprInput: React.FC<{
       ) : null}
       <TextInput
         testID={testID}
-        accessibilityLabel={label ?? placeholder}
+        accessibilityLabel={accessibilityLabel ?? label ?? placeholder}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -585,23 +596,33 @@ export const SuprInput: React.FC<{
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
         maxLength={maxLength}
+        multiline={multiline}
+        numberOfLines={numberOfLines}
+        editable={editable}
         onSubmitEditing={onSubmitEditing}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={{
-          height: t.spacing[10],
-          paddingHorizontal: t.spacing[3],
-          borderRadius: t.radii.rounded,
-          borderWidth: t.borderWidth.thin,
-          borderColor: error
-            ? t.colors.danger
-            : focused
-              ? t.colors.brand
-              : t.colors.border,
-          backgroundColor: t.colors.surfaceRaised,
-          color: t.colors.text,
-          fontSize: t.typography.sizes.sm.fontSize,
-        }}
+        style={[
+          {
+            minHeight: multiline ? 120 : t.spacing[10],
+            height: multiline ? undefined : t.spacing[10],
+            paddingHorizontal: t.spacing[3],
+            paddingVertical: multiline ? t.spacing[3] : 0,
+            textAlignVertical: multiline ? 'top' : 'center',
+            borderRadius: t.radii.rounded,
+            borderWidth: t.borderWidth.thin,
+            borderColor: error
+              ? t.colors.danger
+              : focused
+                ? t.colors.brand
+                : t.colors.border,
+            backgroundColor: t.colors.surfaceRaised,
+            color: t.colors.text,
+            fontSize: t.typography.sizes.sm.fontSize,
+            opacity: editable ? 1 : 0.6,
+          },
+          inputStyle,
+        ]}
       />
       {error ? (
         <Text

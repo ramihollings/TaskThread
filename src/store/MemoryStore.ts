@@ -23,7 +23,10 @@ import {makePersistable} from 'mobx-persist-store';
 
 import {isDatabaseDegraded} from '../database/setupHealth';
 import {buildMemoryIndex} from '../services/memory/memoryIndex';
-import {retrieveMemoryContext} from '../services/memory/retrieval';
+import {
+  retrieveMemoryContext,
+  type MemoryTokenCache,
+} from '../services/memory/retrieval';
 import {
   applyConsolidationOps,
   type ConsolidationOp,
@@ -77,6 +80,7 @@ export class MemoryStore {
   private lastBusyAt = 0;
   private queue: Promise<unknown> = Promise.resolve();
   private loadError: string | null = null;
+  private tokenCache: MemoryTokenCache = new Map();
 
   constructor(
     backend: MemoryBackend = new WatermelonMemoryBackend(),
@@ -84,7 +88,10 @@ export class MemoryStore {
   ) {
     this.backend = backend;
     this.runtime = runtime;
-    makeAutoObservable<this, 'queue'>(this, {queue: false});
+    makeAutoObservable<this, 'queue' | 'tokenCache'>(this, {
+      queue: false,
+      tokenCache: false,
+    });
     makePersistable(this, {
       name: 'MemoryStore',
       properties: [
@@ -122,7 +129,22 @@ export class MemoryStore {
       eligibleIds === undefined
         ? this.memories.filter(memory => isGlobalMemoryScope(memory.scope))
         : this.memories;
-    return retrieveMemoryContext(memories, query, {eligibleIds});
+    return retrieveMemoryContext(memories, query, {
+      eligibleIds,
+      tokenCache: this.tokenCache,
+    });
+  }
+
+  private pruneTokenCache(memories: MemoryRecord[]): void {
+    if (this.tokenCache.size === 0) {
+      return;
+    }
+    const activeIds = new Set(memories.map(memory => memory.id));
+    for (const id of this.tokenCache.keys()) {
+      if (!activeIds.has(id)) {
+        this.tokenCache.delete(id);
+      }
+    }
   }
 
   setCloudChatMemoryEnabled(value: boolean): void {
@@ -162,10 +184,12 @@ export class MemoryStore {
         this.memories = [];
         this.loaded = true;
       });
+      this.tokenCache.clear();
       return;
     }
     try {
       const memories = await this.backend.list();
+      this.pruneTokenCache(memories);
       runInAction(() => {
         this.memories = memories;
         this.loaded = true;
@@ -266,6 +290,7 @@ export class MemoryStore {
     return this.exclusive(async () => {
       await this.ensureLoaded();
       await this.backend.delete(id);
+      this.tokenCache.delete(id);
       runInAction(() => {
         this.memories = this.memories.filter(memory => memory.id !== id);
       });
@@ -403,6 +428,7 @@ export class MemoryStore {
 
       await this.backend.applyChanges(changes);
       const fresh = await this.backend.list();
+      this.pruneTokenCache(fresh);
       runInAction(() => {
         this.memories = fresh;
       });

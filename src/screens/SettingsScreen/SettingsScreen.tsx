@@ -605,7 +605,9 @@ export const SettingsScreen: React.FC = observer(() => {
                     </Text>
                     <TouchableOpacity
                       onPress={() => Linking.openURL(OPENCL_DOCS_URL)}
-                      style={styles.linkContainer}>
+                      hitSlop={{top: 8, bottom: 8, left: 4, right: 8}}
+                      style={styles.linkContainer}
+                      testID="opencl-docs-link">
                       <Text
                         variant="labelSmall"
                         style={[

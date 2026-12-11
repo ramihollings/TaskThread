@@ -313,7 +313,10 @@ export const ModelFileCard: FC<ModelFileCardProps> = observer(
                   </Text>
                 )}
                 {isModelInfoReady && warnings.length > 0 && (
-                  <Pressable onPress={handleWarningPress}>
+                  <Pressable
+                    onPress={handleWarningPress}
+                    hitSlop={{top: 4, bottom: 2, left: 4, right: 4}}
+                    testID="model-file-warning-chip">
                     <View style={styles.warningChip}>
                       <View
                         style={styles.warningIcon}

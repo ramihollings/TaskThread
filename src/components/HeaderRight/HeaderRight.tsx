@@ -147,7 +147,7 @@ export const HeaderRight: React.FC = observer(() => {
           t(l10n.settings.importSuccess, {count: count.toString()}),
         );
         // Refresh the chat sessions
-        await chatSessionStore.loadSessionList();
+        await chatSessionStore.loadSessionList({force: true});
       }
     } catch (error) {
       console.error('Error importing sessions:', error);

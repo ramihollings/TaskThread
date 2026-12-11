@@ -15,6 +15,7 @@
 import * as crypto from 'crypto';
 import {GoogleGenAI} from '@google/genai';
 import * as admin from 'firebase-admin';
+import * as logger from 'firebase-functions/logger';
 import {setGlobalOptions} from 'firebase-functions/v2';
 import {onDocumentCreated} from 'firebase-functions/v2/firestore';
 import {
@@ -57,25 +58,108 @@ function getRuntimeProjectId(): string {
   }
 }
 
+function isFirebaseEmulator(): boolean {
+  return (
+    process.env.FUNCTIONS_EMULATOR === 'true' ||
+    Boolean((process.env.FIREBASE_EMULATOR_HUB || '').trim())
+  );
+}
+
+function normalizeAllowedOrigin(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, '');
+  if (!trimmed) {
+    return '';
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      parsed.username ||
+      parsed.password ||
+      parsed.search ||
+      parsed.hash ||
+      parsed.pathname !== '/'
+    ) {
+      return '';
+    }
+    if (parsed.protocol === 'https:' && parsed.hostname) {
+      return parsed.origin;
+    }
+    if (
+      parsed.protocol === 'http:' &&
+      parsed.hostname === 'localhost' &&
+      isFirebaseEmulator()
+    ) {
+      return parsed.origin;
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
+
 export function getProjectHostingOrigin(): string {
   const explicit = (process.env.FIREBASE_HOSTING_ORIGIN || '').trim();
   if (explicit) {
-    return explicit.replace(/\/+$/, '');
+    const normalized = normalizeAllowedOrigin(explicit);
+    if (normalized) {
+      return normalized;
+    }
   }
-  const projectId = getRuntimeProjectId();
-  return projectId ? `https://${projectId}.web.app` : '';
+  const projectId = getRuntimeProjectId().trim();
+  if (projectId && /^[a-z0-9-]+$/i.test(projectId)) {
+    return normalizeAllowedOrigin(`https://${projectId}.web.app`);
+  }
+  return '';
 }
 
-export function getAllowedCorsOrigins(): Array<string | RegExp> {
-  const projectId = getRuntimeProjectId();
-  if (!projectId) {
-    return [/^https:\/\/[a-z0-9-]+\.(web\.app|firebaseapp\.com)$/];
+export function getAllowedCorsOrigins(): string[] | false {
+  const origins = new Set<string>();
+  const explicit = (process.env.FIREBASE_HOSTING_ORIGIN || '').trim();
+  if (explicit) {
+    const normalizedExplicit = normalizeAllowedOrigin(explicit);
+    if (normalizedExplicit) {
+      origins.add(normalizedExplicit);
+    } else {
+      logger.warn(
+        'Ignoring invalid FIREBASE_HOSTING_ORIGIN value; expected a valid https:// origin.',
+        {
+          component: 'cors',
+          emulator: isFirebaseEmulator(),
+        },
+      );
+    }
   }
-  return [
-    `https://${projectId}.web.app`,
-    `https://${projectId}.firebaseapp.com`,
-  ];
+
+  const projectId = getRuntimeProjectId().trim();
+  if (projectId && /^[a-z0-9-]+$/i.test(projectId)) {
+    const webAppOrigin = normalizeAllowedOrigin(`https://${projectId}.web.app`);
+    const firebaseAppOrigin = normalizeAllowedOrigin(
+      `https://${projectId}.firebaseapp.com`,
+    );
+    if (webAppOrigin) {
+      origins.add(webAppOrigin);
+    }
+    if (firebaseAppOrigin) {
+      origins.add(firebaseAppOrigin);
+    }
+  }
+
+  if (origins.size === 0) {
+    logger.warn(
+      'CORS fail-closed: no valid FIREBASE_HOSTING_ORIGIN or Firebase project ID configured; cross-origin browser requests will be rejected.',
+      {
+        component: 'cors',
+        hasExplicitHostingOrigin: Boolean(explicit),
+        emulator: isFirebaseEmulator(),
+      },
+    );
+    return false;
+  }
+
+  return Array.from(origins);
 }
+
+const allowedCorsOrigins = getAllowedCorsOrigins();
 
 class SecurityHttpError extends Error {
   constructor(
@@ -277,7 +361,7 @@ export function evaluateContentSafetyPayload(text: string): {
  * 1. Reporting Receiver (`/v1/reports`)
  */
 export const receiveReport = onRequest(
-  {cors: getAllowedCorsOrigins(), maxInstances: 2},
+  {cors: allowedCorsOrigins, maxInstances: 2},
   async (req, res) => {
     if (req.method !== 'POST') {
       res.status(405).json({accepted: false, error: 'Method not allowed'});
@@ -338,7 +422,7 @@ export const receiveReport = onRequest(
  * 2. Community Benchmark Receiver (`/v1/benchmarks`)
  */
 export const submitBenchmark = onRequest(
-  {cors: getAllowedCorsOrigins(), maxInstances: 2},
+  {cors: allowedCorsOrigins, maxInstances: 2},
   async (req, res) => {
     try {
       if (req.method === 'GET') {
@@ -404,7 +488,7 @@ export const submitBenchmark = onRequest(
  * 3. AI Content Safety & Prompt-Injection Evaluation (`/v1/moderation/evaluate`)
  */
 export const evaluateSafety = onRequest(
-  {cors: getAllowedCorsOrigins(), maxInstances: 2},
+  {cors: allowedCorsOrigins, maxInstances: 2},
   async (req, res) => {
     if (req.method !== 'POST') {
       res.status(405).json({error: 'Method not allowed'});
@@ -441,7 +525,7 @@ export const evaluateSafety = onRequest(
  * Enforces Firebase Auth or App Check whenever live GEMINI_API_KEY billing is enabled.
  */
 export const hybridAiGenerate = onRequest(
-  {cors: getAllowedCorsOrigins(), maxInstances: 3},
+  {cors: allowedCorsOrigins, maxInstances: 3},
   async (req, res) => {
     if (req.method !== 'POST') {
       res.status(405).json({error: 'Method not allowed'});
@@ -545,7 +629,7 @@ export const hybridAiGenerate = onRequest(
  * 4. Live Publishable & Collaborative Spaces API (`/v1/spaces/**`)
  */
 export const spacesApi = onRequest(
-  {cors: getAllowedCorsOrigins(), maxInstances: 3},
+  {cors: allowedCorsOrigins, maxInstances: 3},
   async (req, res) => {
     try {
       const isWrite = req.method === 'POST' || req.method === 'PUT';
@@ -649,7 +733,7 @@ export const spacesApi = onRequest(
  * 5. Thread Hub Marketplace API (`/v1/hub/**`)
  */
 export const hubApi = onRequest(
-  {cors: getAllowedCorsOrigins(), maxInstances: 3},
+  {cors: allowedCorsOrigins, maxInstances: 3},
   async (req, res) => {
     try {
       if (req.method === 'GET') {
@@ -689,16 +773,88 @@ export const hubApi = onRequest(
       }
 
       const item = req.body;
-      if (
-        !item ||
-        typeof item.title !== 'string' ||
-        typeof item.kind !== 'string'
-      ) {
+      const allowedKinds = ['thread', 'skill', 'pattern', 'space_template'];
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
         res.status(400).json({error: 'Invalid Hub item'});
         return;
       }
+      if (typeof item.kind !== 'string' || !allowedKinds.includes(item.kind)) {
+        res.status(400).json({error: 'Invalid Hub item kind'});
+        return;
+      }
+      if (typeof item.title !== 'string') {
+        res.status(400).json({error: 'Invalid Hub item title'});
+        return;
+      }
+      const title = item.title.trim();
+      if (title.length < 1 || title.length > 160) {
+        res
+          .status(400)
+          .json({error: 'Hub item title must be between 1 and 160 characters'});
+        return;
+      }
+      if (typeof item.description !== 'string') {
+        res.status(400).json({error: 'Invalid Hub item description'});
+        return;
+      }
+      const description = item.description.trim();
+      if (description.length < 1 || description.length > 2000) {
+        res.status(400).json({
+          error: 'Hub item description must be between 1 and 2000 characters',
+        });
+        return;
+      }
+      if (
+        item.id !== undefined &&
+        (typeof item.id !== 'string' ||
+          item.id.trim().length > 128 ||
+          item.id.includes('/'))
+      ) {
+        res.status(400).json({error: 'Invalid Hub item id'});
+        return;
+      }
+      if (
+        item.creatorName !== undefined &&
+        (typeof item.creatorName !== 'string' ||
+          item.creatorName.trim().length > 120)
+      ) {
+        res.status(400).json({error: 'Invalid Hub item creatorName'});
+        return;
+      }
+      if (
+        item.tags !== undefined &&
+        (!Array.isArray(item.tags) ||
+          item.tags.length > 12 ||
+          !item.tags.every((t: unknown) => typeof t === 'string'))
+      ) {
+        res
+          .status(400)
+          .json({error: 'Hub item tags must be a list of at most 12 strings'});
+        return;
+      }
+      if (
+        item.requiredTalents !== undefined &&
+        (!Array.isArray(item.requiredTalents) ||
+          item.requiredTalents.length > 20 ||
+          !item.requiredTalents.every((t: unknown) => typeof t === 'string'))
+      ) {
+        res.status(400).json({
+          error: 'Hub item requiredTalents must be a list of strings',
+        });
+        return;
+      }
+      if (
+        item.payload !== undefined &&
+        (typeof item.payload !== 'object' ||
+          item.payload === null ||
+          Array.isArray(item.payload))
+      ) {
+        res.status(400).json({error: 'Hub item payload must be an object'});
+        return;
+      }
+
       const safety = evaluateContentSafetyPayload(
-        `${item.title}\n${item.description ?? ''}\n${JSON.stringify(item.payload ?? {})}`,
+        `${title}\n${description}\n${JSON.stringify(item.payload ?? {})}`,
       );
       if (!safety.allowed) {
         res.status(422).json({error: safety.reason});
@@ -709,25 +865,79 @@ export const hubApi = onRequest(
           ? item.id.trim()
           : `hub_${Date.now().toString(36)}`;
       const existing = await db.collection('hub_items').doc(id).get();
+      const existingData = existing.exists ? existing.data() : undefined;
       if (
         existing.exists &&
-        existing.data()?.creatorId &&
-        existing.data()?.creatorId !== sec.uid
+        existingData?.creatorId &&
+        existingData.creatorId !== sec.uid
       ) {
         res
           .status(403)
           .json({error: 'Only the Hub item creator can update this entry'});
         return;
       }
+      if (existing.exists && existingData?.moderationStatus === 'flagged') {
+        res
+          .status(403)
+          .json({error: 'Flagged Hub items cannot be updated by creators'});
+        return;
+      }
+
+      const now = Date.now();
+      const preservedModerationStatus =
+        existing.exists &&
+        (existingData?.moderationStatus === 'approved' ||
+          existingData?.moderationStatus === 'pending')
+          ? existingData.moderationStatus
+          : 'pending';
+      const preservedInstallsCount =
+        existing.exists && typeof existingData?.installsCount === 'number'
+          ? existingData.installsCount
+          : 0;
+      const preservedAverageRating =
+        existing.exists && typeof existingData?.averageRating === 'number'
+          ? existingData.averageRating
+          : 0;
       const record = {
-        ...item,
         id,
         creatorId: sec.uid,
-        moderationStatus: 'approved',
-        installsCount: item.installsCount ?? 0,
-        averageRating: item.averageRating ?? 5.0,
-        createdAt: existing.data()?.createdAt ?? Date.now(),
-        updatedAt: Date.now(),
+        kind: item.kind,
+        title,
+        description,
+        creatorName:
+          typeof item.creatorName === 'string'
+            ? item.creatorName.trim()
+            : typeof existingData?.creatorName === 'string'
+              ? existingData.creatorName
+              : '',
+        tags:
+          item.tags !== undefined
+            ? item.tags.map((t: string) => t.trim())
+            : Array.isArray(existingData?.tags)
+              ? existingData.tags
+              : [],
+        requiredTalents:
+          item.requiredTalents !== undefined
+            ? item.requiredTalents.map((t: string) => t.trim())
+            : Array.isArray(existingData?.requiredTalents)
+              ? existingData.requiredTalents
+              : [],
+        payload:
+          item.payload !== undefined
+            ? item.payload
+            : existingData?.payload &&
+                typeof existingData.payload === 'object' &&
+                !Array.isArray(existingData.payload)
+              ? existingData.payload
+              : {},
+        moderationStatus: preservedModerationStatus,
+        installsCount: preservedInstallsCount,
+        averageRating: preservedAverageRating,
+        createdAt:
+          existing.exists && typeof existingData?.createdAt === 'number'
+            ? existingData.createdAt
+            : now,
+        updatedAt: now,
       };
       await db.collection('hub_items').doc(id).set(record, {merge: true});
       res.status(200).json({published: true, item: record});
@@ -745,7 +955,7 @@ export const hubApi = onRequest(
  * 6. Multiplayer Projects API (`/v1/projects/**`)
  */
 export const projectsApi = onRequest(
-  {cors: getAllowedCorsOrigins(), maxInstances: 3},
+  {cors: allowedCorsOrigins, maxInstances: 3},
   async (req, res) => {
     try {
       const isWrite = req.method === 'POST' || req.method === 'PUT';

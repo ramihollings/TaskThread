@@ -441,4 +441,53 @@ describe('workspace context integration', () => {
       }),
     ).rejects.toThrow(/project.*(available|removed|changed)/i);
   });
+
+  it('reuses memory retrieval across repeated prepareWorkspaceContext calls sharing a memo', async () => {
+    await mockMemories.addMemory({
+      kind: 'fact',
+      title: 'Care guide',
+      content: 'orchid watering details '.repeat(80),
+      pinnedToIndex: true,
+    });
+    const spy = jest.spyOn(mockMemories, 'memoryContextForChat');
+    const memo = {};
+
+    const first = await prepareWorkspaceContext({
+      query: 'orchid',
+      projectId: null,
+      documentIds: [],
+      isRemote: false,
+      maxContextChars: 4000,
+      memo,
+    });
+    const second = await prepareWorkspaceContext({
+      query: 'orchid',
+      projectId: null,
+      documentIds: [],
+      isRemote: false,
+      maxContextChars: 600,
+      memo,
+    });
+    const third = await prepareWorkspaceContext({
+      query: 'orchid',
+      projectId: null,
+      documentIds: [],
+      isRemote: false,
+      maxContextChars: 300,
+      memo,
+    });
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(first.snapshot.memories).toHaveLength(1);
+    expect(second.snapshot.memories).toHaveLength(1);
+    expect(
+      second.systemMessages.reduce((sum, m) => sum + m.content.length, 0),
+    ).toBeLessThanOrEqual(600);
+    expect(second.snapshot.memories[0].text.length).toBeLessThan(
+      first.snapshot.memories[0].text.length,
+    );
+    expect(
+      third.systemMessages.reduce((sum, m) => sum + m.content.length, 0),
+    ).toBeLessThanOrEqual(300);
+  });
 });
