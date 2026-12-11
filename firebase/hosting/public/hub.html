@@ -318,11 +318,18 @@
                   : 'Blocked: ' + (data.error || res.status);
               return;
             }
-            items.unshift(data.item);
-            render();
-            e.target.reset();
-            status.hidden = true;
-            closeTopLayer(publishDialog);
+            if (data.item && data.item.moderationStatus === 'approved') {
+              items.unshift(data.item);
+              render();
+              e.target.reset();
+              status.hidden = true;
+              closeTopLayer(publishDialog);
+            } else {
+              e.target.reset();
+              status.hidden = false;
+              status.textContent =
+                'Submitted for review. Your item will appear in Thread Hub once approved by a moderator.';
+            }
           } catch (err) {
             status.textContent = 'Error: ' + err.message;
           }

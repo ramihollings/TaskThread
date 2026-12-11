@@ -176,6 +176,40 @@ class ChatSessionRepository {
     return sessions as unknown as ChatSession[];
   }
 
+  // Get all sessions paired with their first completion settings record in two queries
+  async getAllSessionsWithSettings(): Promise<
+    Array<{
+      session: ChatSession;
+      completionSettings: CompletionSetting | null;
+    }>
+  > {
+    const sessions = (await database.collections
+      .get('chat_sessions')
+      .query()
+      .fetch()) as unknown as ChatSession[];
+
+    if (sessions.length === 0) {
+      return [];
+    }
+
+    const allSettings = (await database.collections
+      .get('completion_settings')
+      .query()
+      .fetch()) as unknown as CompletionSetting[];
+
+    const settingsBySessionId = new Map<string, CompletionSetting>();
+    for (const setting of allSettings) {
+      if (!settingsBySessionId.has(setting.sessionId)) {
+        settingsBySessionId.set(setting.sessionId, setting);
+      }
+    }
+
+    return sessions.map(session => ({
+      session,
+      completionSettings: settingsBySessionId.get(session.id) ?? null,
+    }));
+  }
+
   // Get a single session with its messages and settings
   async getSessionById(id: string): Promise<{
     session: ChatSession;
@@ -424,14 +458,19 @@ class ChatSessionRepository {
 
     await database.write(async () => {
       // Get the highest position
-      const messages = await database.collections
+      const [latestMessage] = await database.collections
         .get('messages')
-        .query(Q.where('session_id', sessionId))
+        .query(
+          Q.where('session_id', sessionId),
+          Q.sortBy('position', Q.desc),
+          Q.take(1),
+        )
         .fetch();
 
       // Calculate highest position - need to cast to any to access position property
-      const positions = messages.map(m => (m as any).position || 0);
-      const highestPosition = positions.length > 0 ? Math.max(...positions) : 0;
+      const highestPosition = latestMessage
+        ? (latestMessage as any).position || 0
+        : 0;
 
       // Extract author ID from User object
       const authorId = message.author.id;

@@ -14,17 +14,16 @@ import React, {
 } from 'react';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {BottomSheetModalMethods} from '@gorhom/bottom-sheet/lib/typescript/types';
-import {Text} from 'react-native-paper';
+import {Dimensions, Text, TouchableOpacity, View} from 'react-native';
 import {CloseIcon} from '../../assets/icons';
-import {useTheme} from '../../hooks';
 import {
   ModalSheetContainer,
   useModalContainment,
 } from '../../contexts/ModalContainmentContext';
 import {L10nContext} from '../../utils';
+import {useSuprTheme} from '../SuprSurface';
 import {styles} from './styles';
 import BottomSheetKeyboardAwareScrollView from './BottomSheetAwareScrollview';
-import {Dimensions, TouchableOpacity, View} from 'react-native';
 import {CustomBackdrop} from './CustomBackdrop';
 import {Actions} from './Actions';
 import {ThreadAvatar} from '../ThreadAvatar';
@@ -71,7 +70,7 @@ export const Sheet = forwardRef(
       return innerRef;
     }, [ref, innerRef]);
 
-    const theme = useTheme();
+    const supr = useSuprTheme();
     const l10n = useContext(L10nContext);
 
     useEffect(() => {
@@ -113,8 +112,8 @@ export const Sheet = forwardRef(
         backgroundStyle={[
           styles.background,
           {
-            backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.dividerChampagne,
+            backgroundColor: supr.colors.surface,
+            borderColor: supr.colors.border,
           },
         ]}
         snapPoints={snapPoints}
@@ -131,9 +130,13 @@ export const Sheet = forwardRef(
               <Text
                 accessibilityRole="header"
                 style={[
-                  theme.typography.titleL,
                   styles.title,
-                  {color: theme.colors.onSurface},
+                  {
+                    color: supr.colors.text,
+                    fontSize: supr.typography.sizes.lg.fontSize,
+                    lineHeight: supr.typography.sizes.lg.lineHeight,
+                    fontWeight: supr.typography.weights.semibold,
+                  },
                 ]}>
                 {title}
               </Text>
@@ -143,14 +146,18 @@ export const Sheet = forwardRef(
             <TouchableOpacity
               style={[
                 styles.closeBtn,
-                {backgroundColor: theme.colors.surfaceVariant},
+                {
+                  backgroundColor: supr.colors.surfaceRaised,
+                  borderWidth: supr.borderWidth.thin,
+                  borderColor: supr.colors.border,
+                },
               ]}
               onPress={onDismiss}
               hitSlop={10}
               testID="sheet-close-button"
               accessibilityLabel={l10n.common.close}
               accessibilityRole="button">
-              <CloseIcon stroke={theme.colors.primary} />
+              <CloseIcon stroke={supr.colors.brand} />
             </TouchableOpacity>
           )}
         </View>

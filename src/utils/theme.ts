@@ -140,7 +140,7 @@ export const buildTheme = ({
         color: tokens.colors.onSurface,
         fontSize: 12,
         lineHeight: 16,
-        opacity: 0.4,
+        opacity: 0.68,
       },
       emptyChatPlaceholderTextStyle: {
         color: tokens.colors.onSurface,
