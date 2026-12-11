@@ -24,8 +24,10 @@ import {privacyStore} from '../store/PrivacyStore';
 import {assertContentNetworkAllowed} from '../services/privacy/contentPolicy';
 import {chatContextDraft} from '../services/workspace/chatContext';
 import {
+  formatWorkspaceContext,
   prepareWorkspaceContext,
-  type WorkspaceContextMemo,
+  retrieveWorkspaceContext,
+  type RetrievedWorkspaceContext,
 } from '../services/workspace/prepareChatContext';
 import type {ChatContextSnapshot} from '../services/workspace/contextTypes';
 import {fitLocalWorkspaceContext} from '../services/workspace/contextBudget';
@@ -819,21 +821,27 @@ export const useChatSession = (
         assertSameTarget();
         return result.cleanCompletionParams;
       };
-      const workspaceMemo: WorkspaceContextMemo = {};
-      const buildWorkspace = async (maxContextChars: number) => {
-        const context = await prepareWorkspaceContext({
-          query: message.text,
-          projectId,
-          documentIds: selectedDocumentIds,
-          isRemote,
-          maxContextChars,
-          memo: workspaceMemo,
-        });
-        assertSameTarget();
-        return context;
-      };
       let workspace: Awaited<ReturnType<typeof prepareWorkspaceContext>>;
       if (!isRemote && modelStore.context) {
+        let retrievedPromise: Promise<RetrievedWorkspaceContext> | null = null;
+        const buildLocalWorkspace = async (maxContextChars: number) => {
+          if (!retrievedPromise) {
+            retrievedPromise = retrieveWorkspaceContext({
+              query: message.text,
+              projectId,
+              documentIds: selectedDocumentIds,
+              isRemote,
+            });
+          }
+          const retrieved = await retrievedPromise;
+          assertSameTarget();
+          const context = await formatWorkspaceContext(
+            retrieved,
+            maxContextChars,
+          );
+          assertSameTarget();
+          return context;
+        };
         const fitted = await fitLocalWorkspaceContext({
           context: modelStore.context,
           baseParams: await preview(null),
@@ -844,13 +852,20 @@ export const useChatSession = (
           maxContextChars: 20000,
           assertCurrent: assertSameTarget,
           buildCandidate: async maxChars => {
-            const value = await buildWorkspace(maxChars);
+            const value = await buildLocalWorkspace(maxChars);
             return {params: await preview(value), value};
           },
         });
         workspace = fitted.value;
       } else {
-        workspace = await buildWorkspace(20000);
+        workspace = await prepareWorkspaceContext({
+          query: message.text,
+          projectId,
+          documentIds: selectedDocumentIds,
+          isRemote,
+          maxContextChars: 20000,
+        });
+        assertSameTarget();
       }
       contextUsesMemory = isRemote && workspace.snapshot.memories.length > 0;
       if (contextUsesMemory) {
