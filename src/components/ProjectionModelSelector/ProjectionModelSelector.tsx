@@ -175,6 +175,8 @@ export const ProjectionModelSelector = observer(
         {compatibleModels.length > 1 && (
           <TouchableOpacity
             testID="projection-model-selector-header"
+            accessibilityRole="button"
+            accessibilityState={{expanded}}
             style={styles.header}
             onPress={toggleExpanded}
             activeOpacity={0.7}>
@@ -247,6 +249,7 @@ export const ProjectionModelSelector = observer(
                               <View style={styles.downloadedActions}>
                                 <IconButton
                                   testID="select-projection-model-button"
+                                  accessibilityRole="radio"
                                   size="s"
                                   accessibilityLabel={t(
                                     isSelected
@@ -332,6 +335,7 @@ export const ProjectionModelSelector = observer(
                           // Selection only for VisionDownloadSheet context
                           <IconButton
                             testID="select-projection-model-button"
+                            accessibilityRole="radio"
                             size="s"
                             accessibilityLabel={t(
                               isSelected

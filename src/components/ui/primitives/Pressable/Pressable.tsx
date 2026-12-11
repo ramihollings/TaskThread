@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 
 import {useTheme} from '../../../../hooks';
+import {warnIfNoA11yRole} from '../../types';
 
 import {createStateLayerStyle} from './styles';
 
@@ -45,17 +46,29 @@ export const Pressable: React.FC<PressablePrimitiveProps> = ({
   style,
   stateLayerColor,
   disabled,
+  accessibilityRole,
   children,
   ...rest
 }) => {
   const theme = useTheme();
   const overlayColor = stateLayerColor ?? theme.colors.onSurface;
   const isDisabled = disabled === true ? true : undefined;
+  const isInteractive =
+    Boolean(rest.onPress || rest.onLongPress || rest.onPressIn) &&
+    rest.accessible !== false;
+
+  if (isInteractive) {
+    warnIfNoA11yRole('Pressable', accessibilityRole);
+  }
+
+  const resolvedRole =
+    accessibilityRole ?? (rest.accessible === false ? undefined : 'button');
 
   return (
     <RNPressable
       {...rest}
       disabled={disabled}
+      accessibilityRole={resolvedRole}
       accessibilityState={{
         ...(rest.accessibilityState ?? {}),
         ...(isDisabled ? {disabled: true} : {}),

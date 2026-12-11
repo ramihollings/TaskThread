@@ -326,6 +326,8 @@ export const IncreaseContextSheet: React.FC<IncreaseContextSheetProps> =
                 </Text>
 
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{expanded: advancedOpen}}
                   onPress={() => setAdvancedOpen(o => !o)}
                   style={styles.advancedToggle}
                   testID="increase-context-advanced-toggle">

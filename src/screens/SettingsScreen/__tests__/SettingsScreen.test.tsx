@@ -1412,6 +1412,44 @@ describe('SettingsScreen', () => {
     });
   });
 
+  it('exposes accessibilityRole="link" on the Android OpenCL docs link', async () => {
+    const gpuSpy = jest
+      .spyOn(deviceCapabilities, 'checkGpuSupport')
+      .mockResolvedValue({isSupported: true});
+    const originalOS = Platform.OS;
+    const originalNGpuLayers = modelStore.contextInitParams.n_gpu_layers;
+    Object.defineProperty(Platform, 'OS', {
+      value: 'android',
+      configurable: true,
+    });
+    runInAction(() => {
+      modelStore.contextInitParams.n_gpu_layers = 16;
+    });
+
+    try {
+      const {getByRole} = render(<SettingsScreen />, {
+        withSafeArea: true,
+        withNavigation: true,
+      });
+
+      await waitFor(() => {
+        const link = getByRole('link');
+        expect(link).toBeTruthy();
+      });
+    } finally {
+      gpuSpy.mockRestore();
+      Object.defineProperty(Platform, 'OS', {
+        value: originalOS,
+        configurable: true,
+      });
+      act(() => {
+        runInAction(() => {
+          modelStore.contextInitParams.n_gpu_layers = originalNGpuLayers;
+        });
+      });
+    }
+  });
+
   it('exposes accessible switch roles, labels, hints, and context-size input label', () => {
     const {getByRole, getByLabelText} = render(<SettingsScreen />, {
       withSafeArea: true,

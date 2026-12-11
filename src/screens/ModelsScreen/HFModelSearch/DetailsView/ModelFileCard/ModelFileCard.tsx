@@ -314,6 +314,7 @@ export const ModelFileCard: FC<ModelFileCardProps> = observer(
                 )}
                 {isModelInfoReady && warnings.length > 0 && (
                   <Pressable
+                    accessibilityRole="button"
                     onPress={handleWarningPress}
                     hitSlop={{top: 4, bottom: 2, left: 4, right: 4}}
                     testID="model-file-warning-chip">

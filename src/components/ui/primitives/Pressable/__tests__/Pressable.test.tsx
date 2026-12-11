@@ -62,4 +62,29 @@ describe('Pressable primitive', () => {
     );
     expect(queryByTestId('ui-pressable-state-layer')).toBeNull();
   });
+
+  it('defaults accessibilityRole to button and warns in dev when interactive call sites omit role', () => {
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const {getByTestId} = render(
+      <Pressable testID="p" onPress={jest.fn()}>
+        <Text>x</Text>
+      </Pressable>,
+    );
+    expect(getByTestId('p').props.accessibilityRole).toBe('button');
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('[ui/Pressable]'),
+    );
+    warnSpy.mockRestore();
+  });
+
+  it('does not warn in dev when accessibilityRole is explicitly provided', () => {
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    render(
+      <Pressable testID="p" accessibilityRole="tab" onPress={jest.fn()}>
+        <Text>x</Text>
+      </Pressable>,
+    );
+    expect(warnSpy).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
 });

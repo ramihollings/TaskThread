@@ -163,4 +163,34 @@ describe('ThinkingBubble', () => {
     // Advance timers to trigger the auto-scroll
     jest.advanceTimersByTime(200);
   });
+
+  it('exposes button role, label, and expanded accessibilityState across states', () => {
+    const {getByRole} = renderThinkingBubble();
+
+    // Initial state: PARTIAL (expanded: true)
+    const button = getByRole('button', {
+      name: l10n.en.components.thinkingBubble.reasoning,
+    });
+    expect(button.props.accessibilityState).toEqual({expanded: true});
+
+    // Press 1: PARTIAL -> EXPANDED (still expanded: true)
+    fireEvent.press(button);
+    expect(
+      getByRole('button', {
+        name: l10n.en.components.thinkingBubble.reasoning,
+      }).props.accessibilityState,
+    ).toEqual({expanded: true});
+
+    // Press 2: EXPANDED -> COLLAPSED (expanded: false)
+    fireEvent.press(
+      getByRole('button', {
+        name: l10n.en.components.thinkingBubble.reasoning,
+      }),
+    );
+    expect(
+      getByRole('button', {
+        name: l10n.en.components.thinkingBubble.reasoning,
+      }).props.accessibilityState,
+    ).toEqual({expanded: false});
+  });
 });

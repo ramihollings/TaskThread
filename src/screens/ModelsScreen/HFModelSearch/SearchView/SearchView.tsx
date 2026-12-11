@@ -81,6 +81,7 @@ export const SearchView = observer(
           style={styles.resultCard}
           onPress={() => onModelSelect(item)}
           accessible={true}
+          accessibilityRole="button"
           accessibilityLabel={`${item.author} ${extractHFModelTitle(item.id)}`}
           testID={`hf-model-item-${item.id}`}>
           <View style={styles.resultHeading}>

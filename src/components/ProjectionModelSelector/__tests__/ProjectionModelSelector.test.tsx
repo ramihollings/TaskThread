@@ -377,5 +377,56 @@ describe('ProjectionModelSelector', () => {
         'proj-model-3',
       );
     });
+
+    it('exposes accessibility roles, states, and labels for header, radio selection, delete, and download actions', () => {
+      const notDownloadedModel = createModel({
+        id: 'proj-model-3',
+        name: 'Not Downloaded Model',
+        isDownloaded: false,
+        progress: 0,
+      });
+
+      const {getByTestId} = render(
+        <ProjectionModelSelector
+          model={{
+            ...mockModel,
+            defaultProjectionModel: mockProjectionModel1.id,
+          }}
+          context="search"
+          availableProjectionModels={[mockProjectionModel1, notDownloadedModel]}
+          showDownloadActions={true}
+          initialExpanded={true}
+        />,
+      );
+
+      const header = getByTestId('projection-model-selector-header');
+      expect(header.props.accessibilityRole).toBe('button');
+      expect(header.props.accessibilityState).toEqual({expanded: true});
+
+      const selectButton = getByTestId('select-projection-model-button');
+      expect(selectButton.props.accessibilityRole).toBe('radio');
+      expect(selectButton.props.accessibilityState).toEqual({selected: true});
+      expect(selectButton.props.accessibilityLabel).toContain(
+        mockProjectionModel1.name,
+      );
+
+      const deleteButton = getByTestId('delete-projection-model-button');
+      expect(deleteButton.props.accessibilityRole).toBe('button');
+      expect(deleteButton.props.accessibilityLabel).toContain(
+        mockProjectionModel1.name,
+      );
+
+      const downloadButton = getByTestId('download-projection-model-button');
+      expect(downloadButton.props.accessibilityRole).toBe('button');
+      expect(downloadButton.props.accessibilityLabel).toContain(
+        notDownloadedModel.name,
+      );
+
+      fireEvent.press(header);
+      expect(
+        getByTestId('projection-model-selector-header').props
+          .accessibilityState,
+      ).toEqual({expanded: false});
+    });
   });
 });

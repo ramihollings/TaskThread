@@ -77,21 +77,25 @@ export const ColorSection = observer(() => {
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.pickerContainer}>
-            {colorPairs.map(pair => (
-              <TouchableOpacity
-                key={pair.id}
-                onPress={() => onChange(pair.colors)}
-                hitSlop={5}
-                activeOpacity={0.7}>
-                <DualColorCircle
-                  colors={pair.colors}
-                  isSelected={
-                    value?.[0] === pair.colors[0] &&
-                    value?.[1] === pair.colors[1]
-                  }
-                />
-              </TouchableOpacity>
-            ))}
+            {colorPairs.map(pair => {
+              const isSelected =
+                value?.[0] === pair.colors[0] && value?.[1] === pair.colors[1];
+              return (
+                <TouchableOpacity
+                  key={pair.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{selected: isSelected}}
+                  accessibilityLabel={pair.id.replace(/-/g, ' ')}
+                  onPress={() => onChange(pair.colors)}
+                  hitSlop={5}
+                  activeOpacity={0.7}>
+                  <DualColorCircle
+                    colors={pair.colors}
+                    isSelected={isSelected}
+                  />
+                </TouchableOpacity>
+              );
+            })}
           </ScrollView>
         )}
       />

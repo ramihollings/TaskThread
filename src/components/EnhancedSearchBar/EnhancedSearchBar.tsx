@@ -171,6 +171,8 @@ export const EnhancedSearchBar = ({
         {/* Author Filter Button */}
         <TouchableOpacity
           testID="filter-button-author"
+          accessibilityRole="button"
+          accessibilityState={{expanded: activeFilterSheet === 'author'}}
           onPress={() => openFilterSheet('author')}
           style={[
             styles.filterDropdownButton,
@@ -198,6 +200,8 @@ export const EnhancedSearchBar = ({
         {/* Sort Filter Button */}
         <TouchableOpacity
           testID="filter-button-sort"
+          accessibilityRole="button"
+          accessibilityState={{expanded: activeFilterSheet === 'sort'}}
           onPress={() => openFilterSheet('sort')}
           style={[
             styles.filterDropdownButton,
@@ -273,6 +277,8 @@ export const EnhancedSearchBar = ({
             return (
               <TouchableOpacity
                 key={option.value}
+                accessibilityRole="radio"
+                accessibilityState={{selected: isSelected}}
                 onPress={() => handleSortFilterSelect(option.value)}
                 style={[
                   styles.filterOption,

@@ -156,6 +156,7 @@ export const UsageStats: React.FC<UsageStatsProps> = ({
         testID="memory-usage-touchable"
         accessibilityRole="button"
         accessibilityLabel={l10n.accessibility.memoryUsageStats}
+        accessibilityState={{expanded: showTooltip}}
         onPress={handlePress}>
         <View style={{width, height}}>
           <Svg testID="memory-usage-svg" width={width} height={height}>

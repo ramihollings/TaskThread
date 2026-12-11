@@ -48,4 +48,12 @@ describe('Dialog', () => {
 
     expect(queryByText('Test Dialog')).toBeNull();
   });
+
+  it('marks the keyboard-dismiss wrapper as accessible={false}', () => {
+    const {TouchableWithoutFeedback} = require('react-native');
+    const {UNSAFE_getByType} = render(<Dialog {...defaultProps} />);
+
+    const wrapper = UNSAFE_getByType(TouchableWithoutFeedback);
+    expect(wrapper.props.accessible).toBe(false);
+  });
 });

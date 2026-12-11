@@ -121,7 +121,13 @@ describe('SidebarContent Component', () => {
       expect(getByTestId('bulk-delete-button')).toBeTruthy();
 
       // Check for Select all row
-      expect(getByTestId('select-all-row')).toBeTruthy();
+      const selectAllRow = getByTestId('select-all-row');
+      expect(selectAllRow).toBeTruthy();
+      expect(selectAllRow.props.accessibilityRole).toBe('checkbox');
+      expect(selectAllRow.props.accessibilityState).toEqual({
+        checked: false,
+        disabled: false,
+      });
     });
 
     it('checkboxes appear next to sessions in selection mode', () => {

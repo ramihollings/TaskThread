@@ -427,6 +427,7 @@ export const Message = observer(
           }}
         />
         <Pressable
+          accessibilityRole="button"
           onLongPress={event => {
             ReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
             onMessageLongPress?.(excludeDerivedMessageProps(message), event);

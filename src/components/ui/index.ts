@@ -73,4 +73,7 @@ export type {ModalProps} from './Modal';
 export {Dialog} from './Dialog';
 export type {DialogProps} from './Dialog';
 
+export {SelectableRow} from './primitives/SelectableRow';
+export type {SelectableRowProps} from './primitives/SelectableRow';
+
 export type {CommonDSProps, WithRequiredA11yLabel} from './types';

@@ -168,7 +168,10 @@ export const DeviceInfoCard = ({onDeviceInfo, testId}: Props) => {
       testID={testId ?? 'device-info-card'}
       elevation={0}
       style={styles.deviceInfoCard}>
-      <TouchableOpacity onPress={() => setExpanded(!expanded)}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityState={{expanded}}
+        onPress={() => setExpanded(!expanded)}>
         <View style={styles.headerRow}>
           <View style={styles.headerContent}>
             <Text variant="titleSmall">

@@ -21,6 +21,7 @@ import type {Pal} from '../../types/pal';
 import {CloseIcon, SettingsIcon} from '../../assets/icons';
 import {IconButton} from '../ui';
 import {SkillsDisplay} from '../SkillsDisplay';
+import {SelectableRow} from '../ui/primitives/SelectableRow';
 
 type Tab = 'models' | 'pals';
 
@@ -138,6 +139,9 @@ export const ChatPalModelPickerSheet = observer(
     const renderTab = (tab: Tab, label: string, index: number) => (
       <Pressable
         key={tab}
+        accessibilityRole="tab"
+        accessibilityLabel={label}
+        accessibilityState={{selected: activeTab === tab}}
         style={[styles.tab, activeTab === tab && styles.activeTab]}
         onPress={() => handleTabPress(tab, index)}>
         <Text
@@ -181,9 +185,10 @@ export const ChatPalModelPickerSheet = observer(
         ? `${routerCloudTarget.serverName} · ${routerCloudTarget.remoteModelId}`
         : undefined;
       return (
-        <Pressable
+        <SelectableRow
           key="router-auto"
           testID="router-auto-row"
+          selected={isAuto}
           style={[styles.listItem, isAuto && styles.activeListItem]}
           onPress={handleAutoToggle}>
           <View style={styles.itemContent}>
@@ -211,7 +216,7 @@ export const ChatPalModelPickerSheet = observer(
                 : l10n.components.chatPalModelPickerSheet.autoNoCloud}
             </Text>
           </View>
-        </Pressable>
+        </SelectableRow>
       );
     }, [styles, routerMode, routerCloudTarget, handleAutoToggle, l10n]);
 
@@ -260,9 +265,10 @@ export const ChatPalModelPickerSheet = observer(
 
     const renderDisablePalItem = React.useCallback(() => {
       return (
-        <Pressable
+        <SelectableRow
           key="disable-pal"
           testID="no-thread-row"
+          selected={noActivePal}
           style={[styles.listItem, noActivePal && styles.activeListItem]}
           onPress={() => handlePalSelect(undefined)}>
           <CloseIcon
@@ -285,7 +291,7 @@ export const ChatPalModelPickerSheet = observer(
               {l10n.components.chatPalModelPickerSheet.disablePal}
             </Text>
           </View>
-        </Pressable>
+        </SelectableRow>
       );
     }, [
       styles,
@@ -305,8 +311,9 @@ export const ChatPalModelPickerSheet = observer(
           .flatMap(skill => skill.labelKey)
           .join(', ');
         return (
-          <Pressable
+          <SelectableRow
             key={model.id}
+            selected={isActiveModel}
             style={[styles.listItem, isActiveModel && styles.activeListItem]}
             onPress={() => handleModelSelect(model)}>
             <View style={styles.itemContent}>
@@ -319,7 +326,7 @@ export const ChatPalModelPickerSheet = observer(
               </Text>
               {modelSkills && <ObservedSkillsDisplay model={model} />}
             </View>
-          </Pressable>
+          </SelectableRow>
         );
       },
       [styles, handleModelSelect],
@@ -342,60 +349,61 @@ export const ChatPalModelPickerSheet = observer(
       (pal: (typeof palStore.pals)[0]) => {
         const isActivePal = pal.id === chatSessionStore.activePalId;
         return (
-          <Pressable
+          <View
             key={pal.id}
-            style={[styles.listItem, isActivePal && styles.activeListItem]}
-            onPress={() => handlePalSelect(pal)}>
-            <ThreadAvatar
-              size={36}
-              aiState="IDLE"
-              config={avatarConfig}
-              paused
-              testID={`thread-avatar-${pal.id}`}
-            />
-            <View style={styles.itemContent}>
-              <View style={styles.itemTextContent}>
-                <Text
-                  style={[
-                    styles.itemTitle,
-                    isActivePal && styles.activeItemTitle,
-                  ]}>
-                  {pal.name}
-                </Text>
-                <Text
-                  style={[
-                    styles.itemSubtitle,
-                    isActivePal && styles.activeItemSubtitle,
-                  ]}>
-                  {getCapabilityText(pal)}
-                </Text>
+            style={[styles.listItem, isActivePal && styles.activeListItem]}>
+            <SelectableRow
+              selected={isActivePal}
+              style={styles.palRowSelectable}
+              onPress={() => handlePalSelect(pal)}>
+              <ThreadAvatar
+                size={36}
+                aiState="IDLE"
+                config={avatarConfig}
+                paused
+                testID={`thread-avatar-${pal.id}`}
+              />
+              <View style={styles.itemContent}>
+                <View style={styles.itemTextContent}>
+                  <Text
+                    style={[
+                      styles.itemTitle,
+                      isActivePal && styles.activeItemTitle,
+                    ]}>
+                    {pal.name}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.itemSubtitle,
+                      isActivePal && styles.activeItemSubtitle,
+                    ]}>
+                    {getCapabilityText(pal)}
+                  </Text>
+                </View>
               </View>
-              {isActivePal && pal.type === 'local' && onPalSettingsSelect && (
-                <IconButton
-                  size="s"
-                  style={styles.settingsButton}
-                  accessibilityLabel={t(l10n.accessibility.openPalSettings, {
-                    name: pal.name,
-                  })}
-                  onPress={e => {
-                    e.stopPropagation();
-                    onPalSettingsSelect(pal);
-                  }}
-                  icon={
-                    <SettingsIcon
-                      width={16}
-                      height={16}
-                      stroke={
-                        isActivePal
-                          ? styles.activeItemTitle.color
-                          : styles.itemSubtitle.color
-                      }
-                    />
-                  }
-                />
-              )}
-            </View>
-          </Pressable>
+            </SelectableRow>
+            {isActivePal && pal.type === 'local' && onPalSettingsSelect && (
+              <IconButton
+                size="s"
+                style={styles.settingsButton}
+                accessibilityLabel={t(l10n.accessibility.openPalSettings, {
+                  name: pal.name,
+                })}
+                onPress={() => onPalSettingsSelect(pal)}
+                icon={
+                  <SettingsIcon
+                    width={16}
+                    height={16}
+                    stroke={
+                      isActivePal
+                        ? styles.activeItemTitle.color
+                        : styles.itemSubtitle.color
+                    }
+                  />
+                }
+              />
+            )}
+          </View>
         );
       },
       [
@@ -403,6 +411,7 @@ export const ChatPalModelPickerSheet = observer(
         l10n.accessibility.openPalSettings,
         styles.listItem,
         styles.activeListItem,
+        styles.palRowSelectable,
         styles.itemContent,
         styles.itemTextContent,
         styles.settingsButton,

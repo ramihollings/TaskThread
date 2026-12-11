@@ -108,6 +108,7 @@ export const SkillsDisplay: React.FC<SkillsDisplayProps> = ({
         {isClickable ? (
           <TouchableOpacity
             testID="vision-skill-touchable"
+            accessibilityRole="button"
             onPress={onVisionPress}
             style={styles.skillTouchable}
             hitSlop={{top: 6, bottom: 6, left: 2, right: 2}}
@@ -121,6 +122,7 @@ export const SkillsDisplay: React.FC<SkillsDisplayProps> = ({
         {showWarning && (
           <TouchableOpacity
             testID="projection-warning-badge"
+            accessibilityRole="button"
             onPress={onProjectionWarningPress}
             style={styles.warningBadge}
             hitSlop={{top: 6, bottom: 6, left: 2, right: 2}}
@@ -173,6 +175,10 @@ export const SkillsDisplay: React.FC<SkillsDisplayProps> = ({
 
   return (
     <TouchableOpacity
+      accessible={Boolean(model.supportsMultimodal && onVisionPress)}
+      accessibilityRole={
+        model.supportsMultimodal && onVisionPress ? 'button' : 'none'
+      }
       style={styles.container}
       onPress={model.supportsMultimodal ? onVisionPress : undefined}
       activeOpacity={model.supportsMultimodal ? 0.7 : 1}>

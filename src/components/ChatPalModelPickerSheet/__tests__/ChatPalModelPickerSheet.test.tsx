@@ -3,11 +3,11 @@ import {render, fireEvent, waitFor} from '@testing-library/react-native';
 import {Alert, Keyboard} from 'react-native';
 
 import {ChatPalModelPickerSheet} from '../ChatPalModelPickerSheet';
-import {modelStore, chatSessionStore} from '../../../store';
+import {modelStore, palStore, chatSessionStore} from '../../../store';
 import {routerStore} from '../../../store/RouterStore';
 import {user} from '../../../../jest/fixtures';
 import {UserContext, L10nContext} from '../../../utils';
-import {l10n} from '../../../locales';
+import {l10n, t} from '../../../locales';
 
 // Mock stores
 jest.mock('../../../store', () => ({
@@ -428,6 +428,77 @@ describe('ChatPalModelPickerSheet', () => {
         'session-1',
         'manual',
       );
+    });
+
+    it('exposes tab role/state, selectable row selected state, and labeled settings button', () => {
+      (routerStore.routerModeFor as jest.Mock).mockReturnValue('auto');
+      const originalActivePalId = chatSessionStore.activePalId;
+      const originalPalType = (palStore.pals[0] as any)?.type;
+      if (palStore.pals[0]) {
+        (palStore.pals[0] as any).type = 'local';
+      }
+      (chatSessionStore as any).activePalId = palStore.pals[0]?.id;
+      const onPalSettingsSelect = jest.fn();
+      try {
+        const {getAllByRole, getByTestId, getByLabelText} = render(
+          <UserContext.Provider value={user}>
+            <L10nContext.Provider value={l10n.en}>
+              <ChatPalModelPickerSheet
+                {...defaultProps}
+                onPalSettingsSelect={onPalSettingsSelect}
+              />
+            </L10nContext.Provider>
+          </UserContext.Provider>,
+        );
+
+        const tabs = getAllByRole('tab');
+        expect(tabs).toHaveLength(2);
+        const initialFirstSelected = tabs[0].props.accessibilityState.selected;
+        expect(tabs[0].props.accessibilityState).toMatchObject({
+          selected: initialFirstSelected,
+        });
+        expect(tabs[1].props.accessibilityState).toMatchObject({
+          selected: !initialFirstSelected,
+        });
+
+        const inactiveTab = initialFirstSelected ? tabs[1] : tabs[0];
+        fireEvent.press(inactiveTab);
+        const updatedTabs = getAllByRole('tab');
+        expect(updatedTabs[0].props.accessibilityState).toMatchObject({
+          selected: !initialFirstSelected,
+        });
+        expect(updatedTabs[1].props.accessibilityState).toMatchObject({
+          selected: initialFirstSelected,
+        });
+
+        const autoRow = getByTestId('router-auto-row');
+        expect(autoRow.props.accessibilityRole).toBe('button');
+        expect(autoRow.props.accessibilityState).toMatchObject({
+          selected: true,
+        });
+
+        const noThreadRow = getByTestId('no-thread-row');
+        expect(noThreadRow.props.accessibilityRole).toBe('button');
+        expect(noThreadRow.props.accessibilityState).toMatchObject({
+          selected: false,
+        });
+
+        if (palStore.pals[0]) {
+          const settingsBtn = getByLabelText(
+            t(l10n.en.accessibility.openPalSettings, {
+              name: palStore.pals[0].name,
+            }),
+          );
+          expect(settingsBtn.props.accessibilityRole).toBe('button');
+          fireEvent.press(settingsBtn);
+          expect(onPalSettingsSelect).toHaveBeenCalledWith(palStore.pals[0]);
+        }
+      } finally {
+        (chatSessionStore as any).activePalId = originalActivePalId;
+        if (palStore.pals[0]) {
+          (palStore.pals[0] as any).type = originalPalType;
+        }
+      }
     });
   });
 });

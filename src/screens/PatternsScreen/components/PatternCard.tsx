@@ -21,6 +21,7 @@ export const PatternCard: React.FC<PatternCardProps> = observer(
 
     return (
       <TouchableOpacity
+        accessibilityRole="button"
         style={styles.cardWrapper}
         onPress={onPress}
         activeOpacity={0.7}
