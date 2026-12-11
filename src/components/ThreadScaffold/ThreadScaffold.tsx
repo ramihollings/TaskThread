@@ -129,13 +129,26 @@ export const ThreadPage: React.FC<ThreadPageProps> = ({
 
 export const ThreadSection: React.FC<{
   title?: string;
+  titleVariant?: 'default' | 'compact';
   description?: string;
   trailing?: React.ReactNode;
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   index?: number;
-}> = ({title, description, trailing, children, style, index = 0}) => {
+}> = ({
+  title,
+  titleVariant = 'default',
+  description,
+  trailing,
+  children,
+  style,
+  index = 0,
+}) => {
   const supr = useSuprTheme();
+  const titleSize =
+    titleVariant === 'compact'
+      ? supr.typography.sizes.sm
+      : supr.typography.sizes.lg;
   return (
     <Animated.View
       entering={suprSectionEntering(index)}
@@ -158,8 +171,8 @@ export const ThreadSection: React.FC<{
                 accessibilityRole="header"
                 style={{
                   color: supr.colors.text,
-                  fontSize: supr.typography.sizes.lg.fontSize,
-                  lineHeight: supr.typography.sizes.lg.lineHeight,
+                  fontSize: titleSize.fontSize,
+                  lineHeight: titleSize.lineHeight,
                   fontWeight: supr.typography.weights.semibold,
                 }}>
                 {title}

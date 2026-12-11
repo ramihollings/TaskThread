@@ -421,7 +421,7 @@ export const ModelsScreen: React.FC = observer(() => {
                   <Text variant="labelMedium" style={styles.eyebrow}>
                     POWERING YOUR THREAD
                   </Text>
-                  <Text variant="titleLarge">
+                  <Text accessibilityRole="header" variant="titleLarge">
                     {modelStore.activeModel?.name || 'Choose a model to begin'}
                   </Text>
                   <Text style={styles.supporting}>
@@ -503,7 +503,10 @@ export const ModelsScreen: React.FC = observer(() => {
               </View>
             </ThreadSection>
             <CatalogPanel />
-            <Text variant="titleMedium" style={styles.inventoryTitle}>
+            <Text
+              accessibilityRole="header"
+              variant="titleMedium"
+              style={styles.inventoryTitle}>
               Your inventory
             </Text>
           </View>

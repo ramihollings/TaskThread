@@ -1114,7 +1114,11 @@ export const TestCompletionScreen: React.FC = observer(() => {
                 <>
                   {result.formattedPrompt && (
                     <>
-                      <Text style={styles.sectionTitle}>Formatted Prompt:</Text>
+                      <Text
+                        accessibilityRole="header"
+                        style={styles.sectionTitle}>
+                        Formatted Prompt:
+                      </Text>
                       <Text style={styles.codeBlock}>
                         {result.formattedPrompt}
                       </Text>
@@ -1124,7 +1128,9 @@ export const TestCompletionScreen: React.FC = observer(() => {
 
                   {result.inputParams && (
                     <>
-                      <Text style={styles.sectionTitle}>
+                      <Text
+                        accessibilityRole="header"
+                        style={styles.sectionTitle}>
                         Input (request params):
                       </Text>
                       <Text style={styles.codeBlock}>
@@ -1134,13 +1140,17 @@ export const TestCompletionScreen: React.FC = observer(() => {
                     </>
                   )}
 
-                  <Text style={styles.sectionTitle}>Result:</Text>
+                  <Text accessibilityRole="header" style={styles.sectionTitle}>
+                    Result:
+                  </Text>
                   <Text style={styles.resultText}>{result.text}</Text>
 
                   {result.rawOutput && (
                     <>
                       <Divider style={styles.divider} />
-                      <Text style={styles.sectionTitle}>
+                      <Text
+                        accessibilityRole="header"
+                        style={styles.sectionTitle}>
                         Raw Output (full result):
                       </Text>
                       <Text style={styles.codeBlock}>
@@ -1152,7 +1162,9 @@ export const TestCompletionScreen: React.FC = observer(() => {
                   {result.rawResult && (
                     <>
                       <Divider style={styles.divider} />
-                      <Text style={styles.sectionTitle}>
+                      <Text
+                        accessibilityRole="header"
+                        style={styles.sectionTitle}>
                         Raw Formatted Chat Result:
                       </Text>
                       <Text style={styles.codeBlock}>
@@ -1166,7 +1178,9 @@ export const TestCompletionScreen: React.FC = observer(() => {
                     textCompletionMethod === 'formatted' && (
                       <>
                         <Divider style={styles.divider} />
-                        <Text style={styles.sectionTitle}>
+                        <Text
+                          accessibilityRole="header"
+                          style={styles.sectionTitle}>
                           Formatted Chat Details:
                         </Text>
                         <Text style={styles.codeBlock}>
@@ -1178,7 +1192,11 @@ export const TestCompletionScreen: React.FC = observer(() => {
                   {result.toolCalls && (
                     <>
                       <Divider style={styles.divider} />
-                      <Text style={styles.sectionTitle}>Tool Calls:</Text>
+                      <Text
+                        accessibilityRole="header"
+                        style={styles.sectionTitle}>
+                        Tool Calls:
+                      </Text>
                       <Text style={styles.codeBlock}>
                         {JSON.stringify(result.toolCalls, null, 2)}
                       </Text>
@@ -1188,7 +1206,11 @@ export const TestCompletionScreen: React.FC = observer(() => {
                   {result.timings && (
                     <>
                       <Divider style={styles.divider} />
-                      <Text style={styles.sectionTitle}>Timings:</Text>
+                      <Text
+                        accessibilityRole="header"
+                        style={styles.sectionTitle}>
+                        Timings:
+                      </Text>
                       <Text style={styles.codeBlock}>
                         {JSON.stringify(result.timings, null, 2)}
                       </Text>
@@ -1225,7 +1247,9 @@ export const TestCompletionScreen: React.FC = observer(() => {
                 </Text>
               ) : (
                 <>
-                  <Text style={styles.optionsHeader}>Test type</Text>
+                  <Text accessibilityRole="header" style={styles.optionsHeader}>
+                    Test type
+                  </Text>
                   <RadioButton.Group
                     value={selectedTest}
                     onValueChange={v => setSelectedTest(v as TestId)}>

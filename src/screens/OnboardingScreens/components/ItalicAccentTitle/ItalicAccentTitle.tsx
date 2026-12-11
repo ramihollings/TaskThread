@@ -37,8 +37,16 @@ export const ItalicAccentTitle: React.FC<ItalicAccentTitleProps> = ({
   const accentLineIdx = accent
     ? lines.findIndex(line => line.includes(accent))
     : -1;
+  const accessibleTitle = lines
+    .map(line => line.trim())
+    .filter(Boolean)
+    .join(' ');
   return (
-    <View style={styles.root}>
+    <View
+      style={styles.root}
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel={accessibleTitle}>
       {lines.map((line, i) => {
         if (!accent) {
           return (

@@ -112,6 +112,7 @@ export const Sheet = forwardRef(
             <View style={styles.identity}>
               <ThreadAvatar size={28} paused />
               <Text
+                accessibilityRole="header"
                 style={[
                   theme.typography.titleL,
                   styles.title,

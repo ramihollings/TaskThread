@@ -42,14 +42,17 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <View
       testID={testID}
-      accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
       style={[styles.root, centerLayout && styles.rootCenter, style]}>
       {leading ? <View style={styles.leadingSlot}>{leading}</View> : null}
       <View
         style={centerLayout ? styles.titleColumnCenter : styles.titleColumn}>
-        {title ? <Text style={styles.title}>{title}</Text> : null}
+        {title ? (
+          <Text accessibilityRole={accessibilityRole} style={styles.title}>
+            {title}
+          </Text>
+        ) : null}
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
       {trailing ? <View style={styles.trailingSlot}>{trailing}</View> : null}

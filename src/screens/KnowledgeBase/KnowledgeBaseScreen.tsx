@@ -1,5 +1,5 @@
 import * as React from 'react';
-import {TextInput, TouchableOpacity, View} from 'react-native';
+import {Pressable, TextInput, TouchableOpacity, View} from 'react-native';
 import {Button, Icon, Text} from 'react-native-paper';
 import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
@@ -56,7 +56,9 @@ export const KnowledgeBaseScreen: React.FC<KnowledgeBaseScreenProps> = ({
         <View style={styles.helpIntro}>
           <ThreadAvatar size={72} paused />
           <View style={styles.helpIntroCopy}>
-            <Text variant="titleMedium">Find your next step</Text>
+            <Text accessibilityRole="header" variant="titleMedium">
+              Find your next step
+            </Text>
             <Text style={styles.intro}>
               Search a question or browse a topic below.
             </Text>
@@ -110,13 +112,22 @@ export const KnowledgeBaseScreen: React.FC<KnowledgeBaseScreenProps> = ({
             const open = openId === article.id;
             return (
               <ThreadSection key={article.id}>
+                <Text style={styles.category}>{article.category}</Text>
+                <Pressable accessible={false} onPress={() => toggle(article)}>
+                  <Text accessibilityRole="header" style={styles.articleTitle}>
+                    {article.title}
+                  </Text>
+                </Pressable>
                 <TouchableOpacity
                   testID={`kb-article-${article.id}`}
                   onPress={() => toggle(article)}
                   accessibilityRole="button"
+                  accessibilityLabel={
+                    open
+                      ? `Close article ${article.title}`
+                      : `Read article ${article.title}`
+                  }
                   accessibilityState={{expanded: open}}>
-                  <Text style={styles.category}>{article.category}</Text>
-                  <Text style={styles.articleTitle}>{article.title}</Text>
                   <View style={styles.articleAction}>
                     <Text style={styles.chevron}>
                       {open ? 'Close article' : 'Read article'}

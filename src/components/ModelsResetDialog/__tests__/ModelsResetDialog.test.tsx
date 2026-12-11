@@ -27,10 +27,10 @@ describe('ModelsResetDialog', () => {
     // Check if dialog is rendered
     expect(getByTestId('reset-dialog')).toBeTruthy();
 
-    // Check if title is rendered
-    expect(
-      getByText(l10n.en.components.modelsResetDialog.confirmReset),
-    ).toBeTruthy();
+    // Check if title is rendered with heading semantics
+    const title = getByText(l10n.en.components.modelsResetDialog.confirmReset);
+    expect(title).toBeTruthy();
+    expect(title.props.accessibilityRole).toBe('header');
 
     // Check if buttons are rendered
     expect(getByTestId('cancel-reset-button')).toBeTruthy();

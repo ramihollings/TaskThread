@@ -22,9 +22,11 @@ describe('Dialog', () => {
   };
 
   it('renders dialog with title and content', () => {
-    const {getByText} = render(<Dialog {...defaultProps} />);
+    const {getByRole, getByText} = render(<Dialog {...defaultProps} />);
 
     expect(getByText('Test Dialog')).toBeDefined();
+    expect(getByText('Test Dialog').props.accessibilityRole).toBe('header');
+    expect(getByRole('header', {name: 'Test Dialog'})).toBeDefined();
     expect(getByText('Dialog content')).toBeDefined();
   });
 

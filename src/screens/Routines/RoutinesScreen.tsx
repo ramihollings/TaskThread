@@ -220,7 +220,9 @@ export const RoutinesScreen: React.FC = observer(() => {
                 {item.steps.length} steps · updated{' '}
                 {formatUpdatedAt(item.updatedAt)}
               </Text>
-              <Text variant="titleLarge">{item.name}</Text>
+              <Text accessibilityRole="header" variant="titleLarge">
+                {item.name}
+              </Text>
             </View>
             <View style={styles.cardHeaderActions}>
               <IconButton
@@ -318,7 +320,7 @@ export const RoutinesScreen: React.FC = observer(() => {
                   </Button>
                 </View>
               </ThreadSection>
-              <Text variant="titleMedium">
+              <Text accessibilityRole="header" variant="titleMedium">
                 Saved routines · {routines.length}
               </Text>
             </View>

@@ -27,6 +27,10 @@ export const SettingsGroup: React.FC<{
       setHasOpened(true);
     }
   }, [open]);
+  const handleToggle = () => {
+    onToggle?.();
+    setExpanded(!expanded);
+  };
   return (
     <View
       style={!matches && styles.hidden}
@@ -34,30 +38,35 @@ export const SettingsGroup: React.FC<{
       importantForAccessibility={matches ? 'auto' : 'no-hide-descendants'}>
       <ThreadSection>
         <View testID={testID}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{expanded: open}}
-            accessibilityLabel={title}
-            testID={`settings-group-${groupId}`}
-            style={styles.heading}
-            onPress={() => {
-              onToggle?.();
-              setExpanded(!expanded);
-            }}>
-            <View style={styles.copy}>
-              <Text variant="titleMedium">{title}</Text>
+          <View style={styles.heading}>
+            <Pressable
+              accessible={false}
+              style={styles.copy}
+              onPress={handleToggle}>
+              <Text accessibilityRole="header" variant="titleMedium">
+                {title}
+              </Text>
               {!open ? (
                 <Text style={{color: theme.colors.textSecondary}}>
                   Tap to configure
                 </Text>
               ) : null}
-            </View>
-            <Icon
-              source={open ? 'minus' : 'plus'}
-              size={20}
-              color={theme.colors.champagne}
-            />
-          </Pressable>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{expanded: open}}
+              accessibilityLabel={title}
+              testID={`settings-group-${groupId}`}
+              hitSlop={12}
+              style={styles.toggle}
+              onPress={handleToggle}>
+              <Icon
+                source={open ? 'minus' : 'plus'}
+                size={20}
+                color={theme.colors.champagne}
+              />
+            </Pressable>
+          </View>
           {open || hasOpened ? (
             <View
               testID={`settings-content-${groupId}`}
@@ -75,6 +84,12 @@ export const SettingsGroup: React.FC<{
 const styles = StyleSheet.create({
   heading: {flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 44},
   copy: {flex: 1, gap: 4},
+  toggle: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
   content: {paddingTop: 16},
   hidden: {display: 'none'},
 });

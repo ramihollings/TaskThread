@@ -37,6 +37,7 @@ export const ChatHeaderTitle: React.FC = observer(() => {
       />
       <View style={styles.container}>
         <Text
+          accessibilityRole="header"
           numberOfLines={1}
           variant="titleMedium"
           style={{color: theme.colors.onSurface}}>

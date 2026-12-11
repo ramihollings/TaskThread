@@ -389,7 +389,9 @@ export const SettingsScreen: React.FC = observer(() => {
             <View style={styles.personalSummary}>
               <ThreadAvatar size={88} paused />
               <View style={styles.personalCopy}>
-                <Text variant="titleLarge">Your personal Thread</Text>
+                <Text accessibilityRole="header" variant="titleLarge">
+                  Your personal Thread
+                </Text>
                 <Text style={styles.textDescription}>
                   {patternStore.isPro ? 'Task Thread Pro' : 'Task Thread'} ·
                   preferences saved on this device
