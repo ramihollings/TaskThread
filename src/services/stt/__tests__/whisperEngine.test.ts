@@ -1,4 +1,8 @@
-import {WhisperEngine, pcmChunksToFloat32} from '../whisperEngine';
+import {
+  WhisperEngine,
+  computePcmRmsAmplitude,
+  pcmChunksToFloat32,
+} from '../whisperEngine';
 import {WHISPER_MODEL_BYTES, WHISPER_MODEL_SHA256} from '../constants';
 
 function int16Chunk(values: number[]): Uint8Array {
@@ -27,6 +31,26 @@ describe('pcmChunksToFloat32', () => {
   it('drops a trailing odd byte', () => {
     const out = pcmChunksToFloat32([new Uint8Array([1])]);
     expect(out.length).toBe(0);
+  });
+});
+
+describe('computePcmRmsAmplitude', () => {
+  it('returns 0 for empty, odd-byte, or silent PCM chunks', () => {
+    expect(computePcmRmsAmplitude(new Uint8Array([]))).toBe(0);
+    expect(computePcmRmsAmplitude(new Uint8Array([42]))).toBe(0);
+    expect(computePcmRmsAmplitude(int16Chunk([0, 0, 0, 0]))).toBe(0);
+  });
+
+  it('computes normalized RMS amplitude in [0, 1]', () => {
+    expect(computePcmRmsAmplitude(int16Chunk([16384, -16384]))).toBeCloseTo(
+      0.5,
+      4,
+    );
+    expect(computePcmRmsAmplitude(int16Chunk([-32768, -32768]))).toBe(1);
+    expect(computePcmRmsAmplitude(int16Chunk([32767, -32767]))).toBeCloseTo(
+      32767 / 32768,
+      4,
+    );
   });
 });
 
@@ -232,5 +256,32 @@ describe('WhisperEngine', () => {
     expect(mockContext.transcribeData).not.toHaveBeenCalled();
     expect(mockContext.release).toHaveBeenCalled();
     expect(engine.isCapturing()).toBe(false);
+  });
+
+  it('emits throttled RMS amplitude updates during capture', async () => {
+    let dataCallback: (data: {data: Uint8Array}) => void = () => {};
+    mockStream.onData.mockImplementation((cb: any) => {
+      dataCallback = cb;
+    });
+    const onAmplitude = jest.fn();
+    await engine.startCapture(undefined, onAmplitude);
+
+    const start = Date.now();
+    dataCallback({data: int16Chunk([16384, -16384])});
+    expect(onAmplitude).toHaveBeenCalledTimes(1);
+    expect(onAmplitude).toHaveBeenLastCalledWith(0.5);
+
+    // Within throttle window (40ms later): suppressed.
+    jest.setSystemTime(start + 40);
+    dataCallback({data: int16Chunk([32767, -32767])});
+    expect(onAmplitude).toHaveBeenCalledTimes(1);
+
+    // Past throttle window (90ms later): emitted.
+    jest.setSystemTime(start + 90);
+    dataCallback({data: int16Chunk([-32768, -32768])});
+    expect(onAmplitude).toHaveBeenCalledTimes(2);
+    expect(onAmplitude).toHaveBeenLastCalledWith(1);
+
+    await engine.cancelCapture();
   });
 });

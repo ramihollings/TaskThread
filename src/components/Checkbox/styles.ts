@@ -7,6 +7,9 @@ export const createStyles = (theme: Theme) =>
     container: {
       flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'center',
+      minWidth: 24,
+      minHeight: 24,
       gap: 8,
     },
     checkbox: {

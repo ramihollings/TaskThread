@@ -1,13 +1,29 @@
 import React, {useContext, useEffect, useMemo, useRef, useState} from 'react';
-import {Alert, Modal, ScrollView, StyleSheet, View} from 'react-native';
-import {Button, Chip, IconButton, Text, TextInput} from 'react-native-paper';
+import {
+  Alert,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
 import {observer} from 'mobx-react-lite';
-import {useTheme} from '../../hooks';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+
 import {L10nContext} from '../../utils';
 import {AccessibleActivityIndicator} from '../../components/AccessibleActivityIndicator';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
+import {
+  SuprButton,
+  SuprCard,
+  SuprChip,
+  SuprInput,
+  useSuprTheme,
+} from '../../components/SuprSurface';
+import {Sheet} from '../../components/Sheet';
 import {ProjectPicker} from '../../components/ProjectPicker';
 import {workspaceStore, type WorkspaceStore} from '../../store/WorkspaceStore';
 import {threadHubStore} from '../../store/ThreadHubStore';
@@ -49,7 +65,7 @@ const WorkspaceEditor: React.FC<{
   onClose: () => void;
   children: React.ReactNode;
 }> = ({title, busy, error, onClose, children}) => {
-  const theme = useTheme();
+  const supr = useSuprTheme();
   return (
     <Modal
       visible
@@ -60,26 +76,51 @@ const WorkspaceEditor: React.FC<{
         }
       }}>
       <SafeAreaView
-        style={[styles.root, {backgroundColor: theme.colors.background}]}>
-        <View style={styles.editorHeader}>
+        style={[styles.root, {backgroundColor: supr.colors.background}]}>
+        <View
+          style={[
+            styles.editorHeader,
+            {borderBottomColor: supr.colors.border},
+          ]}>
           <Text
-            variant="headlineSmall"
             accessibilityRole="header"
-            style={styles.taskTitle}>
+            style={[
+              styles.taskTitle,
+              {
+                color: supr.colors.text,
+                fontSize: supr.typography.sizes.xl.fontSize,
+                lineHeight: supr.typography.sizes.xl.lineHeight,
+                fontWeight: supr.typography.weights.bold,
+              },
+            ]}>
             {title}
           </Text>
-          <IconButton
-            icon="close"
+          <Pressable
+            accessibilityRole="button"
             accessibilityLabel="Close editor"
             disabled={busy}
             onPress={onClose}
-          />
+            style={[
+              styles.iconCircle,
+              {
+                backgroundColor: supr.colors.surfaceRaised,
+                borderColor: supr.colors.border,
+              },
+            ]}>
+            <Icon name="close" size={18} color={supr.colors.text} />
+          </Pressable>
         </View>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.editorContent}>
           {error ? (
-            <Text accessibilityRole="alert" style={{color: theme.colors.error}}>
+            <Text
+              accessibilityRole="alert"
+              style={{
+                color: supr.colors.danger,
+                fontSize: supr.typography.sizes.sm.fontSize,
+                lineHeight: supr.typography.sizes.sm.lineHeight,
+              }}>
               {error}
             </Text>
           ) : null}
@@ -93,7 +134,7 @@ const WorkspaceEditor: React.FC<{
 /** Local projects connect existing sources; the underlying records keep their own homes. */
 export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
   ({route, onOpenResource, store = workspaceStore}) => {
-    const theme = useTheme();
+    const supr = useSuprTheme();
     const l10n = useContext(L10nContext);
     const navigation = useNavigation<any>();
     const [selection, setSelection] = useState<string | null>(
@@ -108,6 +149,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
     const [projectLimit, setProjectLimit] = useState(6);
     const [taskDraft, setTaskDraft] = useState<TaskDraft | null>(null);
     const [projectDraft, setProjectDraft] = useState<ProjectDraft | null>(null);
+    const [manageSheetVisible, setManageSheetVisible] = useState(false);
     const [busy, setBusy] = useState(false);
     const busyRef = useRef(false);
     const [error, setError] = useState<string | null>(null);
@@ -143,6 +185,9 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
     useEffect(() => {
       setTaskLimit(40);
     }, [selection, showAll, filter, query]);
+    useEffect(() => {
+      setManageSheetVisible(false);
+    }, [selection, showAll]);
 
     const selected =
       !showAll && selection
@@ -184,6 +229,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
     const activity = store.activity
       .filter(item => showAll || item.projectId === selection)
       .slice(0, 12);
+
     const perform = async (operation: () => Promise<unknown>) => {
       if (busyRef.current) {
         return;
@@ -264,6 +310,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
             onPress: () => {
               void perform(async () => {
                 await store.removeProject(project.id);
+                setManageSheetVisible(false);
                 selectProject(null);
               });
             },
@@ -297,20 +344,36 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
 
     if (!store.loaded) {
       return (
-        <SafeAreaView edges={['bottom']} style={styles.root}>
+        <SafeAreaView
+          edges={['bottom']}
+          style={[styles.root, {backgroundColor: supr.colors.background}]}>
           <ThreadPage
             title="Projects"
-            eyebrow="Your workspace"
+            eyebrow="WORKSPACE"
             description="A place for ideas to become finished work.">
             {store.error ? (
               <ThreadSection title="Projects need attention">
-                <Text accessibilityRole="alert">{store.error}</Text>
-                <Button onPress={() => store.load().catch(() => {})}>
+                <Text
+                  accessibilityRole="alert"
+                  style={{
+                    color: supr.colors.danger,
+                    fontSize: supr.typography.sizes.sm.fontSize,
+                    lineHeight: supr.typography.sizes.sm.lineHeight,
+                  }}>
+                  {store.error}
+                </Text>
+                <SuprButton
+                  variant="primary"
+                  size="sm"
+                  onPress={() => {
+                    store.load().catch(() => {});
+                  }}>
                   Retry loading projects
-                </Button>
+                </SuprButton>
               </ThreadSection>
             ) : (
               <AccessibleActivityIndicator
+                color={supr.colors.brand}
                 accessibilityLabel={l10n.accessibility.loadingProjects}
                 announceOnMount
               />
@@ -320,179 +383,29 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
       );
     }
 
+    const sharedProject = selected
+      ? threadHubStore.getSharedProject(selected.id)
+      : undefined;
+
     return (
-      <SafeAreaView edges={['bottom']} style={styles.root}>
+      <SafeAreaView
+        edges={['bottom']}
+        style={[styles.root, {backgroundColor: supr.colors.background}]}>
         <ThreadPage
           title={
             selected?.name ??
             (showAll ? 'Projects' : selection ? 'Project unavailable' : 'Inbox')
           }
-          eyebrow="Your workspace"
-          description={
-            selected?.description ||
-            'Give related conversations, documents and actions a shared home.'
-          }>
-          {!taskDraft && !projectDraft && (error || store.warning) ? (
-            <ThreadSection>
-              <Text
-                accessibilityRole="alert"
-                style={{
-                  color: error
-                    ? theme.colors.error
-                    : theme.colors.textSecondary,
-                }}>
-                {error ?? store.warning}
-              </Text>
-            </ThreadSection>
-          ) : null}
-          <View style={styles.row}>
-            <Button
-              mode={showAll ? 'contained-tonal' : 'outlined'}
-              onPress={() => {
-                setShowAll(true);
-                setSelection(null);
-                setQuery('');
-              }}>
-              All work
-            </Button>
-            <ProjectPicker
-              store={store}
-              label="Show"
-              value={selection}
-              disabled={busy}
-              onChange={selectProject}
-            />
-            <Button
-              icon="folder-plus-outline"
-              disabled={busy}
-              onPress={() => {
-                setProjectDraft({name: '', description: ''});
-                setTaskDraft(null);
-              }}>
-              New project
-            </Button>
-          </View>
-
-          {projectDraft ? (
-            <WorkspaceEditor
-              title={projectDraft.id ? 'Edit project' : 'New project'}
-              busy={busy}
-              error={error}
-              onClose={() => {
-                setProjectDraft(null);
-                setError(null);
-              }}>
-              <ThreadSection
-                title={
-                  projectDraft.id
-                    ? 'Edit project'
-                    : 'Start something meaningful'
-                }
-                description="A launch, a course, a trip — one place to keep its threads together.">
-                <TextInput
-                  mode="outlined"
-                  label="Project name"
-                  accessibilityLabel="Project name"
-                  value={projectDraft.name}
-                  maxLength={WORKSPACE_LIMITS.projectName}
-                  onChangeText={name =>
-                    setProjectDraft({...projectDraft, name})
-                  }
-                />
-                <TextInput
-                  mode="outlined"
-                  label="What are you working toward?"
-                  accessibilityLabel="Project description"
-                  value={projectDraft.description}
-                  multiline
-                  maxLength={WORKSPACE_LIMITS.description}
-                  onChangeText={description =>
-                    setProjectDraft({...projectDraft, description})
-                  }
-                />
-                <View style={styles.row}>
-                  <Button
-                    mode="contained"
-                    disabled={busy || !projectDraft.name.trim()}
-                    loading={busy}
-                    onPress={() => {
-                      void saveProject();
-                    }}>
-                    {projectDraft.id ? 'Save project' : 'Create project'}
-                  </Button>
-                  <Button disabled={busy} onPress={() => setProjectDraft(null)}>
-                    Cancel
-                  </Button>
-                </View>
-              </ThreadSection>
-            </WorkspaceEditor>
-          ) : null}
-
-          {showAll && !projectDraft ? (
-            <ThreadSection
-              title="Your projects"
-              description={
-                store.projects.length
-                  ? 'Pick up a thread and take the next step.'
-                  : 'Create your first project, or capture a task in Inbox.'
-              }>
-              {store.projects.slice(0, projectLimit).map(project => {
-                const open = store.tasks.filter(
-                  task =>
-                    task.projectId === project.id && task.status !== 'done',
-                ).length;
-                const links = store.getProjectResources(project.id).length;
-                return (
-                  <View
-                    key={project.id}
-                    style={[
-                      styles.projectCard,
-                      {borderColor: theme.colors.dividerChampagne},
-                    ]}>
-                    <Text variant="titleMedium">{project.name}</Text>
-                    {project.description ? (
-                      <Text
-                        variant="bodySmall"
-                        numberOfLines={2}
-                        style={{color: theme.colors.textSecondary}}>
-                        {project.description}
-                      </Text>
-                    ) : null}
-                    <Text
-                      variant="bodySmall"
-                      style={{color: theme.colors.textSecondary}}>
-                      {open} open {open === 1 ? 'task' : 'tasks'} · {links}{' '}
-                      linked {links === 1 ? 'item' : 'items'}
-                    </Text>
-                    <Button
-                      icon="arrow-right"
-                      contentStyle={styles.reverse}
-                      onPress={() => selectProject(project.id)}>
-                      Open {project.name}
-                    </Button>
-                  </View>
-                );
-              })}
-              {store.projects.length > projectLimit ? (
-                <Button onPress={() => setProjectLimit(count => count + 12)}>
-                  Show more projects
-                </Button>
-              ) : null}
-            </ThreadSection>
-          ) : null}
-
-          {selected ? (
-            <ThreadSection
-              title="Keep this project in mind"
-              description={
-                store.activeProjectId === selected.id
-                  ? 'New conversations use this project. Existing conversations keep their own project.'
-                  : `New conversations currently use ${store.activeProject?.name ?? 'Inbox'}.`
-              }>
+          eyebrow="WORKSPACE"
+          description={selected ? undefined : undefined}
+          action={
+            selected ? (
               <View style={styles.row}>
-                <Button
-                  mode="contained"
-                  icon="creation"
+                <SuprButton
+                  testID="project-ask-thread"
+                  variant="primary"
+                  size="sm"
+                  shape="pill"
                   disabled={busy}
                   onPress={() => {
                     void perform(() =>
@@ -503,177 +416,125 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                     );
                   }}>
                   Ask Thread
-                </Button>
-                <Button
+                </SuprButton>
+                <SuprButton
+                  testID="project-manage-share"
+                  variant="secondary"
+                  size="sm"
+                  shape="pill"
                   disabled={busy}
-                  onPress={() => {
-                    void perform(() =>
-                      store.setActiveProject(
-                        store.activeProjectId === selected.id
-                          ? null
-                          : selected.id,
-                      ),
-                    );
-                  }}>
-                  {store.activeProjectId === selected.id
-                    ? 'Use Inbox for new chats'
-                    : 'Use for new chats'}
-                </Button>
-                <Button
-                  disabled={busy}
-                  onPress={() => {
-                    setProjectDraft({
-                      id: selected.id,
-                      name: selected.name,
-                      description: selected.description,
-                    });
-                    setTaskDraft(null);
-                  }}>
-                  Edit project
-                </Button>
-                <Button
-                  textColor={theme.colors.error}
-                  disabled={busy}
-                  onPress={() => removeProject(selected)}>
-                  Remove project
-                </Button>
+                  onPress={() => setManageSheetVisible(true)}
+                  icon={
+                    <Icon
+                      name="tune-variant"
+                      size={15}
+                      color={supr.colors.textMuted}
+                    />
+                  }>
+                  Manage & Share
+                </SuprButton>
               </View>
-              {(() => {
-                const shared = threadHubStore.getSharedProject(selected.id);
-                return (
-                  <View style={{marginTop: 12, gap: 8}}>
-                    <Text
-                      variant="bodySmall"
-                      style={{color: theme.colors.textSecondary}}>
-                      {shared
-                        ? `Multiplayer Project on Firebase · Invite link: ${shared.inviteUrl} · Members: ${shared.memberIds.join(', ')}`
-                        : 'Share this project on Firebase Firestore to collaborate on tasks, documents and Threads in real time.'}
-                    </Text>
-                    <View style={styles.row}>
-                      <TextInput
-                        mode="outlined"
-                        dense
-                        label="Collaborator (@handle)"
-                        value={collaboratorHandle}
-                        onChangeText={setCollaboratorHandle}
-                        style={{flex: 1, minWidth: 160}}
-                      />
-                      <Button
-                        mode="outlined"
-                        icon="account-multiple-plus-outline"
-                        disabled={busy}
-                        onPress={() => {
-                          void perform(async () => {
-                            await threadHubStore.shareProject({
-                              project: selected,
-                              tasks: store.tasks.filter(
-                                t => t.projectId === selected.id,
-                              ),
-                              resources: store.getProjectResources(selected.id),
-                              collaboratorHandle,
-                            });
-                            setCollaboratorHandle('');
-                          });
-                        }}>
-                        {shared ? 'Sync & invite' : 'Share project'}
-                      </Button>
-                    </View>
-                  </View>
-                );
-              })()}
+            ) : (
+              <SuprButton
+                testID="project-new-button"
+                variant="primary"
+                size="sm"
+                shape="pill"
+                disabled={busy}
+                onPress={() => {
+                  setProjectDraft({name: '', description: ''});
+                  setTaskDraft(null);
+                }}
+                icon={
+                  <Icon
+                    name="folder-plus-outline"
+                    size={15}
+                    color={supr.colors.brandForeground}
+                  />
+                }>
+                New project
+              </SuprButton>
+            )
+          }>
+          {!taskDraft && !projectDraft && (error || store.warning) ? (
+            <ThreadSection>
+              <Text
+                accessibilityRole="alert"
+                style={{
+                  color: error ? supr.colors.danger : supr.colors.textMuted,
+                  fontSize: supr.typography.sizes.sm.fontSize,
+                  lineHeight: supr.typography.sizes.sm.lineHeight,
+                }}>
+                {error ?? store.warning}
+              </Text>
             </ThreadSection>
           ) : null}
 
+          {/* Compact Project Selector Bar */}
+          <View style={styles.row}>
+            <SuprButton
+              variant={showAll ? 'primary' : 'secondary'}
+              size="sm"
+              shape="pill"
+              onPress={() => {
+                setShowAll(true);
+                setSelection(null);
+                setQuery('');
+              }}
+              icon={
+                !showAll ? (
+                  <Icon
+                    name="arrow-left"
+                    size={15}
+                    color={supr.colors.textMuted}
+                  />
+                ) : undefined
+              }>
+              All work
+            </SuprButton>
+            <ProjectPicker
+              store={store}
+              label="Show"
+              value={selection}
+              disabled={busy}
+              onChange={selectProject}
+            />
+          </View>
+
           {selectedMissing ? (
             <ThreadSection title="This project is no longer available">
-              <Text>
+              <Text
+                style={{
+                  color: supr.colors.textMuted,
+                  fontSize: supr.typography.sizes.sm.fontSize,
+                  lineHeight: supr.typography.sizes.sm.lineHeight,
+                }}>
                 Choose another project or Inbox to continue. Your original
                 documents and conversations stay in their own libraries.
               </Text>
             </ThreadSection>
           ) : null}
 
-          {taskDraft ? (
-            <WorkspaceEditor
-              title={taskDraft.id ? 'Edit task' : 'Add task'}
-              busy={busy}
-              error={error}
-              onClose={() => {
-                setTaskDraft(null);
-                setError(null);
-              }}>
-              <ThreadSection
-                title={
-                  taskDraft.id ? 'Shape the next step' : 'One clear next step'
-                }
-                description="Give it a useful title and, if it helps, an explicit due date.">
-                <TextInput
-                  mode="outlined"
-                  label="Task title"
-                  accessibilityLabel="Task title"
-                  value={taskDraft.title}
-                  maxLength={WORKSPACE_LIMITS.taskTitle}
-                  onChangeText={title => setTaskDraft({...taskDraft, title})}
-                />
-                <ProjectPicker
-                  store={store}
-                  value={taskDraft.projectId}
-                  disabled={busy}
-                  onChange={projectId =>
-                    setTaskDraft({...taskDraft, projectId})
-                  }
-                />
-                <TextInput
-                  mode="outlined"
-                  label="Due date (YYYY-MM-DD)"
-                  accessibilityLabel="Due date (YYYY-MM-DD)"
-                  placeholder="Optional"
-                  autoCapitalize="none"
-                  value={taskDraft.due}
-                  maxLength={10}
-                  onChangeText={due => setTaskDraft({...taskDraft, due})}
-                />
-                {taskDraft.id ? (
-                  <View style={styles.row}>
-                    {(Object.keys(TASK_STATUS_LABELS) as TaskStatus[]).map(
-                      status => (
-                        <Chip
-                          key={status}
-                          selected={taskDraft.status === status}
-                          disabled={busy}
-                          onPress={() => setTaskDraft({...taskDraft, status})}>
-                          {TASK_STATUS_LABELS[status]}
-                        </Chip>
-                      ),
-                    )}
-                  </View>
-                ) : null}
-                <View style={styles.row}>
-                  <Button
-                    mode="contained"
-                    disabled={busy || !taskDraft.title.trim()}
-                    loading={busy}
-                    onPress={() => {
-                      void saveTask();
-                    }}>
-                    Save task
-                  </Button>
-                  <Button disabled={busy} onPress={() => setTaskDraft(null)}>
-                    Cancel
-                  </Button>
-                </View>
-              </ThreadSection>
-            </WorkspaceEditor>
-          ) : null}
-
+          {/* Primary Focus Card: Next actions directly below selector bar */}
           {!selectedMissing ? (
             <ThreadSection
+              index={0}
               title="Next actions"
               description={`${scopedTasks.filter(task => task.status !== 'done').length} open · ${scopedTasks.filter(task => task.status === 'done').length} finished`}
               trailing={
-                <Button
-                  icon="plus"
+                <SuprButton
+                  testID="project-add-task"
+                  variant="primary"
+                  size="sm"
+                  shape="pill"
                   disabled={busy}
+                  icon={
+                    <Icon
+                      name="plus"
+                      size={16}
+                      color={supr.colors.brandForeground}
+                    />
+                  }
                   onPress={() => {
                     setTaskDraft({
                       title: '',
@@ -684,11 +545,12 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                     setProjectDraft(null);
                   }}>
                   Add task
-                </Button>
+                </SuprButton>
               }>
-              <TextInput
-                mode="outlined"
-                label="Find a task or source"
+              <SuprInput
+                testID="project-task-search"
+                accessibilityLabel="Find a task or source"
+                placeholder="Find a task or source"
                 value={query}
                 onChangeText={setQuery}
               />
@@ -702,24 +564,35 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                     {id: 'all', label: 'All'},
                   ] as const
                 ).map(item => (
-                  <Chip
+                  <SuprChip
                     key={item.id}
                     selected={filter === item.id}
                     onPress={() => setFilter(item.id)}>
                     {item.label}
-                  </Chip>
+                  </SuprChip>
                 ))}
               </View>
               {!tasks.length ? (
                 <View style={styles.empty}>
-                  <Text variant="titleMedium">
+                  <Text
+                    style={{
+                      color: supr.colors.text,
+                      fontSize: supr.typography.sizes.base.fontSize,
+                      lineHeight: supr.typography.sizes.base.lineHeight,
+                      fontWeight: supr.typography.weights.semibold,
+                    }}>
                     {query
                       ? 'No matching tasks'
                       : filter === 'done'
                         ? 'Finished work will appear here'
                         : 'Room for your next idea'}
                   </Text>
-                  <Text style={{color: theme.colors.textSecondary}}>
+                  <Text
+                    style={{
+                      color: supr.colors.textMuted,
+                      fontSize: supr.typography.sizes.sm.fontSize,
+                      lineHeight: supr.typography.sizes.sm.lineHeight,
+                    }}>
                     {query
                       ? 'Try another title or source name.'
                       : 'Add a task here or turn a reviewed meeting action into a task from Capture.'}
@@ -739,17 +612,12 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                     key={task.id}
                     style={[
                       styles.taskCard,
-                      {borderColor: theme.colors.dividerChampagne},
+                      {borderColor: supr.colors.border},
                     ]}>
                     <View style={styles.taskHeading}>
-                      <IconButton
-                        icon={
-                          task.status === 'done'
-                            ? 'check-circle'
-                            : 'circle-outline'
-                        }
+                      <Pressable
+                        accessibilityRole="button"
                         accessibilityLabel={`${task.status === 'done' ? 'Reopen' : 'Complete'} task ${task.title}`}
-                        iconColor={theme.colors.champagne}
                         disabled={busy}
                         onPress={() => {
                           void perform(() =>
@@ -758,75 +626,198 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                             }),
                           );
                         }}
-                      />
-                      <Text
-                        variant="titleMedium"
                         style={[
-                          styles.taskTitle,
-                          task.status === 'done' && styles.done,
+                          styles.checkCircle,
+                          {
+                            borderColor:
+                              task.status === 'done'
+                                ? supr.colors.brand
+                                : supr.colors.borderStrong,
+                            backgroundColor:
+                              task.status === 'done'
+                                ? supr.colors.brand
+                                : 'transparent',
+                          },
                         ]}>
-                        {task.title}
-                      </Text>
+                        {task.status === 'done' ? (
+                          <Icon
+                            name="check"
+                            size={14}
+                            color={supr.colors.brandForeground}
+                          />
+                        ) : null}
+                      </Pressable>
+                      <View style={styles.taskCopy}>
+                        <Text
+                          style={[
+                            styles.taskTitle,
+                            {
+                              color:
+                                task.status === 'done'
+                                  ? supr.colors.textMuted
+                                  : supr.colors.text,
+                              fontSize: supr.typography.sizes.sm.fontSize,
+                              lineHeight: supr.typography.sizes.sm.lineHeight,
+                              fontWeight: supr.typography.weights.medium,
+                            },
+                            task.status === 'done' && styles.done,
+                          ]}>
+                          {task.title}
+                        </Text>
+                        <Text
+                          style={{
+                            color: overdue
+                              ? supr.colors.danger
+                              : supr.colors.textMuted,
+                            fontSize: supr.typography.sizes.xs.fontSize,
+                            lineHeight: supr.typography.sizes.xs.lineHeight,
+                          }}>
+                          {TASK_STATUS_LABELS[task.status]} ·{' '}
+                          {project?.name ?? 'Inbox'}
+                          {task.dueAt !== null
+                            ? ` · ${overdue ? 'Overdue ' : 'Due '}${formatTaskDueDate(task.dueAt)}`
+                            : ''}
+                        </Text>
+                      </View>
                     </View>
-                    <Text
-                      variant="bodySmall"
-                      style={{color: theme.colors.textSecondary}}>
-                      {TASK_STATUS_LABELS[task.status]} ·{' '}
-                      {project?.name ?? 'Inbox'}
-                    </Text>
-                    {task.dueAt !== null ? (
-                      <Text
-                        variant="bodySmall"
-                        style={{
-                          color: overdue
-                            ? theme.colors.error
-                            : theme.colors.textSecondary,
-                        }}>
-                        {overdue ? 'Overdue · ' : 'Due '}
-                        {formatTaskDueDate(task.dueAt)}
-                      </Text>
-                    ) : null}
                     {task.source ? (
-                      <Button
-                        icon="link-variant"
+                      <SuprButton
+                        variant="outline"
+                        size="sm"
                         disabled={!onOpenResource || busy}
                         accessibilityLabel={`Open source for ${task.title}`}
+                        icon={
+                          <Icon
+                            name="link-variant"
+                            size={14}
+                            color={supr.colors.brand}
+                          />
+                        }
                         onPress={() => openResource(task.source!)}>
-                        {RESOURCE_LABELS[task.source.kind]} ·{' '}
-                        {task.source.title}
-                      </Button>
+                        {`${RESOURCE_LABELS[task.source.kind]} · ${task.source.title}`}
+                      </SuprButton>
                     ) : null}
                     <View style={styles.row}>
-                      <Button
+                      <SuprButton
+                        variant="ghost"
+                        size="sm"
                         disabled={busy}
                         accessibilityLabel={`Edit task ${task.title}`}
                         onPress={() => editTask(task)}>
                         Edit
-                      </Button>
-                      <Button
+                      </SuprButton>
+                      <SuprButton
+                        variant="ghost"
+                        size="sm"
                         disabled={busy}
                         accessibilityLabel={`Remove task ${task.title}`}
                         onPress={() => removeTask(task)}>
                         Remove
-                      </Button>
+                      </SuprButton>
                     </View>
                   </View>
                 );
               })}
               {tasks.length > taskLimit ? (
-                <Button onPress={() => setTaskLimit(count => count + 40)}>
+                <SuprButton
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => setTaskLimit(count => count + 40)}>
                   Show more tasks
-                </Button>
+                </SuprButton>
+              ) : null}
+            </ThreadSection>
+          ) : null}
+
+          {/* Projects List (below Next actions in All work mode) */}
+          {showAll && !projectDraft ? (
+            <ThreadSection
+              index={1}
+              title="Your projects"
+              description={
+                store.projects.length
+                  ? 'Pick up a thread and take the next step.'
+                  : 'Create your first project, or capture a task in Inbox.'
+              }>
+              {store.projects.slice(0, projectLimit).map(project => {
+                const open = store.tasks.filter(
+                  task =>
+                    task.projectId === project.id && task.status !== 'done',
+                ).length;
+                const links = store.getProjectResources(project.id).length;
+                return (
+                  <SuprCard
+                    key={project.id}
+                    raised
+                    style={{padding: supr.spacing[3], gap: supr.spacing[2]}}>
+                    <Text
+                      style={{
+                        color: supr.colors.text,
+                        fontSize: supr.typography.sizes.base.fontSize,
+                        lineHeight: supr.typography.sizes.base.lineHeight,
+                        fontWeight: supr.typography.weights.semibold,
+                      }}>
+                      {project.name}
+                    </Text>
+                    {project.description ? (
+                      <Text
+                        numberOfLines={2}
+                        style={{
+                          color: supr.colors.textMuted,
+                          fontSize: supr.typography.sizes.xs.fontSize,
+                          lineHeight: supr.typography.sizes.xs.lineHeight,
+                        }}>
+                        {project.description}
+                      </Text>
+                    ) : null}
+                    <Text
+                      style={{
+                        color: supr.colors.textMuted,
+                        fontSize: supr.typography.sizes.xs.fontSize,
+                        lineHeight: supr.typography.sizes.xs.lineHeight,
+                      }}>
+                      {open} open {open === 1 ? 'task' : 'tasks'} · {links}{' '}
+                      linked {links === 1 ? 'item' : 'items'}
+                    </Text>
+                    <SuprButton
+                      variant="secondary"
+                      size="sm"
+                      icon={
+                        <Icon
+                          name="arrow-right"
+                          size={15}
+                          color={supr.colors.brand}
+                        />
+                      }
+                      onPress={() => selectProject(project.id)}>
+                      {`Open ${project.name}`}
+                    </SuprButton>
+                  </SuprCard>
+                );
+              })}
+              {store.projects.length > projectLimit ? (
+                <SuprButton
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => setProjectLimit(count => count + 12)}>
+                  Show more projects
+                </SuprButton>
               ) : null}
             </ThreadSection>
           ) : null}
 
           {selected ? (
             <ThreadSection
-              title="Connected threads"
+              index={1}
+              title={`Connected threads (${resources.length})`}
               description="Choose a project on a conversation, document, meeting, memory or Space to link it here.">
               {!resources.length ? (
-                <Text style={{color: theme.colors.textSecondary}}>
+                <Text
+                  style={{
+                    color: supr.colors.textMuted,
+                    fontSize: supr.typography.sizes.sm.fontSize,
+                    lineHeight: supr.typography.sizes.sm.lineHeight,
+                  }}>
                   Your linked sources will appear here, ready to reopen.
                 </Text>
               ) : (
@@ -835,22 +826,38 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                     key={`${resource.kind}:${resource.id}`}
                     style={[
                       styles.sourceCard,
-                      {borderColor: theme.colors.dividerChampagne},
+                      {borderColor: supr.colors.border},
                     ]}>
                     <Text
-                      variant="bodySmall"
-                      style={{color: theme.colors.champagne}}>
+                      style={{
+                        color: supr.colors.brand,
+                        fontSize: supr.typography.sizes.xs.fontSize,
+                        lineHeight: supr.typography.sizes.xs.lineHeight,
+                        fontWeight: supr.typography.weights.semibold,
+                      }}>
                       {RESOURCE_LABELS[resource.kind]}
                     </Text>
-                    <Text variant="titleMedium">{resource.title}</Text>
+                    <Text
+                      style={{
+                        color: supr.colors.text,
+                        fontSize: supr.typography.sizes.base.fontSize,
+                        lineHeight: supr.typography.sizes.base.lineHeight,
+                        fontWeight: supr.typography.weights.medium,
+                      }}>
+                      {resource.title}
+                    </Text>
                     <View style={styles.row}>
-                      <Button
+                      <SuprButton
+                        variant="secondary"
+                        size="sm"
                         disabled={!onOpenResource || busy}
                         accessibilityLabel={`Open ${RESOURCE_LABELS[resource.kind]}: ${resource.title}`}
                         onPress={() => openResource(resource)}>
                         Open
-                      </Button>
-                      <Button
+                      </SuprButton>
+                      <SuprButton
+                        variant="ghost"
+                        size="sm"
                         disabled={busy}
                         accessibilityLabel={`Unlink ${resource.title}`}
                         onPress={() => {
@@ -859,7 +866,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                           );
                         }}>
                         Unlink
-                      </Button>
+                      </SuprButton>
                     </View>
                   </View>
                 ))
@@ -869,27 +876,330 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
 
           {activity.length ? (
             <ThreadSection
+              index={2}
               title="Recent movement"
               description="Changes you made in this workspace.">
               {activity.map(item => (
                 <View key={item.id} style={styles.activity}>
-                  <Text variant="bodyMedium">{item.text}</Text>
                   <Text
-                    variant="bodySmall"
-                    style={{color: theme.colors.textSecondary}}>
+                    style={{
+                      color: supr.colors.text,
+                      fontSize: supr.typography.sizes.sm.fontSize,
+                      lineHeight: supr.typography.sizes.sm.lineHeight,
+                    }}>
+                    {item.text}
+                  </Text>
+                  <Text
+                    style={{
+                      color: supr.colors.textMuted,
+                      fontSize: supr.typography.sizes.xs.fontSize,
+                      lineHeight: supr.typography.sizes.xs.lineHeight,
+                    }}>
                     {new Date(item.at).toLocaleString()}
                   </Text>
                 </View>
               ))}
             </ThreadSection>
           ) : null}
+
           <Text
-            variant="bodySmall"
-            style={[styles.footnote, {color: theme.colors.textSecondary}]}>
+            style={[
+              styles.footnote,
+              {
+                color: supr.colors.textMuted,
+                fontSize: supr.typography.sizes.xs.fontSize,
+                lineHeight: supr.typography.sizes.xs.lineHeight,
+              },
+            ]}>
             Projects and tasks are saved on this device. Due dates organize this
             list; they do not schedule notifications.
           </Text>
         </ThreadPage>
+
+        {/* Manage & Share Bottom Sheet */}
+        {selected ? (
+          <Sheet
+            isVisible={manageSheetVisible}
+            onClose={() => setManageSheetVisible(false)}
+            title="Manage & Share"
+            snapPoints={['65%', '90%']}>
+            {manageSheetVisible ? (
+              <Sheet.ScrollView
+                contentContainerStyle={[
+                  styles.sheetContent,
+                  {gap: supr.spacing[4]},
+                ]}>
+                <SuprCard raised>
+                  <Text
+                    style={{
+                      color: supr.colors.text,
+                      fontSize: supr.typography.sizes.base.fontSize,
+                      lineHeight: supr.typography.sizes.base.lineHeight,
+                      fontWeight: supr.typography.weights.semibold,
+                    }}>
+                    Keep this project in mind
+                  </Text>
+                  <Text
+                    style={{
+                      color: supr.colors.textMuted,
+                      fontSize: supr.typography.sizes.sm.fontSize,
+                      lineHeight: supr.typography.sizes.sm.lineHeight,
+                    }}>
+                    {store.activeProjectId === selected.id
+                      ? 'New conversations use this project. Existing conversations keep their own project.'
+                      : `New conversations currently use ${store.activeProject?.name ?? 'Inbox'}.`}
+                  </Text>
+                  <View style={styles.row}>
+                    <SuprButton
+                      variant="secondary"
+                      size="sm"
+                      disabled={busy}
+                      onPress={() => {
+                        void perform(() =>
+                          store.setActiveProject(
+                            store.activeProjectId === selected.id
+                              ? null
+                              : selected.id,
+                          ),
+                        );
+                      }}>
+                      {store.activeProjectId === selected.id
+                        ? 'Use Inbox for new chats'
+                        : 'Use for new chats'}
+                    </SuprButton>
+                    <SuprButton
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      onPress={() => {
+                        setManageSheetVisible(false);
+                        setProjectDraft({
+                          id: selected.id,
+                          name: selected.name,
+                          description: selected.description,
+                        });
+                        setTaskDraft(null);
+                      }}>
+                      Edit project
+                    </SuprButton>
+                    <SuprButton
+                      variant="danger"
+                      size="sm"
+                      disabled={busy}
+                      onPress={() => removeProject(selected)}>
+                      Remove project
+                    </SuprButton>
+                  </View>
+                </SuprCard>
+
+                <SuprCard raised>
+                  <Text
+                    style={{
+                      color: supr.colors.text,
+                      fontSize: supr.typography.sizes.base.fontSize,
+                      lineHeight: supr.typography.sizes.base.lineHeight,
+                      fontWeight: supr.typography.weights.semibold,
+                    }}>
+                    Share & collaborate
+                  </Text>
+                  <Text
+                    style={{
+                      color: supr.colors.textMuted,
+                      fontSize: supr.typography.sizes.sm.fontSize,
+                      lineHeight: supr.typography.sizes.sm.lineHeight,
+                    }}>
+                    {sharedProject
+                      ? `Multiplayer Project on Firebase · Invite link: ${sharedProject.inviteUrl} · Members: ${sharedProject.memberIds.join(', ')}`
+                      : 'Share this project on Firebase Firestore to collaborate on tasks, documents and Threads in real time.'}
+                  </Text>
+                  <View style={styles.row}>
+                    <Sheet.TextInput
+                      testID="project-collaborator-input"
+                      accessibilityLabel="Collaborator (@handle)"
+                      placeholder="Collaborator (@handle)"
+                      placeholderTextColor={supr.colors.textMuted}
+                      value={collaboratorHandle}
+                      onChangeText={setCollaboratorHandle}
+                      autoCapitalize="none"
+                      style={{
+                        flex: 1,
+                        minWidth: 160,
+                        height: supr.spacing[10],
+                        paddingHorizontal: supr.spacing[3],
+                        borderRadius: supr.radii.rounded,
+                        borderWidth: supr.borderWidth.thin,
+                        borderColor: supr.colors.border,
+                        backgroundColor: supr.colors.surface,
+                        color: supr.colors.text,
+                        fontSize: supr.typography.sizes.sm.fontSize,
+                      }}
+                    />
+                    <SuprButton
+                      testID="project-share-submit"
+                      variant="primary"
+                      size="md"
+                      disabled={busy}
+                      icon={
+                        <Icon
+                          name="account-multiple-plus-outline"
+                          size={16}
+                          color={supr.colors.brandForeground}
+                        />
+                      }
+                      onPress={() => {
+                        void perform(async () => {
+                          await threadHubStore.shareProject({
+                            project: selected,
+                            tasks: store.tasks.filter(
+                              t => t.projectId === selected.id,
+                            ),
+                            resources: store.getProjectResources(selected.id),
+                            collaboratorHandle,
+                          });
+                          setCollaboratorHandle('');
+                        });
+                      }}>
+                      {sharedProject ? 'Sync & invite' : 'Share project'}
+                    </SuprButton>
+                  </View>
+                </SuprCard>
+              </Sheet.ScrollView>
+            ) : null}
+          </Sheet>
+        ) : null}
+
+        {projectDraft ? (
+          <WorkspaceEditor
+            title={projectDraft.id ? 'Edit project' : 'New project'}
+            busy={busy}
+            error={error}
+            onClose={() => {
+              setProjectDraft(null);
+              setError(null);
+            }}>
+            <ThreadSection
+              title={
+                projectDraft.id ? 'Edit project' : 'Start something meaningful'
+              }
+              description="A launch, a course, a trip — one place to keep its threads together.">
+              <SuprInput
+                label="Project name"
+                accessibilityLabel="Project name"
+                value={projectDraft.name}
+                maxLength={WORKSPACE_LIMITS.projectName}
+                onChangeText={name =>
+                  setProjectDraft({...projectDraft, name})
+                }
+              />
+              <SuprInput
+                label="What are you working toward?"
+                accessibilityLabel="Project description"
+                value={projectDraft.description}
+                multiline
+                maxLength={WORKSPACE_LIMITS.description}
+                onChangeText={description =>
+                  setProjectDraft({...projectDraft, description})
+                }
+              />
+              <View style={styles.row}>
+                <SuprButton
+                  variant="primary"
+                  size="md"
+                  disabled={busy || !projectDraft.name.trim()}
+                  onPress={() => {
+                    void saveProject();
+                  }}>
+                  {projectDraft.id ? 'Save project' : 'Create project'}
+                </SuprButton>
+                <SuprButton
+                  variant="ghost"
+                  size="md"
+                  disabled={busy}
+                  onPress={() => setProjectDraft(null)}>
+                  Cancel
+                </SuprButton>
+              </View>
+            </ThreadSection>
+          </WorkspaceEditor>
+        ) : null}
+
+        {taskDraft ? (
+          <WorkspaceEditor
+            title={taskDraft.id ? 'Edit task' : 'Add task'}
+            busy={busy}
+            error={error}
+            onClose={() => {
+              setTaskDraft(null);
+              setError(null);
+            }}>
+            <ThreadSection
+              title={
+                taskDraft.id ? 'Shape the next step' : 'One clear next step'
+              }
+              description="Give it a useful title and, if it helps, an explicit due date.">
+              <SuprInput
+                label="Task title"
+                accessibilityLabel="Task title"
+                value={taskDraft.title}
+                maxLength={WORKSPACE_LIMITS.taskTitle}
+                onChangeText={title => setTaskDraft({...taskDraft, title})}
+              />
+              <ProjectPicker
+                store={store}
+                value={taskDraft.projectId}
+                disabled={busy}
+                onChange={projectId =>
+                  setTaskDraft({...taskDraft, projectId})
+                }
+              />
+              <SuprInput
+                label="Due date (YYYY-MM-DD)"
+                accessibilityLabel="Due date (YYYY-MM-DD)"
+                placeholder="Optional"
+                autoCapitalize="none"
+                value={taskDraft.due}
+                maxLength={10}
+                onChangeText={due => setTaskDraft({...taskDraft, due})}
+              />
+              {taskDraft.id ? (
+                <View style={styles.row}>
+                  {(Object.keys(TASK_STATUS_LABELS) as TaskStatus[]).map(
+                    status => (
+                      <SuprChip
+                        key={status}
+                        selected={taskDraft.status === status}
+                        onPress={() => {
+                          if (!busy) {
+                            setTaskDraft({...taskDraft, status});
+                          }
+                        }}>
+                        {TASK_STATUS_LABELS[status]}
+                      </SuprChip>
+                    ),
+                  )}
+                </View>
+              ) : null}
+              <View style={styles.row}>
+                <SuprButton
+                  variant="primary"
+                  size="md"
+                  disabled={busy || !taskDraft.title.trim()}
+                  onPress={() => {
+                    void saveTask();
+                  }}>
+                  Save task
+                </SuprButton>
+                <SuprButton
+                  variant="ghost"
+                  size="md"
+                  disabled={busy}
+                  onPress={() => setTaskDraft(null)}>
+                  Cancel
+                </SuprButton>
+              </View>
+            </ThreadSection>
+          </WorkspaceEditor>
+        ) : null}
       </SafeAreaView>
     );
   },
@@ -901,27 +1211,41 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingTop: 12,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    gap: 12,
+  },
+  iconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   editorContent: {padding: 20, gap: 16, paddingBottom: 40},
   row: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8},
-  reverse: {flexDirection: 'row-reverse'},
-  projectCard: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 18,
-    padding: 16,
-    gap: 8,
+  taskCard: {borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, gap: 8},
+  taskHeading: {flexDirection: 'row', alignItems: 'flex-start', gap: 10},
+  checkCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
   },
-  taskCard: {borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, gap: 6},
-  taskHeading: {flexDirection: 'row', alignItems: 'center'},
+  taskCopy: {flex: 1, minWidth: 0, gap: 2},
   taskTitle: {flex: 1, minWidth: 0},
   done: {textDecorationLine: 'line-through', opacity: 0.65},
   sourceCard: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 16,
+    paddingTop: 14,
     gap: 8,
   },
   activity: {gap: 4, paddingVertical: 4},
   empty: {gap: 8, paddingVertical: 16},
   footnote: {paddingHorizontal: 8, paddingBottom: 16},
+  sheetContent: {paddingHorizontal: 16, paddingBottom: 32},
 });

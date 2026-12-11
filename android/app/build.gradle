@@ -366,3 +366,81 @@ gradle.projectsEvaluated {
         }
     }
 }
+
+// Verify that release builds (prodRelease, e2eReleaseE2e) block cleartext HTTP
+// to public domains while permitting localhost/127.0.0.1/10.0.2.2/*.local.
+tasks.register("verifyReleaseNetworkSecurityConfig") {
+    group = "verification"
+    description = "Verifies Android release manifest and network_security_config.xml block public cleartext HTTP"
+    def mainManifestFile = file("src/main/AndroidManifest.xml")
+    def debugManifestFile = file("src/debug/AndroidManifest.xml")
+    def networkConfigFile = file("src/main/res/xml/network_security_config.xml")
+    inputs.files(mainManifestFile, debugManifestFile, networkConfigFile)
+
+    doLast {
+        def slurper = new groovy.xml.XmlSlurper(false, false)
+        def mainManifest = slurper.parse(mainManifestFile)
+        def appNode = mainManifest.application
+        def nscAttr = appNode.@'android:networkSecurityConfig'.text()
+        if (nscAttr != "@xml/network_security_config") {
+            throw new GradleException("Main AndroidManifest.xml must set android:networkSecurityConfig=\"@xml/network_security_config\" (found: '${nscAttr}')")
+        }
+        def mainCleartext = appNode.@'android:usesCleartextTraffic'.text()
+        if (mainCleartext == "true") {
+            throw new GradleException("Main AndroidManifest.xml must not set android:usesCleartextTraffic=\"true\"")
+        }
+
+        def nsc = slurper.parse(networkConfigFile)
+        def baseConfigs = nsc.'base-config'
+        if (baseConfigs.size() != 1 || baseConfigs[0].@cleartextTrafficPermitted.text() != "false") {
+            throw new GradleException("network_security_config.xml must set <base-config cleartextTrafficPermitted=\"false\" />")
+        }
+
+        def cleartextDomains = [:]
+        nsc.'domain-config'.each { dc ->
+            if (dc.@cleartextTrafficPermitted.text() == "true") {
+                dc.domain.each { d ->
+                    cleartextDomains[d.text().trim().toLowerCase()] = (d.@includeSubdomains.text() == "true")
+                }
+            }
+        }
+        ["localhost": true, "127.0.0.1": false, "10.0.2.2": false, "local": true].each { domain, includeSub ->
+            if (!cleartextDomains.containsKey(domain) || cleartextDomains[domain] != includeSub) {
+                throw new GradleException("Expected cleartext domain entry '${domain}' with includeSubdomains=${includeSub}, found: ${cleartextDomains}")
+            }
+        }
+
+        def isUrlPermitted = { String rawUrl ->
+            def uri = new URI(rawUrl)
+            if (uri.scheme == "https") {
+                return true
+            }
+            if (uri.scheme != "http" || !uri.host) {
+                return false
+            }
+            def host = uri.host.toLowerCase()
+            return cleartextDomains.any { domain, includeSub ->
+                host == domain || (includeSub && host.endsWith(".${domain}"))
+            }
+        }
+
+        if (isUrlPermitted("http://example.com")) {
+            throw new GradleException("prodRelease network_security_config must reject http://example.com")
+        }
+        if (!isUrlPermitted("http://localhost")) {
+            throw new GradleException("prodRelease network_security_config must allow http://localhost")
+        }
+        if (!isUrlPermitted("http://127.0.0.1:1234")) {
+            throw new GradleException("prodRelease network_security_config must allow http://127.0.0.1")
+        }
+        if (!isUrlPermitted("http://10.0.2.2:1234")) {
+            throw new GradleException("prodRelease network_security_config must allow http://10.0.2.2")
+        }
+        if (!isUrlPermitted("http://ollama.local:11434")) {
+            throw new GradleException("prodRelease network_security_config must allow http://ollama.local")
+        }
+        if (!isUrlPermitted("https://example.com")) {
+            throw new GradleException("prodRelease network_security_config must allow https://example.com")
+        }
+    }
+}

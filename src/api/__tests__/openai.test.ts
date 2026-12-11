@@ -143,6 +143,30 @@ describe('fetchModels', () => {
     await expect(promise).rejects.toThrow('Connection timed out');
     jest.useRealTimers();
   });
+
+  it('rejects cleartext http:// URLs for public internet hosts', async () => {
+    global.fetch = jest.fn();
+
+    await expect(fetchModels('http://example.com')).rejects.toThrow(
+      /HTTPS is required/i,
+    );
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('allows https:// URLs for public internet hosts', async () => {
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      headers: mockHeaders(),
+      json: () => Promise.resolve({data: []}),
+    });
+
+    await fetchModels('https://api.example.com');
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://api.example.com/v1/models',
+      expect.any(Object),
+    );
+  });
 });
 
 describe('fetchModelsWithHeaders', () => {

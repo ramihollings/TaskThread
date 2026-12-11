@@ -35,6 +35,28 @@ export interface CloudRecorder {
     meteringEnabled?: boolean,
   ) => Promise<string>;
   stopRecorder: () => Promise<string>;
+  addRecordBackListener?: (
+    callback: (meta: {currentMetering?: number}) => void,
+  ) => void;
+  removeRecordBackListener?: () => void;
+}
+
+const CLOUD_METERING_FLOOR_DB = -60;
+const CLOUD_AMPLITUDE_THROTTLE_MS = 80;
+
+/**
+ * Normalize a recorder metering level in decibels (typically [-60, 0] dBFS)
+ * to [0, 1]. Returns undefined when metering is unavailable or non-finite.
+ */
+export function normalizeMeteringDb(
+  db: number | undefined,
+): number | undefined {
+  if (typeof db !== 'number' || !Number.isFinite(db)) {
+    return undefined;
+  }
+  const normalized =
+    (db - CLOUD_METERING_FLOOR_DB) / Math.abs(CLOUD_METERING_FLOOR_DB);
+  return Math.max(0, Math.min(1, normalized));
 }
 
 // react-native-nitro-sound is lazy-loaded on demand to avoid eager
@@ -53,6 +75,7 @@ export interface CloudSttDeps {
   recorder?: CloudRecorder;
   fetchFn?: typeof fetch;
   documentDirectoryPath?: string;
+  onAmplitude?: (amplitude: number) => void;
 }
 
 export interface CloudSttTarget {
@@ -73,10 +96,43 @@ export async function startCloudRecording(
   await RNFS.mkdir(dir, {NSURLIsExcludedFromBackupKey: true});
   const uri = `${dir}/${CLOUD_RECORDING_FILENAME}`;
   assertContentNetworkAllowed('Cloud dictation');
-  return recorder.startRecorder(
-    uri,
-    CLOUD_RECORDER_AUDIO_SET as unknown as Record<string, unknown>,
+
+  const onAmplitude = deps.onAmplitude;
+  const attachMetering = Boolean(
+    onAmplitude && typeof recorder.addRecordBackListener === 'function',
   );
+  if (attachMetering && onAmplitude) {
+    let lastAmplitudeAtMs = -Infinity;
+    recorder.addRecordBackListener?.(meta => {
+      const level = normalizeMeteringDb(meta.currentMetering);
+      if (level === undefined) {
+        return;
+      }
+      const now = Date.now();
+      if (now - lastAmplitudeAtMs >= CLOUD_AMPLITUDE_THROTTLE_MS) {
+        lastAmplitudeAtMs = now;
+        onAmplitude(level);
+      }
+    });
+  }
+
+  try {
+    return onAmplitude
+      ? await recorder.startRecorder(
+          uri,
+          CLOUD_RECORDER_AUDIO_SET as unknown as Record<string, unknown>,
+          true,
+        )
+      : await recorder.startRecorder(
+          uri,
+          CLOUD_RECORDER_AUDIO_SET as unknown as Record<string, unknown>,
+        );
+  } catch (error) {
+    if (attachMetering) {
+      recorder.removeRecordBackListener?.();
+    }
+    throw error;
+  }
 }
 
 /** Stop the cloud-path recording. Returns the recorded file uri. */
@@ -84,7 +140,11 @@ export async function stopCloudRecording(
   deps: CloudSttDeps = {},
 ): Promise<string> {
   const recorder = deps.recorder ?? getDefaultRecorder();
-  return recorder.stopRecorder();
+  try {
+    return await recorder.stopRecorder();
+  } finally {
+    recorder.removeRecordBackListener?.();
+  }
 }
 
 /**

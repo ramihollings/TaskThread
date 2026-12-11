@@ -122,15 +122,13 @@ export const THREAD_STYLE_PRESETS: Array<{
   {
     id: 'supr-sentinel',
     label: 'Supr sentinel',
-    description:
-      'Calm cobalt optical glass sphere, steady trustworthy gaze, and fine luminous filaments.',
+    description: 'Calm cobalt glass, steady gaze, and fine glowing strands.',
     config: {...DEFAULT_THREAD_AVATAR_CONFIG},
   },
   {
     id: 'silk',
     label: 'Pearl silk',
-    description:
-      'Warm spun-silk filaments cradling a serene Zen glass core with gentle breathing.',
+    description: 'Soft ivory silk strands with a calm, gentle glow.',
     config: {
       ...DEFAULT_THREAD_AVATAR_CONFIG,
       baseColor: '#E9E5DF',
@@ -151,8 +149,7 @@ export const THREAD_STYLE_PRESETS: Array<{
   {
     id: 'signature',
     label: 'Champagne filament',
-    description:
-      'Heirloom champagne filaments, warm ivory catchlights, and attentive poise.',
+    description: 'Warm champagne gold strands with a soft ivory glow.',
     config: {
       ...DEFAULT_THREAD_AVATAR_CONFIG,
       baseColor: '#FFE5B4',
@@ -168,8 +165,7 @@ export const THREAD_STYLE_PRESETS: Array<{
   {
     id: 'supr-origami',
     label: 'Cobalt lens',
-    description:
-      'Sculpted liquid-glass ribbons framing a single precision camera-like iris.',
+    description: 'Smooth cobalt ribbons framing a single focused iris.',
     config: {
       ...DEFAULT_THREAD_AVATAR_CONFIG,
       baseColor: '#4378F3',
@@ -191,8 +187,7 @@ export const THREAD_STYLE_PRESETS: Array<{
   {
     id: 'muse-sprite',
     label: 'Aurora companion',
-    description:
-      'Warm playful demeanor, wider luminous eyes, and braided cyan-cobalt silk.',
+    description: 'Playful mood, bright eyes, and braided cyan-cobalt strands.',
     config: {
       ...DEFAULT_THREAD_AVATAR_CONFIG,
       baseColor: '#1456F0',
@@ -218,7 +213,7 @@ export const THREAD_STYLE_PRESETS: Array<{
     id: 'ribbon',
     label: 'Anodized ribbon',
     description:
-      'Precision brushed-alloy ribbons with crisp ivory edge caustics and calm focus.',
+      'Brushed metallic ribbons with crisp ivory highlights and calm focus.',
     config: {
       ...DEFAULT_THREAD_AVATAR_CONFIG,
       baseColor: '#E8AE8B',
@@ -238,7 +233,7 @@ export const THREAD_STYLE_PRESETS: Array<{
     id: 'stardust-oracle',
     label: 'Harmonic prism',
     description:
-      'Deep violet optical lens housing a symmetrical astroid light-core and fine grain.',
+      'Deep violet glass with a glowing star center and fine shimmer.',
     config: {
       ...DEFAULT_THREAD_AVATAR_CONFIG,
       baseColor: '#8B5CF6',
@@ -260,8 +255,7 @@ export const THREAD_STYLE_PRESETS: Array<{
   {
     id: 'signal',
     label: 'Glacier analyst',
-    description:
-      'Cool glacier optical glass with quiet data-stream pulse and composed eye contact.',
+    description: 'Cool glacier blue with a gentle pulse and steady gaze.',
     config: {
       ...DEFAULT_THREAD_AVATAR_CONFIG,
       baseColor: '#B7DDF2',
@@ -373,7 +367,7 @@ export function getStateParams(aiState: ThreadAiState): ThreadStateParams {
     case 'LISTENING':
       return {rotationSpeed: 0.5, radiusScale: 1.035, dashSpeed: 0.8};
     case 'THINKING':
-      return {rotationSpeed: 1.6, radiusScale: 1, dashSpeed: 2.5};
+      return {rotationSpeed: 0.35, radiusScale: 1, dashSpeed: 0.5};
     case 'SPEAKING':
       return {rotationSpeed: 0.9, radiusScale: 1, dashSpeed: 1.2};
     case 'ERROR':
@@ -790,7 +784,7 @@ export function advanceThreadSoul(
   const curiosity =
     current.curiosity + (targetCuriosity - current.curiosity) * easeCuriosity;
   const cometSpeed = (34 + curiosity * 72 + pokePulse * 140) * speedScale;
-  const irisBase = aiState === 'THINKING' ? -64 : -18;
+  const irisBase = -18;
   const irisSpeed = (irisBase - curiosity * 28 - pokePulse * 95) * speedScale;
 
   const wiggleTilt =

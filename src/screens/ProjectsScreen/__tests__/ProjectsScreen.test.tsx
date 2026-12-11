@@ -94,6 +94,9 @@ describe('ProjectsScreen', () => {
       expect.objectContaining(source),
     );
     const alert = jest.spyOn(Alert, 'alert');
+    expect(screen.queryByText('Remove project')).toBeNull();
+    fireEvent.press(screen.getByTestId('project-manage-share'));
+    expect(screen.getByTestId('project-collaborator-input')).toBeTruthy();
     fireEvent.press(screen.getByText('Remove project'));
     const buttons = alert.mock.calls[0][2]!;
     await act(async () => {
