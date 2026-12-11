@@ -22,7 +22,7 @@
  * (see README.md).
  */
 
-import type {McpOAuthMetadata} from './auth';
+import {assertSafeOAuthUrl, type McpOAuthMetadata} from './auth';
 
 export const MCP_OAUTH_REDIRECT_URL = 'taskthread://oauth/callback';
 export const MCP_OAUTH_CLIENT_NAME = 'Task Thread';
@@ -76,6 +76,7 @@ export async function registerOAuthClient(
   fetchJson: JsonFetch,
   registrationEndpoint: string,
 ): Promise<string> {
+  assertSafeOAuthUrl(registrationEndpoint);
   const response = await fetchJson(registrationEndpoint, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
@@ -124,6 +125,11 @@ export async function authorizeMcpServer(
   options: AuthorizeMcpOptions,
 ): Promise<{tokens: McpOAuthTokens; clientId: string}> {
   const {metadata, scopes, fetchJson} = options;
+  assertSafeOAuthUrl(metadata.authorizationEndpoint);
+  assertSafeOAuthUrl(metadata.tokenEndpoint);
+  if (metadata.registrationEndpoint !== undefined) {
+    assertSafeOAuthUrl(metadata.registrationEndpoint);
+  }
   let {clientId} = options;
   if (!clientId) {
     if (!metadata.registrationEndpoint) {
@@ -160,6 +166,11 @@ export async function refreshMcpTokens(
   refreshToken: string,
   appAuth?: AppAuthLike,
 ): Promise<McpOAuthTokens> {
+  assertSafeOAuthUrl(metadata.authorizationEndpoint);
+  assertSafeOAuthUrl(metadata.tokenEndpoint);
+  if (metadata.registrationEndpoint !== undefined) {
+    assertSafeOAuthUrl(metadata.registrationEndpoint);
+  }
   const auth = appAuth ?? loadAppAuth();
   const result = await auth.refresh(
     {

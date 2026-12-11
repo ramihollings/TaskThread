@@ -16,6 +16,11 @@ class ChatSessionRepository {
     return []; // Mock: return empty array
   }
 
+  // Get all sessions with their completion settings in a batched query
+  async getAllSessionsWithSettings() {
+    return []; // Mock: return empty array
+  }
+
   // Get a single session with its messages and settings
   async getSessionById(id) {
     return {
