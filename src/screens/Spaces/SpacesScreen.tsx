@@ -21,25 +21,34 @@
  * fall back to English).
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {Alert, FlatList, StyleSheet, View} from 'react-native';
 import {
   ActivityIndicator,
-  Button,
-  IconButton,
+  Alert,
+  FlatList,
+  Pressable,
+  StyleSheet,
   Text,
-  TextInput,
-} from 'react-native-paper';
+  View,
+} from 'react-native';
 import {observer} from 'mobx-react-lite';
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
+import {SafeAreaView} from 'react-native-safe-area-context';
+import {WebView} from 'react-native-webview';
+import Animated from 'react-native-reanimated';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+
 import {ROUTES} from '../../utils/navigationConstants';
 import {ProjectPicker} from '../../components/ProjectPicker';
 import {workspaceStore} from '../../store/WorkspaceStore';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
-import {SafeAreaView} from 'react-native-safe-area-context';
-import {WebView} from 'react-native-webview';
-
-import {useTheme} from '../../hooks';
-import Animated from 'react-native-reanimated';
+import {
+  SuprButton,
+  SuprCard,
+  SuprChip,
+  SuprInput,
+  useSuprTheme,
+} from '../../components/SuprSurface';
+import {Sheet} from '../../components/Sheet';
 import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {fadeInEntering} from '../../theme/transitions';
 // Direct import (not via the store index): the barrel's export-star copy
@@ -60,16 +69,18 @@ import {
   refreshLabel,
 } from '../../services/spaces/types';
 import {threadHubStore} from '../../store/ThreadHubStore';
+import {isCloudUiVisible} from '../../services/privacy/cloudVisibility';
 import type {SpaceVisibility} from '../../services/firebase';
 import {createSpacesStyles} from './styles';
 
 export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
   observer(({route}) => {
-    const theme = useTheme();
+    const supr = useSuprTheme();
     const navigation = useNavigation<any>();
-    const styles = createSpacesStyles(theme);
+    const styles = createSpacesStyles(supr);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [paywallVisible, setPaywallVisible] = useState(false);
+    const [manageSheetVisible, setManageSheetVisible] = useState(false);
     const [refreshingId, setRefreshingId] = useState<string | null>(null);
     const [draftName, setDraftName] = useState('');
     const [draftItem, setDraftItem] = useState('');
@@ -77,6 +88,7 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
     const [historyVisible, setHistoryVisible] = useState(false);
     const [operationBusy, setOperationBusy] = useState(false);
     const [operationError, setOperationError] = useState<string | null>(null);
+
     const perform = async (operation: () => Promise<unknown>) => {
       setOperationBusy(true);
       setOperationError(null);
@@ -90,21 +102,26 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
         setOperationBusy(false);
       }
     };
+
     useEffect(() => {
       if (route?.params?.spaceId) {
         setSelectedId(route.params.spaceId);
       }
     }, [route?.params?.spaceId]);
+
     useEffect(() => {
       setRenaming(false);
       setDraftName('');
       setDraftItem('');
       setHistoryVisible(false);
+      setManageSheetVisible(false);
       setOperationError(null);
     }, [selectedId]);
+
     const refresherRef = useRef<SpaceRefresher | null>(null);
 
     const isPro = patternStore.isPro;
+    const cloudVisible = isCloudUiVisible();
 
     // Foreground-only scheduled refresh: starts when the screen mounts,
     // stops when it unmounts. Nothing refreshes while the app is closed.
@@ -169,6 +186,7 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
             onPress: () => {
               void perform(async () => {
                 await spaceStore.delete(space.id);
+                setManageSheetVisible(false);
                 setSelectedId(null);
               });
             },
@@ -187,21 +205,31 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
             <ThreadSection title="A home for ongoing work">
               <Animated.View entering={fadeInEntering} style={styles.empty}>
                 <ThreadAvatar size={104} aiState="IDLE" paused />
-                <Text variant="titleMedium">
+                <Text
+                  style={{
+                    color: supr.colors.text,
+                    fontSize: supr.typography.sizes.base.fontSize,
+                    lineHeight: supr.typography.sizes.base.lineHeight,
+                    fontWeight: supr.typography.weights.semibold,
+                    textAlign: 'center',
+                  }}>
                   Spaces are a Task Thread Pro feature
                 </Text>
-                <Text variant="bodyMedium" style={styles.emptySub}>
+                <Text style={styles.emptySub}>
                   Describe a tracker, planner, or board in chat — for example
                   “track my workouts” — and Task Thread builds it as a screen
                   you can pin here. It refreshes from your connected apps while
                   the app is open.
                 </Text>
-                <Button
-                  mode="contained"
-                  style={layoutStyles.paywallButton}
-                  onPress={() => setPaywallVisible(true)}>
-                  Go Pro
-                </Button>
+                <View style={layoutStyles.paywallButton}>
+                  <SuprButton
+                    variant="primary"
+                    size="md"
+                    shape="pill"
+                    onPress={() => setPaywallVisible(true)}>
+                    Go Pro
+                  </SuprButton>
+                </View>
               </Animated.View>
             </ThreadSection>
           </ThreadPage>
@@ -222,7 +250,7 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
             description="Loading your trackers, planners, and boards…"
             scroll={false}>
             <View style={styles.loading}>
-              <ActivityIndicator color={theme.colors.primary} />
+              <ActivityIndicator color={supr.colors.brand} />
             </View>
           </ThreadPage>
         </SafeAreaView>
@@ -231,175 +259,340 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
 
     if (selected) {
       const html = buildSpaceHtml(selected);
+      const published = threadHubStore.getPublishedSpace(selected.id);
+      const revisions = spaceStore.getRevisions(selected.id);
+      const publishWithMode = (mode: SpaceVisibility) => {
+        void perform(async () => {
+          await threadHubStore.publishSpace(selected, mode);
+        });
+      };
+
       return (
         <SafeAreaView style={styles.safeArea} edges={['bottom']}>
           <ThreadPage
             title={selected.name}
-            eyebrow={`Workspace / ${KIND_LABELS[selected.kind]}`}
-            description={selected.description}>
+            eyebrow={`Workspace / ${KIND_LABELS[selected.kind]}`}>
+            {/* Compact Detail Bar */}
+            <View style={styles.detailBar}>
+              <SuprButton
+                testID="space-all-spaces"
+                variant="secondary"
+                size="sm"
+                shape="pill"
+                icon={
+                  <Icon
+                    name="arrow-left"
+                    size={15}
+                    color={supr.colors.textMuted}
+                  />
+                }
+                onPress={() => setSelectedId(null)}>
+                All Spaces
+              </SuprButton>
+              <SuprButton
+                testID="space-refresh"
+                variant="outline"
+                size="sm"
+                shape="pill"
+                disabled={refreshingId === selected.id}
+                icon={
+                  refreshingId === selected.id ? (
+                    <ActivityIndicator size="small" color={supr.colors.brand} />
+                  ) : (
+                    <Icon name="refresh" size={15} color={supr.colors.brand} />
+                  )
+                }
+                onPress={() => {
+                  void refreshNow(selected.id);
+                }}>
+                Refresh
+              </SuprButton>
+              <SuprButton
+                testID="space-manage-share"
+                variant="secondary"
+                size="sm"
+                shape="pill"
+                icon={
+                  <Icon
+                    name="tune-variant"
+                    size={15}
+                    color={supr.colors.textMuted}
+                  />
+                }
+                onPress={() => setManageSheetVisible(true)}>
+                {cloudVisible ? 'Manage & Share' : 'Manage'}
+              </SuprButton>
+            </View>
+
             {(operationError || spaceStore.error) && (
               <ThreadSection>
                 <Text
                   accessibilityRole="alert"
-                  style={{color: theme.colors.error}}>
+                  style={{
+                    color: supr.colors.danger,
+                    fontSize: supr.typography.sizes.sm.fontSize,
+                    lineHeight: supr.typography.sizes.sm.lineHeight,
+                  }}>
                   {operationError || spaceStore.error}
                 </Text>
               </ThreadSection>
             )}
-            <ThreadSection title="Connected to your work">
-              <ProjectPicker
-                value={
-                  workspaceStore.projectForResource('space', selected.id)?.id ??
-                  null
-                }
-                label="Project"
-                onChange={async projectId => {
-                  if (projectId) {
-                    await workspaceStore.linkResource(projectId, {
-                      kind: 'space',
-                      id: selected.id,
-                      title: selected.name,
-                    });
-                  } else {
-                    await workspaceStore.unlinkResource('space', selected.id);
-                  }
-                }}
-              />
-              <Text variant="bodySmall">
-                Link this Space to a project to keep its tasks, documents and
-                conversations together.
-              </Text>
-            </ThreadSection>
-            <ThreadSection title="Manage this Space">
-              <View style={styles.detailActions}>
-                <Button mode="text" onPress={() => setSelectedId(null)}>
-                  ← All Spaces
-                </Button>
-                <Button
-                  mode="outlined"
-                  loading={refreshingId === selected.id}
-                  onPress={() => {
-                    void refreshNow(selected.id);
-                  }}>
-                  Refresh now
-                </Button>
-                <Button
-                  mode="outlined"
-                  onPress={() => {
-                    setDraftName(selected.name);
-                    setRenaming(true);
-                  }}>
-                  Rename
-                </Button>
-                <Button
-                  mode="outlined"
-                  onPress={() => {
-                    void perform(() =>
-                      spaceStore.setPinned(selected.id, !selected.pinned),
-                    );
-                  }}>
-                  {selected.pinned ? 'Unpin' : 'Pin'}
-                </Button>
-                <Button
-                  mode="outlined"
-                  textColor={theme.colors.error}
-                  onPress={() => confirmDelete(selected)}>
-                  Delete
-                </Button>
-              </View>
-              {renaming && (
-                <View style={styles.editor}>
-                  <TextInput
-                    label="Space name"
-                    value={draftName}
-                    onChangeText={setDraftName}
-                    maxLength={48}
-                  />
-                  <View style={styles.editorActions}>
-                    <Button
-                      mode="contained"
-                      onPress={() => {
-                        void perform(async () => {
-                          await spaceStore.rename(selected.id, draftName);
-                          setRenaming(false);
-                        });
-                      }}>
-                      Save name
-                    </Button>
-                    <Button mode="text" onPress={() => setRenaming(false)}>
-                      Cancel
-                    </Button>
-                  </View>
-                </View>
-              )}
-              <Text variant="labelMedium" style={styles.intervalLabel}>
-                Refresh: {refreshLabel(selected.refreshMinutes)} · while the app
-                is open
-              </Text>
-              <View style={styles.intervalRow}>
-                {REFRESH_INTERVALS_MINUTES.map(minutes => (
-                  <Button
-                    key={minutes}
-                    mode={
-                      selected.refreshMinutes === minutes
-                        ? 'contained'
-                        : 'outlined'
-                    }
-                    compact
+
+            {/* Primary Content: Sandboxed Space WebView */}
+            <WebView
+              testID="space-webview"
+              style={styles.webview}
+              source={{html, baseUrl: 'about:blank'}}
+              originWhitelist={['about:blank']}
+              onShouldStartLoadWithRequest={req =>
+                req.url === 'about:blank' || req.url === ''
+              }
+              javaScriptEnabled={false}
+              domStorageEnabled={false}
+              allowFileAccess={false}
+              allowUniversalAccessFromFileURLs={false}
+              setSupportMultipleWindows={false}
+            />
+
+            {/* Primary Quick Input: Add to your Space */}
+            <ThreadSection title="Add to your Space">
+              <View style={styles.editor}>
+                <SuprInput
+                  testID="space-add-item-input"
+                  label="Add an item on this device"
+                  placeholder="Add an item on this device"
+                  value={draftItem}
+                  onChangeText={setDraftItem}
+                  maxLength={200}
+                />
+                <View style={styles.editorActions}>
+                  <SuprButton
+                    testID="space-add-item-button"
+                    variant="primary"
+                    size="sm"
+                    disabled={!draftItem.trim()}
                     onPress={() => {
-                      void perform(() =>
-                        spaceStore.setRefreshMinutes(selected.id, minutes),
-                      );
+                      void perform(async () => {
+                        await spaceStore.addRow(selected.id, {
+                          title: draftItem.trim(),
+                        });
+                        setDraftItem('');
+                      });
                     }}>
-                    {minutes === 0
-                      ? 'Manual'
-                      : minutes < 60
-                        ? `${minutes}m`
-                        : minutes === 1440
-                          ? 'Daily'
-                          : `${minutes / 60}h`}
-                  </Button>
-                ))}
+                    Add item
+                  </SuprButton>
+                </View>
+                <Text style={styles.meta}>
+                  {selected.source.connected
+                    ? `Refreshes from ${selected.source.label}.`
+                    : selected.source.enrichmentNote}
+                </Text>
               </View>
             </ThreadSection>
-            <ThreadSection title="Live on Firebase · Share & Collaborate">
-              {(() => {
-                const published = threadHubStore.getPublishedSpace(selected.id);
-                const publishWithMode = (mode: SpaceVisibility) => {
-                  void perform(async () => {
-                    await threadHubStore.publishSpace(selected, mode);
-                  });
-                };
-                return (
-                  <View style={styles.editor}>
-                    <Text variant="bodyMedium">
+          </ThreadPage>
+
+          {/* Manage & Share Bottom Sheet */}
+          <Sheet
+            isVisible={manageSheetVisible}
+            onClose={() => setManageSheetVisible(false)}
+            title={cloudVisible ? 'Manage & Share' : 'Manage'}
+            snapPoints={['75%', '92%']}>
+            {manageSheetVisible ? (
+              <Sheet.ScrollView contentContainerStyle={styles.sheetContent}>
+                {/* Project Linking */}
+                <SuprCard raised>
+                  <Text
+                    style={{
+                      color: supr.colors.text,
+                      fontSize: supr.typography.sizes.base.fontSize,
+                      lineHeight: supr.typography.sizes.base.lineHeight,
+                      fontWeight: supr.typography.weights.semibold,
+                    }}>
+                    Connected to your work
+                  </Text>
+                  <ProjectPicker
+                    value={
+                      workspaceStore.projectForResource('space', selected.id)
+                        ?.id ?? null
+                    }
+                    label="Project"
+                    onChange={async projectId => {
+                      if (projectId) {
+                        await workspaceStore.linkResource(projectId, {
+                          kind: 'space',
+                          id: selected.id,
+                          title: selected.name,
+                        });
+                      } else {
+                        await workspaceStore.unlinkResource(
+                          'space',
+                          selected.id,
+                        );
+                      }
+                    }}
+                  />
+                  <Text style={styles.meta}>
+                    Link this Space to a project to keep its tasks, documents
+                    and conversations together.
+                  </Text>
+                </SuprCard>
+
+                {/* Manage Space: Rename, Pin, Delete, Refresh Intervals */}
+                <SuprCard raised>
+                  <Text
+                    style={{
+                      color: supr.colors.text,
+                      fontSize: supr.typography.sizes.base.fontSize,
+                      lineHeight: supr.typography.sizes.base.lineHeight,
+                      fontWeight: supr.typography.weights.semibold,
+                    }}>
+                    Manage this Space
+                  </Text>
+                  <View style={styles.detailActions}>
+                    <SuprButton
+                      variant="outline"
+                      size="sm"
+                      onPress={() => {
+                        setDraftName(selected.name);
+                        setRenaming(true);
+                      }}>
+                      Rename
+                    </SuprButton>
+                    <SuprButton
+                      variant="outline"
+                      size="sm"
+                      onPress={() => {
+                        void perform(() =>
+                          spaceStore.setPinned(selected.id, !selected.pinned),
+                        );
+                      }}>
+                      {selected.pinned ? 'Unpin' : 'Pin'}
+                    </SuprButton>
+                    <SuprButton
+                      variant="danger"
+                      size="sm"
+                      onPress={() => confirmDelete(selected)}>
+                      Delete
+                    </SuprButton>
+                  </View>
+
+                  {renaming && (
+                    <View style={styles.editor}>
+                      <Sheet.TextInput
+                        testID="space-rename-input"
+                        accessibilityLabel="Space name"
+                        placeholder="Space name"
+                        placeholderTextColor={supr.colors.textMuted}
+                        value={draftName}
+                        onChangeText={setDraftName}
+                        maxLength={48}
+                        style={{
+                          height: supr.spacing[10],
+                          paddingHorizontal: supr.spacing[3],
+                          borderRadius: supr.radii.rounded,
+                          borderWidth: supr.borderWidth.thin,
+                          borderColor: supr.colors.border,
+                          backgroundColor: supr.colors.surface,
+                          color: supr.colors.text,
+                          fontSize: supr.typography.sizes.sm.fontSize,
+                        }}
+                      />
+                      <View style={styles.editorActions}>
+                        <SuprButton
+                          variant="primary"
+                          size="sm"
+                          onPress={() => {
+                            void perform(async () => {
+                              await spaceStore.rename(selected.id, draftName);
+                              setRenaming(false);
+                            });
+                          }}>
+                          Save name
+                        </SuprButton>
+                        <SuprButton
+                          variant="ghost"
+                          size="sm"
+                          onPress={() => setRenaming(false)}>
+                          Cancel
+                        </SuprButton>
+                      </View>
+                    </View>
+                  )}
+
+                  <Text style={styles.intervalLabel}>
+                    Refresh: {refreshLabel(selected.refreshMinutes)} · while the
+                    app is open
+                  </Text>
+                  <View style={styles.intervalRow}>
+                    {REFRESH_INTERVALS_MINUTES.map(minutes => (
+                      <SuprChip
+                        key={minutes}
+                        selected={selected.refreshMinutes === minutes}
+                        onPress={() => {
+                          void perform(() =>
+                            spaceStore.setRefreshMinutes(selected.id, minutes),
+                          );
+                        }}>
+                        {minutes === 0
+                          ? 'Manual'
+                          : minutes < 60
+                            ? `${minutes}m`
+                            : minutes === 1440
+                              ? 'Daily'
+                              : `${minutes / 60}h`}
+                      </SuprChip>
+                    ))}
+                  </View>
+                </SuprCard>
+
+                {/* Live on Firebase */}
+                {cloudVisible ? (
+                  <SuprCard raised>
+                    <Text
+                      style={{
+                        color: supr.colors.text,
+                        fontSize: supr.typography.sizes.base.fontSize,
+                        lineHeight: supr.typography.sizes.base.lineHeight,
+                        fontWeight: supr.typography.weights.semibold,
+                      }}>
+                      Live on Firebase · Share & Collaborate
+                    </Text>
+                    <Text
+                      style={{
+                        color: supr.colors.textMuted,
+                        fontSize: supr.typography.sizes.sm.fontSize,
+                        lineHeight: supr.typography.sizes.sm.lineHeight,
+                      }}>
                       {published
                         ? `Live on Firebase Hosting (${published.visibility}): ${published.url}`
                         : 'Publish this Space to Firebase Hosting for a live web link or real-time multiplayer board.'}
                     </Text>
                     <View style={styles.detailActions}>
-                      <Button
-                        mode={
+                      <SuprButton
+                        variant={
                           published?.visibility === 'unlisted'
-                            ? 'contained'
-                            : 'outlined'
+                            ? 'primary'
+                            : 'outline'
                         }
+                        size="sm"
                         disabled={operationBusy}
                         onPress={() => publishWithMode('unlisted')}>
                         Publish live link
-                      </Button>
-                      <Button
-                        mode={
+                      </SuprButton>
+                      <SuprButton
+                        variant={
                           published?.visibility === 'collaborative'
-                            ? 'contained'
-                            : 'outlined'
+                            ? 'primary'
+                            : 'outline'
                         }
+                        size="sm"
                         disabled={operationBusy}
                         onPress={() => publishWithMode('collaborative')}>
                         Enable multiplayer board
-                      </Button>
-                      <Button
-                        mode="outlined"
+                      </SuprButton>
+                      <SuprButton
+                        variant="outline"
+                        size="sm"
                         disabled={operationBusy}
                         onPress={() => {
                           void perform(async () => {
@@ -419,10 +612,11 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                           });
                         }}>
                         Share to Thread Hub
-                      </Button>
+                      </SuprButton>
                       {published?.visibility === 'collaborative' && (
-                        <Button
-                          mode="outlined"
+                        <SuprButton
+                          variant="outline"
+                          size="sm"
                           disabled={operationBusy}
                           onPress={() => {
                             void perform(async () => {
@@ -440,12 +634,12 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                             });
                           }}>
                           Sync web edits
-                        </Button>
+                        </SuprButton>
                       )}
                       {published && (
-                        <Button
-                          mode="text"
-                          textColor={theme.colors.error}
+                        <SuprButton
+                          variant="danger"
+                          size="sm"
                           disabled={operationBusy}
                           onPress={() => {
                             void perform(() =>
@@ -453,156 +647,151 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                             );
                           }}>
                           Unpublish
-                        </Button>
+                        </SuprButton>
                       )}
                     </View>
-                  </View>
-                );
-              })()}
-            </ThreadSection>
-            <ThreadSection title="Keep a version, take it with you">
-              <Text variant="bodyMedium">
-                Meaningful edits are saved as local versions. Restore earlier
-                content or export a snapshot to keep or share.
-              </Text>
-              <View style={styles.detailActions}>
-                <Button
-                  mode="outlined"
-                  onPress={() => setHistoryVisible(value => !value)}>
-                  {historyVisible
-                    ? 'Hide history'
-                    : `Version history (${spaceStore.getRevisions(selected.id).length})`}
-                </Button>
-                <Button
-                  mode="outlined"
-                  disabled={operationBusy}
-                  onPress={() => {
-                    void perform(() =>
-                      shareLocalTextFile(buildSpaceExport(selected, 'html')),
-                    );
-                  }}>
-                  Export HTML
-                </Button>
-                <Button
-                  mode="outlined"
-                  disabled={operationBusy}
-                  onPress={() => {
-                    void perform(() =>
-                      shareLocalTextFile(buildSpaceExport(selected, 'text')),
-                    );
-                  }}>
-                  Export text
-                </Button>
-              </View>
-              {historyVisible && (
-                <View style={styles.editor}>
-                  <Text variant="bodySmall">
-                    Up to 10 versions are kept, within this Space’s storage
-                    budget. Refresh timestamps and pin changes do not create
-                    versions. Restoring keeps your current connection and
-                    refresh settings.
-                  </Text>
-                  {!spaceStore.getRevisions(selected.id).length && (
-                    <Text>
-                      History starts with your next content edit. Your existing
-                      Space is safe.
-                    </Text>
-                  )}
-                  {spaceStore
-                    .getRevisions(selected.id)
-                    .map((revision, index) => (
-                      <View key={revision.id} style={styles.editor}>
-                        <Text variant="titleSmall">
-                          {index === 0 ? 'Current · ' : ''}
-                          {revision.reason}
-                        </Text>
-                        <Text>
-                          {new Date(revision.savedAt).toLocaleString()} ·{' '}
-                          {revision.snapshot.data.length} items
-                        </Text>
-                        <Text numberOfLines={2}>
-                          {revision.snapshot.name}
-                          {revision.snapshot.data[0]
-                            ? ` · ${revision.snapshot.data[0].title}`
-                            : ''}
-                        </Text>
-                        {index > 0 && (
-                          <Button
-                            mode="outlined"
-                            disabled={operationBusy}
-                            onPress={() =>
-                              Alert.alert(
-                                'Restore this version?',
-                                'The current content will stay in your version history. Connected data can replace restored content on the next refresh; choose Manual refresh to keep your restored copy.',
-                                [
-                                  {text: 'Cancel', style: 'cancel'},
-                                  {
-                                    text: 'Restore version',
-                                    onPress: () => {
-                                      void perform(() =>
-                                        spaceStore.restoreRevision(
-                                          selected.id,
-                                          revision.id,
-                                        ),
-                                      );
-                                    },
-                                  },
-                                ],
-                              )
-                            }>
-                            Restore version
-                          </Button>
-                        )}
-                      </View>
-                    ))}
-                </View>
-              )}
-            </ThreadSection>
-            <WebView
-              testID="space-webview"
-              style={styles.webview}
-              source={{html, baseUrl: 'about:blank'}}
-              originWhitelist={['about:blank']}
-              onShouldStartLoadWithRequest={req =>
-                req.url === 'about:blank' || req.url === ''
-              }
-              javaScriptEnabled={false}
-              domStorageEnabled={false}
-              allowFileAccess={false}
-              allowUniversalAccessFromFileURLs={false}
-              setSupportMultipleWindows={false}
-            />
-            <ThreadSection title="Add to your Space">
-              <View style={styles.editor}>
-                <TextInput
-                  label="Add an item on this device"
-                  value={draftItem}
-                  onChangeText={setDraftItem}
-                  maxLength={200}
-                />
-                <View style={styles.editorActions}>
-                  <Button
-                    mode="outlined"
-                    disabled={!draftItem.trim()}
-                    onPress={() => {
-                      void perform(async () => {
-                        await spaceStore.addRow(selected.id, {
-                          title: draftItem.trim(),
-                        });
-                        setDraftItem('');
-                      });
+                  </SuprCard>
+                ) : null}
+
+                {/* Version History & Export */}
+                <SuprCard raised>
+                  <Text
+                    style={{
+                      color: supr.colors.text,
+                      fontSize: supr.typography.sizes.base.fontSize,
+                      lineHeight: supr.typography.sizes.base.lineHeight,
+                      fontWeight: supr.typography.weights.semibold,
                     }}>
-                    Add item
-                  </Button>
-                </View>
-                <Text variant="bodySmall" style={styles.meta}>
-                  {selected.source.connected
-                    ? `Refreshes from ${selected.source.label}.`
-                    : selected.source.enrichmentNote}
-                </Text>
-              </View>
-            </ThreadSection>
-          </ThreadPage>
+                    Keep a version, take it with you
+                  </Text>
+                  <Text
+                    style={{
+                      color: supr.colors.textMuted,
+                      fontSize: supr.typography.sizes.sm.fontSize,
+                      lineHeight: supr.typography.sizes.sm.lineHeight,
+                    }}>
+                    Meaningful edits are saved as local versions. Restore
+                    earlier content or export a snapshot to keep or share.
+                  </Text>
+                  <View style={styles.detailActions}>
+                    <SuprButton
+                      variant="outline"
+                      size="sm"
+                      onPress={() => setHistoryVisible(value => !value)}>
+                      {historyVisible
+                        ? 'Hide history'
+                        : `Version history (${revisions.length})`}
+                    </SuprButton>
+                    <SuprButton
+                      variant="outline"
+                      size="sm"
+                      disabled={operationBusy}
+                      onPress={() => {
+                        void perform(() =>
+                          shareLocalTextFile(
+                            buildSpaceExport(selected, 'html'),
+                          ),
+                        );
+                      }}>
+                      Export HTML
+                    </SuprButton>
+                    <SuprButton
+                      variant="outline"
+                      size="sm"
+                      disabled={operationBusy}
+                      onPress={() => {
+                        void perform(() =>
+                          shareLocalTextFile(
+                            buildSpaceExport(selected, 'text'),
+                          ),
+                        );
+                      }}>
+                      Export text
+                    </SuprButton>
+                  </View>
+                  {historyVisible && (
+                    <View style={styles.editor}>
+                      <Text style={styles.meta}>
+                        Up to 10 versions are kept, within this Space’s storage
+                        budget. Refresh timestamps and pin changes do not create
+                        versions. Restoring keeps your current connection and
+                        refresh settings.
+                      </Text>
+                      {!revisions.length && (
+                        <Text
+                          style={{
+                            color: supr.colors.textMuted,
+                            fontSize: supr.typography.sizes.sm.fontSize,
+                            lineHeight: supr.typography.sizes.sm.lineHeight,
+                          }}>
+                          History starts with your next content edit. Your
+                          existing Space is safe.
+                        </Text>
+                      )}
+                      {revisions.map((revision, index) => (
+                        <View key={revision.id} style={styles.revisionCard}>
+                          <Text
+                            style={{
+                              color: supr.colors.text,
+                              fontSize: supr.typography.sizes.sm.fontSize,
+                              lineHeight: supr.typography.sizes.sm.lineHeight,
+                              fontWeight: supr.typography.weights.semibold,
+                            }}>
+                            {index === 0 ? 'Current · ' : ''}
+                            {revision.reason}
+                          </Text>
+                          <Text style={styles.meta}>
+                            {new Date(revision.savedAt).toLocaleString()} ·{' '}
+                            {revision.snapshot.data.length} items
+                          </Text>
+                          <Text
+                            numberOfLines={2}
+                            style={{
+                              color: supr.colors.textMuted,
+                              fontSize: supr.typography.sizes.xs.fontSize,
+                              lineHeight: supr.typography.sizes.xs.lineHeight,
+                            }}>
+                            {revision.snapshot.name}
+                            {revision.snapshot.data[0]
+                              ? ` · ${revision.snapshot.data[0].title}`
+                              : ''}
+                          </Text>
+                          {index > 0 && (
+                            <SuprButton
+                              variant="outline"
+                              size="sm"
+                              disabled={operationBusy}
+                              onPress={() =>
+                                Alert.alert(
+                                  'Restore this version?',
+                                  'The current content will stay in your version history. Connected data can replace restored content on the next refresh; choose Manual refresh to keep your restored copy.',
+                                  [
+                                    {text: 'Cancel', style: 'cancel'},
+                                    {
+                                      text: 'Restore version',
+                                      onPress: () => {
+                                        void perform(() =>
+                                          spaceStore.restoreRevision(
+                                            selected.id,
+                                            revision.id,
+                                          ),
+                                        );
+                                      },
+                                    },
+                                  ],
+                                )
+                              }>
+                              Restore version
+                            </SuprButton>
+                          )}
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                </SuprCard>
+              </Sheet.ScrollView>
+            ) : null}
+          </Sheet>
         </SafeAreaView>
       );
     }
@@ -615,12 +804,20 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
           description="Trackers, planners, and boards you build in conversation. Refreshes run only while the app is open."
           scroll={false}
           action={
-            <Button
-              mode="contained-tonal"
-              icon="plus"
+            <SuprButton
+              variant="primary"
+              size="sm"
+              shape="pill"
+              icon={
+                <Icon
+                  name="plus"
+                  size={15}
+                  color={supr.colors.brandForeground}
+                />
+              }
               onPress={() => navigation.navigate(ROUTES.CHAT)}>
               Create in chat
-            </Button>
+            </SuprButton>
           }>
           <FlatList
             data={spaces}
@@ -631,7 +828,11 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                 {(operationError || spaceStore.error) && (
                   <Text
                     accessibilityRole="alert"
-                    style={{color: theme.colors.error}}>
+                    style={{
+                      color: supr.colors.danger,
+                      fontSize: supr.typography.sizes.sm.fontSize,
+                      lineHeight: supr.typography.sizes.sm.lineHeight,
+                    }}>
                     {operationError || spaceStore.error}
                   </Text>
                 )}
@@ -644,8 +845,16 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
             ListEmptyComponent={
               <Animated.View entering={fadeInEntering} style={styles.empty}>
                 <ThreadAvatar size={104} aiState="IDLE" paused />
-                <Text variant="titleLarge">No Spaces yet</Text>
-                <Text variant="bodyMedium" style={styles.emptySub}>
+                <Text
+                  style={{
+                    color: supr.colors.text,
+                    fontSize: supr.typography.sizes.lg.fontSize,
+                    lineHeight: supr.typography.sizes.lg.lineHeight,
+                    fontWeight: supr.typography.weights.semibold,
+                  }}>
+                  No Spaces yet
+                </Text>
+                <Text style={styles.emptySub}>
                   In chat, try “track my workouts”, “plan next week’s meals”, or
                   “a board for the house move”.
                 </Text>
@@ -659,14 +868,19 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                       {KIND_LABELS[item.kind]} · {item.source.label}
                     </Text>
                     <Text
-                      variant="titleLarge"
                       onPress={() => setSelectedId(item.id)}
-                      accessibilityRole="button">
+                      accessibilityRole="header"
+                      style={{
+                        color: supr.colors.text,
+                        fontSize: supr.typography.sizes.lg.fontSize,
+                        lineHeight: supr.typography.sizes.lg.lineHeight,
+                        fontWeight: supr.typography.weights.semibold,
+                      }}>
                       {item.name}
                     </Text>
                   </View>
-                  <IconButton
-                    icon={item.pinned ? 'pin' : 'pin-outline'}
+                  <Pressable
+                    accessibilityRole="button"
                     accessibilityLabel={
                       item.pinned ? `Unpin ${item.name}` : `Pin ${item.name}`
                     }
@@ -675,19 +889,36 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                         spaceStore.setPinned(item.id, !item.pinned),
                       );
                     }}
-                  />
+                    style={styles.pinButton}>
+                    <Icon
+                      name={item.pinned ? 'pin' : 'pin-outline'}
+                      size={18}
+                      color={
+                        item.pinned ? supr.colors.brand : supr.colors.textMuted
+                      }
+                    />
+                  </Pressable>
                 </View>
-                <Text variant="bodyMedium" numberOfLines={3}>
+                <Text
+                  numberOfLines={3}
+                  style={{
+                    color: supr.colors.text,
+                    fontSize: supr.typography.sizes.sm.fontSize,
+                    lineHeight: supr.typography.sizes.sm.lineHeight,
+                  }}>
                   {item.description}
                 </Text>
-                <Text variant="bodySmall" style={styles.meta}>
+                <Text style={styles.meta}>
                   {item.source.connected
                     ? `${refreshLabel(item.refreshMinutes)} · ${item.lastRefreshedAt ? `last refreshed ${new Date(item.lastRefreshedAt).toLocaleDateString()}` : 'not refreshed yet'}`
                     : `${item.source.label} not connected · local items available`}
                 </Text>
-                <Button mode="outlined" onPress={() => setSelectedId(item.id)}>
+                <SuprButton
+                  variant="outline"
+                  size="sm"
+                  onPress={() => setSelectedId(item.id)}>
                   Open Space
-                </Button>
+                </SuprButton>
               </ThreadSection>
             )}
           />
@@ -696,4 +927,4 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
     );
   });
 
-const layoutStyles = StyleSheet.create({paywallButton: {marginTop: 16}});
+const layoutStyles = StyleSheet.create({paywallButton: {marginTop: 12}});

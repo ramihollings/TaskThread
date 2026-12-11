@@ -17,13 +17,12 @@ import {
   Icon,
   ProgressBar,
   Button,
-  IconButton,
   Text,
   TouchableRipple,
   Snackbar,
-  Switch,
   HelperText,
 } from 'react-native-paper';
+import {Switch} from '../../../components/ui';
 
 import {ProjectionModelSelector, MemoryRequirement} from '../../../components';
 
@@ -741,6 +740,7 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                         onOpenServerDetails(model.serverId);
                       }
                     }}
+                    hitSlop={{top: 6, bottom: 6, left: 4, right: 4}}
                     style={styles.serverLink}>
                     <Icon
                       source="cloud-outline"
@@ -819,12 +819,16 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                   onPress={handleWarningPress}
                   style={styles.warningContainer}>
                   <View style={styles.warningContent}>
-                    <IconButton
-                      icon="alert-circle-outline"
-                      iconColor={theme.colors.error}
-                      size={20}
+                    <View
                       style={styles.warningIcon}
-                    />
+                      importantForAccessibility="no-hide-descendants"
+                      accessibilityElementsHidden={true}>
+                      <Icon
+                        source="alert-circle-outline"
+                        color={theme.colors.error}
+                        size={20}
+                      />
+                    </View>
                     <Text style={styles.warningText}>
                       {shortMemoryWarning || multimodalWarning}
                     </Text>
@@ -837,12 +841,16 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                 testID="integrity-warning-button"
                 style={styles.warningContainer}>
                 <View style={styles.warningContent}>
-                  <IconButton
-                    icon="alert-circle-outline"
-                    iconColor={theme.colors.error}
-                    size={20}
+                  <View
                     style={styles.warningIcon}
-                  />
+                    importantForAccessibility="no-hide-descendants"
+                    accessibilityElementsHidden={true}>
+                    <Icon
+                      source="alert-circle-outline"
+                      color={theme.colors.error}
+                      size={20}
+                    />
+                  </View>
                   <Text style={styles.warningText}>{integrityError}</Text>
                 </View>
               </TouchableRipple>
@@ -936,7 +944,8 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                         </Text>
                       </View>
                       <Switch
-                        testID="vision-toggle-switch"
+                        testID="vision-toggle-switch-container"
+                        switchTestID="vision-toggle-switch"
                         accessibilityLabel={l10n.models.modelCard.labels.vision}
                         value={modelStore.getModelVisionPreference(model)}
                         onValueChange={handleVisionToggle}

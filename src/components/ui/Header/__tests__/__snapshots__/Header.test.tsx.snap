@@ -11,7 +11,6 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
   }
 >
   <View
-    accessibilityRole="header"
     style={
       [
         {
@@ -38,6 +37,7 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
       }
     >
       <Text
+        accessibilityRole="header"
         style={
           {
             "color": "#262B33",
@@ -80,7 +80,6 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
   }
 >
   <View
-    accessibilityRole="header"
     style={
       [
         {
@@ -107,6 +106,7 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
       }
     >
       <Text
+        accessibilityRole="header"
         style={
           {
             "color": "#262B33",
@@ -149,7 +149,6 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
   }
 >
   <View
-    accessibilityRole="header"
     style={
       [
         {
@@ -178,6 +177,7 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
       }
     >
       <Text
+        accessibilityRole="header"
         style={
           {
             "color": "#262B33",
@@ -220,7 +220,6 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
   }
 >
   <View
-    accessibilityRole="header"
     style={
       [
         {
@@ -249,6 +248,7 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
       }
     >
       <Text
+        accessibilityRole="header"
         style={
           {
             "color": "#262B33",
@@ -291,7 +291,6 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
   }
 >
   <View
-    accessibilityRole="header"
     style={
       [
         {
@@ -315,6 +314,7 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
       }
     >
       <Text
+        accessibilityRole="header"
         style={
           {
             "color": "#262B33",
@@ -357,7 +357,6 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
   }
 >
   <View
-    accessibilityRole="header"
     style={
       [
         {
@@ -381,6 +380,7 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
       }
     >
       <Text
+        accessibilityRole="header"
         style={
           {
             "color": "#262B33",
@@ -423,7 +423,6 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
   }
 >
   <View
-    accessibilityRole="header"
     style={
       [
         {
@@ -449,6 +448,7 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
       }
     >
       <Text
+        accessibilityRole="header"
         style={
           {
             "color": "#262B33",
@@ -491,7 +491,6 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
   }
 >
   <View
-    accessibilityRole="header"
     style={
       [
         {
@@ -517,6 +516,7 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
       }
     >
       <Text
+        accessibilityRole="header"
         style={
           {
             "color": "#262B33",
@@ -559,7 +559,6 @@ exports[`Header — snapshot matrix non-Latin font-fallback canary (canaryVarian
   }
 >
   <View
-    accessibilityRole="header"
     style={
       [
         {
@@ -583,6 +582,7 @@ exports[`Header — snapshot matrix non-Latin font-fallback canary (canaryVarian
       }
     >
       <Text
+        accessibilityRole="header"
         style={
           {
             "color": "#262B33",

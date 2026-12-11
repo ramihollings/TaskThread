@@ -3,7 +3,7 @@ import {View, TouchableOpacity, Alert} from 'react-native';
 
 import {observer} from 'mobx-react-lite';
 import {useNavigation} from '@react-navigation/native';
-import {Text, Card, Chip, IconButton, Button} from 'react-native-paper';
+import {Text, Card, Chip, Icon, IconButton, Button} from 'react-native-paper';
 
 import {
   StarIcon,
@@ -325,12 +325,16 @@ export const SquarePalCard: React.FC<SquarePalCardProps> = observer(
                   {/* Model Warning */}
                   {shouldShowModelWarning && (
                     <View style={styles.warningContainer}>
-                      <IconButton
-                        icon="alert-circle-outline"
-                        iconColor={theme.colors.error}
-                        size={14}
+                      <View
                         style={styles.warningIcon}
-                      />
+                        importantForAccessibility="no-hide-descendants"
+                        accessibilityElementsHidden={true}>
+                        <Icon
+                          source="alert-circle-outline"
+                          color={theme.colors.error}
+                          size={14}
+                        />
+                      </View>
                       <Text style={styles.warningText}>
                         {
                           l10n.components.modelNotAvailable

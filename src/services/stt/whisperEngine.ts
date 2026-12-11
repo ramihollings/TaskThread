@@ -122,6 +122,33 @@ export function pcmChunksToFloat32(
   return out;
 }
 
+const AMPLITUDE_THROTTLE_MS = 80;
+
+/**
+ * Compute normalized RMS amplitude in [0, 1] from an int16-LE PCM chunk.
+ * A trailing odd byte is ignored; empty or non-finite results return 0.
+ */
+export function computePcmRmsAmplitude(chunk: Uint8Array): number {
+  const sampleCount = Math.floor(chunk.length / 2);
+  if (sampleCount === 0) {
+    return 0;
+  }
+  let sumSquares = 0;
+  for (let i = 0; i < sampleCount * 2; i += 2) {
+    let value = chunk[i]! + chunk[i + 1]! * 256;
+    if (value >= 0x8000) {
+      value -= 0x10000;
+    }
+    const normalized = value / 32768;
+    sumSquares += normalized * normalized;
+  }
+  const rms = Math.sqrt(sumSquares / sampleCount);
+  if (!Number.isFinite(rms)) {
+    return 0;
+  }
+  return Math.max(0, Math.min(1, rms));
+}
+
 export class WhisperEngine {
   private readonly deps: Required<
     Pick<WhisperEngineDeps, 'initWhisperFn' | 'createAudioStream' | 'fs'>
@@ -309,20 +336,26 @@ export class WhisperEngine {
    * the mic permission and the downloaded model — this method never
    * prompts and never downloads.
    */
-  startCapture(onAutoStop?: () => void): Promise<void> {
+  startCapture(
+    onAutoStop?: () => void,
+    onAmplitude?: (amplitude: number) => void,
+  ): Promise<void> {
     if (this.operation) {
       return Promise.reject(new Error('Whisper is busy with another capture.'));
     }
     this.operation = 'capture';
     this.captureCancelled = false;
-    const starting = this.initializeCapture(onAutoStop);
+    const starting = this.initializeCapture(onAutoStop, onAmplitude);
     this.captureStartPromise = starting;
     return starting.finally(() => {
       this.captureStartPromise = null;
     });
   }
 
-  private async initializeCapture(onAutoStop?: () => void): Promise<void> {
+  private async initializeCapture(
+    onAutoStop?: () => void,
+    onAmplitude?: (amplitude: number) => void,
+  ): Promise<void> {
     try {
       this.context = await this.deps.initWhisperFn({
         filePath: `file://${this.getModelPath()}`,
@@ -339,8 +372,16 @@ export class WhisperEngine {
       });
       this.chunks = [];
       this.startedAtMs = Date.now();
+      let lastAmplitudeAtMs = -Infinity;
       stream.onData(data => {
         this.chunks.push(data.data);
+        if (onAmplitude) {
+          const now = Date.now();
+          if (now - lastAmplitudeAtMs >= AMPLITUDE_THROTTLE_MS) {
+            lastAmplitudeAtMs = now;
+            onAmplitude(computePcmRmsAmplitude(data.data));
+          }
+        }
       });
       stream.onError(error => {
         console.warn('[WhisperEngine] audio stream error:', error);

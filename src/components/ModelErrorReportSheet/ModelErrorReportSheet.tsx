@@ -333,6 +333,9 @@ export const ModelErrorReportSheet: React.FC<ModelErrorReportSheetProps> = ({
           title={l10n.components.modelErrorReportSheet.additionalInfoLabel}
           style={styles.additionalSection}>
           <TextInput
+            accessibilityLabel={
+              l10n.components.modelErrorReportSheet.additionalInfoLabel
+            }
             multiline
             numberOfLines={4}
             defaultValue={additionalInfo}

@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, TouchableOpacity} from 'react-native';
-import {Text, IconButton} from 'react-native-paper';
+import {Icon, Text} from 'react-native-paper';
 
 import {useTheme} from '../../hooks';
 import {getModelSkills, SkillItem} from '../../utils';
@@ -76,15 +76,19 @@ export const SkillsDisplay: React.FC<SkillsDisplayProps> = ({
         skill.labelKey as keyof typeof l10n.models.modelCapabilities
       ] || skill.labelKey;
 
-    const skillContent = (
-      <View style={[styles.skillItem, skill.isSpecial && styles.specialSkill]}>
+    const skillBadgeContent = (
+      <>
         {(skill.icon || iconName) && (
-          <IconButton
-            icon={(iconName || skill.icon) as string}
-            size={compact ? 10 : 12}
-            iconColor={color}
+          <View
             style={styles.skillIcon}
-          />
+            importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden={true}>
+            <Icon
+              source={(iconName || skill.icon) as string}
+              size={compact ? 10 : 12}
+              color={color}
+            />
+          </View>
         )}
         <Text
           style={[
@@ -94,6 +98,26 @@ export const SkillsDisplay: React.FC<SkillsDisplayProps> = ({
           ]}>
           {label}
         </Text>
+      </>
+    );
+
+    return (
+      <View
+        key={skill.key}
+        style={[styles.skillItem, skill.isSpecial && styles.specialSkill]}>
+        {isClickable ? (
+          <TouchableOpacity
+            testID="vision-skill-touchable"
+            accessibilityRole="button"
+            onPress={onVisionPress}
+            style={styles.skillTouchable}
+            hitSlop={{top: 6, bottom: 6, left: 2, right: 2}}
+            activeOpacity={0.7}>
+            {skillBadgeContent}
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.skillBadge}>{skillBadgeContent}</View>
+        )}
         {/* Show warning badge for vision skill when projection model is missing */}
         {showWarning && (
           <TouchableOpacity
@@ -101,14 +125,19 @@ export const SkillsDisplay: React.FC<SkillsDisplayProps> = ({
             accessibilityRole="button"
             onPress={onProjectionWarningPress}
             style={styles.warningBadge}
+            hitSlop={{top: 6, bottom: 6, left: 2, right: 2}}
             activeOpacity={0.7}>
             <View style={styles.warningContent}>
-              <IconButton
-                icon="alert-circle"
-                size={compact ? 12 : 14}
-                iconColor={theme.colors.error}
+              <View
                 style={styles.warningIcon}
-              />
+                importantForAccessibility="no-hide-descendants"
+                accessibilityElementsHidden={true}>
+                <Icon
+                  source="alert-circle"
+                  size={compact ? 12 : 14}
+                  color={theme.colors.error}
+                />
+              </View>
               <Text variant="labelSmall" style={styles.warningText}>
                 {l10n.models.multimodal.projectionMissingShort}
               </Text>
@@ -117,21 +146,6 @@ export const SkillsDisplay: React.FC<SkillsDisplayProps> = ({
         )}
       </View>
     );
-
-    if (isClickable) {
-      return (
-        <TouchableOpacity
-          testID="vision-skill-touchable"
-          accessibilityRole="button"
-          key={skill.key}
-          onPress={onVisionPress}
-          activeOpacity={0.7}>
-          {skillContent}
-        </TouchableOpacity>
-      );
-    }
-
-    return <View key={skill.key}>{skillContent}</View>;
   };
 
   const renderSkillsText = () => {

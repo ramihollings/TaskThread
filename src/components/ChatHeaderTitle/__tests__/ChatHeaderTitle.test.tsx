@@ -10,16 +10,17 @@ describe('ChatHeaderTitle', () => {
     jest.clearAllMocks();
   });
 
-  it('renders "Chat" when no active session exists', () => {
+  it('renders "Chat" as a heading when no active session exists', () => {
     runInAction(() => {
       chatSessionStore.resetActiveSession();
       chatSessionStore.sessions = [];
     });
-    const {getByText} = render(<ChatHeaderTitle />);
-    expect(getByText('Chat')).toBeTruthy();
+    const {getByRole, getByText} = render(<ChatHeaderTitle />);
+    expect(getByText('Chat').props.accessibilityRole).toBe('header');
+    expect(getByRole('header', {name: 'Chat'})).toBeTruthy();
   });
 
-  it('renders session title when active session exists', () => {
+  it('renders session title as a heading when active session exists', () => {
     const mockSession = {
       id: '123',
       title: 'Test Session',
@@ -33,8 +34,9 @@ describe('ChatHeaderTitle', () => {
       });
     });
 
-    const {getByText} = render(<ChatHeaderTitle />);
-    expect(getByText('Test Session')).toBeTruthy();
+    const {getByRole, getByText} = render(<ChatHeaderTitle />);
+    expect(getByText('Test Session').props.accessibilityRole).toBe('header');
+    expect(getByRole('header', {name: 'Test Session'})).toBeTruthy();
   });
 
   it('renders model name when active model exists', () => {

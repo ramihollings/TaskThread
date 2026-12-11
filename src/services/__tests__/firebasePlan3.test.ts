@@ -182,9 +182,58 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
         },
       });
 
-      expect(item.moderationStatus).toBe('approved');
+      expect(item.moderationStatus).toBe('pending');
+      expect(item.installsCount).toBe(0);
+      expect(item.averageRating).toBe(0);
       expect(store.isInstalled(item.id)).toBe(true);
       expect(store.filterItems('skill', 'pr-review')).toHaveLength(1);
+    });
+
+    it('returns the server-returned HubItem from publishHubItem when backend responds with item', async () => {
+      const client = new FirebaseCloudClient(
+        TEST_FIREBASE_CONFIG,
+        async () => ({
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify({
+              published: true,
+              item: {
+                id: 'hub_server_1',
+                kind: 'skill',
+                title: '/audit — Security Audit',
+                description: 'Reviews auth boundaries.',
+                creatorId: 'uid_server',
+                creatorName: 'Server User',
+                tags: ['security'],
+                requiredTalents: [],
+                installsCount: 0,
+                averageRating: 0,
+                moderationStatus: 'pending',
+                payload: {command: 'audit', instructions: 'Check auth.'},
+                createdAt: 1731000000000,
+                updatedAt: 1731000000000,
+              },
+            }),
+        }),
+      );
+
+      const result = await client.publishHubItem({
+        id: 'hub_server_1',
+        kind: 'skill',
+        title: '/audit — Security Audit',
+        description: 'Reviews auth boundaries.',
+        creatorId: 'local_uid',
+        creatorName: 'Server User',
+        tags: ['security'],
+        requiredTalents: [],
+        payload: {command: 'audit', instructions: 'Check auth.'},
+      });
+
+      expect(result.creatorId).toBe('uid_server');
+      expect(result.moderationStatus).toBe('pending');
+      expect(result.installsCount).toBe(0);
+      expect(result.averageRating).toBe(0);
     });
 
     it('shares a Workspace Project for multiplayer collaboration with invite link', async () => {

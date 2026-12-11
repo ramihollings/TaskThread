@@ -16,7 +16,7 @@ import {
   ActivityIndicator,
   Icon,
 } from 'react-native-paper';
-import {Dropdown} from '../ui';
+import {Dropdown, IconButton} from '../ui';
 import {ThreadSection} from '../ThreadScaffold';
 import {observer} from 'mobx-react';
 import {runInAction} from 'mobx';
@@ -26,7 +26,7 @@ import {Sheet, TextInput} from '..';
 import {useTheme} from '../../hooks';
 import {serverStore} from '../../store';
 import {L10nContext} from '../../utils';
-import {isLocalHost} from '../../utils/network';
+import {isLocalHost, isSecureOrLocalUrl} from '../../utils/network';
 import {parseTimeoutMs} from '../../utils/timeout';
 import {
   SERVER_TYPE_DROPDOWN_OPTIONS,
@@ -122,20 +122,46 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
       }
     }, [isVisible]);
 
+    const getServerUrlError = useCallback(
+      (rawUrl: string): string | null => {
+        const trimmed = rawUrl.trim();
+        if (!trimmed) {
+          return l10n.settings.serverUrlRequired;
+        }
+        let parsed: URL;
+        try {
+          parsed = new URL(trimmed);
+          if (!parsed.hostname) {
+            return l10n.settings.serverUrlInvalid;
+          }
+        } catch {
+          return l10n.settings.serverUrlInvalid;
+        }
+        if (!isSecureOrLocalUrl(trimmed)) {
+          if (
+            parsed.protocol === 'http:' &&
+            !parsed.username &&
+            !parsed.password
+          ) {
+            return l10n.settings.serverUrlHttpWarning;
+          }
+          return l10n.settings.serverUrlInvalid;
+        }
+        return null;
+      },
+      [l10n],
+    );
+
     const probeServer = useCallback(
       async (probeUrl: string) => {
         const trimmedUrl = probeUrl.trim();
         if (!trimmedUrl) {
           return;
         }
-        try {
-          // Validate URL format — throws on invalid
-          const parsed = new URL(trimmedUrl);
-          if (!parsed.hostname) {
-            throw new Error('No hostname');
-          }
-        } catch {
-          setUrlError(l10n.settings.serverUrlInvalid);
+        const validationError = getServerUrlError(trimmedUrl);
+        if (validationError) {
+          setUrlError(validationError);
+          setProbeResult(null);
           return;
         }
         setUrlError('');
@@ -175,7 +201,7 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
           setIsProbing(false);
         }
       },
-      [l10n],
+      [getServerUrlError],
     );
 
     const debouncedProbe = useMemo(
@@ -201,7 +227,9 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
     }, [url, debouncedProbe, selectedServerId]);
 
     const showHttpWarning =
-      url.startsWith('http://') && url.length > 7 && !isLocalHost(url);
+      url.trim().toLowerCase().startsWith('http://') &&
+      url.trim().length > 7 &&
+      !isLocalHost(url.trim());
 
     const toggleSecureEntry = () => {
       setSecureTextEntry(!secureTextEntry);
@@ -269,6 +297,13 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
       if (!selectedModelId) {
         return;
       }
+      if (!selectedServerId) {
+        const validationError = getServerUrlError(url);
+        if (validationError) {
+          setUrlError(validationError);
+          return;
+        }
+      }
       setIsSaving(true);
       setSaveError('');
       try {
@@ -306,6 +341,7 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
       apiKey,
       timeoutSeconds,
       serverType,
+      getServerUrlError,
       onModelAdded,
       onDismiss,
       l10n.common.error,
@@ -344,18 +380,20 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
               <Text style={styles.privacyText}>
                 {l10n.settings.remotePrivacyNotice}
               </Text>
-              <TouchableOpacity
+              <IconButton
                 testID="privacy-notice-dismiss"
-                accessibilityRole="button"
-                accessibilityLabel={l10n.common.dismiss}
+                size="s"
                 style={styles.privacyDismiss}
-                onPress={() => serverStore.acknowledgePrivacyNotice()}>
-                <Icon
-                  source="close"
-                  size={18}
-                  color={theme.colors.onTertiaryContainer}
-                />
-              </TouchableOpacity>
+                accessibilityLabel={l10n.accessibility.dismissPrivacyNotice}
+                onPress={() => serverStore.acknowledgePrivacyNotice()}
+                icon={
+                  <Icon
+                    source="close"
+                    size={18}
+                    color={theme.colors.onTertiaryContainer}
+                  />
+                }
+              />
             </View>
           )}
 
@@ -520,7 +558,7 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
               )}
 
               {/* HTTP Warning */}
-              {showHttpWarning && (
+              {showHttpWarning && !urlError && (
                 <View style={styles.warningContainer}>
                   <Text style={styles.warningText}>
                     {l10n.settings.serverUrlHttpWarning}

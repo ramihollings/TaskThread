@@ -16,7 +16,7 @@ describe('buildNavigationTheme', () => {
     expect(nav.colors.primary).toBe('#FFE5B4');
     expect(nav.colors.notification).toBe('#FFE5B4');
     expect(nav.colors.text).toBe('#F4F4F6');
-    expect(nav.colors.border).toBe('rgba(255, 255, 255, 0.10)');
+    expect(nav.colors.border).toBe('rgba(255, 255, 255, 0.42)');
   });
 
   it('light mode: token primary and token (white) background', () => {

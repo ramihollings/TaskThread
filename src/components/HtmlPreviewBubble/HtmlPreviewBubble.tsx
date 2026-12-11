@@ -93,27 +93,223 @@ const FRAGMENT_STYLES = `<style>
  *      mangled by the HTML parser and drop the model's <style> block).
  *   2. Fragment — wrap in a minimal document with our default styles.
  */
+function isAsciiWhitespace(ch: string): boolean {
+  return ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f';
+}
+
+function isAsciiAlpha(ch: string): boolean {
+  const code = ch.charCodeAt(0);
+  return (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+}
+
+/**
+ * Scans from just after a start tag's name to locate its closing `>`,
+ * skipping single- or double-quoted attribute values that may contain `>`
+ * or tag-like substrings. Returns -1 if the tag or a quoted value is unclosed.
+ */
+function findTagCloseIndex(html: string, startIndex: number): number {
+  let i = startIndex;
+  const len = html.length;
+
+  while (i < len) {
+    while (i < len && (isAsciiWhitespace(html[i]) || html[i] === '/')) {
+      i++;
+    }
+    if (i >= len) {
+      return -1;
+    }
+    if (html[i] === '>') {
+      return i;
+    }
+
+    // Read attribute name.
+    while (
+      i < len &&
+      !isAsciiWhitespace(html[i]) &&
+      html[i] !== '=' &&
+      html[i] !== '>' &&
+      html[i] !== '/'
+    ) {
+      i++;
+    }
+    while (i < len && isAsciiWhitespace(html[i])) {
+      i++;
+    }
+    if (i >= len) {
+      return -1;
+    }
+    if (html[i] !== '=') {
+      continue;
+    }
+
+    // Skip '=' and optional whitespace before attribute value.
+    i++;
+    while (i < len && isAsciiWhitespace(html[i])) {
+      i++;
+    }
+    if (i >= len) {
+      return -1;
+    }
+
+    const quote = html[i];
+    if (quote === '"' || quote === "'") {
+      i++;
+      while (i < len && html[i] !== quote) {
+        i++;
+      }
+      if (i >= len) {
+        return -1; // Unclosed quoted attribute value.
+      }
+      i++; // Skip closing quote.
+    } else {
+      // Unquoted attribute value ends at whitespace or '>'.
+      while (i < len && !isAsciiWhitespace(html[i]) && html[i] !== '>') {
+        i++;
+      }
+    }
+  }
+
+  return -1;
+}
+
+const RAW_TEXT_AND_BODY_TAGS = new Set([
+  'body',
+  'script',
+  'style',
+  'title',
+  'textarea',
+  'xmp',
+  'noscript',
+]);
+
+/**
+ * Token-aware preamble scanner that locates the closing `>` of the first real
+ * `<head>` or `<html>` start tag outside HTML comments, declarations, and
+ * quoted attributes. Stops scanning once `<body>`, a raw-text element, any
+ * other start tag, or non-whitespace text is encountered so `HEAD_INJECTION`
+ * is never placed inside a comment, attribute, or body/raw-text context.
+ */
+function findHeadInsertionTarget(html: string): {
+  headCloseIndex: number;
+  htmlCloseIndex: number;
+} {
+  let i = 0;
+  const len = html.length;
+  let sawDoctype = false;
+  let htmlCloseIndex = -1;
+
+  while (i < len) {
+    while (i < len && isAsciiWhitespace(html[i])) {
+      i++;
+    }
+    if (i >= len) {
+      break;
+    }
+
+    // Non-whitespace text outside tags implicitly starts <body> in HTML5.
+    if (html[i] !== '<') {
+      break;
+    }
+
+    // HTML comment: <!-- ... --> (including HTML5 shorthand <!--> and <!--->)
+    if (html.startsWith('<!--', i)) {
+      if (html.startsWith('<!-->', i)) {
+        i += 5;
+        continue;
+      }
+      if (html.startsWith('<!--->', i)) {
+        i += 6;
+        continue;
+      }
+      const commentEnd = html.indexOf('-->', i + 4);
+      if (commentEnd === -1) {
+        break; // Unclosed comment: stop scanning safely.
+      }
+      i = commentEnd + 3;
+      continue;
+    }
+
+    // Declaration (e.g. <!doctype html>) or processing instruction (<?...>)
+    if (html[i + 1] === '!' || html[i + 1] === '?') {
+      if (
+        html.slice(i, i + 9).toLowerCase() === '<!doctype' &&
+        (i + 9 >= len || isAsciiWhitespace(html[i + 9]) || html[i + 9] === '>')
+      ) {
+        sawDoctype = true;
+      }
+      const declEnd = html.indexOf('>', i + 2);
+      if (declEnd === -1) {
+        break; // Unclosed declaration: stop scanning safely.
+      }
+      i = declEnd + 1;
+      continue;
+    }
+
+    // End tag or non-tag '<' before <head>
+    if (html[i + 1] === '/' || !isAsciiAlpha(html[i + 1] ?? '')) {
+      break;
+    }
+
+    // Read ASCII tag name.
+    const nameStart = i + 1;
+    let nameEnd = nameStart;
+    while (
+      nameEnd < len &&
+      !isAsciiWhitespace(html[nameEnd]) &&
+      html[nameEnd] !== '>' &&
+      html[nameEnd] !== '/'
+    ) {
+      nameEnd++;
+    }
+    const tagName = html.slice(nameStart, nameEnd).toLowerCase();
+
+    if (tagName === 'html') {
+      const closeIndex = findTagCloseIndex(html, nameEnd);
+      if (closeIndex === -1) {
+        break; // Unclosed <html> tag: stop scanning safely.
+      }
+      if (htmlCloseIndex === -1) {
+        htmlCloseIndex = closeIndex;
+      }
+      i = closeIndex + 1;
+      continue;
+    }
+
+    if (tagName === 'head') {
+      if (!sawDoctype && htmlCloseIndex === -1) {
+        // Fragment starting with <head> without <!doctype> or <html>:
+        // fall through to fragment wrapper.
+        break;
+      }
+      const closeIndex = findTagCloseIndex(html, nameEnd);
+      if (closeIndex === -1) {
+        break; // Unclosed <head> tag: fall back to <html> or fragment wrapper.
+      }
+      return {headCloseIndex: closeIndex, htmlCloseIndex};
+    }
+
+    // Stop scanning for <head> upon encountering <body>, raw-text elements,
+    // or any other start tag (which implicitly opens <head>/<body> in HTML5).
+    if (RAW_TEXT_AND_BODY_TAGS.has(tagName) || tagName.length > 0) {
+      break;
+    }
+  }
+
+  return {headCloseIndex: -1, htmlCloseIndex};
+}
+
 function wrapDocument(html: string): string {
   const trimmed = html.trim();
-  const isFullDoc =
-    /^<!doctype\s/i.test(trimmed) || /^<html[\s>]/i.test(trimmed);
+  const {headCloseIndex, htmlCloseIndex} = findHeadInsertionTarget(trimmed);
 
-  if (isFullDoc) {
-    if (/<head[^>]*>/i.test(trimmed)) {
-      return trimmed.replace(
-        /<head[^>]*>/i,
-        match => `${match}\n${HEAD_INJECTION}`,
-      );
-    }
-    if (/<html[^>]*>/i.test(trimmed)) {
-      // Full doc without explicit <head>: inject one right after <html ...>
-      return trimmed.replace(
-        /<html[^>]*>/i,
-        match => `${match}\n<head>${HEAD_INJECTION}</head>`,
-      );
-    }
-    // Malformed full doc (e.g. <!doctype html><body>...) — no <html> or <head>
-    // to inject into. Fall through to fragment wrapping to ensure CSP.
+  if (headCloseIndex !== -1) {
+    return `${trimmed.slice(0, headCloseIndex + 1)}\n${HEAD_INJECTION}${trimmed.slice(headCloseIndex + 1)}`;
+  }
+
+  if (htmlCloseIndex !== -1) {
+    // Full doc without explicit <head> before <body>/raw-text: inject one
+    // immediately after the real <html ...> start tag.
+    return `${trimmed.slice(0, htmlCloseIndex + 1)}\n<head>${HEAD_INJECTION}</head>${trimmed.slice(htmlCloseIndex + 1)}`;
   }
 
   return `<!DOCTYPE html>

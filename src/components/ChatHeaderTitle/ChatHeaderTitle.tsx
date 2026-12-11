@@ -22,7 +22,7 @@ export const ChatHeaderTitle: React.FC = observer(() => {
   );
   const activeModel = modelStore.activeModel;
   const theme = useTheme();
-  const {aiState} = useThreadAvatarState();
+  const {aiState, audioAmplitude} = useThreadAvatarState();
   const {config: avatarConfig, updateConfig} = useThreadAvatarConfig();
   const [avatarSheetVisible, setAvatarSheetVisible] = useState(false);
 
@@ -32,11 +32,13 @@ export const ChatHeaderTitle: React.FC = observer(() => {
         size={56}
         config={avatarConfig}
         aiState={aiState}
+        audioAmplitude={audioAmplitude}
         onPress={() => setAvatarSheetVisible(true)}
         onLongPress={() => setAvatarSheetVisible(true)}
       />
       <View style={styles.container}>
         <Text
+          accessibilityRole="header"
           numberOfLines={1}
           variant="titleMedium"
           style={{color: theme.colors.onSurface}}>

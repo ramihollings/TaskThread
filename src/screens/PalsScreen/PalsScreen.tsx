@@ -124,7 +124,7 @@ export const PalsScreen: React.FC = observer(() => {
               <View style={styles.identityRow}>
                 <ThreadAvatar size={88} aiState="IDLE" config={config} paused />
                 <View style={styles.identityCopy}>
-                  <Text variant="titleLarge">
+                  <Text accessibilityRole="header" variant="titleLarge">
                     One Thread, many ways to work
                   </Text>
                   <Text style={styles.supporting}>

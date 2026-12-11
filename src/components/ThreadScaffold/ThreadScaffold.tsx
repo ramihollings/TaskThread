@@ -23,14 +23,12 @@ type ThreadPageProps = {
 };
 
 /**
- * Supr UI Redesigned Workspace Page (`ThreadPage`)
+ * Task Thread Workspace Page (`ThreadPage`)
  *
- * Applies canonical Supr UI (`SuprUi_DESIGN.md` + `ramihollings/SuprUi`):
- * - Pure black `#000000` (dark) / crisp white `#FFFFFF` (light) backgrounds
- * - Cobalt `#1456F0` optical filament + animated `SuprLightSweepSvg` header beam
- * - Dense 4pt spacing grid (`16px` horizontal padding, `12px–16px` section rhythm)
- * - Light-bloom page entrance (`200ms` `cubic-bezier(0.22, 1, 0.36, 1)`) + quick
- *   Dark/Light token swap pill (`SuprThemeToggle`).
+ * Uses canonical Task Thread tokens (`src/theme/tokens/colors.ts` via `useSuprTheme()`):
+ * - Obsidian `#0A0C10` + champagne `#FFE5B4` in dark mode
+ * - Warm neutral `#FAF8F4` + bronze `#66502C` in light mode
+ * - Preserves 4pt spacing grid, hairline borders, and light-bloom entrance physics.
  */
 export const ThreadPage: React.FC<ThreadPageProps> = ({
   title,
@@ -129,13 +127,26 @@ export const ThreadPage: React.FC<ThreadPageProps> = ({
 
 export const ThreadSection: React.FC<{
   title?: string;
+  titleVariant?: 'default' | 'compact';
   description?: string;
   trailing?: React.ReactNode;
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   index?: number;
-}> = ({title, description, trailing, children, style, index = 0}) => {
+}> = ({
+  title,
+  titleVariant = 'default',
+  description,
+  trailing,
+  children,
+  style,
+  index = 0,
+}) => {
   const supr = useSuprTheme();
+  const titleSize =
+    titleVariant === 'compact'
+      ? supr.typography.sizes.sm
+      : supr.typography.sizes.lg;
   return (
     <Animated.View
       entering={suprSectionEntering(index)}
@@ -158,8 +169,8 @@ export const ThreadSection: React.FC<{
                 accessibilityRole="header"
                 style={{
                   color: supr.colors.text,
-                  fontSize: supr.typography.sizes.lg.fontSize,
-                  lineHeight: supr.typography.sizes.lg.lineHeight,
+                  fontSize: titleSize.fontSize,
+                  lineHeight: titleSize.lineHeight,
                   fontWeight: supr.typography.weights.semibold,
                 }}>
                 {title}

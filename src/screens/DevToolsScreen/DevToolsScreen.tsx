@@ -1,7 +1,9 @@
 import React from 'react';
 import {View, Alert} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {Text, Button, IconButton} from 'react-native-paper';
+import {Text, Button, Icon} from 'react-native-paper';
+import {IconButton} from '../../components/ui';
+import {L10nContext} from '../../utils';
 import {createStackNavigator} from '@react-navigation/stack';
 import {useNavigation, ParamListBase} from '@react-navigation/native';
 import {DrawerNavigationProp} from '@react-navigation/drawer';
@@ -35,24 +37,41 @@ const BackButton = ({
   canGoBack?: boolean;
   onPress?: () => void;
   navigation: DevToolsScreenNavigationProp;
-}) => (
-  <IconButton
-    icon="arrow-left"
-    onPress={() => {
-      if (canGoBack && onPress) {
-        onPress();
-      } else {
-        navigation.goBack();
+}) => {
+  const theme = useTheme();
+  const l10n = React.useContext(L10nContext);
+  return (
+    <IconButton
+      icon={
+        <Icon source="arrow-left" size={24} color={theme.colors.onSurface} />
       }
-    }}
-  />
-);
+      accessibilityLabel={l10n.accessibility.goBack}
+      onPress={() => {
+        if (canGoBack && onPress) {
+          onPress();
+        } else {
+          navigation.goBack();
+        }
+      }}
+    />
+  );
+};
 
 const MenuButton = ({
   navigation,
 }: {
   navigation: DevToolsScreenNavigationProp;
-}) => <IconButton icon="menu" onPress={() => navigation.openDrawer()} />;
+}) => {
+  const theme = useTheme();
+  const l10n = React.useContext(L10nContext);
+  return (
+    <IconButton
+      icon={<Icon source="menu" size={24} color={theme.colors.onSurface} />}
+      accessibilityLabel={l10n.accessibility.openNavigationMenu}
+      onPress={() => navigation.openDrawer()}
+    />
+  );
+};
 
 // Main DevTools Home Screen
 const DevToolsHomeScreen: React.FC = () => {

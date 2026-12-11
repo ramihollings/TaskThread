@@ -1,6 +1,7 @@
 import React, {useEffect} from 'react';
 import {StyleSheet, View} from 'react-native';
-import {Button, Switch, Text} from 'react-native-paper';
+import {Button, Text} from 'react-native-paper';
+import {Switch} from '../ui';
 import {observer} from 'mobx-react-lite';
 import {useTheme} from '../../hooks';
 import {ThreadSection} from '../ThreadScaffold';
@@ -65,7 +66,8 @@ export const OfflineReadinessPanel = observer(
             </Text>
           </View>
           <Switch
-            testID="content-local-switch"
+            testID="content-local-switch-container"
+            switchTestID="content-local-switch"
             accessibilityLabel="Stay on this device"
             value={privacyStore.localOnly}
             disabled={privacyStore.saving}
@@ -75,14 +77,15 @@ export const OfflineReadinessPanel = observer(
           />
         </View>
         <Text style={bodyStyle}>
-          Pauses cloud chat and dictation, web tools, connected apps, remote
-          message images and phone actions in other apps. Existing requests are
-          stopped where possible; content already sent cannot be recalled.
+          Pauses cloud chat and dictation, Firebase sign-in and cloud sync, web
+          tools, connected apps, remote message images and phone actions in
+          other apps. Existing requests are stopped where possible; content
+          already sent cannot be recalled.
         </Text>
         <Text style={bodyStyle}>
-          Model and voice downloads, catalog checks, sign-in and purchases still
-          use the internet. Exports you choose are shared through your device.
-          This setting is not airplane mode.
+          Model and voice downloads, catalog checks and purchases still use the
+          internet. Exports you choose are shared through your device. This
+          setting is not airplane mode.
         </Text>
         {privacyStore.error ? (
           <View accessibilityLiveRegion="polite">

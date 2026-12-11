@@ -131,7 +131,7 @@ describe('EnhancedSearchBar', () => {
       />,
     );
 
-    const clearSearchButton = getByLabelText('Clear All');
+    const clearSearchButton = getByLabelText(l10n.en.accessibility.clearSearch);
     expect(clearSearchButton.props.accessibilityRole).toBe('button');
 
     const authorButton = getByTestId('filter-button-author');
@@ -145,6 +145,43 @@ describe('EnhancedSearchBar', () => {
     fireEvent.press(sortButton);
     expect(getByTestId('filter-button-sort').props.accessibilityState).toEqual({
       expanded: true,
+    });
+  });
+
+  it('exposes accessible labels on search input and clear buttons', () => {
+    const onChangeText = jest.fn();
+    const onFiltersChange = jest.fn();
+    const {getByLabelText, getByRole} = render(
+      <EnhancedSearchBar
+        {...defaultProps}
+        value="llama"
+        onChangeText={onChangeText}
+        filters={{...defaultFilters, author: 'bartowski'}}
+        onFiltersChange={onFiltersChange}
+      />,
+      {
+        withBottomSheetProvider: true,
+      },
+    );
+
+    expect(
+      getByLabelText(l10n.en.models.search.searchPlaceholder),
+    ).toBeTruthy();
+
+    const clearSearchBtn = getByRole('button', {
+      name: l10n.en.accessibility.clearSearch,
+    });
+    expect(clearSearchBtn).toBeTruthy();
+    fireEvent.press(clearSearchBtn);
+    expect(onChangeText).toHaveBeenCalledWith('');
+
+    const clearAuthorBtn = getByRole('button', {
+      name: l10n.en.accessibility.clearAuthorFilter,
+    });
+    expect(clearAuthorBtn).toBeTruthy();
+    fireEvent.press(clearAuthorBtn);
+    expect(onFiltersChange).toHaveBeenCalledWith({
+      author: '',
     });
   });
 });

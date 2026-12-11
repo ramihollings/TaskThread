@@ -19,6 +19,7 @@ import {getModelSkills, L10nContext, Model} from '../../utils';
 import {t} from '../../locales';
 import type {Pal} from '../../types/pal';
 import {CloseIcon, SettingsIcon} from '../../assets/icons';
+import {IconButton} from '../ui';
 import {SkillsDisplay} from '../SkillsDisplay';
 import {SelectableRow} from '../ui/primitives/SelectableRow';
 
@@ -382,27 +383,32 @@ export const ChatPalModelPickerSheet = observer(
               </View>
             </SelectableRow>
             {isActivePal && pal.type === 'local' && onPalSettingsSelect && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${pal.name} ${l10n.screenTitles.settings}`}
+              <IconButton
+                size="s"
                 style={styles.settingsButton}
-                onPress={() => onPalSettingsSelect(pal)}>
-                <SettingsIcon
-                  width={16}
-                  height={16}
-                  stroke={
-                    isActivePal
-                      ? styles.activeItemTitle.color
-                      : styles.itemSubtitle.color
-                  }
-                />
-              </Pressable>
+                accessibilityLabel={t(l10n.accessibility.openPalSettings, {
+                  name: pal.name,
+                })}
+                onPress={() => onPalSettingsSelect(pal)}
+                icon={
+                  <SettingsIcon
+                    width={16}
+                    height={16}
+                    stroke={
+                      isActivePal
+                        ? styles.activeItemTitle.color
+                        : styles.itemSubtitle.color
+                    }
+                  />
+                }
+              />
             )}
           </View>
         );
       },
       [
         avatarConfig,
+        l10n.accessibility.openPalSettings,
         styles.listItem,
         styles.activeListItem,
         styles.palRowSelectable,
@@ -416,7 +422,6 @@ export const ChatPalModelPickerSheet = observer(
         getCapabilityText,
         handlePalSelect,
         onPalSettingsSelect,
-        l10n.screenTitles.settings,
       ],
     );
 

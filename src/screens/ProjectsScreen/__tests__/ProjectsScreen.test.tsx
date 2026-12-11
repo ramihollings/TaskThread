@@ -7,6 +7,8 @@ import {
   waitFor,
 } from '../../../../jest/test-utils';
 import {WorkspaceStore} from '../../../store/WorkspaceStore';
+import {privacyStore} from '../../../store/PrivacyStore';
+import {runInAction} from 'mobx';
 import {ProjectsScreen} from '../ProjectsScreen';
 
 jest.mock('../../../services/workspace/openWorkspaceChat', () => ({
@@ -67,6 +69,10 @@ describe('ProjectsScreen', () => {
   });
 
   it('opens exact sources and keeps tasks when deleting their project', async () => {
+    runInAction(() => {
+      privacyStore.hydrated = true;
+      privacyStore.localOnly = false;
+    });
     const store = makeStore();
     const project = await store.createProject({name: 'Planning'});
     const source = {
@@ -94,6 +100,9 @@ describe('ProjectsScreen', () => {
       expect.objectContaining(source),
     );
     const alert = jest.spyOn(Alert, 'alert');
+    expect(screen.queryByText('Remove project')).toBeNull();
+    fireEvent.press(screen.getByTestId('project-manage-share'));
+    expect(screen.getByTestId('project-collaborator-input')).toBeTruthy();
     fireEvent.press(screen.getByText('Remove project'));
     const buttons = alert.mock.calls[0][2]!;
     await act(async () => {
@@ -115,5 +124,39 @@ describe('ProjectsScreen', () => {
     );
     expect(screen.queryByText('New project')).toBeNull();
     expect(screen.getByText('Retry loading projects')).toBeTruthy();
+  });
+
+  it('hides Firestore collaborator sharing when local-only and reveals it when Stay on this device is disabled', async () => {
+    const store = makeStore();
+    const project = await store.createProject({name: 'Private Notes'});
+    runInAction(() => {
+      privacyStore.hydrated = true;
+      privacyStore.localOnly = true;
+    });
+
+    const screen = render(
+      <ProjectsScreen
+        store={store}
+        route={{params: {projectId: project.id}}}
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('project-manage-share')).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByTestId('project-manage-share'));
+    await waitFor(() => expect(screen.getByText('Edit project')).toBeTruthy());
+    expect(screen.queryByText('Share project')).toBeNull();
+    expect(screen.queryByTestId('project-collaborator-input')).toBeNull();
+    expect(screen.queryByText(/Firebase Firestore/i)).toBeNull();
+
+    act(() => {
+      runInAction(() => {
+        privacyStore.hydrated = true;
+        privacyStore.localOnly = false;
+      });
+    });
+
+    expect(screen.getByText('Share project')).toBeTruthy();
+    expect(screen.getByTestId('project-collaborator-input')).toBeTruthy();
   });
 });

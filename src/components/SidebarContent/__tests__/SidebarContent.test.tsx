@@ -41,6 +41,18 @@ describe('SidebarContent Component', () => {
     expect(chatSessionStore.loadSessionList).toHaveBeenCalledTimes(1);
   });
 
+  it('renders drawer section titles with accessibilityRole="header"', () => {
+    const {getByText} = render(<TestNavigator />);
+
+    expect(getByText('Your conversations').props.accessibilityRole).toBe(
+      'header',
+    );
+    expect(getByText('QUICK ACCESS').props.accessibilityRole).toBe('header');
+    expect(getByText('Conversation history').props.accessibilityRole).toBe(
+      'header',
+    );
+  });
+
   it('renders session groups and items correctly', () => {
     const {getByText} = render(<TestNavigator />);
 

@@ -155,7 +155,7 @@ export const UsageStats: React.FC<UsageStatsProps> = ({
       <TouchableWithoutFeedback
         testID="memory-usage-touchable"
         accessibilityRole="button"
-        accessibilityLabel="Memory usage"
+        accessibilityLabel={l10n.accessibility.memoryUsageStats}
         accessibilityState={{expanded: showTooltip}}
         onPress={handlePress}>
         <View style={{width, height}}>

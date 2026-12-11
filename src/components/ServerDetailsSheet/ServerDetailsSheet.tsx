@@ -23,6 +23,7 @@ import {Sheet, TextInput} from '..';
 import {useTheme} from '../../hooks';
 import {serverStore} from '../../store';
 import {L10nContext} from '../../utils';
+import {isSecureOrLocalUrl} from '../../utils/network';
 import {parseTimeoutMs} from '../../utils/timeout';
 import {SERVER_TYPE_DROPDOWN_OPTIONS} from '../../utils/serverTypes';
 import {testConnection} from '../../api/openai';
@@ -55,6 +56,7 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
     } | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [saveError, setSaveError] = useState('');
+    const [urlError, setUrlError] = useState('');
 
     const apiKeyRef = useRef(apiKey);
     useEffect(() => {
@@ -88,6 +90,7 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
         setSecureTextEntry(true);
         setIsSaving(false);
         setSaveError('');
+        setUrlError('');
       }
     }, [isVisible, serverId]);
 
@@ -99,21 +102,49 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
       ? serverStore.getUserSelectedModelsForServer(serverId)
       : [];
 
+    const getServerUrlError = useCallback(
+      (rawUrl: string): string | null => {
+        const trimmed = rawUrl.trim();
+        if (!trimmed) {
+          return l10n.settings.serverUrlRequired;
+        }
+        let parsed: URL;
+        try {
+          parsed = new URL(trimmed);
+          if (!parsed.hostname) {
+            return l10n.settings.serverUrlInvalid;
+          }
+        } catch {
+          return l10n.settings.serverUrlInvalid;
+        }
+        if (!isSecureOrLocalUrl(trimmed)) {
+          if (
+            parsed.protocol === 'http:' &&
+            !parsed.username &&
+            !parsed.password
+          ) {
+            return l10n.settings.serverUrlHttpWarning;
+          }
+          return l10n.settings.serverUrlInvalid;
+        }
+        return null;
+      },
+      [l10n],
+    );
+
     const probeServer = useCallback(
       async (probeUrl: string) => {
         const trimmedUrl = probeUrl.trim();
         if (!trimmedUrl) {
           return;
         }
-        try {
-          // Validate URL format — throws on invalid
-          const parsed = new URL(trimmedUrl);
-          if (!parsed.hostname) {
-            throw new Error('No hostname');
-          }
-        } catch {
+        const validationError = getServerUrlError(trimmedUrl);
+        if (validationError) {
+          setUrlError(validationError);
+          setProbeResult(null);
           return;
         }
+        setUrlError('');
         setIsProbing(true);
         setProbeResult(null);
         try {
@@ -132,7 +163,7 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
           setIsProbing(false);
         }
       },
-      [serverId],
+      [serverId, getServerUrlError],
     );
 
     const debouncedProbe = useMemo(
@@ -155,6 +186,12 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
       if (!serverId || !server) {
         return;
       }
+      const validationError = getServerUrlError(url);
+      if (validationError) {
+        setUrlError(validationError);
+        return;
+      }
+      setUrlError('');
       setIsSaving(true);
       setSaveError('');
       try {
@@ -183,6 +220,7 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
       apiKey,
       timeoutSeconds,
       serverType,
+      getServerUrlError,
       onDismiss,
       l10n.common.error,
     ]);
@@ -265,13 +303,20 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
                 defaultValue={url}
                 onChangeText={text => {
                   setUrl(text);
+                  if (urlError) {
+                    setUrlError('');
+                  }
                   debouncedProbe(text);
                 }}
                 placeholder={l10n.settings.serverUrlPlaceholder}
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="url"
+                error={!!urlError}
               />
+              {urlError ? (
+                <Text style={styles.probeErrorText}>{urlError}</Text>
+              ) : null}
             </View>
           </ThreadSection>
           <ThreadSection

@@ -1,6 +1,6 @@
 import React from 'react';
 import {getBackendDevicesInfo} from 'llama.rn';
-import {Platform, Keyboard, View} from 'react-native';
+import {Platform, Keyboard, View, Linking, StyleSheet} from 'react-native';
 import {runInAction} from 'mobx';
 
 import {
@@ -15,6 +15,7 @@ import {SettingsScreen} from '../SettingsScreen';
 
 import {modelStore, uiStore, ttsStore} from '../../../store';
 import {l10n} from '../../../locales';
+import * as deviceCapabilities from '../../../utils/deviceCapabilities';
 
 const render = (ui: React.ReactElement, options: any = {}) => {
   const result = baseRender(ui, {withBottomSheetProvider: true, ...options});
@@ -1412,7 +1413,6 @@ describe('SettingsScreen', () => {
   });
 
   it('exposes accessibilityRole="link" on the Android OpenCL docs link', async () => {
-    const deviceCapabilities = require('../../../utils/deviceCapabilities');
     const gpuSpy = jest
       .spyOn(deviceCapabilities, 'checkGpuSupport')
       .mockResolvedValue({isSupported: true});
@@ -1447,6 +1447,78 @@ describe('SettingsScreen', () => {
           modelStore.contextInitParams.n_gpu_layers = originalNGpuLayers;
         });
       });
+    }
+  });
+
+  it('exposes accessible switch roles, labels, hints, and context-size input label', () => {
+    const {getByRole, getByLabelText} = render(<SettingsScreen />, {
+      withSafeArea: true,
+      withNavigation: true,
+    });
+
+    const autoOffloadRow = getByRole('switch', {
+      name: l10n.en.settings.autoOffloadLoad,
+    });
+    expect(autoOffloadRow.props.accessibilityHint).toBe(
+      l10n.en.settings.autoOffloadLoadDescription,
+    );
+    expect(autoOffloadRow.props.accessibilityState).toEqual(
+      expect.objectContaining({checked: modelStore.useAutoRelease}),
+    );
+
+    const darkModeRow = getByRole('switch', {
+      name: l10n.en.settings.darkMode,
+    });
+    expect(darkModeRow).toBeTruthy();
+
+    const contextSizeInput = getByLabelText(l10n.en.settings.contextSize);
+    expect(contextSizeInput.props.testID).toBe('context-size-input');
+  });
+
+  it('renders OpenCL docs link with 24x24 dp touch target, hitSlop, and opens URL on press', async () => {
+    const originalOS = Platform.OS;
+    const originalSettings = {...modelStore.contextInitParams};
+    Platform.OS = 'android';
+    const gpuSpy = jest
+      .spyOn(deviceCapabilities, 'checkGpuSupport')
+      .mockResolvedValue({isSupported: true});
+    const openUrlSpy = jest
+      .spyOn(Linking, 'openURL')
+      .mockResolvedValue(undefined as any);
+    runInAction(() => {
+      modelStore.contextInitParams.n_gpu_layers = 10;
+    });
+
+    try {
+      const {getByTestId} = render(<SettingsScreen />, {
+        withSafeArea: true,
+        withNavigation: true,
+      });
+
+      const link = await waitFor(() => getByTestId('opencl-docs-link'));
+      const linkStyle = StyleSheet.flatten(link.props.style);
+      expect(linkStyle.minWidth).toBeGreaterThanOrEqual(24);
+      expect(linkStyle.minHeight).toBeGreaterThanOrEqual(24);
+      expect(linkStyle.paddingVertical).toBe(4);
+      expect(linkStyle.alignSelf).toBe('flex-start');
+      expect(link.props.hitSlop).toEqual({
+        top: 8,
+        bottom: 8,
+        left: 4,
+        right: 8,
+      });
+
+      fireEvent.press(link);
+      expect(openUrlSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      Platform.OS = originalOS;
+      act(() => {
+        runInAction(() => {
+          modelStore.contextInitParams = originalSettings;
+        });
+      });
+      gpuSpy.mockRestore();
+      openUrlSpy.mockRestore();
     }
   });
 });

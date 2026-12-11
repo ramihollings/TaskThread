@@ -43,6 +43,7 @@ export const Checkbox: React.FC<Props> = ({
       accessibilityRole="checkbox"
       accessibilityState={{checked, disabled}}
       accessibilityLabel={accessibilityLabel}
+      hitSlop={10}
       style={[styles.container, style]}
       testID={testID ?? 'checkbox'}>
       <View

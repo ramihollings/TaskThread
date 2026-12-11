@@ -134,7 +134,9 @@ export const AboutScreen: React.FC = () => {
           <View style={styles.identityRow}>
             <ThreadAvatar size={112} paused testID="about-thread-avatar" />
             <View style={styles.identityCopy}>
-              <Text variant="headlineSmall">Task Thread</Text>
+              <Text accessibilityRole="header" variant="headlineSmall">
+                Task Thread
+              </Text>
               <Text variant="bodyMedium" style={styles.description}>
                 {l10n.about.description}
               </Text>
@@ -176,8 +178,7 @@ export const AboutScreen: React.FC = () => {
             </Text>
           ) : null}
         </ThreadSection>
-        <ThreadSection>
-          <Text style={styles.sectionTitle}>{l10n.about.supportProject}</Text>
+        <ThreadSection title={l10n.about.supportProject}>
           <Text variant="bodyMedium" style={styles.description}>
             {l10n.about.supportProjectDescription}
           </Text>
@@ -201,8 +202,7 @@ export const AboutScreen: React.FC = () => {
           </Button>
         </ThreadSection>
 
-        <ThreadSection>
-          <Text style={styles.sectionTitle}>{l10n.about.tour}</Text>
+        <ThreadSection title={l10n.about.tour}>
           <Text variant="bodyMedium" style={styles.description}>
             {l10n.about.tourDescription}
           </Text>
@@ -215,8 +215,7 @@ export const AboutScreen: React.FC = () => {
           </Button>
         </ThreadSection>
 
-        <ThreadSection>
-          <Text>{publicLegal.publisher}</Text>
+        <ThreadSection title={publicLegal.publisher} titleVariant="compact">
           <Button
             onPress={() => {
               void Linking.openURL(publicLegal.website).catch(() =>
@@ -293,6 +292,7 @@ export const AboutScreen: React.FC = () => {
           <View style={styles.field}>
             <Text style={styles.label}>{l10n.feedback.useCase.label}</Text>
             <TextInput
+              accessibilityLabel={l10n.feedback.useCase.label}
               defaultValue={useCase}
               onChangeText={setUseCase}
               placeholder={l10n.feedback.useCase.placeholder}
@@ -306,6 +306,7 @@ export const AboutScreen: React.FC = () => {
               {l10n.feedback.featureRequests.label}
             </Text>
             <TextInput
+              accessibilityLabel={l10n.feedback.featureRequests.label}
               defaultValue={featureRequests}
               onChangeText={setFeatureRequests}
               placeholder={l10n.feedback.featureRequests.placeholder}
@@ -319,6 +320,7 @@ export const AboutScreen: React.FC = () => {
               {l10n.feedback.generalFeedback.label}
             </Text>
             <TextInput
+              accessibilityLabel={l10n.feedback.generalFeedback.label}
               defaultValue={generalFeedback}
               onChangeText={setGeneralFeedback}
               placeholder={l10n.feedback.generalFeedback.placeholder}

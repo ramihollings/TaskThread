@@ -31,6 +31,8 @@ import {
 import {SpacesScreen} from '../SpacesScreen';
 import {spaceStore} from '../../../services/spaces/store';
 import {patternStore} from '../../../store/PatternStore';
+import {privacyStore} from '../../../store/PrivacyStore';
+import {runInAction} from 'mobx';
 
 const render = (ui: React.ReactElement) =>
   baseRender(ui, {withSafeArea: true, withNavigation: true});
@@ -119,11 +121,16 @@ describe('SpacesScreen', () => {
         },
       });
     });
-    const {getByText, queryByText} = render(<SpacesScreen />);
+    const {getByText, getByTestId, queryByText} = render(<SpacesScreen />);
     await waitFor(() => {
       expect(getByText('Temp Board')).toBeTruthy();
     });
     fireEvent.press(getByText('Temp Board'));
+    await waitFor(() => {
+      expect(getByTestId('space-manage-share')).toBeTruthy();
+    });
+    expect(queryByText('Delete')).toBeNull();
+    fireEvent.press(getByTestId('space-manage-share'));
     await waitFor(() => {
       expect(getByText('Delete')).toBeTruthy();
     });
@@ -134,5 +141,49 @@ describe('SpacesScreen', () => {
     });
     expect(queryByText('Temp Board')).toBeNull();
     alertSpy.mockRestore();
+  });
+
+  it('hides Live on Firebase section when local-only while keeping local history/export, and reveals it when online', async () => {
+    patternStore.setIsPro(true);
+    runInAction(() => {
+      privacyStore.hydrated = true;
+      privacyStore.localOnly = true;
+    });
+    await act(async () => {
+      await spaceStore.create({
+        name: 'Local Tracker',
+        kind: 'tracker',
+        description: 'private tracker',
+        source: {
+          toolkitSlug: 'local',
+          label: 'Local',
+          connected: false,
+          enrichmentNote: 'Stored on this device.',
+        },
+        data: [{title: 'Entry 1'}],
+      });
+    });
+
+    const {getByText, getByTestId, queryByText} = render(<SpacesScreen />);
+    await waitFor(() => expect(getByText('Local Tracker')).toBeTruthy());
+    fireEvent.press(getByText('Local Tracker'));
+    await waitFor(() => expect(getByTestId('space-manage-share')).toBeTruthy());
+    fireEvent.press(getByTestId('space-manage-share'));
+    await waitFor(() => expect(getByText('Export HTML')).toBeTruthy());
+
+    expect(queryByText('Live on Firebase · Share & Collaborate')).toBeNull();
+    expect(queryByText('Publish live link')).toBeNull();
+    expect(queryByText('Enable multiplayer board')).toBeNull();
+    expect(getByText('Export text')).toBeTruthy();
+
+    act(() => {
+      runInAction(() => {
+        privacyStore.hydrated = true;
+        privacyStore.localOnly = false;
+      });
+    });
+
+    expect(getByText('Live on Firebase · Share & Collaborate')).toBeTruthy();
+    expect(getByText('Publish live link')).toBeTruthy();
   });
 });

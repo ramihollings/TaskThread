@@ -7,7 +7,7 @@ import {modelStore, palStore, chatSessionStore} from '../../../store';
 import {routerStore} from '../../../store/RouterStore';
 import {user} from '../../../../jest/fixtures';
 import {UserContext, L10nContext} from '../../../utils';
-import {l10n} from '../../../locales';
+import {l10n, t} from '../../../locales';
 
 // Mock stores
 jest.mock('../../../store', () => ({
@@ -485,7 +485,9 @@ describe('ChatPalModelPickerSheet', () => {
 
         if (palStore.pals[0]) {
           const settingsBtn = getByLabelText(
-            `${palStore.pals[0].name} ${l10n.en.screenTitles.settings}`,
+            t(l10n.en.accessibility.openPalSettings, {
+              name: palStore.pals[0].name,
+            }),
           );
           expect(settingsBtn.props.accessibilityRole).toBe('button');
           fireEvent.press(settingsBtn);

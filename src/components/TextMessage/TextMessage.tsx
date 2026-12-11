@@ -13,7 +13,8 @@ import {
   TouchableOpacity,
   Modal,
 } from 'react-native';
-import {IconButton} from 'react-native-paper';
+import {Icon} from 'react-native-paper';
+import {IconButton} from '../ui';
 
 import ParsedText from 'react-native-parsed-text';
 import {
@@ -31,8 +32,10 @@ import {AgentStep, MessageType} from '../../utils/types';
 import {
   excludeDerivedMessageProps,
   getUserName,
+  L10nContext,
   UserContext,
 } from '../../utils';
+import {t} from '../../locales';
 
 export interface TextMessageTopLevelProps {
   /** @see {@link LinkPreviewProps.onPreviewDataFetched} */
@@ -87,6 +90,7 @@ export const TextMessage = ({
       : '';
   const contentNetworkAllowed = useContentNetworkAllowed();
   const theme = useTheme();
+  const l10n = React.useContext(L10nContext);
   const user = React.useContext(UserContext);
   const [previewData, setPreviewData] = React.useState(
     'previewData' in message ? message.previewData : undefined,
@@ -212,9 +216,11 @@ export const TextMessage = ({
         {imageUris.map((uri: string, index: number) => (
           <TouchableOpacity
             key={index}
-            accessibilityRole="button"
-            accessibilityLabel={`Image ${index + 1}`}
             style={imageThumbnail}
+            accessibilityRole="button"
+            accessibilityLabel={t(l10n.accessibility.viewAttachedImage, {
+              index: String(index + 1),
+            })}
             onPress={() => setSelectedImageIndex(index)}>
             <Image source={{uri}} style={imageContent} resizeMode="cover" />
           </TouchableOpacity>
@@ -237,9 +243,8 @@ export const TextMessage = ({
         onRequestClose={() => setSelectedImageIndex(null)}>
         <View style={imagePreviewModal}>
           <IconButton
-            icon="close"
-            size={24}
-            iconColor="white"
+            icon={<Icon source="close" size={24} color="white" />}
+            accessibilityLabel={l10n.accessibility.closeImagePreview}
             style={imagePreviewCloseButton}
             onPress={() => setSelectedImageIndex(null)}
           />

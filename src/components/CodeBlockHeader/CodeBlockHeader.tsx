@@ -1,5 +1,5 @@
-import React from 'react';
-import {View, Text, TouchableOpacity} from 'react-native';
+import React, {useContext} from 'react';
+import {View, Text} from 'react-native';
 
 import Clipboard from '@react-native-clipboard/clipboard';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
@@ -7,6 +7,8 @@ import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import {CopyIcon} from '../../assets/icons';
 
 import {useTheme} from '../../hooks';
+import {L10nContext} from '../../utils';
+import {IconButton} from '../ui';
 
 import {createStyles} from './styles';
 
@@ -26,6 +28,7 @@ export const CodeBlockHeader: React.FC<CodeBlockHeaderProps> = ({
 }) => {
   const theme = useTheme();
   const styles = createStyles(theme);
+  const l10n = useContext(L10nContext);
 
   const handleCopy = () => {
     ReactNativeHapticFeedback.trigger('impactLight', hapticOptions);
@@ -37,17 +40,19 @@ export const CodeBlockHeader: React.FC<CodeBlockHeaderProps> = ({
       <Text style={styles.codeLanguage} numberOfLines={1} ellipsizeMode="tail">
         {language}
       </Text>
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel="Copy code"
+      <IconButton
         onPress={handleCopy}
-        style={styles.iconTouchable}>
-        <CopyIcon
-          width={16}
-          height={16}
-          stroke={theme.colors.onSurfaceVariant}
-        />
-      </TouchableOpacity>
+        size="s"
+        style={styles.iconTouchable}
+        accessibilityLabel={l10n.accessibility.copyCode}
+        icon={
+          <CopyIcon
+            width={16}
+            height={16}
+            stroke={theme.colors.onSurfaceVariant}
+          />
+        }
+      />
     </View>
   );
 };
