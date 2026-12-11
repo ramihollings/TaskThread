@@ -16,17 +16,12 @@
  */
 
 import React, {useEffect, useState} from 'react';
-import {
-  AccessibilityInfo,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import {Pressable, StyleSheet, Text, View} from 'react-native';
 import Svg, {Circle, Defs, Line, RadialGradient, Stop} from 'react-native-svg';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {observer} from 'mobx-react-lite';
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
@@ -43,6 +38,7 @@ import {
   type ThreadAiState,
   type ThreadEmoteTrigger,
 } from '../ThreadAvatar';
+import {useAnimationGate} from '../ThreadAvatar/useAnimationGate';
 import {
   SuprButton,
   SuprInput,
@@ -179,50 +175,41 @@ export const MuseDotsOrbitalStage: React.FC<{
 
   const spin = useSharedValue(0);
   const pulse = useSharedValue(1);
+  const shouldAnimate = useAnimationGate();
 
   useEffect(() => {
-    let cancelled = false;
-    AccessibilityInfo.isReduceMotionEnabled?.()
-      .then(reduced => {
-        if (cancelled || reduced) {
-          spin.value = 0;
-          pulse.value = 1;
-          return;
-        }
-        const orbitDuration =
-          aiState === 'THINKING'
-            ? 3200
-            : aiState === 'LISTENING' || aiState === 'SPEAKING'
-              ? 5200
-              : 14000;
-        spin.value = 0;
-        spin.value = withRepeat(
-          withTiming(360, {duration: orbitDuration, easing: Easing.linear}),
-          -1,
-          false,
-        );
-        const targetScale =
-          aiState === 'LISTENING' || aiState === 'SPEAKING'
-            ? 1.08
-            : aiState === 'THINKING'
-              ? 1.05
-              : 1.02;
-        const pulseMs =
-          aiState === 'IDLE' ? 2400 : aiState === 'THINKING' ? 680 : 520;
-        pulse.value = withRepeat(
-          withSequence(
-            withTiming(targetScale, {duration: pulseMs}),
-            withTiming(0.97, {duration: pulseMs}),
-          ),
-          -1,
-          true,
-        );
-      })
-      .catch(() => undefined);
+    if (!shouldAnimate) {
+      cancelAnimation(spin);
+      cancelAnimation(pulse);
+      spin.value = 0;
+      pulse.value = 1;
+      return;
+    }
+    const orbitDuration =
+      aiState === 'LISTENING' || aiState === 'SPEAKING' ? 5200 : 14000;
+    spin.value = 0;
+    spin.value = withRepeat(
+      withTiming(360, {duration: orbitDuration, easing: Easing.linear}),
+      -1,
+      false,
+    );
+    const targetScale =
+      aiState === 'LISTENING' || aiState === 'SPEAKING' ? 1.08 : 1.02;
+    const pulseMs =
+      aiState === 'LISTENING' || aiState === 'SPEAKING' ? 520 : 2400;
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(targetScale, {duration: pulseMs}),
+        withTiming(0.97, {duration: pulseMs}),
+      ),
+      -1,
+      true,
+    );
     return () => {
-      cancelled = true;
+      cancelAnimation(spin);
+      cancelAnimation(pulse);
     };
-  }, [aiState, pulse, spin]);
+  }, [aiState, pulse, shouldAnimate, spin]);
 
   const orbitStyle = useAnimatedStyle(() => ({
     transform: [{rotate: `${spin.value}deg`}, {scale: pulse.value}],

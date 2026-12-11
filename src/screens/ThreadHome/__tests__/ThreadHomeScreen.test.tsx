@@ -68,6 +68,14 @@ describe('personal Thread home', () => {
     fireEvent.press(view.getByTestId('home-history'));
     expect(mockOpenDrawer).toHaveBeenCalled();
   });
+
+  it('opens Connected Dots in a bottom sheet from the compact launch bar', () => {
+    const view = render(<ThreadHomeScreen />);
+    expect(view.queryByTestId('home-dot-input')).toBeNull();
+    fireEvent.press(view.getByTestId('home-connected-dots'));
+    expect(view.getByTestId('home-dot-input')).toBeTruthy();
+    expect(view.getByTestId('home-dot-capture')).toBeTruthy();
+  });
 });
 
 describe('preparing a conversation', () => {

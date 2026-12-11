@@ -5,6 +5,10 @@
 import {runInAction} from 'mobx';
 
 import {mcpStore} from '../McpStore';
+import {
+  applyContentPolicy,
+  ContentNetworkBlockedError,
+} from '../../services/privacy/contentPolicy';
 import * as Keychain from 'react-native-keychain';
 
 const keychain = Keychain as unknown as Record<string, jest.Mock>;
@@ -264,6 +268,46 @@ describe('callTool', () => {
     await expect(
       mcpStore.callTool(server.id, 'search_docs', {}),
     ).rejects.toThrow(/not connected/);
+  });
+});
+
+describe('signInServer', () => {
+  it('blocks OAuth discovery fetches when Stay on this device is enabled', async () => {
+    const fetchSpy = jest.fn();
+    (global as any).fetch = fetchSpy;
+    mcpStore.setHasMcpAddon(true);
+    const server = await mcpStore.addServer({
+      name: 'Notion',
+      url: 'https://mcp.notion.com/mcp',
+      authKind: 'oauth',
+    });
+    applyContentPolicy({hydrated: true, localOnly: true});
+    await expect(mcpStore.signInServer(server.id)).rejects.toThrow(
+      ContentNetworkBlockedError,
+    );
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('passes an AbortSignal via withContentRequest during discovery', async () => {
+    const fetchSpy = jest.fn(async () => ({
+      ok: false,
+      status: 404,
+      json: async () => ({}),
+    }));
+    (global as any).fetch = fetchSpy;
+    mcpStore.setHasMcpAddon(true);
+    const server = await mcpStore.addServer({
+      name: 'Notion',
+      url: 'https://mcp.notion.com/mcp',
+      authKind: 'oauth',
+    });
+    await expect(mcpStore.signInServer(server.id)).rejects.toThrow(
+      /protected-resource metadata/,
+    );
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://mcp.notion.com/.well-known/oauth-protected-resource/mcp',
+      expect.objectContaining({signal: expect.any(AbortSignal)}),
+    );
   });
 });
 
