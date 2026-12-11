@@ -61,6 +61,14 @@ it('exposes distinct recording, import and editable dictation entry points', () 
   expect(mockNavigate).toHaveBeenCalledWith('Chat');
 });
 
+it('opens the speech engine sheet from the header status pill', () => {
+  const store = fixture();
+  const screen = render(<CaptureScreen store={store} />);
+  expect(screen.queryByText('Change speech pack or language')).toBeNull();
+  fireEvent.press(screen.getByTestId('capture-speech-engine'));
+  expect(screen.getByText('Change speech pack or language')).toBeTruthy();
+});
+
 it('discloses the selected cloud destination before requesting a text summary', () => {
   const selected = {
     id: 'one',
