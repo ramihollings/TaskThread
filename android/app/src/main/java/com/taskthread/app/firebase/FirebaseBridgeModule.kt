@@ -7,7 +7,7 @@ import com.facebook.react.module.annotations.ReactModule
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.FirebaseAI
-import com.google.firebase.ai.type.Content
+import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.auth.FirebaseAuth
@@ -381,9 +381,9 @@ class FirebaseBridgeModule(reactContext: ReactApplicationContext) :
     io.execute {
       try {
         val targetModel = modelName.trim().ifBlank { "gemini-4-hydrogen" }
-        val ai = FirebaseAI.getInstance(GenerativeBackend.googleAI(), true)
+        val ai = FirebaseAI.getInstance(FirebaseApp.getInstance(), GenerativeBackend.googleAI())
         val model = if (systemInstruction.isNotBlank()) {
-          val sysContent = Content.Builder().addText(systemInstruction.trim()).build()
+          val sysContent = content { text(systemInstruction.trim()) }
           ai.generativeModel(modelName = targetModel, systemInstruction = sysContent)
         } else {
           ai.generativeModel(modelName = targetModel)
