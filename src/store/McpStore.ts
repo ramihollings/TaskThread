@@ -9,6 +9,7 @@ import {McpClient, McpAuthRequiredError} from '../services/mcp/client';
 import {headersForAuth, discoverOAuthMetadata} from '../services/mcp/auth';
 import {authorizeMcpServer, refreshMcpTokens} from '../services/mcp/oauth';
 import {isCuratedMcpUrl} from '../services/mcp/curatedServers';
+import {runWithConcurrency} from '../utils/concurrency';
 import type {
   McpAuthKind,
   McpServerConfig,
@@ -59,6 +60,8 @@ class McpStore {
   hasMcpAddon: boolean = __PHONE_AGENT__;
 
   private secretsCache = new Map<string, McpServerSecrets>();
+  requestTimeoutMs?: number;
+  notificationTimeoutMs?: number;
 
   constructor() {
     makeAutoObservable(this);
@@ -72,13 +75,16 @@ class McpStore {
           this.hasMcpAddon = true;
         });
       }
-      if (this.hasMcpAddon) {
+      if (this.hasMcpAddon && this.connectedServers.length > 0) {
         // Returning user: re-connect only the servers they previously
         // chose to connect. Servers added but never connected stay idle.
+        // refreshConnectedServers invokes notifyTalentsChanged once after
+        // the batch settles, avoiding a redundant immediate rebuild.
         void this.refreshConnectedServers();
+      } else {
+        // Re-publish the catalog for the chat agent (no-op when empty).
+        this.notifyTalentsChanged();
       }
-      // Re-publish the catalog for the chat agent (no-op when empty).
-      this.notifyTalentsChanged();
     });
   }
 
@@ -254,6 +260,13 @@ class McpStore {
    * then offers the sign-in button.
    */
   async connectServer(serverId: string): Promise<void> {
+    return this.connectServerInternal(serverId, true);
+  }
+
+  private async connectServerInternal(
+    serverId: string,
+    notify: boolean,
+  ): Promise<void> {
     const server = this.servers.find(s => s.id === serverId);
     if (!server) {
       throw new Error('Unknown MCP server.');
@@ -280,7 +293,9 @@ class McpStore {
         ];
       });
       this.setServerFields(serverId, {status: 'ready', connected: true});
-      this.notifyTalentsChanged();
+      if (notify) {
+        this.notifyTalentsChanged();
+      }
     } catch (err) {
       const needsAuth = err instanceof McpAuthRequiredError;
       this.setServerFields(serverId, {
@@ -310,14 +325,14 @@ class McpStore {
     if (!this.hasMcpAddon) {
       return;
     }
-    for (const server of this.servers.filter(s => s.connected)) {
-      try {
-        await this.connectServer(server.id);
-      } catch {
-        // Per-server failure must not block the others; the server
-        // keeps its lastError for Settings to show.
-      }
+    const targets = this.servers.filter(s => s.connected);
+    if (targets.length === 0) {
+      return;
     }
+    await runWithConcurrency(targets, async server => {
+      await this.connectServerInternal(server.id, false);
+    });
+    this.notifyTalentsChanged();
   }
 
   // ---- OAuth sign-in ----
@@ -406,6 +421,8 @@ class McpStore {
       onAuthRequired: () => {
         this.setServerFields(server.id, {status: 'needs-auth'});
       },
+      requestTimeoutMs: this.requestTimeoutMs,
+      notificationTimeoutMs: this.notificationTimeoutMs,
     });
   }
 

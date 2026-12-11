@@ -1,7 +1,8 @@
+import {COMPOSIO_API_BASE, ComposioApiError, ComposioClient} from '../client';
 import {
-  ComposioApiError,
-  ComposioClient,
-} from '../client';
+  applyContentPolicy,
+  ContentNetworkBlockedError,
+} from '../../privacy/contentPolicy';
 
 function jsonResponse(payload: any, ok = true, status = 200) {
   return {
@@ -139,5 +140,50 @@ describe('ComposioClient', () => {
     expect(err).toBeInstanceOf(ComposioApiError);
     expect(err.message).toMatch(/Composio dashboard/);
     expect(err.message).toMatch(/Auth Configs/);
+  });
+
+  it('aborts and throws a timeout ComposioApiError when timeoutMs expires', async () => {
+    const fetchFn = jest.fn(
+      (_url: string, init: any) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener(
+            'abort',
+            () => {
+              const err = new Error('Aborted');
+              err.name = 'AbortError';
+              reject(err);
+            },
+            {once: true},
+          );
+        }),
+    );
+    const client = new ComposioClient(
+      'ak',
+      fetchFn as any,
+      COMPOSIO_API_BASE,
+      50,
+    );
+    await expect(client.listToolsForToolkit('gmail')).rejects.toThrow(
+      /timed out/i,
+    );
+  });
+
+  it('surfaces ContentNetworkBlockedError without masking it as a timeout', async () => {
+    applyContentPolicy({hydrated: true, localOnly: true});
+    try {
+      const fetchFn = jest.fn();
+      const client = new ComposioClient(
+        'ak',
+        fetchFn as any,
+        COMPOSIO_API_BASE,
+        50,
+      );
+      await expect(client.listToolsForToolkit('gmail')).rejects.toThrow(
+        ContentNetworkBlockedError,
+      );
+      expect(fetchFn).not.toHaveBeenCalled();
+    } finally {
+      applyContentPolicy({hydrated: true, localOnly: false});
+    }
   });
 });

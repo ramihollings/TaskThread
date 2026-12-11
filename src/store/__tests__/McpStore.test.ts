@@ -278,3 +278,110 @@ describe('sideload flavor auto-unlock (__PHONE_AGENT__)', () => {
     expect(mcpStore.hasMcpAddon).toBe(true);
   });
 });
+
+describe('refreshConnectedServers', () => {
+  it('reconnects connected servers in bounded parallel, skips idle servers, isolates failures, and syncs talents once', async () => {
+    const syncModule = require('../../services/mcp/syncTalents');
+    const syncSpy = jest
+      .spyOn(syncModule, 'syncMcpTalents')
+      .mockResolvedValue(undefined);
+
+    let inFlight = 0;
+    let peakInFlight = 0;
+    const contactedUrls: string[] = [];
+
+    (global as any).fetch = jest.fn(async (url: string, init: any) => {
+      contactedUrls.push(url);
+      const body = JSON.parse(init.body);
+      if (body.method === 'notifications/initialized') {
+        return {ok: true, status: 202, statusText: '', text: async () => ''};
+      }
+      inFlight++;
+      peakInFlight = Math.max(peakInFlight, inFlight);
+      try {
+        await new Promise(r => setTimeout(r, 25));
+        if (url.includes('/broken')) {
+          return {
+            ok: false,
+            status: 500,
+            statusText: 'Internal Server Error',
+            text: async () => '',
+          };
+        }
+        if (body.method === 'initialize') {
+          return {
+            ok: true,
+            status: 200,
+            statusText: 'OK',
+            headers: {get: () => 'application/json'},
+            text: async () =>
+              jsonRpcResult(body.id, {
+                protocolVersion: '2025-06-18',
+                capabilities: {},
+                serverInfo: {name: 'fake', version: '1'},
+              }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          statusText: 'OK',
+          headers: {get: () => 'application/json'},
+          text: async () =>
+            jsonRpcResult(body.id, {
+              tools: [
+                {
+                  name: 'ping',
+                  description: 'Ping',
+                  inputSchema: {type: 'object', properties: {}},
+                },
+              ],
+            }),
+        };
+      } finally {
+        inFlight--;
+      }
+    });
+
+    runInAction(() => {
+      mcpStore.hasMcpAddon = true;
+      mcpStore.servers = [
+        ...['s1', 's2', 's3', 's4', 'broken'].map(name => ({
+          id: `id-${name}`,
+          name,
+          url: `https://mcp.example.com/${name}`,
+          auth: {kind: 'none' as const},
+          curated: false,
+          connected: true,
+          status: 'ready' as const,
+          lastError: null,
+        })),
+        {
+          id: 'id-idle',
+          name: 'Idle',
+          url: 'https://mcp.example.com/idle',
+          auth: {kind: 'none' as const},
+          curated: false,
+          connected: false,
+          status: 'idle' as const,
+          lastError: null,
+        },
+      ];
+    });
+
+    await mcpStore.refreshConnectedServers();
+
+    expect(peakInFlight).toBe(4);
+    expect(syncSpy).toHaveBeenCalledTimes(1);
+    expect(contactedUrls.some(u => u.includes('/idle'))).toBe(false);
+    expect(mcpStore.servers.find(s => s.id === 'id-broken')?.status).toBe(
+      'error',
+    );
+    expect(mcpStore.servers.find(s => s.id === 'id-broken')?.connected).toBe(
+      false,
+    );
+    expect(mcpStore.servers.find(s => s.id === 'id-s1')?.status).toBe('ready');
+    expect(mcpStore.tools).toHaveLength(4);
+    syncSpy.mockRestore();
+  });
+});

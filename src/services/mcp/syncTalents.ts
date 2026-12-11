@@ -24,6 +24,7 @@ export const MAX_MCP_TOOLS = 25;
 
 const registeredNames = new Set<string>();
 let syncing: Promise<void> | null = null;
+let dirty = false;
 
 async function doSync(): Promise<void> {
   for (const name of registeredNames) {
@@ -72,15 +73,29 @@ async function doSync(): Promise<void> {
 }
 
 export function syncMcpTalents(): Promise<void> {
-  if (!syncing) {
-    syncing = doSync()
-      .catch(err => {
-        console.warn('[mcp] talent sync failed:', err);
-      })
-      .finally(() => {
-        syncing = null;
-      });
+  if (syncing) {
+    dirty = true;
+    return syncing;
   }
+  let resolveOuter!: () => void;
+  syncing = new Promise<void>(resolve => {
+    resolveOuter = resolve;
+  });
+  (async () => {
+    try {
+      do {
+        dirty = false;
+        try {
+          await doSync();
+        } catch (err) {
+          console.warn('[mcp] talent sync failed:', err);
+        }
+      } while (dirty);
+    } finally {
+      syncing = null;
+      resolveOuter();
+    }
+  })();
   return syncing;
 }
 
