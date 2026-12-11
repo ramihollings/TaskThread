@@ -453,4 +453,47 @@ describe('RemoteModelSheet', () => {
       expect(mockedFetchModelsWithHeaders).not.toHaveBeenCalled();
     });
   });
+
+  describe('HTTPS enforcement for public hosts', () => {
+    beforeEach(() => {
+      serverStore.servers = [];
+    });
+
+    it('rejects public cleartext http:// URLs without probing', async () => {
+      const {getByTestId, findByText} = render(
+        <RemoteModelSheet isVisible={true} onDismiss={jest.fn()} />,
+      );
+
+      fireEvent.changeText(
+        getByTestId('remote-url-input'),
+        'http://example.com',
+      );
+
+      expect(
+        await findByText(/HTTPS is required for non-local servers/i),
+      ).toBeTruthy();
+      expect(mockedFetchModelsWithHeaders).not.toHaveBeenCalled();
+    });
+
+    it('allows public https:// and local http:// URLs to probe', async () => {
+      mockedFetchModelsWithHeaders.mockResolvedValue({models: [], headers: {}});
+
+      const {getByTestId} = render(
+        <RemoteModelSheet isVisible={true} onDismiss={jest.fn()} />,
+      );
+
+      fireEvent.changeText(
+        getByTestId('remote-url-input'),
+        'https://api.example.com',
+      );
+
+      await waitFor(() => {
+        expect(mockedFetchModelsWithHeaders).toHaveBeenCalledWith(
+          'https://api.example.com',
+          undefined,
+          undefined,
+        );
+      });
+    });
+  });
 });
