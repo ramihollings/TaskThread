@@ -52,32 +52,27 @@ describe('SidebarContent Component', () => {
   });
 
   it('navigates to Chat screen when a session is pressed', async () => {
-    const {getByText, queryByText} = render(<TestNavigator />);
+    const {getByText} = render(<TestNavigator />);
 
-    // Navigate to a differnet page (as the default is chat screen)
-    fireEvent.press(getByText('Models'));
-    expect(queryByText('Chat Screen')).toBeNull();
-    expect(getByText('Models Screen')).toBeTruthy();
-
-    // Pressing a session should navigate to the Chat screen
+    // Pressing a session should activate it and navigate to the Chat screen
     fireEvent.press(getByText('Session 1'));
     await waitFor(() => {
+      expect(chatSessionStore.setActiveSession).toHaveBeenCalledWith(
+        'session-1',
+      );
       expect(getByText('Chat Screen')).toBeTruthy();
     });
   });
 
-  it('navigates to correct screen from drawer items', () => {
-    const {getByText, queryByText} = render(<TestNavigator />);
+  it('shows New chat and conversation history with no QUICK ACCESS grid or Workspace link', () => {
+    const {getByTestId, queryByText, queryByTestId} = render(<TestNavigator />);
 
-    // Ensure the Models screen is rendered by pressing the 'Models' drawer item
-    fireEvent.press(getByText('Models'));
-    expect(getByText('Models Screen')).toBeTruthy();
-    expect(queryByText('Chat Screen')).toBeNull();
-
-    // Ensure the Settings screen is rendered by pressing the 'Settings' drawer item
-    fireEvent.press(getByText('Settings'));
-    expect(getByText('Settings Screen')).toBeTruthy();
-    expect(queryByText('Models Screen')).toBeNull();
+    expect(getByTestId('history-new-chat')).toBeTruthy();
+    expect(queryByText('QUICK ACCESS')).toBeNull();
+    expect(queryByText('Workspace →')).toBeNull();
+    expect(queryByTestId('drawer-item-models')).toBeNull();
+    expect(queryByTestId('drawer-item-settings')).toBeNull();
+    expect(queryByTestId('drawer-item-app-info')).toBeNull();
   });
 
   describe('Selection Mode', () => {

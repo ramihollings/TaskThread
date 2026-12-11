@@ -169,13 +169,6 @@ export const LibraryHomeScreen: React.FC = observer(() => {
           testID={`library-link-${ROUTES.BENCHMARK}`}
           onPress={() => navigation.navigate(ROUTES.BENCHMARK)}
         />
-        <WorkspaceLink
-          title="Connections"
-          icon="connection"
-          description="Providers, MCP add-ons, and privacy controls."
-          testID={`library-link-${ROUTES.SETTINGS}`}
-          onPress={() => navigation.navigate(ROUTES.SETTINGS)}
-        />
       </View>
 
       {/* Consolidated Tabbed Cloud, Hub & Always-On Assistant Deck */}

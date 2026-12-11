@@ -314,34 +314,6 @@ export const ThreadHomeScreen: React.FC = observer(() => {
               }>
               New chat
             </SuprButton>
-            <SuprButton
-              testID="home-capture"
-              variant="secondary"
-              size="md"
-              onPress={() => navigation.navigate(ROUTES.CAPTURE)}
-              icon={
-                <Icon
-                  name="microphone-outline"
-                  size={17}
-                  color={supr.colors.brand}
-                />
-              }>
-              Voice
-            </SuprButton>
-            <SuprButton
-              testID="home-workspace"
-              variant="outline"
-              size="md"
-              onPress={() => navigation.navigate(ROUTES.WORKSPACE)}
-              icon={
-                <Icon
-                  name="view-dashboard-outline"
-                  size={16}
-                  color={supr.colors.text}
-                />
-              }>
-              Workspace
-            </SuprButton>
           </View>
         </View>
       </Animated.View>

@@ -29,7 +29,6 @@ describe('workspace hubs', () => {
     expect(mockNavigate).toHaveBeenLastCalledWith('Models');
     fireEvent.press(view.getByTestId('library-link-Benchmark'));
     expect(mockNavigate).toHaveBeenLastCalledWith('Benchmark');
-    fireEvent.press(view.getByTestId('library-link-Settings'));
-    expect(mockNavigate).toHaveBeenLastCalledWith('Settings');
+    expect(view.queryByTestId('library-link-Settings')).toBeNull();
   });
 });

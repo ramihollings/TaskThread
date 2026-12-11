@@ -59,6 +59,13 @@ import {suprGentleLayout} from '../../theme/transitions';
 import {ROUTES} from '../../utils/navigationConstants';
 import type {ThoughtDot} from '../../services/firebase';
 
+export {
+  ThreadAttentionPill,
+  getAttentionPillState,
+  type AttentionPillState,
+} from './ThreadAttentionPill';
+export {CompanionActionSheet} from './CompanionActionSheet';
+
 export interface CompanionCueSnapshot {
   aiState: ThreadAiState;
   cueLabel: string;

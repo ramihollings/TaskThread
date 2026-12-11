@@ -22,7 +22,10 @@ import Animated, {
 import {ROUTES} from '../utils/navigationConstants';
 import {DownloadOverlay} from '../components/DownloadOverlay';
 import {useSuprTheme} from '../components/SuprSurface';
-import {ThreadPresenceDock} from '../components/ThreadPresenceDock';
+import {
+  CompanionActionSheet,
+  ThreadAttentionPill,
+} from '../components/ThreadPresenceDock';
 import {getDestinationForRoute, PRIMARY_DESTINATIONS} from './destinations';
 
 const NavTabItem: React.FC<{
@@ -32,16 +35,14 @@ const NavTabItem: React.FC<{
   active: boolean;
   rail: boolean;
   onPress: () => void;
-}> = ({route, label, icon, active, rail, onPress}) => {
+  onLongPress?: () => void;
+}> = ({route, label, icon, active, rail, onPress, onLongPress}) => {
   const supr = useSuprTheme();
   const scale = useSharedValue(1);
   const indicatorScale = useSharedValue(active ? 1 : 0);
 
   useEffect(() => {
-    indicatorScale.value = withSpring(
-      active ? 1 : 0,
-      supr.motion.springSnappy,
-    );
+    indicatorScale.value = withSpring(active ? 1 : 0, supr.motion.springSnappy);
   }, [active, indicatorScale, supr.motion.springSnappy]);
 
   const itemAnimStyle = useAnimatedStyle(() => ({
@@ -54,7 +55,8 @@ const NavTabItem: React.FC<{
   }));
 
   return (
-    <Animated.View style={[rail ? undefined : styles.barItemHost, itemAnimStyle]}>
+    <Animated.View
+      style={[rail ? undefined : styles.barItemHost, itemAnimStyle]}>
       <Pressable
         testID={`destination-${route}`}
         accessibilityRole="tab"
@@ -67,6 +69,7 @@ const NavTabItem: React.FC<{
           scale.value = withSpring(1, supr.motion.springSnappy);
         }}
         onPress={onPress}
+        onLongPress={onLongPress}
         style={({pressed}) => [
           styles.item,
           rail ? styles.railItem : styles.barItem,
@@ -121,6 +124,7 @@ export const AppNavigationShell: React.FC<{
   const {width} = useWindowDimensions();
   const rail = width >= 840;
   const [keyboardVisible, setKeyboardVisible] = useState(false);
+  const [companionSheetVisible, setCompanionSheetVisible] = useState(false);
 
   // Light-veil transition pulse whenever the route or Dark/Light theme changes
   const veilOpacity = useSharedValue(0);
@@ -222,6 +226,14 @@ export const AppNavigationShell: React.FC<{
             Keyboard.dismiss();
             onNavigate(item.route);
           }}
+          onLongPress={
+            item.route === ROUTES.THREAD
+              ? () => {
+                  Keyboard.dismiss();
+                  setCompanionSheetVisible(true);
+                }
+              : undefined
+          }
         />
       ))}
       {rail ? (
@@ -259,11 +271,18 @@ export const AppNavigationShell: React.FC<{
           />
         </Animated.View>
         {!keyboardVisible ? (
-          <ThreadPresenceDock routeName={routeName} onNavigate={onNavigate} />
+          <ThreadAttentionPill
+            routeName={routeName}
+            onPress={() => setCompanionSheetVisible(true)}
+          />
         ) : null}
         <DownloadOverlay />
       </View>
       {!rail && !keyboardVisible ? navigation : null}
+      <CompanionActionSheet
+        visible={companionSheetVisible}
+        onClose={() => setCompanionSheetVisible(false)}
+      />
     </View>
   );
 };

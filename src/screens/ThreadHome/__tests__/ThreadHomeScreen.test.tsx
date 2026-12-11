@@ -60,10 +60,11 @@ describe('personal Thread home', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it('opens capture and keeps full history tools within reach', () => {
+  it('omits duplicate Voice and Workspace hero buttons while keeping New chat and history', () => {
     const view = render(<ThreadHomeScreen />);
-    fireEvent.press(view.getByTestId('home-capture'));
-    expect(mockNavigate).toHaveBeenCalledWith('Capture');
+    expect(view.getByTestId('home-new-chat')).toBeTruthy();
+    expect(view.queryByTestId('home-capture')).toBeNull();
+    expect(view.queryByTestId('home-workspace')).toBeNull();
     fireEvent.press(view.getByTestId('home-history'));
     expect(mockOpenDrawer).toHaveBeenCalled();
   });

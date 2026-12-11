@@ -1,13 +1,34 @@
 import React from 'react';
 import {render} from '../../../../jest/test-utils';
 import {ChatHeaderTitle} from '../ChatHeaderTitle';
-import {chatSessionStore, modelStore} from '../../../store';
+import {chatSessionStore, modelStore, palStore} from '../../../store';
 import {runInAction} from 'mobx';
 import {basicModel, downloadedModel} from '../../../../jest/fixtures/models';
+
+jest.mock('../../ThreadAvatar', () => {
+  const {View} = require('react-native');
+  return {
+    ThreadAvatar: (props: any) => (
+      <View testID="chat-header-thread-avatar" {...props} />
+    ),
+    ThreadCustomizationSheet: () => null,
+    useThreadAvatarState: () => ({aiState: 'IDLE'}),
+    useThreadAvatarConfig: () => ({config: {}, updateConfig: jest.fn()}),
+  };
+});
 
 describe('ChatHeaderTitle', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    runInAction(() => {
+      chatSessionStore.resetActiveSession();
+      chatSessionStore.sessions = [];
+      palStore.pals = [];
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it('renders "Chat" when no active session exists', () => {
@@ -65,5 +86,30 @@ describe('ChatHeaderTitle', () => {
 
     rerender(<ChatHeaderTitle />);
     expect(getByText('downloaded model')).toBeTruthy();
+  });
+
+  it('hides the header ThreadAvatar when the chat has no messages so only ChatEmptyPlaceholder mounts one', () => {
+    runInAction(() => {
+      chatSessionStore.resetActiveSession();
+      chatSessionStore.sessions = [];
+    });
+    const {queryByTestId} = render(<ChatHeaderTitle />);
+    expect(queryByTestId('chat-header-thread-avatar')).toBeNull();
+  });
+
+  it('mounts the header ThreadAvatar when the chat has messages', () => {
+    jest
+      .spyOn(chatSessionStore, 'currentSessionMessages', 'get')
+      .mockReturnValue([
+        {
+          id: 'msg-1',
+          type: 'text',
+          text: 'Hello',
+          author: {id: 'user'},
+          createdAt: Date.now(),
+        } as any,
+      ]);
+    const {getByTestId} = render(<ChatHeaderTitle />);
+    expect(getByTestId('chat-header-thread-avatar')).toBeTruthy();
   });
 });
