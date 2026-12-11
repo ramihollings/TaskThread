@@ -1051,18 +1051,20 @@ export const projectsApi = onRequest(
 
 export type PermissionGateTier = 'allow' | 'confirm' | 'block';
 
-const READ_ONLY_TOOLS = new Set([
-  'memory_search',
-  'daily_notes_search',
-  'COMPOSIO_SEARCH_TOOLS',
-  'COMPOSIO_GET_TOOL_SCHEMAS',
-  'device_read_calendar',
-  'calculate',
-  'datetime',
-  'web_search',
-  'read_url',
-  'list_routines',
-]);
+const READ_ONLY_TOOLS = new Set(
+  [
+    'memory_search',
+    'daily_notes_search',
+    'COMPOSIO_SEARCH_TOOLS',
+    'COMPOSIO_GET_TOOL_SCHEMAS',
+    'device_read_calendar',
+    'calculate',
+    'datetime',
+    'web_search',
+    'read_url',
+    'list_routines',
+  ].map(tool => tool.toLowerCase()),
+);
 
 const DEVICE_TOOLS = new Set([
   'device_read_calendar',
@@ -1071,6 +1073,47 @@ const DEVICE_TOOLS = new Set([
   'device_draft_sms',
   'device_local_reminder',
 ]);
+
+function normalizePolicySlug(value: unknown): string {
+  return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+function safeSerializePolicyInput(input: unknown): string {
+  try {
+    return JSON.stringify(input ?? '').toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+function isAllowlistedInternalEmail(
+  serializedInput: string,
+  internalDomains: string[],
+): boolean {
+  const normalizedDomains = internalDomains
+    .map(domain =>
+      typeof domain === 'string'
+        ? domain.trim().toLowerCase().replace(/^@/, '')
+        : '',
+    )
+    .filter(Boolean);
+  if (normalizedDomains.length === 0) {
+    return false;
+  }
+  const emails = serializedInput.match(
+    /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/g,
+  );
+  if (!emails || emails.length === 0) {
+    return false;
+  }
+  return emails.every(email => {
+    const domain = email.split('@')[1] ?? '';
+    return normalizedDomains.some(
+      allowedDomain =>
+        domain === allowedDomain || domain.endsWith(`.${allowedDomain}`),
+    );
+  });
+}
 
 export function computeArgsHash(toolName: string, input: unknown): string {
   const canonical = JSON.stringify({toolName, input: input ?? {}});
@@ -1081,21 +1124,37 @@ export function extractInnerComposioSlugs(
   toolName: string,
   input: unknown,
 ): string[] {
+  const trimmedToolName = typeof toolName === 'string' ? toolName.trim() : '';
   if (
-    toolName === 'COMPOSIO_MULTI_EXECUTE_TOOL' &&
+    trimmedToolName.toUpperCase() === 'COMPOSIO_MULTI_EXECUTE_TOOL' &&
     input &&
     typeof input === 'object'
   ) {
-    const tools = (
-      input as {tools?: Array<{tool_slug?: string; slug?: string}>}
-    ).tools;
+    const tools = (input as {tools?: unknown}).tools;
     if (Array.isArray(tools) && tools.length > 0) {
-      return tools
-        .map(t => String(t?.tool_slug || t?.slug || '').trim())
-        .filter(Boolean);
+      const extracted: string[] = [];
+      for (const item of tools) {
+        if (!item || typeof item !== 'object') {
+          continue;
+        }
+        const record = item as {tool_slug?: unknown; slug?: unknown};
+        const rawSlug =
+          typeof record.tool_slug === 'string' && record.tool_slug.trim()
+            ? record.tool_slug.trim()
+            : typeof record.slug === 'string' && record.slug.trim()
+              ? record.slug.trim()
+              : '';
+        if (rawSlug) {
+          extracted.push(rawSlug);
+        }
+      }
+      if (extracted.length === 0 || extracted.length !== tools.length) {
+        return trimmedToolName ? [...extracted, trimmedToolName] : extracted;
+      }
+      return extracted;
     }
   }
-  return [toolName];
+  return trimmedToolName ? [trimmedToolName] : [];
 }
 
 export async function checkPolicyForUser(
@@ -1108,36 +1167,61 @@ export async function checkPolicyForUser(
     allowed?: string[];
     blocked?: string[];
     rules?: string[];
+    internalDomains?: string[];
   };
-  const allowed = Array.isArray(policy.allowed) ? policy.allowed : [];
-  const blocked = Array.isArray(policy.blocked) ? policy.blocked : [];
-  const rules = Array.isArray(policy.rules) ? policy.rules : [];
+  const allowed = new Set(
+    (Array.isArray(policy.allowed) ? policy.allowed : [])
+      .map(normalizePolicySlug)
+      .filter(Boolean),
+  );
+  const blocked = new Set(
+    (Array.isArray(policy.blocked) ? policy.blocked : [])
+      .map(normalizePolicySlug)
+      .filter(Boolean),
+  );
+  const rules = Array.isArray(policy.rules)
+    ? policy.rules.filter((rule): rule is string => typeof rule === 'string')
+    : [];
+  const internalDomains = Array.isArray(policy.internalDomains)
+    ? policy.internalDomains
+    : [];
 
-  const slugs = extractInnerComposioSlugs(toolName, input);
+  const normalizedOuterTool = normalizePolicySlug(toolName);
+  const slugs = extractInnerComposioSlugs(toolName, input)
+    .map(normalizePolicySlug)
+    .filter(Boolean);
 
-  if (slugs.some(s => blocked.includes(s))) {
+  if (
+    (normalizedOuterTool && blocked.has(normalizedOuterTool)) ||
+    slugs.some(s => blocked.has(s))
+  ) {
     return 'block';
   }
 
-  const serializedInput = JSON.stringify(input ?? '').toLowerCase();
+  if (slugs.length === 0) {
+    return 'confirm';
+  }
+
+  const serializedInput = safeSerializePolicyInput(input);
   for (const rule of rules) {
     const r = rule.toLowerCase();
-    if (
-      r.includes('never delete') &&
-      slugs.some(s => s.toLowerCase().includes('delete'))
-    ) {
+    if (r.includes('never delete') && slugs.some(s => s.includes('delete'))) {
       return 'block';
     }
     if (
       r.includes('never email') &&
-      slugs.some(s => s.toLowerCase().includes('gmail_send')) &&
-      serializedInput.includes('external')
+      slugs.some(s => s.includes('gmail_send'))
     ) {
-      return 'block';
+      const allowInternalOnly =
+        !r.includes('anyone') &&
+        isAllowlistedInternalEmail(serializedInput, internalDomains);
+      if (!allowInternalOnly) {
+        return 'block';
+      }
     }
   }
 
-  if (slugs.every(s => READ_ONLY_TOOLS.has(s) || allowed.includes(s))) {
+  if (slugs.every(s => READ_ONLY_TOOLS.has(s) || allowed.has(s))) {
     return 'allow';
   }
 
@@ -1237,7 +1321,10 @@ export const agentTurn = onCall(
           text: `Blocked by your policy (${requestedTool.name}).`,
         };
       }
-      if (gate === 'confirm' || DEVICE_TOOLS.has(requestedTool.name)) {
+      const isDeviceTool = DEVICE_TOOLS.has(
+        normalizePolicySlug(requestedTool.name),
+      );
+      if (gate === 'confirm' || isDeviceTool) {
         const pendingId = `pend_${Date.now().toString(36)}_${crypto
           .randomBytes(4)
           .toString('hex')}`;
@@ -1255,7 +1342,7 @@ export const agentTurn = onCall(
             requestedTool.summary ||
             `Run ${requestedTool.name} with ${JSON.stringify(requestedTool.input ?? {})}`,
           status: 'pending',
-          isDeviceTool: DEVICE_TOOLS.has(requestedTool.name),
+          isDeviceTool,
           createdAt: Date.now(),
           expiresAt: Date.now() + 15 * 60 * 1000,
         };

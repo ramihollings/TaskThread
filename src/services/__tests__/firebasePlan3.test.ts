@@ -7,6 +7,11 @@ import {
   FirebaseCloudClient,
   type FirebaseEnvironmentConfig,
 } from '../firebase';
+import {
+  checkToolPolicy,
+  extractPolicySlugs,
+  type AssistantPolicyConfig,
+} from '../firebase/alwaysOnAssistant';
 import {CURATED_HUB_ITEMS, ThreadHubStore} from '../../store/ThreadHubStore';
 import type {Space} from '../spaces/types';
 
@@ -410,6 +415,110 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
       expect(resolved.status).toBe('approved');
       expect(store.auditLog).toHaveLength(1);
       expect(store.auditLog[0].argsHash).toBe(pending.argsHash);
+    });
+
+    it('fails closed on malformed COMPOSIO_MULTI_EXECUTE_TOOL payloads, case variants, meta-tool blocks, and never-email rules', () => {
+      const basePolicy: AssistantPolicyConfig = {
+        allowed: [],
+        blocked: ['COMPOSIO_MULTI_EXECUTE_TOOL', 'GMAIL_SEND_EMAIL'],
+        rules: ['Never email external contacts'],
+        updatedAt: 1731000000000,
+      };
+      const nonMetaBlockedPolicy: AssistantPolicyConfig = {
+        allowed: [],
+        blocked: ['GMAIL_SEND_EMAIL'],
+        rules: ['Never email external contacts'],
+        updatedAt: 1731000000000,
+      };
+
+      // Empty tool_slug entry fails closed (block when meta-tool blocked, confirm otherwise)
+      expect(
+        extractPolicySlugs('COMPOSIO_MULTI_EXECUTE_TOOL', {
+          tools: [{tool_slug: ''}],
+        }),
+      ).toEqual(['COMPOSIO_MULTI_EXECUTE_TOOL']);
+      expect(
+        checkToolPolicy(basePolicy, 'COMPOSIO_MULTI_EXECUTE_TOOL', {
+          tools: [{tool_slug: ''}],
+        }),
+      ).toBe('block');
+      expect(
+        checkToolPolicy(nonMetaBlockedPolicy, 'COMPOSIO_MULTI_EXECUTE_TOOL', {
+          tools: [{tool_slug: '   '}],
+        }),
+      ).toBe('confirm');
+
+      // Mixed valid read-only and malformed entries cannot pass as read-only allow
+      expect(
+        checkToolPolicy(nonMetaBlockedPolicy, 'COMPOSIO_MULTI_EXECUTE_TOOL', {
+          tools: [{tool_slug: 'memory_search'}, {tool_slug: ''}],
+        }),
+      ).toBe('confirm');
+      expect(
+        checkToolPolicy(nonMetaBlockedPolicy, 'COMPOSIO_MULTI_EXECUTE_TOOL', {
+          tools: [null, 'bad', {tool_slug: 'memory_search'}],
+        }),
+      ).toBe('confirm');
+
+      // Mixed blocked and malformed entries still block
+      expect(
+        checkToolPolicy(nonMetaBlockedPolicy, 'COMPOSIO_MULTI_EXECUTE_TOOL', {
+          tools: [{tool_slug: 'gmail_send_email'}, {tool_slug: ''}],
+        }),
+      ).toBe('block');
+
+      // Empty toolName fails closed to confirm instead of vacuous allow
+      expect(checkToolPolicy(nonMetaBlockedPolicy, '   ', {})).toBe('confirm');
+
+      // Case-variant blocked slug cannot evade uppercase blocklist entry
+      expect(
+        checkToolPolicy(nonMetaBlockedPolicy, 'gmail_send_email', {
+          to: 'user@example.com',
+        }),
+      ).toBe('block');
+
+      // Explicit outer meta-tool block blocks wrapped read-only calls
+      expect(
+        checkToolPolicy(basePolicy, 'COMPOSIO_MULTI_EXECUTE_TOOL', {
+          tools: [{tool_slug: 'memory_search'}],
+        }),
+      ).toBe('block');
+
+      // Well-formed wrapped read-only calls continue to allow when meta-tool is not blocked
+      expect(
+        checkToolPolicy(nonMetaBlockedPolicy, 'COMPOSIO_MULTI_EXECUTE_TOOL', {
+          tools: [
+            {tool_slug: 'MEMORY_SEARCH'},
+            {slug: 'composio_search_tools'},
+          ],
+        }),
+      ).toBe('allow');
+
+      // Never-email rule blocks real external email payloads without literal 'external'
+      expect(
+        checkToolPolicy(nonMetaBlockedPolicy, 'GMAIL_SEND_EMAIL_V2', {
+          to: 'outside@other-domain.example',
+          subject: 'Test',
+        }),
+      ).toBe('block');
+
+      // Optional internalDomains allowlist permits internal-only email to fall through to confirm
+      const internalPolicy: AssistantPolicyConfig = {
+        ...nonMetaBlockedPolicy,
+        internalDomains: ['company.example'],
+      };
+      expect(
+        checkToolPolicy(internalPolicy, 'GMAIL_SEND_EMAIL_V2', {
+          to: 'teammate@company.example',
+          subject: 'Internal update',
+        }),
+      ).toBe('confirm');
+      expect(
+        checkToolPolicy(internalPolicy, 'GMAIL_SEND_EMAIL_V2', {
+          to: 'outside@other-domain.example',
+          subject: 'External update',
+        }),
+      ).toBe('block');
     });
 
     it('executes Android System-Intent Device Tools (Calendar draft, Alarm clock, SMS draft)', async () => {
