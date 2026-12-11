@@ -3,9 +3,9 @@ apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "org.jetbrains.kotlin.kapt"
 apply plugin: "com.facebook.react"
 
-// Apply Google Services plugin for Firebase (project: task-thread-e8aad).
-// Guarded so local builds without google-services.json still succeed until
-// `npx -y firebase-tools@latest apps:sdkconfig ANDROID <APP_ID> --project task-thread-e8aad > android/app/google-services.json` is run.
+// Apply Google Services plugin for optional BYO Firebase.
+// Guarded so local OSS builds without google-services.json still succeed until
+// `npx -y firebase-tools@latest apps:sdkconfig ANDROID <APP_ID> --project <YOUR_PROJECT_ID> > android/app/google-services.json` is run.
 if (file("google-services.json").exists()) {
     apply plugin: "com.google.gms.google-services"
     apply plugin: "com.google.firebase.crashlytics"

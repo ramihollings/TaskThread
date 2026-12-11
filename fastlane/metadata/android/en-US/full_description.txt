@@ -16,6 +16,6 @@ Enable "Stay on this device" in Settings anytime to pause content network connec
 SUPPORT, PRIVACY & IN-APP REPORTING
 Publisher: Mr.Technology
 Website: https://mr.technology
-Privacy Policy: https://task-thread-e8aad.web.app/privacy
-Terms of Service: https://task-thread-e8aad.web.app/terms
+Privacy Policy: Available in-app under About & Privacy and at https://mr.technology
+Terms of Service: Available in-app under About & Privacy and at https://mr.technology
 Support & Content Reports: editor@mr.technology (or report generated content directly in-app)

@@ -192,7 +192,7 @@
             kind: 'space_template',
             title: 'Collaborative Sprint & Release Radar',
             creatorName: 'Task Thread Studio',
-            description: 'Multiplayer release board ready to publish to task-thread-e8aad.web.app/s/...',
+            description: 'Multiplayer release board ready to publish to ' + window.location.host + '/s/...',
             averageRating: 4.9,
             payload: { kind: 'board', rows: 3 }
           }
@@ -303,7 +303,6 @@
               body: JSON.stringify({
                 kind: kind,
                 title: title,
-                creatorId: 'web_creator',
                 creatorName: creatorName,
                 description: description,
                 tags: [kind, 'community'],
@@ -313,7 +312,10 @@
             });
             const data = await res.json();
             if (!res.ok) {
-              status.textContent = 'Blocked: ' + (data.error || res.status);
+              status.textContent =
+                res.status === 401
+                  ? 'Sign in inside the Task Thread Android app to publish items to Firebase Hub.'
+                  : 'Blocked: ' + (data.error || res.status);
               return;
             }
             items.unshift(data.item);

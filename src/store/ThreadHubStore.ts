@@ -252,7 +252,7 @@ export class ThreadHubStore {
     initialized: false,
     telemetryEnabled: false,
     appCheckMode: 'js_fallback',
-    projectId: 'task-thread-e8aad',
+    projectId: '',
     currentUser: null,
   };
   remoteConfig: FirebaseRemoteConfigValues = {

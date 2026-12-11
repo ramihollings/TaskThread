@@ -63,8 +63,17 @@ jobs:
           cache: 'yarn'
 
       - name: Install JS dependencies
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_HOSTING_ORIGIN: ${{ secrets.FIREBASE_HOSTING_ORIGIN }}
         run: |
           cp .env.example .env || true
+          if [ -n "$FIREBASE_PROJECT_ID" ]; then
+            sed -i "s|^FIREBASE_PROJECT_ID=.*|FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}|" .env
+          fi
+          if [ -n "$FIREBASE_HOSTING_ORIGIN" ]; then
+            sed -i "s|^FIREBASE_HOSTING_ORIGIN=.*|FIREBASE_HOSTING_ORIGIN=${FIREBASE_HOSTING_ORIGIN}|" .env
+          fi
           yarn install --frozen-lockfile
 
       - name: Setup Java 17
@@ -135,8 +144,8 @@ jobs:
         run: |
           gh release delete "$TAG" --yes --cleanup-tag >/dev/null 2>&1 || true
           gh release create "$TAG" dist/TaskThread-0.40.1-play-debug.apk dist/SHA256SUMS.txt \
-            --title "Task Thread ${TAG} · Supr UI + Living Companion Studio (Build 4002)" \
-            --notes "Standalone Android test APKs (v0.40.1 / build 4002 · Play & Sideload arm64-v8a flavors, Hermes-bundled, signed with test key). Fixes startup render crash at stores-init and upgrades ThreadAvatar with Personality modes (Curious, Playful, Zen, Energetic), Expressive Twin Soul Eyes / Living Iris / Star Core with natural blinking & happy squints, 5 tactile surface textures (Liquid Glass, Spun Silk, Stardust Grain, Brushed Alloy, Bio-Plasma), and Dual-Tone Rim Accents." \
+            --title "Task Thread ${TAG} · Native Firebase Bridge + Gemini 4 + Living Avatar (Build 4003)" \
+            --notes "Standalone Android test APKs (v0.40.1 / build 4003 · Play & Sideload arm64-v8a flavors, Hermes-bundled, signed with test key). Adds Native Android FirebaseBridgeModule (Auth, Firestore, AI Logic, Remote Config, Crashlytics, Analytics, App Check), Gemini 4 Hybrid Cloud AI router, hardened Cloud Functions, decoupled BYO/CI-secret Firebase boundary, and Living ThreadAvatar + Connected #Dots." \
             --prerelease
 
       - name: Build & Attach Standalone Sideload Test APK

@@ -560,7 +560,8 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                   fontSize: supr.typography.sizes.xs.fontSize,
                   lineHeight: supr.typography.sizes.xs.lineHeight,
                 }}>
-                Firebase ({threadHubStore.bridgeStatus.projectId}):{' '}
+                Firebase (
+                {threadHubStore.bridgeStatus.projectId || 'BYO / Local-Only'}):{' '}
                 {threadHubStore.bridgeStatus.initialized
                   ? `Native Android SDK · App Check (${threadHubStore.bridgeStatus.appCheckMode})`
                   : 'Cloud REST & Local-First Ready'}{' '}
@@ -608,7 +609,7 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                   onPress={() => {
                     void threadHubStore.refreshFirebaseBridge().then(st => {
                       setHubNotice(
-                        `Synced Firebase (${st.projectId}) · Primary AI: ${threadHubStore.remoteConfig.gemini_primary_model}`,
+                        `Synced Firebase (${st.projectId || 'Local-Only'}) · Primary AI: ${threadHubStore.remoteConfig.gemini_primary_model}`,
                       );
                     });
                   }}>

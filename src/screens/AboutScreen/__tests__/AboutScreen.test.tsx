@@ -48,16 +48,30 @@ describe('AboutScreen', () => {
     expect(getByText(l10n.en.about.githubButton)).toBeTruthy();
   });
 
-  it('opens live Firebase-hosted legal documents via HTTPS', () => {
+  it('shows contact fallback when legal URLs are unconfigured in OSS builds and opens configured HTTPS links', () => {
+    const {publicLegal} = require('../../../config/publicLegal');
     const {getByText} = render(<AboutScreen />);
     fireEvent.press(getByText(l10n.en.about.privacyPolicy));
-    expect(Linking.openURL).toHaveBeenCalledWith(
-      'https://task-thread-e8aad.web.app/privacy',
+    expect(Alert.alert).toHaveBeenCalledWith(
+      l10n.en.about.privacyPolicy,
+      'Draft — not yet published. For privacy questions, contact editor@mr.technology',
     );
-    fireEvent.press(getByText(l10n.en.about.termsOfService));
-    expect(Linking.openURL).toHaveBeenCalledWith(
-      'https://task-thread-e8aad.web.app/terms',
-    );
+
+    publicLegal.privacyUrl = 'https://example.test/privacy';
+    publicLegal.termsUrl = 'https://example.test/terms';
+    try {
+      fireEvent.press(getByText(l10n.en.about.privacyPolicy));
+      expect(Linking.openURL).toHaveBeenCalledWith(
+        'https://example.test/privacy',
+      );
+      fireEvent.press(getByText(l10n.en.about.termsOfService));
+      expect(Linking.openURL).toHaveBeenCalledWith(
+        'https://example.test/terms',
+      );
+    } finally {
+      publicLegal.privacyUrl = null;
+      publicLegal.termsUrl = null;
+    }
   });
 
   it('opens a support email composer without claiming delivery', () => {

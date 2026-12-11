@@ -21,8 +21,10 @@ import {
   sanitizeGeminiModelId,
 } from './firebaseNativeBridge';
 import {
-  DEFAULT_FIREBASE_CONFIG,
   evaluateOnDeviceSafety,
+  FirebaseUnconfiguredError,
+  isFirebaseEnvironmentConfigured,
+  resolveFirebaseEnvironmentConfig,
   type CloudFetcher,
   type FirebaseEnvironmentConfig,
 } from './index';
@@ -45,7 +47,7 @@ export interface HybridGeminiResponse {
 export class HybridGeminiService {
   constructor(
     private readonly bridge: FirebaseNativeBridgeClient = firebaseNativeBridge,
-    private readonly config: FirebaseEnvironmentConfig = DEFAULT_FIREBASE_CONFIG,
+    private readonly configOverride?: Partial<FirebaseEnvironmentConfig>,
     private readonly fetcher: CloudFetcher = fetch,
   ) {}
 
@@ -106,7 +108,20 @@ export class HybridGeminiService {
     }
 
     // Tier 2: Firebase Cloud Functions 2nd Gen (`/v1/ai/generate` via `@google/genai`)
-    const idToken = await this.bridge.getIdToken(false);
+    const cfg = resolveFirebaseEnvironmentConfig(
+      this.configOverride,
+      this.bridge,
+    );
+    if (!isFirebaseEnvironmentConfigured(cfg)) {
+      throw new FirebaseUnconfiguredError();
+    }
+
+    let idToken = await this.bridge.getIdToken(false);
+    if (!idToken && this.bridge.isNativeAvailable()) {
+      await this.bridge.signInAnonymously().catch(() => null);
+      idToken = await this.bridge.getIdToken(false);
+    }
+    const appCheckToken = await this.bridge.getAppCheckToken(false);
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       Accept: 'application/json',
@@ -114,11 +129,14 @@ export class HybridGeminiService {
     if (idToken) {
       headers.Authorization = `Bearer ${idToken}`;
     }
+    if (appCheckToken) {
+      headers['X-Firebase-AppCheck'] = appCheckToken;
+    }
 
     const res = await withContentRequest(
       'Running Gemini Hybrid Cloud AI',
       signal =>
-        this.fetcher(`${this.config.functionsBaseUrl}/ai/generate`, {
+        this.fetcher(`${cfg.functionsBaseUrl}/ai/generate`, {
           method: 'POST',
           headers,
           body: JSON.stringify({

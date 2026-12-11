@@ -2,8 +2,7 @@ import type {TurboModule} from 'react-native';
 import {TurboModuleRegistry} from 'react-native';
 
 /**
- * Codegen spec for Task Thread's first-party Native Firebase Bridge
- * (project: task-thread-e8aad).
+ * Codegen spec for Task Thread's first-party Native Firebase Bridge.
  *
  * Bridges Firebase Auth, Cloud Firestore, Firebase AI Logic (Gemini 4),
  * Firebase Remote Config, Firebase Crashlytics, Google Analytics for Firebase,
@@ -23,6 +22,7 @@ export interface Spec extends TurboModule {
   signInWithGoogleIdToken(idToken: string): Promise<string>;
   sendPasswordReset(email: string): Promise<boolean>;
   getIdToken(forceRefresh: boolean): Promise<string | null>;
+  getAppCheckToken(forceRefresh: boolean): Promise<string | null>;
   signOut(): Promise<boolean>;
   firestoreSetDoc(
     collectionPath: string,

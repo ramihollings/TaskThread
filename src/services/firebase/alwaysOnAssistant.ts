@@ -2,8 +2,8 @@
  * Always-On Assistant Harness (android-firebase-assistant-guide)
  *
  * Implements the 7 pillars of Sarah Fim's Always-On Assistant architecture
- * for Task Thread (dual-mode: works locally offline AND syncs with Firebase
- * project `task-thread-e8aad` when `Stay on this device` is off):
+ * for Task Thread (dual-mode: works locally offline AND syncs with a configured
+ * Firebase project when `Stay on this device` is off):
  *
  * 1. OpenClaw 3-Layer Memory:
  *    - 4 Core Context Docs loaded every turn: `SOUL.md`, `IDENTITY.md`, `USER.md`, `MEMORY.md`

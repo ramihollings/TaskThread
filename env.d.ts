@@ -10,4 +10,8 @@ declare module '@env' {
 
   // Feature Flags
   export const ENABLE_OFFLINE_MODE: string;
+
+  // Optional BYO Firebase Backend
+  export const FIREBASE_PROJECT_ID: string | undefined;
+  export const FIREBASE_HOSTING_ORIGIN: string | undefined;
 }

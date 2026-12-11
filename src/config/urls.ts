@@ -14,5 +14,4 @@ export const urls = {
   modelDownloadFile: (modelId: string, filename: string) =>
     `${HF_DOMAIN}/${modelId}/resolve/main/${filename}`,
   modelWebPage: (modelId: string) => `${HF_DOMAIN}/${modelId}`,
-
 };

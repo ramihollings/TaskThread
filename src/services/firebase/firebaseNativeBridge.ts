@@ -114,6 +114,7 @@ export class FirebaseNativeBridgeClient {
   private cachedRemoteConfig: FirebaseRemoteConfigValues = {
     ...DEFAULT_REMOTE_CONFIG_VALUES,
   };
+  private discoveredProjectId = '';
 
   constructor(
     private readonly moduleOverride?: NativeFirebaseBridgeSpec | null,
@@ -130,6 +131,10 @@ export class FirebaseNativeBridgeClient {
     return this.mod !== null;
   }
 
+  getDiscoveredProjectId(): string {
+    return this.discoveredProjectId;
+  }
+
   getCachedRemoteConfig(): FirebaseRemoteConfigValues {
     return {...this.cachedRemoteConfig};
   }
@@ -142,12 +147,17 @@ export class FirebaseNativeBridgeClient {
         initialized: false,
         telemetryEnabled: false,
         appCheckMode: 'js_fallback',
-        projectId: 'task-thread-e8aad',
+        projectId: '',
         currentUser: null,
       };
     }
     try {
       const raw = JSON.parse(await mod.getStatusJson());
+      const projectId =
+        typeof raw.projectId === 'string' ? raw.projectId.trim() : '';
+      if (projectId) {
+        this.discoveredProjectId = projectId;
+      }
       return {
         available: Boolean(raw.available),
         initialized: Boolean(raw.initialized),
@@ -156,7 +166,7 @@ export class FirebaseNativeBridgeClient {
           raw.appCheckMode === 'debug' || raw.appCheckMode === 'play_integrity'
             ? raw.appCheckMode
             : 'js_fallback',
-        projectId: String(raw.projectId || 'task-thread-e8aad'),
+        projectId,
         applicationId:
           typeof raw.applicationId === 'string' ? raw.applicationId : undefined,
         currentUser:
@@ -170,7 +180,7 @@ export class FirebaseNativeBridgeClient {
         initialized: false,
         telemetryEnabled: false,
         appCheckMode: 'js_fallback',
-        projectId: 'task-thread-e8aad',
+        projectId: '',
         currentUser: null,
       };
     }
@@ -257,6 +267,21 @@ export class FirebaseNativeBridgeClient {
     }
     try {
       return await mod.getIdToken(forceRefresh);
+    } catch {
+      return null;
+    }
+  }
+
+  async getAppCheckToken(forceRefresh = false): Promise<string | null> {
+    if (!isContentNetworkAllowed()) {
+      return null;
+    }
+    const mod = this.mod;
+    if (!mod || typeof mod.getAppCheckToken !== 'function') {
+      return null;
+    }
+    try {
+      return await mod.getAppCheckToken(forceRefresh);
     } catch {
       return null;
     }

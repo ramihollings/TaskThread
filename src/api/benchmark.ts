@@ -8,7 +8,7 @@ import {
   isContentNetworkAllowed,
   withContentRequest,
 } from '../services/privacy/contentPolicy';
-import {DEFAULT_FIREBASE_CONFIG} from '../services/firebase';
+import {resolveFirebaseEnvironmentConfig} from '../services/firebase';
 import {BenchmarkResult, DeviceInfo} from '../utils/types';
 
 export interface BenchmarkReceiverConfig {
@@ -43,7 +43,7 @@ export async function submitBenchmark(
             body: JSON.stringify({
               deviceInfo,
               benchmarkResult,
-              projectId: DEFAULT_FIREBASE_CONFIG.projectId,
+              projectId: resolveFirebaseEnvironmentConfig().projectId,
             }),
             signal,
           }),
@@ -60,4 +60,3 @@ export async function submitBenchmark(
   }
   return {message: 'ok', id: 0};
 }
-

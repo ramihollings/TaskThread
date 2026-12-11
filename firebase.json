@@ -1,18 +1,4 @@
 {
-  "auth": {
-    "providers": {
-      "anonymous": true,
-      "emailPassword": true,
-      "googleSignIn": {
-        "oAuthBrandDisplayName": "Task Thread",
-        "supportEmail": "editor@mr.technology",
-        "authorizedRedirectUris": [
-          "https://task-thread-e8aad.firebaseapp.com/__/auth/handler",
-          "http://localhost"
-        ]
-      }
-    }
-  },
   "firestore": {
     "rules": "firebase/firestore.rules",
     "indexes": "firebase/firestore.indexes.json"
@@ -81,8 +67,16 @@
         "function": "evaluateSafety"
       },
       {
+        "source": "/v1/ai/generate",
+        "function": "hybridAiGenerate"
+      },
+      {
         "source": "/s/**",
         "destination": "/space.html"
+      },
+      {
+        "source": "/p/**",
+        "destination": "/project.html"
       },
       {
         "source": "/hub",

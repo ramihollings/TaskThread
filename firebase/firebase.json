@@ -35,12 +35,24 @@
         "function": "submitBenchmark"
       },
       {
+        "source": "/v1/spaces",
+        "function": "spacesApi"
+      },
+      {
         "source": "/v1/spaces/**",
         "function": "spacesApi"
       },
       {
+        "source": "/v1/hub",
+        "function": "hubApi"
+      },
+      {
         "source": "/v1/hub/**",
         "function": "hubApi"
+      },
+      {
+        "source": "/v1/projects",
+        "function": "projectsApi"
       },
       {
         "source": "/v1/projects/**",
@@ -48,6 +60,10 @@
       },
       {
         "source": "/v1/moderation/evaluate",
+        "function": "evaluateSafety"
+      },
+      {
+        "source": "/v1/safety/evaluate",
         "function": "evaluateSafety"
       },
       {
@@ -61,6 +77,10 @@
       {
         "source": "/p/**",
         "destination": "/project.html"
+      },
+      {
+        "source": "/hub",
+        "destination": "/hub.html"
       },
       {
         "source": "/hub/**",

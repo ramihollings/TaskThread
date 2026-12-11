@@ -71,6 +71,7 @@ package-lock.json
 .env
 
 # Firebase config files & local deploy cache (prod + all flavor-specific overrides)
+.firebaserc
 .firebase/
 firebase/functions/lib/
 android/app/**/google-services.json

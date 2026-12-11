@@ -4,16 +4,23 @@ import {
   ContentNetworkBlockedError,
 } from '../privacy/contentPolicy';
 import {
-  DEFAULT_FIREBASE_CONFIG,
   DEFAULT_REMOTE_CONFIG_VALUES,
   FirebaseAuthService,
   FirebaseCloudClient,
   FirebaseNativeBridgeClient,
+  FirebaseUnconfiguredError,
   FirestoreDatabaseService,
   HybridGeminiService,
   sanitizeGeminiModelId,
+  type FirebaseEnvironmentConfig,
 } from '../firebase';
 import {ThreadHubStore} from '../../store/ThreadHubStore';
+
+const TEST_FIREBASE_CONFIG: FirebaseEnvironmentConfig = {
+  projectId: 'example-taskthread',
+  hostingOrigin: 'https://example-taskthread.web.app',
+  functionsBaseUrl: 'https://example-taskthread.web.app/v1',
+};
 
 function createMemoryStorage() {
   const map = new Map<string, string>();
@@ -35,7 +42,7 @@ function createMockNativeSpec(
         initialized: true,
         telemetryEnabled: true,
         appCheckMode: 'play_integrity',
-        projectId: 'task-thread-e8aad',
+        projectId: TEST_FIREBASE_CONFIG.projectId,
         applicationId: 'com.taskthread.app',
         currentUser: null,
       }),
@@ -88,6 +95,7 @@ function createMockNativeSpec(
     ),
     sendPasswordReset: jest.fn(async () => true),
     getIdToken: jest.fn(async () => 'jwt_id_token_native_123'),
+    getAppCheckToken: jest.fn(async () => 'appcheck_tok_123'),
     signOut: jest.fn(async () => true),
     firestoreSetDoc: jest.fn(async () => true),
     firestoreGetDoc: jest.fn(async () =>
@@ -148,7 +156,7 @@ describe('Native Firebase Bridge + Gemini 4 Hybrid Router', () => {
     expect(sanitizeGeminiModelId('gemini-4-neon')).toBe('gemini-4-neon');
   });
 
-  it('delegates Auth, Firestore, Remote Config, and Telemetry to FirebaseBridgeModule when available', async () => {
+  it('delegates Auth, Firestore, Remote Config, App Check, and Telemetry to FirebaseBridgeModule when available', async () => {
     const spec = createMockNativeSpec();
     const bridge = new FirebaseNativeBridgeClient(spec);
     const auth = new FirebaseAuthService(bridge);
@@ -157,6 +165,10 @@ describe('Native Firebase Bridge + Gemini 4 Hybrid Router', () => {
     const status = await bridge.getStatus();
     expect(status.initialized).toBe(true);
     expect(status.appCheckMode).toBe('play_integrity');
+    expect(bridge.getDiscoveredProjectId()).toBe(
+      TEST_FIREBASE_CONFIG.projectId,
+    );
+    expect(await bridge.getAppCheckToken(false)).toBe('appcheck_tok_123');
 
     const rc = await bridge.fetchRemoteConfig();
     expect(rc).toEqual({
@@ -195,7 +207,7 @@ describe('Native Firebase Bridge + Gemini 4 Hybrid Router', () => {
     applyContentPolicy({hydrated: true, localOnly: true});
     const spec = createMockNativeSpec();
     const bridge = new FirebaseNativeBridgeClient(spec);
-    const hybrid = new HybridGeminiService(bridge, DEFAULT_FIREBASE_CONFIG);
+    const hybrid = new HybridGeminiService(bridge, TEST_FIREBASE_CONFIG);
 
     // Telemetry must be suppressed when "Stay on this device" is active
     bridge.logScreenView('ThreadHome');
@@ -211,14 +223,20 @@ describe('Native Firebase Bridge + Gemini 4 Hybrid Router', () => {
     expect(spec.generateGeminiContent).not.toHaveBeenCalled();
   });
 
-  it('uses Native Firebase AI Logic first and falls back to Cloud Functions /v1/ai/generate with Bearer token', async () => {
+  it('uses Native Firebase AI Logic first and falls back to Cloud Functions /v1/ai/generate with Bearer and App Check headers', async () => {
     const spec = createMockNativeSpec();
     const bridge = new FirebaseNativeBridgeClient(spec);
-    const cloudCalls: Array<{url: string; auth?: string}> = [];
+    const cloudCalls: Array<{
+      url: string;
+      auth?: string;
+      appCheck?: string;
+    }> = [];
     const fetcher = jest.fn(async (url: string, init: RequestInit) => {
+      const hdrs = init.headers as Record<string, string>;
       cloudCalls.push({
         url,
-        auth: (init.headers as Record<string, string>)?.Authorization,
+        auth: hdrs?.Authorization,
+        appCheck: hdrs?.['X-Firebase-AppCheck'],
       });
       return {
         ok: true,
@@ -233,7 +251,7 @@ describe('Native Firebase Bridge + Gemini 4 Hybrid Router', () => {
 
     const hybrid = new HybridGeminiService(
       bridge,
-      DEFAULT_FIREBASE_CONFIG,
+      TEST_FIREBASE_CONFIG,
       fetcher,
     );
 
@@ -243,7 +261,7 @@ describe('Native Firebase Bridge + Gemini 4 Hybrid Router', () => {
     expect(res1.model).toBe('gemini-4-hydrogen');
     expect(fetcher).not.toHaveBeenCalled();
 
-    // Tier 2: Native Firebase AI Logic throws -> falls back to Cloud Functions with Bearer ID token
+    // Tier 2: Native Firebase AI Logic throws -> falls back to Cloud Functions with Bearer ID + App Check tokens
     (spec.generateGeminiContent as jest.Mock).mockRejectedValueOnce(
       new Error('AI Logic unavailable on emulator'),
     );
@@ -252,9 +270,39 @@ describe('Native Firebase Bridge + Gemini 4 Hybrid Router', () => {
     expect(res2.text).toContain('Cloud fallback pulse');
     expect(cloudCalls).toHaveLength(1);
     expect(cloudCalls[0].url).toBe(
-      'https://task-thread-e8aad.web.app/v1/ai/generate',
+      'https://example-taskthread.web.app/v1/ai/generate',
     );
     expect(cloudCalls[0].auth).toBe('Bearer jwt_id_token_native_123');
+    expect(cloudCalls[0].appCheck).toBe('appcheck_tok_123');
+  });
+
+  it('throws FirebaseUnconfiguredError on OSS builds without backend config while still enforcing ContentNetworkBlockedError first', async () => {
+    const unconfiguredClient = new FirebaseCloudClient(
+      undefined,
+      jest.fn(),
+      new FirebaseNativeBridgeClient(null),
+    );
+    const unconfiguredHybrid = new HybridGeminiService(
+      new FirebaseNativeBridgeClient(null),
+    );
+
+    // Offline privacy gate takes precedence when localOnly is true
+    applyContentPolicy({hydrated: true, localOnly: true});
+    await expect(
+      unconfiguredClient.pullCollaborativeSpaceRows('space-1'),
+    ).rejects.toThrow(ContentNetworkBlockedError);
+    await expect(
+      unconfiguredHybrid.generate({prompt: 'Test offline guard'}),
+    ).rejects.toThrow(ContentNetworkBlockedError);
+
+    // When localOnly is off and no project config exists, refuse network egress cleanly
+    applyContentPolicy({hydrated: true, localOnly: false});
+    await expect(
+      unconfiguredClient.pullCollaborativeSpaceRows('space-1'),
+    ).rejects.toThrow(FirebaseUnconfiguredError);
+    await expect(
+      unconfiguredHybrid.generate({prompt: 'Test OSS guard'}),
+    ).rejects.toThrow(FirebaseUnconfiguredError);
   });
 
   it('integrates ThreadHubStore.refreshFirebaseBridge and runHybridGeminiBrief end-to-end', async () => {
@@ -262,8 +310,8 @@ describe('Native Firebase Bridge + Gemini 4 Hybrid Router', () => {
     const bridge = new FirebaseNativeBridgeClient(spec);
     const auth = new FirebaseAuthService(bridge);
     const firestore = new FirestoreDatabaseService(bridge);
-    const client = new FirebaseCloudClient(DEFAULT_FIREBASE_CONFIG);
-    const hybrid = new HybridGeminiService(bridge, DEFAULT_FIREBASE_CONFIG);
+    const client = new FirebaseCloudClient(TEST_FIREBASE_CONFIG, fetch, bridge);
+    const hybrid = new HybridGeminiService(bridge, TEST_FIREBASE_CONFIG);
 
     const store = new ThreadHubStore(
       createMemoryStorage(),
@@ -279,6 +327,7 @@ describe('Native Firebase Bridge + Gemini 4 Hybrid Router', () => {
     );
     const status = await store.refreshFirebaseBridge();
     expect(status.initialized).toBe(true);
+    expect(status.projectId).toBe(TEST_FIREBASE_CONFIG.projectId);
     expect(store.remoteConfig.gemini_primary_model).toBe('gemini-4-hydrogen');
 
     const pulse = await store.runHybridGeminiBrief(['Verify Play APK']);

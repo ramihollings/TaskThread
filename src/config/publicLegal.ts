@@ -1,21 +1,9 @@
 /** Public, owner-approved configuration. Null means unpublished/unconfigured.
- * Proposed privacy path /privacy/task-thread is deliberately not a live URL.
+ * Open-source builds without FIREBASE_HOSTING_ORIGIN leave legal endpoints null
+ * and unavailable; official CI injects FIREBASE_HOSTING_ORIGIN at build time.
  * Never put receiver credentials in this client configuration.
  */
-export const publicLegal = {
-  publisher: 'Mr.Technology',
-  website: 'https://mr.technology',
-  contactEmail: 'editor@mr.technology',
-  privacyUrl: 'https://task-thread-e8aad.web.app/privacy' as string | null,
-  termsUrl: 'https://task-thread-e8aad.web.app/terms' as string | null,
-  reporting: {
-    endpoint: 'https://task-thread-e8aad.web.app/v1/reports' as
-      | string
-      | undefined,
-    allowedOrigins: ['https://task-thread-e8aad.web.app'] as string[],
-    timeoutMs: 15000,
-  },
-};
+import {FIREBASE_HOSTING_ORIGIN} from '@env';
 
 export function publishedLegalUrl(url: string | null): string | null {
   if (!url) {
@@ -30,3 +18,26 @@ export function publishedLegalUrl(url: string | null): string | null {
     return null;
   }
 }
+
+export function createPublicLegal(rawOrigin?: string | null) {
+  const normalized =
+    typeof rawOrigin === 'string' ? rawOrigin.trim().replace(/\/+$/, '') : null;
+  const verified = publishedLegalUrl(normalized);
+  const origin = verified ? new URL(verified).origin : null;
+
+  return {
+    publisher: 'Mr.Technology',
+    website: 'https://mr.technology',
+    contactEmail: 'editor@mr.technology',
+    privacyUrl: (origin ? `${origin}/privacy` : null) as string | null,
+    termsUrl: (origin ? `${origin}/terms` : null) as string | null,
+    reporting: {
+      endpoint: (origin ? `${origin}/v1/reports` : undefined) as
+        string | undefined,
+      allowedOrigins: (origin ? [origin] : []) as string[],
+      timeoutMs: 15000,
+    },
+  };
+}
+
+export const publicLegal = createPublicLegal(FIREBASE_HOSTING_ORIGIN);

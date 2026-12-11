@@ -1,5 +1,5 @@
 /**
- * Cloud Firestore Client Repository (project: task-thread-e8aad)
+ * Cloud Firestore Client Repository
  *
  * Uses `@react-native-firebase/firestore` when linked into the native Android/iOS
  * binary, with a clean no-op fallback when running offline or in Jest.

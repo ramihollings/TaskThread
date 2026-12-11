@@ -3,15 +3,18 @@ import {
   ContentNetworkBlockedError,
 } from '../privacy/contentPolicy';
 import {
-  DEFAULT_FIREBASE_CONFIG,
   evaluateOnDeviceSafety,
   FirebaseCloudClient,
+  type FirebaseEnvironmentConfig,
 } from '../firebase';
-import {
-  CURATED_HUB_ITEMS,
-  ThreadHubStore,
-} from '../../store/ThreadHubStore';
+import {CURATED_HUB_ITEMS, ThreadHubStore} from '../../store/ThreadHubStore';
 import type {Space} from '../spaces/types';
+
+const TEST_FIREBASE_CONFIG: FirebaseEnvironmentConfig = {
+  projectId: 'example-taskthread',
+  hostingOrigin: 'https://example-taskthread.web.app',
+  functionsBaseUrl: 'https://example-taskthread.web.app/v1',
+};
 
 function createMemoryStorage() {
   const map = new Map<string, string>();
@@ -75,7 +78,7 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
     it('blocks Firebase Space publishing and Thread Hub publishing when localOnly is true', async () => {
       applyContentPolicy({hydrated: true, localOnly: true});
       const client = new FirebaseCloudClient(
-        DEFAULT_FIREBASE_CONFIG,
+        TEST_FIREBASE_CONFIG,
         async () => ({
           ok: true,
           status: 200,
@@ -106,7 +109,7 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
     it('publishes a Space to Firebase Hosting in collaborative mode and generates a live URL', async () => {
       const calls: Array<{url: string; method?: string}> = [];
       const client = new FirebaseCloudClient(
-        DEFAULT_FIREBASE_CONFIG,
+        TEST_FIREBASE_CONFIG,
         async (url, init) => {
           calls.push({url, method: init.method});
           return {
@@ -120,7 +123,7 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
 
       const published = await store.publishSpace(sampleSpace, 'collaborative');
       expect(published.url).toBe(
-        'https://task-thread-e8aad.web.app/s/space-workout-1',
+        'https://example-taskthread.web.app/s/space-workout-1',
       );
       expect(published.visibility).toBe('collaborative');
       expect(store.getPublishedSpace(sampleSpace.id)?.url).toBe(published.url);
@@ -154,7 +157,7 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
 
     it('publishes and installs Thread Hub marketplace items with safety filtering', async () => {
       const client = new FirebaseCloudClient(
-        DEFAULT_FIREBASE_CONFIG,
+        TEST_FIREBASE_CONFIG,
         async () => ({
           ok: true,
           status: 200,
@@ -186,7 +189,7 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
 
     it('shares a Workspace Project for multiplayer collaboration with invite link', async () => {
       const client = new FirebaseCloudClient(
-        DEFAULT_FIREBASE_CONFIG,
+        TEST_FIREBASE_CONFIG,
         async () => ({
           ok: true,
           status: 200,
@@ -210,12 +213,12 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
       });
 
       expect(envelope.inviteUrl).toBe(
-        'https://task-thread-e8aad.web.app/p/proj-q4',
+        'https://example-taskthread.web.app/p/proj-q4',
       );
       expect(envelope.memberIds).toContain('@rami');
       expect(envelope.memberIds).toContain('@alex.dev');
       expect(store.getSharedProject('proj-q4')?.inviteUrl).toBe(
-        'https://task-thread-e8aad.web.app/p/proj-q4',
+        'https://example-taskthread.web.app/p/proj-q4',
       );
     });
   });
@@ -428,9 +431,9 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
       );
       // Automatically connected bidirectionally via shared #release and @alex!
       expect(second.linkedDotIds).toContain(first.id);
-      expect(
-        store.dots.find(d => d.id === first.id)?.linkedDotIds,
-      ).toContain(second.id);
+      expect(store.dots.find(d => d.id === first.id)?.linkedDotIds).toContain(
+        second.id,
+      );
 
       // Grouped onto the same Muse-style spatial canvas cluster
       const releaseCluster = store.canvasClusters.find(
@@ -447,7 +450,10 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
     });
 
     it('executes CaptureDotEngine and SearchDotsEngine AI talents', async () => {
-      const {CaptureDotEngine, SearchDotsEngine} = require('../talents/DotsEngines');
+      const {
+        CaptureDotEngine,
+        SearchDotsEngine,
+      } = require('../talents/DotsEngines');
       const store = new ThreadHubStore(createMemoryStorage());
       const deps = {
         captureDot: (t: string) => store.captureThoughtDot(t),
@@ -460,11 +466,10 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
       expect(cap.type).toBe('text');
       expect(cap.summary).toContain('#design');
 
-      const search = await new SearchDotsEngine(deps).execute({query: '#design'});
+      const search = await new SearchDotsEngine(deps).execute({
+        query: '#design',
+      });
       expect(search.summary).toContain('Found 1 connected Dot');
     });
   });
 });
-
-
-

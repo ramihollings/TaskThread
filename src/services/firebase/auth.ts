@@ -1,5 +1,5 @@
 /**
- * Firebase Authentication Service (project: task-thread-e8aad)
+ * Firebase Authentication Service
  *
  * Supports:
  * - Email / Password sign-up, sign-in, and password reset

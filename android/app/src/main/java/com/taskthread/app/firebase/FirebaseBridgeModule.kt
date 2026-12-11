@@ -7,9 +7,10 @@ import com.facebook.react.module.annotations.ReactModule
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.FirebaseAI
-import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.GenerativeBackend
+import com.google.firebase.ai.type.content
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
@@ -29,7 +30,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * First-party Native Firebase Bridge for Task Thread (project: task-thread-e8aad).
+ * First-party Native Firebase Bridge for Task Thread.
  *
  * Bridges Firebase Auth, Cloud Firestore, Firebase AI Logic (Gemini 4),
  * Firebase Remote Config, Firebase Crashlytics, and Google Analytics for Firebase.
@@ -98,7 +99,7 @@ class FirebaseBridgeModule(reactContext: ReactApplicationContext) :
           put("appCheckMode", if (BuildConfig.DEBUG) "debug" else "play_integrity")
           if (initialized) {
             val app = FirebaseApp.getInstance()
-            put("projectId", app.options.projectId ?: "task-thread-e8aad")
+            put("projectId", app.options.projectId ?: "")
             put("applicationId", app.options.applicationId ?: "")
             val currentUser = FirebaseAuth.getInstance().currentUser
             if (currentUser != null) {
@@ -107,7 +108,7 @@ class FirebaseBridgeModule(reactContext: ReactApplicationContext) :
               put("currentUser", JSONObject.NULL)
             }
           } else {
-            put("projectId", "task-thread-e8aad")
+            put("projectId", "")
             put("currentUser", JSONObject.NULL)
           }
         }
@@ -259,6 +260,25 @@ class FirebaseBridgeModule(reactContext: ReactApplicationContext) :
     }
   }
 
+  override fun getAppCheckToken(forceRefresh: Boolean, promise: Promise) {
+    if (!isFirebaseInitialized()) {
+      promise.resolve(null)
+      return
+    }
+    io.execute {
+      try {
+        val tokenResult = Tasks.await(
+          FirebaseAppCheck.getInstance().getAppCheckToken(forceRefresh),
+          10,
+          TimeUnit.SECONDS
+        )
+        promise.resolve(tokenResult.token)
+      } catch (_: Exception) {
+        promise.resolve(null)
+      }
+    }
+  }
+
   override fun signOut(promise: Promise) {
     if (!isFirebaseInitialized()) {
       promise.resolve(true)
@@ -381,7 +401,11 @@ class FirebaseBridgeModule(reactContext: ReactApplicationContext) :
     io.execute {
       try {
         val targetModel = modelName.trim().ifBlank { "gemini-4-hydrogen" }
-        val ai = FirebaseAI.getInstance(FirebaseApp.getInstance(), GenerativeBackend.googleAI())
+        val ai = FirebaseAI.getInstance(
+          FirebaseApp.getInstance(),
+          GenerativeBackend.googleAI(),
+          true
+        )
         val model = if (systemInstruction.isNotBlank()) {
           val sysContent = content { text(systemInstruction.trim()) }
           ai.generativeModel(modelName = targetModel, systemInstruction = sysContent)

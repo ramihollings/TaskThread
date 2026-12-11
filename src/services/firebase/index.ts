@@ -13,11 +13,15 @@
  * zero content leaves the device.
  */
 
+import {FIREBASE_HOSTING_ORIGIN, FIREBASE_PROJECT_ID} from '@env';
 import {
   assertContentNetworkAllowed,
   withContentRequest,
 } from '../privacy/contentPolicy';
-import {firebaseNativeBridge} from './firebaseNativeBridge';
+import {
+  firebaseNativeBridge,
+  type FirebaseNativeBridgeClient,
+} from './firebaseNativeBridge';
 import type {Space, SpaceDataRow} from '../spaces/types';
 import type {
   WorkspaceProject,
@@ -80,10 +84,53 @@ export interface FirebaseEnvironmentConfig {
   functionsBaseUrl: string;
 }
 
+export class FirebaseUnconfiguredError extends Error {
+  constructor(
+    message = 'Firebase cloud backend is not configured on this open-source build. Set FIREBASE_PROJECT_ID / FIREBASE_HOSTING_ORIGIN in .env or add your own google-services.json.',
+  ) {
+    super(message);
+    this.name = 'FirebaseUnconfiguredError';
+  }
+}
+
+function nonEmptyString(value: string | null | undefined): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+export function resolveFirebaseEnvironmentConfig(
+  overrides?: Partial<FirebaseEnvironmentConfig>,
+  bridge: FirebaseNativeBridgeClient = firebaseNativeBridge,
+): FirebaseEnvironmentConfig {
+  const projectId =
+    nonEmptyString(overrides?.projectId) ||
+    nonEmptyString(FIREBASE_PROJECT_ID) ||
+    nonEmptyString(bridge.getDiscoveredProjectId());
+  const hostingOrigin = (
+    nonEmptyString(overrides?.hostingOrigin) ||
+    nonEmptyString(FIREBASE_HOSTING_ORIGIN) ||
+    (projectId ? `https://${projectId}.web.app` : '')
+  ).replace(/\/+$/, '');
+  const functionsBaseUrl = (
+    nonEmptyString(overrides?.functionsBaseUrl) ||
+    (hostingOrigin ? `${hostingOrigin}/v1` : '')
+  ).replace(/\/+$/, '');
+  return {
+    projectId,
+    hostingOrigin,
+    functionsBaseUrl,
+  };
+}
+
+export function isFirebaseEnvironmentConfigured(
+  config: FirebaseEnvironmentConfig,
+): boolean {
+  return Boolean(config.hostingOrigin && config.functionsBaseUrl);
+}
+
 export const DEFAULT_FIREBASE_CONFIG: FirebaseEnvironmentConfig = {
-  projectId: 'task-thread-e8aad',
-  hostingOrigin: 'https://task-thread-e8aad.web.app',
-  functionsBaseUrl: 'https://task-thread-e8aad.web.app/v1',
+  projectId: '',
+  hostingOrigin: '',
+  functionsBaseUrl: '',
 };
 
 const ON_DEVICE_RESTRICTED_RULES: Array<{
@@ -142,27 +189,52 @@ export type CloudFetcher = (
 
 export class FirebaseCloudClient {
   constructor(
-    public readonly config: FirebaseEnvironmentConfig = DEFAULT_FIREBASE_CONFIG,
+    private readonly configOverride?: Partial<FirebaseEnvironmentConfig>,
     private readonly fetcher: CloudFetcher = fetch,
+    private readonly bridge: FirebaseNativeBridgeClient = firebaseNativeBridge,
   ) {}
 
+  get config(): FirebaseEnvironmentConfig {
+    return resolveFirebaseEnvironmentConfig(this.configOverride, this.bridge);
+  }
+
+  private requireConfigured(): FirebaseEnvironmentConfig {
+    const cfg = this.config;
+    if (!isFirebaseEnvironmentConfigured(cfg)) {
+      throw new FirebaseUnconfiguredError();
+    }
+    return cfg;
+  }
+
   getSpacePublicUrl(spaceId: string): string {
-    return `${this.config.hostingOrigin}/s/${encodeURIComponent(spaceId)}`;
+    const cfg = this.requireConfigured();
+    return `${cfg.hostingOrigin}/s/${encodeURIComponent(spaceId)}`;
   }
 
   getHubItemUrl(itemId: string): string {
-    return `${this.config.hostingOrigin}/hub/${encodeURIComponent(itemId)}`;
+    const cfg = this.requireConfigured();
+    return `${cfg.hostingOrigin}/hub/${encodeURIComponent(itemId)}`;
   }
 
   getProjectInviteUrl(projectId: string): string {
-    return `${this.config.hostingOrigin}/p/${encodeURIComponent(projectId)}`;
+    const cfg = this.requireConfigured();
+    return `${cfg.hostingOrigin}/p/${encodeURIComponent(projectId)}`;
   }
 
   private async buildAuthHeaders(
     base: Record<string, string>,
   ): Promise<Record<string, string>> {
-    const token = await firebaseNativeBridge.getIdToken(false);
-    return token ? {...base, Authorization: `Bearer ${token}`} : base;
+    let token = await this.bridge.getIdToken(false);
+    if (!token && this.bridge.isNativeAvailable()) {
+      await this.bridge.signInAnonymously().catch(() => null);
+      token = await this.bridge.getIdToken(false);
+    }
+    const appCheck = await this.bridge.getAppCheckToken(false);
+    return {
+      ...base,
+      ...(token ? {Authorization: `Bearer ${token}`} : {}),
+      ...(appCheck ? {'X-Firebase-AppCheck': appCheck} : {}),
+    };
   }
 
   /**
@@ -185,11 +257,12 @@ export class FirebaseCloudClient {
         safety.reason || 'Space content violates safety guidelines.',
       );
     }
+    const cfg = this.requireConfigured();
 
     const now = Date.now();
     const record: PublishedSpaceRecord = {
       spaceId: space.id,
-      url: this.getSpacePublicUrl(space.id),
+      url: `${cfg.hostingOrigin}/s/${encodeURIComponent(space.id)}`,
       visibility: options.visibility,
       ownerId: options.ownerId,
       memberIds: options.memberIds ?? [],
@@ -204,7 +277,7 @@ export class FirebaseCloudClient {
       });
       await withContentRequest('Publishing a Space to Firebase', signal =>
         this.fetcher(
-          `${this.config.functionsBaseUrl}/spaces/${encodeURIComponent(space.id)}`,
+          `${cfg.functionsBaseUrl}/spaces/${encodeURIComponent(space.id)}`,
           {
             method: 'PUT',
             headers,
@@ -233,13 +306,14 @@ export class FirebaseCloudClient {
     spaceId: string,
   ): Promise<SpaceDataRow[] | null> {
     assertContentNetworkAllowed('Syncing collaborative Space');
+    const cfg = this.requireConfigured();
     try {
       const headers = await this.buildAuthHeaders({Accept: 'application/json'});
       const res = await withContentRequest(
         'Syncing collaborative Space',
         signal =>
           this.fetcher(
-            `${this.config.functionsBaseUrl}/spaces/${encodeURIComponent(spaceId)}`,
+            `${cfg.functionsBaseUrl}/spaces/${encodeURIComponent(spaceId)}`,
             {
               method: 'GET',
               headers,
@@ -279,6 +353,7 @@ export class FirebaseCloudClient {
         safety.reason || 'Submission blocked by Thread Hub safety filter.',
       );
     }
+    const cfg = this.requireConfigured();
 
     const now = Date.now();
     const published: HubItem = {
@@ -296,7 +371,7 @@ export class FirebaseCloudClient {
         Accept: 'application/json',
       });
       await withContentRequest('Publishing to Thread Hub', signal =>
-        this.fetcher(`${this.config.functionsBaseUrl}/hub`, {
+        this.fetcher(`${cfg.functionsBaseUrl}/hub`, {
           method: 'POST',
           headers,
           body: JSON.stringify(published),
@@ -321,10 +396,11 @@ export class FirebaseCloudClient {
     resources: WorkspaceResource[];
   }): Promise<SharedProjectEnvelope> {
     assertContentNetworkAllowed('Syncing shared project');
+    const cfg = this.requireConfigured();
     const now = Date.now();
     const envelope: SharedProjectEnvelope = {
       projectId: input.project.id,
-      inviteUrl: this.getProjectInviteUrl(input.project.id),
+      inviteUrl: `${cfg.hostingOrigin}/p/${encodeURIComponent(input.project.id)}`,
       ownerId: input.ownerId,
       memberIds: input.memberIds,
       project: input.project,
@@ -340,7 +416,7 @@ export class FirebaseCloudClient {
       });
       await withContentRequest('Syncing shared project', signal =>
         this.fetcher(
-          `${this.config.functionsBaseUrl}/projects/${encodeURIComponent(input.project.id)}`,
+          `${cfg.functionsBaseUrl}/projects/${encodeURIComponent(input.project.id)}`,
           {
             method: 'PUT',
             headers,
