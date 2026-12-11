@@ -11,6 +11,10 @@ import {
   McpError,
   parseSseMessages,
 } from '../client';
+import {
+  applyContentPolicy,
+  ContentNetworkBlockedError,
+} from '../../privacy/contentPolicy';
 
 type FakeResponse = {
   ok: boolean;
@@ -272,5 +276,75 @@ describe('McpClient', () => {
     const authHeaders = calls.map(c => c.init.headers.Authorization as string);
     expect(authHeaders[0]).toBe('Bearer first');
     expect(authHeaders).toContain('Bearer second');
+  });
+
+  it('aborts and throws a timeout McpError when requestTimeoutMs expires', async () => {
+    const fetchFn = jest.fn(
+      (_url: string, init: any) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener(
+            'abort',
+            () => {
+              const err = new Error('Aborted');
+              err.name = 'AbortError';
+              reject(err);
+            },
+            {once: true},
+          );
+        }),
+    );
+    const client = new McpClient('https://example.com/mcp', {
+      getAuthHeaders: async () => ({}),
+      fetchFn: fetchFn as any,
+      requestTimeoutMs: 50,
+    });
+    await expect(client.initialize()).rejects.toThrow(/timed out/i);
+  });
+
+  it('aborts notifications/initialized after notificationTimeoutMs without failing initialize', async () => {
+    const fetchFn = jest.fn((_url: string, init: any) => {
+      const body = JSON.parse(init.body);
+      if (body.method === 'initialize') {
+        return Promise.resolve(jsonResponse(initializeResult(body.id)));
+      }
+      return new Promise((_resolve, reject) => {
+        init.signal?.addEventListener(
+          'abort',
+          () => {
+            const err = new Error('Aborted');
+            err.name = 'AbortError';
+            reject(err);
+          },
+          {once: true},
+        );
+      });
+    });
+    const client = new McpClient('https://example.com/mcp', {
+      getAuthHeaders: async () => ({}),
+      fetchFn: fetchFn as any,
+      requestTimeoutMs: 5000,
+      notificationTimeoutMs: 40,
+    });
+    const start = Date.now();
+    await expect(client.initialize()).resolves.toBeUndefined();
+    expect(Date.now() - start).toBeLessThan(500);
+  });
+
+  it('surfaces ContentNetworkBlockedError without masking it as a timeout', async () => {
+    applyContentPolicy({hydrated: true, localOnly: true});
+    try {
+      const fetchFn = jest.fn();
+      const client = new McpClient('https://example.com/mcp', {
+        getAuthHeaders: async () => ({}),
+        fetchFn: fetchFn as any,
+        requestTimeoutMs: 50,
+      });
+      await expect(client.initialize()).rejects.toThrow(
+        ContentNetworkBlockedError,
+      );
+      expect(fetchFn).not.toHaveBeenCalled();
+    } finally {
+      applyContentPolicy({hydrated: true, localOnly: false});
+    }
   });
 });

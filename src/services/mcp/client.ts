@@ -1,4 +1,8 @@
-import {withContentRequest} from '../privacy/contentPolicy';
+import {
+  ContentNetworkBlockedError,
+  isContentNetworkAllowed,
+  withContentRequest,
+} from '../privacy/contentPolicy';
 /**
  * Minimal Streamable HTTP MCP client, hand-rolled for React Native.
  *
@@ -34,6 +38,11 @@ import type {McpToolInfo} from './types';
 export const MCP_PROTOCOL_VERSION = '2025-06-18';
 export const MCP_CLIENT_NAME = 'Task Thread';
 export const MCP_CLIENT_VERSION = '1.0.0';
+
+/** Default per-request timeout for MCP JSON-RPC calls (ms). */
+export const DEFAULT_MCP_TIMEOUT_MS = 10_000;
+/** Default timeout for fire-and-forget `notifications/initialized` calls (ms). */
+export const DEFAULT_MCP_NOTIFICATION_TIMEOUT_MS = 3_000;
 
 /** MCP session id header (spec name; servers also accept the legacy case). */
 export const MCP_SESSION_ID_HEADER = 'Mcp-Session-Id';
@@ -95,6 +104,10 @@ export interface McpClientDeps {
   /** Called when a 401 arrives — lets the store mark the server
    * `needs-auth` instead of the call just failing silently. */
   onAuthRequired?: (wwwAuthenticate: string | null) => void;
+  /** Optional per-request timeout override in ms (defaults to 10000). */
+  requestTimeoutMs?: number;
+  /** Optional notification timeout override in ms (defaults to 3000). */
+  notificationTimeoutMs?: number;
 }
 
 /**
@@ -168,6 +181,8 @@ export class McpClient {
   private readonly url: string;
   private readonly deps: McpClientDeps;
   private readonly fetchFn: McpFetchFn;
+  private readonly requestTimeoutMs: number;
+  private readonly notificationTimeoutMs: number;
   private nextId = 1;
   private sessionId: string | null = null;
   private initialized = false;
@@ -176,6 +191,9 @@ export class McpClient {
     this.url = url;
     this.deps = deps;
     this.fetchFn = deps.fetchFn ?? (fetch as unknown as McpFetchFn);
+    this.requestTimeoutMs = deps.requestTimeoutMs ?? DEFAULT_MCP_TIMEOUT_MS;
+    this.notificationTimeoutMs =
+      deps.notificationTimeoutMs ?? DEFAULT_MCP_NOTIFICATION_TIMEOUT_MS;
   }
 
   /** Session id the server assigned during `initialize` (if any). */
@@ -204,9 +222,12 @@ export class McpClient {
     // so a server that answers it with an empty 202 doesn't stall us.
     try {
       await this.postNotification('notifications/initialized', {});
-    } catch {
-      // A server that rejects the notification still counts as
-      // connected once initialize succeeded — ignore.
+    } catch (err) {
+      if (err instanceof ContentNetworkBlockedError) {
+        throw err;
+      }
+      // A server that rejects or times out on the notification still
+      // counts as connected once initialize succeeded — ignore.
     }
     this.initialized = true;
   }
@@ -271,14 +292,41 @@ export class McpClient {
     params: Record<string, any>,
   ): Promise<void> {
     const headers = await this.buildHeaders();
-    const response = await withContentRequest('MCP tools', signal =>
-      this.fetchFn(this.url, {
-        signal,
-        method: 'POST',
-        headers,
-        body: JSON.stringify({jsonrpc: '2.0', method, params}),
-      }),
-    );
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, this.notificationTimeoutMs);
+    let response: Awaited<ReturnType<McpFetchFn>>;
+    try {
+      response = await withContentRequest(
+        'MCP tools',
+        signal =>
+          this.fetchFn(this.url, {
+            signal,
+            method: 'POST',
+            headers,
+            body: JSON.stringify({jsonrpc: '2.0', method, params}),
+          }),
+        controller.signal,
+      );
+    } catch (err) {
+      if (err instanceof ContentNetworkBlockedError) {
+        throw err;
+      }
+      if (!timedOut && !isContentNetworkAllowed()) {
+        throw new ContentNetworkBlockedError('MCP tools');
+      }
+      if (timedOut) {
+        throw new McpError(
+          `MCP server notification timed out after ${this.notificationTimeoutMs}ms (${this.url}) for ${method}.`,
+        );
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
     // Notifications get no result; drain the body so the connection
     // is released, then ignore the status entirely.
     await response.text().catch(() => '');
@@ -291,22 +339,44 @@ export class McpClient {
   ): Promise<Record<string, any>> {
     const id = this.nextId++;
     const headers = await this.buildHeaders();
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, this.requestTimeoutMs);
     let response: Awaited<ReturnType<McpFetchFn>>;
     try {
-      response = await withContentRequest('MCP tools', signal =>
-        this.fetchFn(this.url, {
-          signal,
-          method: 'POST',
-          headers,
-          body: JSON.stringify({jsonrpc: '2.0', id, method, params}),
-        }),
+      response = await withContentRequest(
+        'MCP tools',
+        signal =>
+          this.fetchFn(this.url, {
+            signal,
+            method: 'POST',
+            headers,
+            body: JSON.stringify({jsonrpc: '2.0', id, method, params}),
+          }),
+        controller.signal,
       );
     } catch (err) {
+      if (err instanceof ContentNetworkBlockedError) {
+        throw err;
+      }
+      if (!timedOut && !isContentNetworkAllowed()) {
+        throw new ContentNetworkBlockedError('MCP tools');
+      }
+      if (timedOut) {
+        throw new McpError(
+          `MCP server timed out after ${this.requestTimeoutMs}ms (${this.url}) for ${method}.`,
+        );
+      }
       throw new McpError(
         `Could not reach the MCP server (${this.url}): ${
           err instanceof Error ? err.message : String(err)
         }`,
       );
+    } finally {
+      clearTimeout(timer);
     }
     const sessionId = response.headers?.get?.(MCP_SESSION_ID_HEADER);
     if (sessionId) {

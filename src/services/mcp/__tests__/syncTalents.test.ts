@@ -142,4 +142,29 @@ describe('syncMcpTalents', () => {
     expect(MAX_COMPOSIO_TOOLS).toBe(25);
     expect(MAX_MCP_TOOLS).not.toBe(MAX_COMPOSIO_TOOLS + 1);
   });
+
+  it('coalesces overlapping sync triggers into one trailing pass instead of dropping updates', async () => {
+    // Trigger a second sync during the active sync by hooking talentRegistry.register.
+    const origRegister = talentRegistry.register.bind(talentRegistry);
+    let triggeredMidSync = false;
+    const registerSpy = jest
+      .spyOn(talentRegistry, 'register')
+      .mockImplementation(engine => {
+        origRegister(engine);
+        if (!triggeredMidSync) {
+          triggeredMidSync = true;
+          store.tools = makeTools('srv-github', 'GitHub', 5);
+          // Multiple overlapping triggers should coalesce into one trailing pass.
+          void syncMcpTalents();
+          void syncMcpTalents();
+        }
+      });
+
+    await syncMcpTalents();
+
+    expect(getRegisteredMcpEngineNames()).toHaveLength(5);
+    expect(getSnapshot().tools).toHaveLength(5);
+    // Pass 1 registered 3 tools; single trailing pass registered 5 tools = 8 total.
+    expect(registerSpy).toHaveBeenCalledTimes(8);
+  });
 });

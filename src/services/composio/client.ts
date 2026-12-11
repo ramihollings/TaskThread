@@ -1,4 +1,8 @@
-import {withContentRequest} from '../privacy/contentPolicy';
+import {
+  ContentNetworkBlockedError,
+  isContentNetworkAllowed,
+  withContentRequest,
+} from '../privacy/contentPolicy';
 /**
  * Composio API client (BYOK).
  *
@@ -14,6 +18,8 @@ import {withContentRequest} from '../privacy/contentPolicy';
  */
 
 export const COMPOSIO_API_BASE = 'https://backend.composio.dev/api/v3.1';
+/** Default per-request timeout for Composio API calls (ms). */
+export const DEFAULT_COMPOSIO_TIMEOUT_MS = 10_000;
 
 export interface ComposioToolkitConnection {
   connectedAccountId: string;
@@ -88,15 +94,18 @@ export class ComposioClient {
   private readonly apiKey: string;
   private readonly fetchFn: FetchFn;
   private readonly base: string;
+  private readonly timeoutMs: number;
 
   constructor(
     apiKey: string,
     fetchFn: FetchFn = fetch as unknown as FetchFn,
     base: string = COMPOSIO_API_BASE,
+    timeoutMs: number = DEFAULT_COMPOSIO_TIMEOUT_MS,
   ) {
     this.apiKey = apiKey;
     this.fetchFn = fetchFn;
     this.base = base;
+    this.timeoutMs = timeoutMs;
   }
 
   private async request<T>(
@@ -104,24 +113,47 @@ export class ComposioClient {
     path: string,
     body?: Record<string, unknown>,
   ): Promise<T> {
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, this.timeoutMs);
     let response;
     try {
-      response = await withContentRequest('Connected apps', signal =>
-        this.fetchFn(`${this.base}${path}`, {
-          signal,
-          method,
-          headers: {
-            'x-api-key': this.apiKey,
-            'Content-Type': 'application/json',
-          },
-          body: body === undefined ? undefined : JSON.stringify(body),
-        }),
+      response = await withContentRequest(
+        'Connected apps',
+        signal =>
+          this.fetchFn(`${this.base}${path}`, {
+            signal,
+            method,
+            headers: {
+              'x-api-key': this.apiKey,
+              'Content-Type': 'application/json',
+            },
+            body: body === undefined ? undefined : JSON.stringify(body),
+          }),
+        controller.signal,
       );
     } catch (err) {
+      if (err instanceof ContentNetworkBlockedError) {
+        throw err;
+      }
+      if (!timedOut && !isContentNetworkAllowed()) {
+        throw new ContentNetworkBlockedError('Connected apps');
+      }
+      if (timedOut) {
+        throw new ComposioApiError(
+          0,
+          `Composio request timed out after ${this.timeoutMs}ms (${path})`,
+        );
+      }
       throw new ComposioApiError(
         0,
         `Could not reach Composio: ${err instanceof Error ? err.message : String(err)}`,
       );
+    } finally {
+      clearTimeout(timer);
     }
     const payload = await response.json().catch(() => undefined);
     if (!response.ok) {
