@@ -255,6 +255,15 @@ export async function* runAgent(
     signal,
   } = options;
 
+  const activeTriggerMarkers = triggerMarkers.filter(m => m.length > 0);
+  let maxMarkerLen = 0;
+  for (const m of activeTriggerMarkers) {
+    if (m.length > maxMarkerLen) {
+      maxMarkerLen = m.length;
+    }
+  }
+  const tailLen = Math.max(1, maxMarkerLen - 1);
+
   yield {type: 'run_started', messageId};
 
   const latestUserText = [...(initialParams.messages ?? [])]
@@ -315,12 +324,13 @@ export async function* runAgent(
 
       yield {type: 'step_started', turn, isFollowUp: turn > 0};
 
-      // Per-iteration locals for marker detection. Declared INSIDE the
-      // while body so each turn gets a fresh value automatically — no
-      // function-scope state, no manual reset. A multi-step run with a
+      // Per-iteration locals for bounded suffix marker detection. Declared
+      // INSIDE the while body so each turn gets a fresh value automatically
+      // — no function-scope state, no manual reset. A multi-step run with a
       // marker in step 0 and another in step 1 yields exactly two
       // `marker_seen` events because each iteration redeclares these.
-      let accumulatedText = '';
+      let prevContentLen = 0;
+      let prevTail = '';
       let markerSeenThisStep = false;
       // Per-step generation metrics (post-hoc display in chip / preview
       // footer). Counts streaming `token` events that carry tool_calls
@@ -367,22 +377,49 @@ export async function* runAgent(
               }
               toolCallTokenCount += 1;
             }
-            if (delta.content) {
-              accumulatedText += delta.content;
-              // Forced final has no tools, so a marker-shaped string in the
-              // answer must not flip the UI into tool-call mode.
-              if (
-                !isForcedFinal &&
-                !markerSeenThisStep &&
-                triggerMarkers.length > 0
-              ) {
-                const matched = triggerMarkers.find(m =>
-                  accumulatedText.includes(m),
-                );
-                if (matched) {
-                  queue.push({type: 'marker_seen', marker: matched});
-                  markerSeenThisStep = true;
+            // Forced final has no tools, so a marker-shaped string in the
+            // answer must not flip the UI into tool-call mode. Also skip
+            // all marker tracking in remote mode (no active trigger markers)
+            // and once a marker has already matched in this step.
+            if (
+              delta.content &&
+              !isForcedFinal &&
+              !markerSeenThisStep &&
+              activeTriggerMarkers.length > 0
+            ) {
+              const content = delta.content;
+              const isCumulativeExtension =
+                content.length >= prevContentLen &&
+                content.slice(
+                  prevContentLen - prevTail.length,
+                  prevContentLen,
+                ) === prevTail;
+
+              let matched: string | undefined;
+              if (isCumulativeExtension) {
+                if (content.length > prevContentLen) {
+                  const scanStart = Math.max(
+                    0,
+                    prevContentLen - maxMarkerLen + 1,
+                  );
+                  matched = activeTriggerMarkers.find(
+                    m => content.indexOf(m, scanStart) !== -1,
+                  );
+                  prevContentLen = content.length;
+                  prevTail = content.slice(-tailLen);
                 }
+              } else {
+                const scanWindow = prevTail + content;
+                matched = activeTriggerMarkers.find(m =>
+                  scanWindow.includes(m),
+                );
+                prevContentLen = content.length;
+                prevTail = content.slice(-tailLen);
+              }
+
+              if (matched) {
+                queue.push({type: 'marker_seen', marker: matched});
+                markerSeenThisStep = true;
               }
             }
           }
