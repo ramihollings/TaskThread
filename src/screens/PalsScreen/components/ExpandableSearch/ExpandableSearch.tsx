@@ -97,6 +97,8 @@ export const ExpandableSearch: React.FC<ExpandableSearchProps> = observer(
             />
             {searchQuery.length > 0 && (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={l10n.common.clear}
                 onPress={() => setSearchQuery('')}
                 style={styles.clearButton}
                 testID="clear-search-button">
@@ -111,6 +113,8 @@ export const ExpandableSearch: React.FC<ExpandableSearchProps> = observer(
 
           <View style={styles.searchActions}>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={l10n.common.close}
               onPress={handleClose}
               style={styles.closeButton}
               testID="close-search-button">

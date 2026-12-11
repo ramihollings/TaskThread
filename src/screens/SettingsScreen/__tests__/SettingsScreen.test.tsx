@@ -1410,4 +1410,43 @@ describe('SettingsScreen', () => {
       expect(getByText(/effective: 2048/)).toBeTruthy();
     });
   });
+
+  it('exposes accessibilityRole="link" on the Android OpenCL docs link', async () => {
+    const deviceCapabilities = require('../../../utils/deviceCapabilities');
+    const gpuSpy = jest
+      .spyOn(deviceCapabilities, 'checkGpuSupport')
+      .mockResolvedValue({isSupported: true});
+    const originalOS = Platform.OS;
+    const originalNGpuLayers = modelStore.contextInitParams.n_gpu_layers;
+    Object.defineProperty(Platform, 'OS', {
+      value: 'android',
+      configurable: true,
+    });
+    runInAction(() => {
+      modelStore.contextInitParams.n_gpu_layers = 16;
+    });
+
+    try {
+      const {getByRole} = render(<SettingsScreen />, {
+        withSafeArea: true,
+        withNavigation: true,
+      });
+
+      await waitFor(() => {
+        const link = getByRole('link');
+        expect(link).toBeTruthy();
+      });
+    } finally {
+      gpuSpy.mockRestore();
+      Object.defineProperty(Platform, 'OS', {
+        value: originalOS,
+        configurable: true,
+      });
+      act(() => {
+        runInAction(() => {
+          modelStore.contextInitParams.n_gpu_layers = originalNGpuLayers;
+        });
+      });
+    }
+  });
 });

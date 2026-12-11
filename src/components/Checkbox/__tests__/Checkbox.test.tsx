@@ -43,4 +43,37 @@ describe('Checkbox', () => {
     fireEvent.press(getByTestId('checkbox'));
     expect(onPress).not.toHaveBeenCalled();
   });
+
+  it('exposes checkbox accessibilityRole, accessibilityState, and accessibilityLabel', () => {
+    const {getByTestId, rerender} = render(
+      <Checkbox
+        checked={false}
+        disabled={false}
+        accessibilityLabel="Select all"
+        onPress={jest.fn()}
+      />,
+    );
+
+    const el = getByTestId('checkbox');
+    expect(el.props.accessibilityRole).toBe('checkbox');
+    expect(el.props.accessibilityLabel).toBe('Select all');
+    expect(el.props.accessibilityState).toEqual({
+      checked: false,
+      disabled: false,
+    });
+
+    rerender(
+      <Checkbox
+        checked={true}
+        disabled={true}
+        accessibilityLabel="Select all"
+        onPress={jest.fn()}
+      />,
+    );
+    const updated = getByTestId('checkbox');
+    expect(updated.props.accessibilityState).toEqual({
+      checked: true,
+      disabled: true,
+    });
+  });
 });

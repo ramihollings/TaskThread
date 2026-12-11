@@ -158,6 +158,7 @@ describe('ModelCard', () => {
 
     await waitFor(() => {
       const openButton = getByTestId('open-huggingface-url');
+      expect(openButton.props.accessibilityRole).toBe('link');
       fireEvent.press(openButton);
     });
 

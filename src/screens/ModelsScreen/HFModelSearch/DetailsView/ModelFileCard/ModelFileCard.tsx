@@ -311,7 +311,9 @@ export const ModelFileCard: FC<ModelFileCardProps> = observer(
                   </Text>
                 )}
                 {isModelInfoReady && warnings.length > 0 && (
-                  <Pressable onPress={handleWarningPress}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={handleWarningPress}>
                     <View style={styles.warningChip}>
                       <IconButton
                         icon={warnings[0].icon}

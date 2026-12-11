@@ -338,17 +338,16 @@ const SelectAllRow: React.FC<SelectAllRowProps> = ({
   styles,
 }) => {
   return (
-    <TouchableOpacity
+    <Checkbox
+      checked={allSelected}
       onPress={onToggle}
       style={styles.selectAllRow}
-      testID="select-all-row">
-      <View style={styles.selectAllCheckbox}>
-        <Checkbox checked={allSelected} onPress={onToggle} />
-      </View>
+      testID="select-all-row"
+      accessibilityLabel={l10n.components.sidebarContent.selectAll}>
       <Text style={styles.selectAllText}>
         {l10n.components.sidebarContent.selectAll}
       </Text>
-    </TouchableOpacity>
+    </Checkbox>
   );
 };
 

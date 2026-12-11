@@ -61,10 +61,15 @@ export const RenameModal: React.FC<RenameModalProps> = ({
             returnKeyType="done"
           />
           <View style={styles.buttonContainer}>
-            <TouchableOpacity style={styles.cancelButton} onPress={handleClose}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.cancelButton}
+              onPress={handleClose}>
               <Text style={styles.cancelText}>{l10n.common.cancel}</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{disabled: !newTitle.trim()}}
               style={[
                 styles.confirmButton,
                 !newTitle.trim() && styles.disabledButton,

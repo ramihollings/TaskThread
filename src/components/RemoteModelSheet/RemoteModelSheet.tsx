@@ -346,6 +346,8 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
               </Text>
               <TouchableOpacity
                 testID="privacy-notice-dismiss"
+                accessibilityRole="button"
+                accessibilityLabel={l10n.common.dismiss}
                 style={styles.privacyDismiss}
                 onPress={() => serverStore.acknowledgePrivacyNotice()}>
                 <Icon

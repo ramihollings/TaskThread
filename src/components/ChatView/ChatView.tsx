@@ -1073,6 +1073,8 @@ export const ChatView = observer(
             ]}>
             <KeyboardStickyView offset={{closed: 0, opened: insets.bottom}}>
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Scroll to bottom"
                 style={styles.scrollToBottomButton}
                 onPress={scrollToBottom}>
                 <Icon

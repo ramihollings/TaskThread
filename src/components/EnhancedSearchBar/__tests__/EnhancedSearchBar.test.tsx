@@ -121,4 +121,30 @@ describe('EnhancedSearchBar', () => {
     // Should show the author filter value when active
     expect(getByText('test-author')).toBeTruthy();
   });
+
+  it('exposes accessibilityRole, accessibilityState, and accessibilityLabel on search and filter controls', () => {
+    const {getByTestId, getByLabelText} = render(
+      <EnhancedSearchBar
+        {...defaultProps}
+        value="llama"
+        filters={{author: 'meta', sortBy: 'downloads'}}
+      />,
+    );
+
+    const clearSearchButton = getByLabelText('Clear All');
+    expect(clearSearchButton.props.accessibilityRole).toBe('button');
+
+    const authorButton = getByTestId('filter-button-author');
+    expect(authorButton.props.accessibilityRole).toBe('button');
+    expect(authorButton.props.accessibilityState).toEqual({expanded: false});
+
+    const sortButton = getByTestId('filter-button-sort');
+    expect(sortButton.props.accessibilityRole).toBe('button');
+    expect(sortButton.props.accessibilityState).toEqual({expanded: false});
+
+    fireEvent.press(sortButton);
+    expect(getByTestId('filter-button-sort').props.accessibilityState).toEqual({
+      expanded: true,
+    });
+  });
 });

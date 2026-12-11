@@ -141,6 +141,8 @@ export const EnhancedSearchBar = ({
           />
           {value.length > 0 && (
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={l10n.common.clear}
               onPress={handleClearSearch}
               style={styles.clearButton}
               hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
@@ -163,6 +165,8 @@ export const EnhancedSearchBar = ({
         {/* Author Filter Button */}
         <TouchableOpacity
           testID="filter-button-author"
+          accessibilityRole="button"
+          accessibilityState={{expanded: activeFilterSheet === 'author'}}
           onPress={() => openFilterSheet('author')}
           style={[
             styles.filterDropdownButton,
@@ -190,6 +194,8 @@ export const EnhancedSearchBar = ({
         {/* Sort Filter Button */}
         <TouchableOpacity
           testID="filter-button-sort"
+          accessibilityRole="button"
+          accessibilityState={{expanded: activeFilterSheet === 'sort'}}
           onPress={() => openFilterSheet('sort')}
           style={[
             styles.filterDropdownButton,
@@ -237,6 +243,8 @@ export const EnhancedSearchBar = ({
             />
             {filters.author.length > 0 && (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={l10n.models.search.filters.clearFilters}
                 style={styles.clearButton}
                 hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}
                 onPress={() => onFiltersChange({author: ''})}>
@@ -261,6 +269,8 @@ export const EnhancedSearchBar = ({
             return (
               <TouchableOpacity
                 key={option.value}
+                accessibilityRole="radio"
+                accessibilityState={{selected: isSelected}}
                 onPress={() => handleSortFilterSelect(option.value)}
                 style={[
                   styles.filterOption,

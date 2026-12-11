@@ -34,6 +34,7 @@ const ActionButton: React.FC<ActionButtonProps> = ({
   action,
   label,
   icon,
+  isActive,
   onPress,
 }) => {
   const theme = useTheme();
@@ -42,6 +43,9 @@ const ActionButton: React.FC<ActionButtonProps> = ({
 
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{selected: isActive}}
       style={styles.actionButton}
       onPress={onPress}
       testID={`bottom-action-${action}`}>

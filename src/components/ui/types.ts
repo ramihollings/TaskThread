@@ -45,3 +45,18 @@ export function warnIfNoA11yLabel(
     );
   }
 }
+
+/**
+ * Dev-only runtime warning when an interactive DS primitive omits
+ * `accessibilityRole`, matching `warnIfNoA11yLabel`.
+ */
+export function warnIfNoA11yRole(
+  componentName: string,
+  accessibilityRole?: AccessibilityRole,
+): void {
+  if (__DEV__ && !accessibilityRole) {
+    console.warn(
+      `[ui/${componentName}] accessibilityRole is recommended on interactive controls; defaulting to "button".`,
+    );
+  }
+}

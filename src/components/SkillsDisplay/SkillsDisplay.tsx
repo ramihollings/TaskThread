@@ -98,6 +98,7 @@ export const SkillsDisplay: React.FC<SkillsDisplayProps> = ({
         {showWarning && (
           <TouchableOpacity
             testID="projection-warning-badge"
+            accessibilityRole="button"
             onPress={onProjectionWarningPress}
             style={styles.warningBadge}
             activeOpacity={0.7}>
@@ -121,6 +122,7 @@ export const SkillsDisplay: React.FC<SkillsDisplayProps> = ({
       return (
         <TouchableOpacity
           testID="vision-skill-touchable"
+          accessibilityRole="button"
           key={skill.key}
           onPress={onVisionPress}
           activeOpacity={0.7}>
@@ -159,6 +161,10 @@ export const SkillsDisplay: React.FC<SkillsDisplayProps> = ({
 
   return (
     <TouchableOpacity
+      accessible={Boolean(model.supportsMultimodal && onVisionPress)}
+      accessibilityRole={
+        model.supportsMultimodal && onVisionPress ? 'button' : 'none'
+      }
       style={styles.container}
       onPress={model.supportsMultimodal ? onVisionPress : undefined}
       activeOpacity={model.supportsMultimodal ? 0.7 : 1}>

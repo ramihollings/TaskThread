@@ -143,6 +143,7 @@ const ModeIdentity: React.FC<{
 
       {/* Chat Navigation Button */}
       <TouchableOpacity
+        accessibilityRole="button"
         accessibilityLabel={`Start chat with ${pal.name}`}
         style={styles.chatButton}
         onPress={onChatPress}>
@@ -251,6 +252,7 @@ export const SquarePalCard: React.FC<SquarePalCardProps> = observer(
       <View style={styles.cardOuter}>
         <TouchableOpacity
           testID={`local-pal-card-${pal.id}`}
+          accessibilityRole="button"
           style={styles.container}
           onPress={onPress}
           activeOpacity={0.7}>

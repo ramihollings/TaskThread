@@ -735,6 +735,7 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                 {isRemoteModel ? (
                   <TouchableOpacity
                     testID="server-link"
+                    accessibilityRole="button"
                     onPress={() => {
                       if (model.serverId && onOpenServerDetails) {
                         onOpenServerDetails(model.serverId);
@@ -1044,6 +1045,7 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                 {hasProjectionModelWarning && (
                   <TouchableOpacity
                     testID="projection-warning-badge"
+                    accessibilityRole="button"
                     onPress={handleProjectionWarningPress}
                     style={styles.warningButton}
                     activeOpacity={0.7}>
@@ -1057,6 +1059,7 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                 {model.hfUrl && (
                   <TouchableOpacity
                     testID="open-huggingface-url"
+                    accessibilityRole="link"
                     onPress={openHuggingFaceUrl}
                     style={styles.hfLinkButton}
                     activeOpacity={0.7}>

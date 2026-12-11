@@ -116,7 +116,11 @@ export const AssistantTurnFooter: React.FC<AssistantTurnFooterProps> = observer(
           <ContextUsedButton context={message.metadata.workspaceContext} />
         ) : null}
         {copyable && (
-          <TouchableOpacity onPress={copyToClipboard} testID="footer-copy">
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={l10n.components.chatView.menuItems.copy}
+            onPress={copyToClipboard}
+            testID="footer-copy">
             <CopyIcon
               stroke={theme.colors.textSecondary}
               width={16}

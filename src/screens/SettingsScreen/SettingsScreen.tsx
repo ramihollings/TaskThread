@@ -610,6 +610,7 @@ export const SettingsScreen: React.FC = observer(() => {
                       {l10n.settings.openCLQuantizationNote}
                     </Text>
                     <TouchableOpacity
+                      accessibilityRole="link"
                       onPress={() => Linking.openURL(OPENCL_DOCS_URL)}
                       style={styles.linkContainer}>
                       <Text

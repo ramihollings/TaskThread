@@ -212,6 +212,8 @@ export const TextMessage = ({
         {imageUris.map((uri: string, index: number) => (
           <TouchableOpacity
             key={index}
+            accessibilityRole="button"
+            accessibilityLabel={`Image ${index + 1}`}
             style={imageThumbnail}
             onPress={() => setSelectedImageIndex(index)}>
             <Image source={{uri}} style={imageContent} resizeMode="cover" />

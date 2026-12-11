@@ -93,5 +93,26 @@ describe('ResponseBubble', () => {
       fireEvent.press(getByText('Content'));
       expect(queryByTestId('masked-view')).toBeNull();
     });
+
+    it('exposes button role and updates expanded accessibilityState on toggle', () => {
+      const {getByRole} = render(
+        <ResponseBubble>
+          <Text>Content</Text>
+        </ResponseBubble>,
+      );
+
+      const bubble = getByRole('button');
+      expect(bubble.props.accessibilityState).toEqual({expanded: true});
+
+      fireEvent.press(bubble);
+      expect(getByRole('button').props.accessibilityState).toEqual({
+        expanded: false,
+      });
+
+      fireEvent.press(getByRole('button'));
+      expect(getByRole('button').props.accessibilityState).toEqual({
+        expanded: true,
+      });
+    });
   });
 });

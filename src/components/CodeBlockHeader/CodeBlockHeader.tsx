@@ -37,7 +37,11 @@ export const CodeBlockHeader: React.FC<CodeBlockHeaderProps> = ({
       <Text style={styles.codeLanguage} numberOfLines={1} ellipsizeMode="tail">
         {language}
       </Text>
-      <TouchableOpacity onPress={handleCopy} style={styles.iconTouchable}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Copy code"
+        onPress={handleCopy}
+        style={styles.iconTouchable}>
         <CopyIcon
           width={16}
           height={16}

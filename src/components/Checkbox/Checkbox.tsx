@@ -1,5 +1,10 @@
 import React from 'react';
-import {View, TouchableOpacity} from 'react-native';
+import {
+  View,
+  TouchableOpacity,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import {Icon} from 'react-native-paper';
 
@@ -13,6 +18,8 @@ type Props = {
   onPress: () => void;
   size?: number;
   disabled?: boolean;
+  accessibilityLabel?: string;
+  style?: StyleProp<ViewStyle>;
   children?: React.ReactNode;
 };
 
@@ -22,6 +29,8 @@ export const Checkbox: React.FC<Props> = ({
   onPress,
   size = 20,
   disabled = false,
+  accessibilityLabel,
+  style,
   children,
 }) => {
   const theme = useTheme();
@@ -31,7 +40,10 @@ export const Checkbox: React.FC<Props> = ({
     <TouchableOpacity
       onPress={onPress}
       disabled={disabled}
-      style={styles.container}
+      accessibilityRole="checkbox"
+      accessibilityState={{checked, disabled}}
+      accessibilityLabel={accessibilityLabel}
+      style={[styles.container, style]}
       testID={testID ?? 'checkbox'}>
       <View
         style={[
