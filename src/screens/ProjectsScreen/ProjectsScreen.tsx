@@ -26,6 +26,7 @@ import {Sheet} from '../../components/Sheet';
 import {ProjectPicker} from '../../components/ProjectPicker';
 import {workspaceStore, type WorkspaceStore} from '../../store/WorkspaceStore';
 import {threadHubStore} from '../../store/ThreadHubStore';
+import {isCloudUiVisible} from '../../services/privacy/cloudVisibility';
 import {
   formatTaskDueDate,
   parseTaskDueDate,
@@ -152,6 +153,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
     const busyRef = useRef(false);
     const [error, setError] = useState<string | null>(null);
     const [collaboratorHandle, setCollaboratorHandle] = useState('');
+    const cloudVisible = isCloudUiVisible();
 
     useEffect(() => {
       store.load().catch(() => {});
@@ -428,7 +430,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                       color={supr.colors.textMuted}
                     />
                   }>
-                  Manage & Share
+                  {cloudVisible ? 'Manage & Share' : 'Manage'}
                 </SuprButton>
               </View>
             ) : (
@@ -918,7 +920,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
           <Sheet
             isVisible={manageSheetVisible}
             onClose={() => setManageSheetVisible(false)}
-            title="Manage & Share"
+            title={cloudVisible ? 'Manage & Share' : 'Manage'}
             snapPoints={['65%', '90%']}>
             {manageSheetVisible ? (
               <Sheet.ScrollView
@@ -989,77 +991,79 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                   </View>
                 </SuprCard>
 
-                <SuprCard raised>
-                  <Text
-                    style={{
-                      color: supr.colors.text,
-                      fontSize: supr.typography.sizes.base.fontSize,
-                      lineHeight: supr.typography.sizes.base.lineHeight,
-                      fontWeight: supr.typography.weights.semibold,
-                    }}>
-                    Share & collaborate
-                  </Text>
-                  <Text
-                    style={{
-                      color: supr.colors.textMuted,
-                      fontSize: supr.typography.sizes.sm.fontSize,
-                      lineHeight: supr.typography.sizes.sm.lineHeight,
-                    }}>
-                    {sharedProject
-                      ? `Multiplayer Project on Firebase · Invite link: ${sharedProject.inviteUrl} · Members: ${sharedProject.memberIds.join(', ')}`
-                      : 'Share this project on Firebase Firestore to collaborate on tasks, documents and Threads in real time.'}
-                  </Text>
-                  <View style={styles.row}>
-                    <Sheet.TextInput
-                      testID="project-collaborator-input"
-                      accessibilityLabel="Collaborator (@handle)"
-                      placeholder="Collaborator (@handle)"
-                      placeholderTextColor={supr.colors.textMuted}
-                      value={collaboratorHandle}
-                      onChangeText={setCollaboratorHandle}
-                      autoCapitalize="none"
+                {cloudVisible ? (
+                  <SuprCard raised>
+                    <Text
                       style={{
-                        flex: 1,
-                        minWidth: 160,
-                        height: supr.spacing[10],
-                        paddingHorizontal: supr.spacing[3],
-                        borderRadius: supr.radii.rounded,
-                        borderWidth: supr.borderWidth.thin,
-                        borderColor: supr.colors.border,
-                        backgroundColor: supr.colors.surface,
                         color: supr.colors.text,
-                        fontSize: supr.typography.sizes.sm.fontSize,
-                      }}
-                    />
-                    <SuprButton
-                      testID="project-share-submit"
-                      variant="primary"
-                      size="md"
-                      disabled={busy}
-                      icon={
-                        <Icon
-                          name="account-multiple-plus-outline"
-                          size={16}
-                          color={supr.colors.brandForeground}
-                        />
-                      }
-                      onPress={() => {
-                        void perform(async () => {
-                          await threadHubStore.shareProject({
-                            project: selected,
-                            tasks: store.tasks.filter(
-                              t => t.projectId === selected.id,
-                            ),
-                            resources: store.getProjectResources(selected.id),
-                            collaboratorHandle,
-                          });
-                          setCollaboratorHandle('');
-                        });
+                        fontSize: supr.typography.sizes.base.fontSize,
+                        lineHeight: supr.typography.sizes.base.lineHeight,
+                        fontWeight: supr.typography.weights.semibold,
                       }}>
-                      {sharedProject ? 'Sync & invite' : 'Share project'}
-                    </SuprButton>
-                  </View>
-                </SuprCard>
+                      Share & collaborate
+                    </Text>
+                    <Text
+                      style={{
+                        color: supr.colors.textMuted,
+                        fontSize: supr.typography.sizes.sm.fontSize,
+                        lineHeight: supr.typography.sizes.sm.lineHeight,
+                      }}>
+                      {sharedProject
+                        ? `Multiplayer Project on Firebase · Invite link: ${sharedProject.inviteUrl} · Members: ${sharedProject.memberIds.join(', ')}`
+                        : 'Share this project on Firebase Firestore to collaborate on tasks, documents and Threads in real time.'}
+                    </Text>
+                    <View style={styles.row}>
+                      <Sheet.TextInput
+                        testID="project-collaborator-input"
+                        accessibilityLabel="Collaborator (@handle)"
+                        placeholder="Collaborator (@handle)"
+                        placeholderTextColor={supr.colors.textMuted}
+                        value={collaboratorHandle}
+                        onChangeText={setCollaboratorHandle}
+                        autoCapitalize="none"
+                        style={{
+                          flex: 1,
+                          minWidth: 160,
+                          height: supr.spacing[10],
+                          paddingHorizontal: supr.spacing[3],
+                          borderRadius: supr.radii.rounded,
+                          borderWidth: supr.borderWidth.thin,
+                          borderColor: supr.colors.border,
+                          backgroundColor: supr.colors.surface,
+                          color: supr.colors.text,
+                          fontSize: supr.typography.sizes.sm.fontSize,
+                        }}
+                      />
+                      <SuprButton
+                        testID="project-share-submit"
+                        variant="primary"
+                        size="md"
+                        disabled={busy}
+                        icon={
+                          <Icon
+                            name="account-multiple-plus-outline"
+                            size={16}
+                            color={supr.colors.brandForeground}
+                          />
+                        }
+                        onPress={() => {
+                          void perform(async () => {
+                            await threadHubStore.shareProject({
+                              project: selected,
+                              tasks: store.tasks.filter(
+                                t => t.projectId === selected.id,
+                              ),
+                              resources: store.getProjectResources(selected.id),
+                              collaboratorHandle,
+                            });
+                            setCollaboratorHandle('');
+                          });
+                        }}>
+                        {sharedProject ? 'Sync & invite' : 'Share project'}
+                      </SuprButton>
+                    </View>
+                  </SuprCard>
+                ) : null}
               </Sheet.ScrollView>
             ) : null}
           </Sheet>
@@ -1084,9 +1088,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                 accessibilityLabel="Project name"
                 value={projectDraft.name}
                 maxLength={WORKSPACE_LIMITS.projectName}
-                onChangeText={name =>
-                  setProjectDraft({...projectDraft, name})
-                }
+                onChangeText={name => setProjectDraft({...projectDraft, name})}
               />
               <SuprInput
                 label="What are you working toward?"
@@ -1145,9 +1147,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                 store={store}
                 value={taskDraft.projectId}
                 disabled={busy}
-                onChange={projectId =>
-                  setTaskDraft({...taskDraft, projectId})
-                }
+                onChange={projectId => setTaskDraft({...taskDraft, projectId})}
               />
               <SuprInput
                 label="Due date (YYYY-MM-DD)"
