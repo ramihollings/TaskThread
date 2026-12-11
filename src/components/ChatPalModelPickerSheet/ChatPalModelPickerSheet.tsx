@@ -19,6 +19,7 @@ import {getModelSkills, L10nContext, Model} from '../../utils';
 import {t} from '../../locales';
 import type {Pal} from '../../types/pal';
 import {CloseIcon, SettingsIcon} from '../../assets/icons';
+import {IconButton} from '../ui';
 import {SkillsDisplay} from '../SkillsDisplay';
 
 type Tab = 'models' | 'pals';
@@ -370,22 +371,28 @@ export const ChatPalModelPickerSheet = observer(
                 </Text>
               </View>
               {isActivePal && pal.type === 'local' && onPalSettingsSelect && (
-                <Pressable
+                <IconButton
+                  size="s"
                   style={styles.settingsButton}
+                  accessibilityLabel={t(l10n.accessibility.openPalSettings, {
+                    name: pal.name,
+                  })}
                   onPress={e => {
                     e.stopPropagation();
                     onPalSettingsSelect(pal);
-                  }}>
-                  <SettingsIcon
-                    width={16}
-                    height={16}
-                    stroke={
-                      isActivePal
-                        ? styles.activeItemTitle.color
-                        : styles.itemSubtitle.color
-                    }
-                  />
-                </Pressable>
+                  }}
+                  icon={
+                    <SettingsIcon
+                      width={16}
+                      height={16}
+                      stroke={
+                        isActivePal
+                          ? styles.activeItemTitle.color
+                          : styles.itemSubtitle.color
+                      }
+                    />
+                  }
+                />
               )}
             </View>
           </Pressable>
@@ -393,6 +400,7 @@ export const ChatPalModelPickerSheet = observer(
       },
       [
         avatarConfig,
+        l10n.accessibility.openPalSettings,
         styles.listItem,
         styles.activeListItem,
         styles.itemContent,

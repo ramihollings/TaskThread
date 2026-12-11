@@ -8,17 +8,34 @@ import {
 } from 'react-native-paper';
 
 import {useTheme} from '../../hooks';
+import type {WithRequiredA11yLabel} from '../ui/types';
+import {warnIfNoA11yLabel} from '../ui/types';
 
 import {createStyles} from './styles';
 
-export type TextInputProps = PaperTextInputProps & {
+type BaseTextInputProps = Omit<PaperTextInputProps, 'label'> & {
+  label?: string;
   error?: boolean;
   helperText?: string;
   showDivider?: boolean;
 };
 
+export type TextInputProps = WithRequiredA11yLabel<BaseTextInputProps>;
+
 export const TextInput = forwardRef<RNTextInput, TextInputProps>(
-  ({style, showDivider = false, error, helperText, ...rest}, ref) => {
+  (
+    {
+      style,
+      showDivider = false,
+      error,
+      helperText,
+      label,
+      accessibilityLabel,
+      ...rest
+    },
+    ref,
+  ) => {
+    warnIfNoA11yLabel('TextInput', label, accessibilityLabel);
     const theme = useTheme();
     const styles = createStyles(theme);
     const multilineStyle =
@@ -34,6 +51,8 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(
         <PaperTextInput
           ref={ref}
           {...rest}
+          label={label}
+          accessibilityLabel={accessibilityLabel ?? label}
           dense
           underlineColor={theme.colors.border}
           activeUnderlineColor={theme.colors.activeBorder}

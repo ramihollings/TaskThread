@@ -20,14 +20,8 @@ import {
   useNavigation,
   type NavigationProp,
 } from '@react-navigation/native';
-import {
-  Switch,
-  Text,
-  Button,
-  Icon,
-  List,
-  SegmentedButtons,
-} from 'react-native-paper';
+import {Text, Button, Icon, List, SegmentedButtons} from 'react-native-paper';
+import {LabeledSwitchRow} from '../../components/ui';
 
 import {
   GlobeIcon,
@@ -640,6 +634,7 @@ export const SettingsScreen: React.FC = observer(() => {
               <TextInput
                 ref={inputRef}
                 testID="context-size-input"
+                accessibilityLabel={l10n.settings.contextSize}
                 style={[styles.textInput, !isValidInput && styles.invalidInput]}
                 keyboardType="numeric"
                 value={contextSize}
@@ -880,27 +875,15 @@ export const SettingsScreen: React.FC = observer(() => {
 
                 {/* Speculative Decoding (draft model) */}
                 <View style={styles.settingItemContainer}>
-                  <View style={styles.switchContainer}>
-                    <View style={styles.textContainer}>
-                      <Text variant="titleMedium" style={styles.textLabel}>
-                        {l10n.settings.speculativeDecoding}
-                      </Text>
-                      <Text variant="labelSmall" style={styles.textDescription}>
-                        {l10n.settings.speculativeDecodingDescription}
-                      </Text>
-                    </View>
-                    <Switch
-                      testID="speculative-decoding-switch"
-                      value={speculativeEnabled}
-                      accessibilityLabel={l10n.settings.speculativeDecoding}
-                      accessibilityHint={
-                        l10n.settings.speculativeDecodingDescription
-                      }
-                      onValueChange={value =>
-                        modelStore.setSpeculativeEnabled(value)
-                      }
-                    />
-                  </View>
+                  <LabeledSwitchRow
+                    testID="speculative-decoding-switch"
+                    label={l10n.settings.speculativeDecoding}
+                    description={l10n.settings.speculativeDecodingDescription}
+                    value={speculativeEnabled}
+                    onValueChange={value =>
+                      modelStore.setSpeculativeEnabled(value)
+                    }
+                  />
                   {showSpeculativeNoEffectNote && (
                     <Text
                       variant="labelSmall"
@@ -1083,69 +1066,54 @@ export const SettingsScreen: React.FC = observer(() => {
             keywords="memory mmap mlock cache">
             <View style={styles.settingItemContainer}>
               {/* Use Memory Lock */}
-              <View style={styles.switchContainer}>
-                <View style={styles.textContainer}>
-                  <Text variant="titleMedium" style={styles.textLabel}>
-                    {l10n.settings.useMlock}
-                  </Text>
-                  <Text variant="labelSmall" style={styles.textDescription}>
-                    {l10n.settings.useMlockDescription}
-                  </Text>
-                </View>
-                <Switch
-                  testID="use-mlock-switch"
-                  value={modelStore.contextInitParams.use_mlock}
-                  onValueChange={value => modelStore.setUseMlock(value)}
-                />
-              </View>
+              <LabeledSwitchRow
+                testID="use-mlock-switch"
+                label={l10n.settings.useMlock}
+                description={l10n.settings.useMlockDescription}
+                value={modelStore.contextInitParams.use_mlock}
+                onValueChange={value => modelStore.setUseMlock(value)}
+                style={styles.switchContainer}
+                labelStyle={styles.textLabel}
+                descriptionStyle={styles.textDescription}
+              />
             </View>
             <Divider />
 
             {/* Memory Mapping */}
             <View style={styles.settingItemContainer}>
-              <View style={styles.switchContainer}>
-                <View style={styles.textContainer}>
-                  <Text variant="titleMedium" style={styles.textLabel}>
-                    {l10n.settings.useMmap}
-                  </Text>
-                  <Text variant="labelSmall" style={styles.textDescription}>
-                    {l10n.settings.useMmapDescription}
-                  </Text>
-                </View>
-                <Switch
-                  testID="use-mmap-switch"
-                  value={
-                    modelStore.contextInitParams.use_mmap !== 'false' &&
-                    modelStore.contextInitParams.use_mmap !== 'smart'
-                  }
-                  onValueChange={value =>
-                    modelStore.setUseMmap(value ? 'true' : 'false')
-                  }
-                />
-              </View>
+              <LabeledSwitchRow
+                testID="use-mmap-switch"
+                label={l10n.settings.useMmap}
+                description={l10n.settings.useMmapDescription}
+                value={
+                  modelStore.contextInitParams.use_mmap !== 'false' &&
+                  modelStore.contextInitParams.use_mmap !== 'smart'
+                }
+                onValueChange={value =>
+                  modelStore.setUseMmap(value ? 'true' : 'false')
+                }
+                style={styles.switchContainer}
+                labelStyle={styles.textLabel}
+                descriptionStyle={styles.textDescription}
+              />
             </View>
             <Divider />
 
             {/* Enable Weight Repacking (Android only) */}
             {Platform.OS === 'android' && (
               <View style={styles.settingItemContainer}>
-                <View style={styles.switchContainer}>
-                  <View style={styles.textContainer}>
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {l10n.settings.weightRepacking}
-                    </Text>
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {l10n.settings.weightRepackingDescription}
-                    </Text>
-                  </View>
-                  <Switch
-                    testID="weight-repacking-switch"
-                    value={
-                      !(modelStore.contextInitParams.no_extra_bufts ?? false)
-                    }
-                    onValueChange={value => modelStore.setNoExtraBufts(!value)}
-                  />
-                </View>
+                <LabeledSwitchRow
+                  testID="weight-repacking-switch"
+                  label={l10n.settings.weightRepacking}
+                  description={l10n.settings.weightRepackingDescription}
+                  value={
+                    !(modelStore.contextInitParams.no_extra_bufts ?? false)
+                  }
+                  onValueChange={value => modelStore.setNoExtraBufts(!value)}
+                  style={styles.switchContainer}
+                  labelStyle={styles.textLabel}
+                  descriptionStyle={styles.textDescription}
+                />
               </View>
             )}
             {Platform.OS === 'android' && <Divider />}
@@ -1163,41 +1131,29 @@ export const SettingsScreen: React.FC = observer(() => {
             keywords="model loading offload auto">
             <View style={styles.settingItemContainer}>
               {/* Auto Offload/Load */}
-              <View style={styles.switchContainer}>
-                <View style={styles.textContainer}>
-                  <Text variant="titleMedium" style={styles.textLabel}>
-                    {l10n.settings.autoOffloadLoad}
-                  </Text>
-                  <Text variant="labelSmall" style={styles.textDescription}>
-                    {l10n.settings.autoOffloadLoadDescription}
-                  </Text>
-                </View>
-                <Switch
-                  testID="auto-offload-load-switch"
-                  value={modelStore.useAutoRelease}
-                  onValueChange={value =>
-                    modelStore.updateUseAutoRelease(value)
-                  }
-                />
-              </View>
+              <LabeledSwitchRow
+                testID="auto-offload-load-switch"
+                label={l10n.settings.autoOffloadLoad}
+                description={l10n.settings.autoOffloadLoadDescription}
+                value={modelStore.useAutoRelease}
+                onValueChange={value => modelStore.updateUseAutoRelease(value)}
+                style={styles.switchContainer}
+                labelStyle={styles.textLabel}
+                descriptionStyle={styles.textDescription}
+              />
               <Divider />
 
               {/* Auto Navigate to Chat */}
-              <View style={styles.switchContainer}>
-                <View style={styles.textContainer}>
-                  <Text variant="titleMedium" style={styles.textLabel}>
-                    {l10n.settings.autoNavigateToChat}
-                  </Text>
-                  <Text variant="labelSmall" style={styles.textDescription}>
-                    {l10n.settings.autoNavigateToChatDescription}
-                  </Text>
-                </View>
-                <Switch
-                  testID="auto-navigate-to-chat-switch"
-                  value={uiStore.autoNavigatetoChat}
-                  onValueChange={value => uiStore.setAutoNavigateToChat(value)}
-                />
-              </View>
+              <LabeledSwitchRow
+                testID="auto-navigate-to-chat-switch"
+                label={l10n.settings.autoNavigateToChat}
+                description={l10n.settings.autoNavigateToChatDescription}
+                value={uiStore.autoNavigatetoChat}
+                onValueChange={value => uiStore.setAutoNavigateToChat(value)}
+                style={styles.switchContainer}
+                labelStyle={styles.textLabel}
+                descriptionStyle={styles.textDescription}
+              />
             </View>
           </SettingsGroup>
 
@@ -1228,87 +1184,73 @@ export const SettingsScreen: React.FC = observer(() => {
               <Divider />
 
               {/* Dark Mode */}
-              <View style={styles.switchContainer}>
-                <View style={styles.textContainer}>
-                  <View style={styles.labelWithIconContainer}>
-                    <MoonIcon
-                      width={20}
-                      height={20}
-                      style={styles.settingIcon}
-                      stroke={theme.colors.onSurface}
-                    />
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {l10n.settings.darkMode}
-                    </Text>
-                  </View>
-                </View>
-                <Switch
-                  testID="dark-mode-switch"
-                  value={uiStore.colorScheme === 'dark'}
-                  onValueChange={value =>
-                    uiStore.setColorScheme(value ? 'dark' : 'light')
-                  }
-                />
-              </View>
+              <LabeledSwitchRow
+                testID="dark-mode-switch"
+                label={l10n.settings.darkMode}
+                leading={
+                  <MoonIcon
+                    width={20}
+                    height={20}
+                    style={styles.settingIcon}
+                    stroke={theme.colors.onSurface}
+                  />
+                }
+                value={uiStore.colorScheme === 'dark'}
+                onValueChange={value =>
+                  uiStore.setColorScheme(value ? 'dark' : 'light')
+                }
+                style={styles.switchContainer}
+                labelStyle={styles.textLabel}
+              />
               <Divider />
 
               {/* Text-to-speech availability toggle */}
-              <View style={styles.switchContainer}>
-                <View style={styles.textContainer}>
-                  <View style={styles.labelWithIconContainer}>
-                    <VolumeOnIcon
-                      width={20}
-                      height={20}
-                      style={styles.settingIcon}
-                      stroke={theme.colors.onSurface}
-                    />
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {l10n.settings.ttsAvailability}
-                    </Text>
-                  </View>
-                  <Text variant="labelSmall" style={styles.textDescription}>
-                    {l10n.settings.ttsAvailabilityDescription}
-                  </Text>
-                  {!ttsStore.deviceMeetsMemory && (
-                    <Text variant="labelSmall" style={styles.textDescription}>
-                      {l10n.settings.ttsAvailabilityLowMemoryWarning}
-                    </Text>
-                  )}
-                </View>
-                <Switch
-                  testID="tts-availability-switch"
-                  value={ttsStore.userTTSOverride ?? ttsStore.deviceMeetsMemory}
-                  onValueChange={value => ttsStore.setUserTTSOverride(value)}
-                />
-              </View>
+              <LabeledSwitchRow
+                testID="tts-availability-switch"
+                label={l10n.settings.ttsAvailability}
+                description={l10n.settings.ttsAvailabilityDescription}
+                extraDescription={
+                  !ttsStore.deviceMeetsMemory
+                    ? l10n.settings.ttsAvailabilityLowMemoryWarning
+                    : undefined
+                }
+                leading={
+                  <VolumeOnIcon
+                    width={20}
+                    height={20}
+                    style={styles.settingIcon}
+                    stroke={theme.colors.onSurface}
+                  />
+                }
+                value={ttsStore.userTTSOverride ?? ttsStore.deviceMeetsMemory}
+                onValueChange={value => ttsStore.setUserTTSOverride(value)}
+                style={styles.switchContainer}
+                labelStyle={styles.textLabel}
+                descriptionStyle={styles.textDescription}
+              />
 
               {/* Display Memory Usage (iOS only) */}
               {Platform.OS === 'ios' && (
                 <>
                   <Divider />
-                  <View style={styles.switchContainer}>
-                    <View style={styles.textContainer}>
-                      <View style={styles.labelWithIconContainer}>
-                        <CpuChipIcon
-                          width={20}
-                          height={20}
-                          style={styles.settingIcon}
-                          stroke={theme.colors.onSurface}
-                        />
-                        <Text variant="titleMedium" style={styles.textLabel}>
-                          {l10n.settings.displayMemoryUsage}
-                        </Text>
-                      </View>
-                      <Text variant="labelSmall" style={styles.textDescription}>
-                        {l10n.settings.displayMemoryUsageDescription}
-                      </Text>
-                    </View>
-                    <Switch
-                      testID="display-memory-usage-switch"
-                      value={uiStore.displayMemUsage}
-                      onValueChange={value => uiStore.setDisplayMemUsage(value)}
-                    />
-                  </View>
+                  <LabeledSwitchRow
+                    testID="display-memory-usage-switch"
+                    label={l10n.settings.displayMemoryUsage}
+                    description={l10n.settings.displayMemoryUsageDescription}
+                    leading={
+                      <CpuChipIcon
+                        width={20}
+                        height={20}
+                        style={styles.settingIcon}
+                        stroke={theme.colors.onSurface}
+                      />
+                    }
+                    value={uiStore.displayMemUsage}
+                    onValueChange={value => uiStore.setDisplayMemUsage(value)}
+                    style={styles.switchContainer}
+                    labelStyle={styles.textLabel}
+                    descriptionStyle={styles.textDescription}
+                  />
                 </>
               )}
             </View>
@@ -1510,22 +1452,17 @@ export const SettingsScreen: React.FC = observer(() => {
 
               {/* Use HF Token Switch */}
               <Divider style={styles.divider} />
-              <View style={styles.switchContainer}>
-                <View style={styles.textContainer}>
-                  <Text variant="titleMedium" style={styles.textLabel}>
-                    {l10n.settings.useHfTokenLabel}
-                  </Text>
-                  <Text variant="labelSmall" style={styles.textDescription}>
-                    {l10n.settings.useHfTokenDescription}
-                  </Text>
-                </View>
-                <Switch
-                  testID="use-hf-token-switch"
-                  value={hfStore.useHfToken}
-                  disabled={!hfStore.isTokenPresent}
-                  onValueChange={value => hfStore.setUseHfToken(value)}
-                />
-              </View>
+              <LabeledSwitchRow
+                testID="use-hf-token-switch"
+                label={l10n.settings.useHfTokenLabel}
+                description={l10n.settings.useHfTokenDescription}
+                value={hfStore.useHfToken}
+                disabled={!hfStore.isTokenPresent}
+                onValueChange={value => hfStore.setUseHfToken(value)}
+                style={styles.switchContainer}
+                labelStyle={styles.textLabel}
+                descriptionStyle={styles.textDescription}
+              />
             </View>
           </SettingsGroup>
 

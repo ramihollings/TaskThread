@@ -37,6 +37,25 @@ describe('IconButton', () => {
     fireEvent.press(getByTestId('ui-icon-button'));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
+
+  it('is queryable by accessible button role and label, and forwards hitSlop and accessibilityState', () => {
+    const {getByRole} = render(
+      <IconButton
+        icon={<Icon />}
+        accessibilityLabel="Toggle favorite"
+        hitSlop={8}
+        accessibilityState={{selected: true}}
+      />,
+    );
+    const btn = getByRole('button', {name: 'Toggle favorite'});
+    expect(btn).toBeTruthy();
+    expect(btn.props.hitSlop).toBe(8);
+    expect(btn.props.accessibilityState).toEqual(
+      expect.objectContaining({
+        selected: true,
+      }),
+    );
+  });
 });
 
 runSnapshotMatrix(

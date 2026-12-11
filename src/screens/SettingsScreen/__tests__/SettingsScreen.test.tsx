@@ -1410,4 +1410,29 @@ describe('SettingsScreen', () => {
       expect(getByText(/effective: 2048/)).toBeTruthy();
     });
   });
+
+  it('exposes accessible switch roles, labels, hints, and context-size input label', () => {
+    const {getByRole, getByLabelText} = render(<SettingsScreen />, {
+      withSafeArea: true,
+      withNavigation: true,
+    });
+
+    const autoOffloadRow = getByRole('switch', {
+      name: l10n.en.settings.autoOffloadLoad,
+    });
+    expect(autoOffloadRow.props.accessibilityHint).toBe(
+      l10n.en.settings.autoOffloadLoadDescription,
+    );
+    expect(autoOffloadRow.props.accessibilityState).toEqual(
+      expect.objectContaining({checked: modelStore.useAutoRelease}),
+    );
+
+    const darkModeRow = getByRole('switch', {
+      name: l10n.en.settings.darkMode,
+    });
+    expect(darkModeRow).toBeTruthy();
+
+    const contextSizeInput = getByLabelText(l10n.en.settings.contextSize);
+    expect(contextSizeInput.props.testID).toBe('context-size-input');
+  });
 });

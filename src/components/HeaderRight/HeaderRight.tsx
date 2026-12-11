@@ -2,7 +2,8 @@ import React, {useContext} from 'react';
 import {Alert, Keyboard, View} from 'react-native';
 
 import {observer} from 'mobx-react';
-import {Icon, IconButton, useTheme} from 'react-native-paper';
+import {Icon, useTheme} from 'react-native-paper';
+import {IconButton} from '../ui';
 
 import {
   // ClockFastForwardIcon,
@@ -159,8 +160,9 @@ export const HeaderRight: React.FC = observer(() => {
     <View style={styles.headerRightContainer}>
       {uiStore.displayMemUsage && <UsageStats width={40} height={20} />}
       <IconButton
-        icon={() => <EditBoxIcon stroke={theme.colors.primary} />}
+        icon={<EditBoxIcon stroke={theme.colors.primary} />}
         testID="reset-button"
+        accessibilityLabel={l10n.accessibility.newChat}
         style={styles.chatBtn}
         onPress={() => {
           chatSessionStore.resetActiveSession();
@@ -172,8 +174,9 @@ export const HeaderRight: React.FC = observer(() => {
         anchorPosition="bottom"
         anchor={
           <IconButton
-            icon={() => <DotsVerticalIcon fill={theme.colors.primary} />}
+            icon={<DotsVerticalIcon fill={theme.colors.primary} />}
             style={styles.menuBtn}
+            accessibilityLabel={l10n.accessibility.openChatMenu}
             onPress={openMenu}
             testID="menu-button"
           />

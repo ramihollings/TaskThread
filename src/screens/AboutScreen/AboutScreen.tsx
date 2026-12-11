@@ -293,6 +293,7 @@ export const AboutScreen: React.FC = () => {
           <View style={styles.field}>
             <Text style={styles.label}>{l10n.feedback.useCase.label}</Text>
             <TextInput
+              accessibilityLabel={l10n.feedback.useCase.label}
               defaultValue={useCase}
               onChangeText={setUseCase}
               placeholder={l10n.feedback.useCase.placeholder}
@@ -306,6 +307,7 @@ export const AboutScreen: React.FC = () => {
               {l10n.feedback.featureRequests.label}
             </Text>
             <TextInput
+              accessibilityLabel={l10n.feedback.featureRequests.label}
               defaultValue={featureRequests}
               onChangeText={setFeatureRequests}
               placeholder={l10n.feedback.featureRequests.placeholder}
@@ -319,6 +321,7 @@ export const AboutScreen: React.FC = () => {
               {l10n.feedback.generalFeedback.label}
             </Text>
             <TextInput
+              accessibilityLabel={l10n.feedback.generalFeedback.label}
               defaultValue={generalFeedback}
               onChangeText={setGeneralFeedback}
               placeholder={l10n.feedback.generalFeedback.placeholder}

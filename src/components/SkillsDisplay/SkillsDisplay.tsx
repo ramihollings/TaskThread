@@ -1,6 +1,6 @@
 import React from 'react';
 import {View, TouchableOpacity} from 'react-native';
-import {Text, IconButton} from 'react-native-paper';
+import {Icon, Text} from 'react-native-paper';
 
 import {useTheme} from '../../hooks';
 import {getModelSkills, SkillItem} from '../../utils';
@@ -79,12 +79,16 @@ export const SkillsDisplay: React.FC<SkillsDisplayProps> = ({
     const skillContent = (
       <View style={[styles.skillItem, skill.isSpecial && styles.specialSkill]}>
         {(skill.icon || iconName) && (
-          <IconButton
-            icon={(iconName || skill.icon) as string}
-            size={compact ? 10 : 12}
-            iconColor={color}
+          <View
             style={styles.skillIcon}
-          />
+            importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden={true}>
+            <Icon
+              source={(iconName || skill.icon) as string}
+              size={compact ? 10 : 12}
+              color={color}
+            />
+          </View>
         )}
         <Text
           style={[
@@ -102,12 +106,16 @@ export const SkillsDisplay: React.FC<SkillsDisplayProps> = ({
             style={styles.warningBadge}
             activeOpacity={0.7}>
             <View style={styles.warningContent}>
-              <IconButton
-                icon="alert-circle"
-                size={compact ? 12 : 14}
-                iconColor={theme.colors.error}
+              <View
                 style={styles.warningIcon}
-              />
+                importantForAccessibility="no-hide-descendants"
+                accessibilityElementsHidden={true}>
+                <Icon
+                  source="alert-circle"
+                  size={compact ? 12 : 14}
+                  color={theme.colors.error}
+                />
+              </View>
               <Text variant="labelSmall" style={styles.warningText}>
                 {l10n.models.multimodal.projectionMissingShort}
               </Text>

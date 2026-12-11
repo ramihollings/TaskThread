@@ -2,9 +2,10 @@ import {View} from 'react-native';
 import React from 'react';
 
 import {InputSlider} from '../InputSlider';
-import {Text, Switch, SegmentedButtons} from 'react-native-paper';
+import {Text, SegmentedButtons} from 'react-native-paper';
 
 import {TextInput} from '..';
+import {LabeledSwitchRow} from '../ui';
 
 import {useTheme} from '../../hooks';
 
@@ -70,6 +71,7 @@ export const CompletionSettings: React.FC<Props> = ({
         </Text>
         <TextInput
           value={value}
+          accessibilityLabel={String(name).toUpperCase().replace('_', ' ')}
           onChangeText={
             disabled ? () => {} : _value => onChange(String(name), _value)
           }
@@ -89,18 +91,17 @@ export const CompletionSettings: React.FC<Props> = ({
 
     return (
       <View style={styles.settingItem}>
-        <View style={styles.switchHeader}>
-          <Text variant="labelSmall" style={styles.settingLabel}>
-            {displayName}
-          </Text>
-          <Switch
-            value={settings[name]}
-            onValueChange={disabled ? () => {} : value => onChange(name, value)}
-            disabled={disabled}
-            testID={`${name}-switch`}
-          />
-        </View>
-        <Text style={styles.description}>{l10n.completionParams[name]}</Text>
+        <LabeledSwitchRow
+          label={displayName}
+          description={l10n.completionParams[name]}
+          value={settings[name]}
+          onValueChange={disabled ? () => {} : value => onChange(name, value)}
+          disabled={disabled}
+          testID={`${name}-switch`}
+          labelVariant="labelSmall"
+          labelStyle={styles.settingLabel}
+          descriptionStyle={styles.description}
+        />
       </View>
     );
   };
@@ -183,6 +184,7 @@ export const CompletionSettings: React.FC<Props> = ({
         {!isUnlimited && (
           <TextInput
             value={value}
+            accessibilityLabel={l10n.accessibility.nPredictInput}
             onChangeText={
               disabled ? () => {} : _value => onChange('n_predict', _value)
             }

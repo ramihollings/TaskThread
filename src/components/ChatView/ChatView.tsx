@@ -8,7 +8,6 @@ import {
   StatusBar,
   StatusBarProps,
   View,
-  TouchableOpacity,
   Keyboard,
 } from 'react-native';
 
@@ -16,6 +15,7 @@ import dayjs from 'dayjs';
 import {observer} from 'mobx-react';
 import calendar from 'dayjs/plugin/calendar';
 import {Snackbar} from 'react-native-paper';
+import {IconButton} from '../ui';
 import {useIsFocused} from '@react-navigation/native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -1072,20 +1072,24 @@ export const ChatView = observer(
               },
             ]}>
             <KeyboardStickyView offset={{closed: 0, opened: insets.bottom}}>
-              <TouchableOpacity
+              <IconButton
                 style={styles.scrollToBottomButton}
-                onPress={scrollToBottom}>
-                <Icon
-                  name="chevron-down"
-                  size={20}
-                  color={theme.colors.onPrimary}
-                />
-              </TouchableOpacity>
+                accessibilityLabel={l10n.accessibility.scrollToBottom}
+                onPress={scrollToBottom}
+                icon={
+                  <Icon
+                    name="chevron-down"
+                    size={20}
+                    color={theme.colors.onPrimary}
+                  />
+                }
+              />
             </KeyboardStickyView>
           </Reanimated.View>
         </>
       ),
       [
+        l10n.accessibility.scrollToBottom,
         styles.flatListContentContainer,
         styles.flatList,
         styles.scrollToBottomButton,

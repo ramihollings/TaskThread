@@ -1,6 +1,7 @@
 import React, {useEffect} from 'react';
 import {StyleSheet, View} from 'react-native';
-import {Button, Switch, Text} from 'react-native-paper';
+import {Button, Text} from 'react-native-paper';
+import {Switch} from '../ui';
 import {observer} from 'mobx-react-lite';
 import {useTheme} from '../../hooks';
 import {ThreadSection} from '../ThreadScaffold';
@@ -65,7 +66,8 @@ export const OfflineReadinessPanel = observer(
             </Text>
           </View>
           <Switch
-            testID="content-local-switch"
+            testID="content-local-switch-container"
+            switchTestID="content-local-switch"
             accessibilityLabel="Stay on this device"
             value={privacyStore.localOnly}
             disabled={privacyStore.saving}

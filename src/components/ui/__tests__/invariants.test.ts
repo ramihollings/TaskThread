@@ -10,6 +10,7 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
+import * as babelParser from '@babel/parser';
 
 const SRC = path.join(__dirname, '..', '..', '..', '..', 'src');
 const UI = path.join(SRC, 'components', 'ui');
@@ -137,6 +138,136 @@ describe('UI layer grep invariants', () => {
         throw new Error(
           `Paper Surface import(s) found — must import from src/components/ui instead:\n${detail}`,
         );
+      }
+      expect(offenders).toEqual([]);
+    });
+  });
+
+  describe('Paper `Switch` is not imported outside `src/components/ui/Switch/`', () => {
+    const switchDir = path.join(UI, 'Switch');
+    const files = listFiles(SRC, n => /\.(ts|tsx)$/.test(n)).filter(
+      f => !f.startsWith(switchDir + path.sep),
+    );
+
+    it("no production file outside ui/Switch imports { Switch } from 'react-native-paper'", () => {
+      const offenders: Array<{file: string; match: string}> = [];
+      const importRe =
+        /import\s*\{[^}]*\bSwitch\b[^}]*\}\s*from\s*['"]react-native-paper['"]/;
+      for (const file of files) {
+        const code = stripComments(fs.readFileSync(file, 'utf-8'));
+        const m = code.match(importRe);
+        if (m) {
+          offenders.push({file, match: m[0]});
+        }
+      }
+      if (offenders.length > 0) {
+        const detail = offenders
+          .map(o => `  - ${path.relative(SRC, o.file)}: ${o.match}`)
+          .join('\n');
+        throw new Error(
+          `Paper Switch import(s) found — must import Switch or LabeledSwitchRow from src/components/ui instead:\n${detail}`,
+        );
+      }
+      expect(offenders).toEqual([]);
+    });
+  });
+
+  describe('Interactive controls expose accessible names across production TSX files', () => {
+    const automationDir = path.join(SRC, '__automation__');
+    const tsxFiles = listFiles(SRC, n => /\.tsx$/.test(n)).filter(
+      f => !f.startsWith(automationDir + path.sep),
+    );
+
+    function getJSXName(node: any): string {
+      if (!node) {
+        return '';
+      }
+      if (node.type === 'JSXIdentifier') {
+        return node.name;
+      }
+      if (node.type === 'JSXMemberExpression') {
+        return `${getJSXName(node.object)}.${getJSXName(node.property)}`;
+      }
+      return '';
+    }
+
+    it('no IconButton, Switch, or TextInput JSX element omits accessibilityLabel/label', () => {
+      const offenders: Array<{file: string; line: number; tag: string}> = [];
+
+      const visit = (node: any, file: string) => {
+        if (!node || typeof node !== 'object') {
+          return;
+        }
+        if (node.type === 'JSXOpeningElement') {
+          const tag = getJSXName(node.name);
+          const attrNames = new Set<string>();
+          for (const attr of node.attributes ?? []) {
+            if (
+              attr.type === 'JSXAttribute' &&
+              typeof attr.name?.name === 'string'
+            ) {
+              attrNames.add(attr.name.name);
+            }
+          }
+          const hasA11yLabel = attrNames.has('accessibilityLabel');
+          const hasLabel = attrNames.has('label');
+          const line = node.loc?.start?.line ?? 0;
+
+          if (
+            (tag === 'IconButton' ||
+              tag === 'PaperIconButton' ||
+              tag === 'DSIconButton') &&
+            !hasA11yLabel
+          ) {
+            offenders.push({file, line, tag});
+          } else if (
+            (tag === 'Switch' || tag === 'PaperSwitch') &&
+            !hasA11yLabel
+          ) {
+            offenders.push({file, line, tag});
+          } else if (
+            (tag === 'TextInput' || tag === 'PaperTextInput') &&
+            !hasA11yLabel &&
+            !hasLabel
+          ) {
+            offenders.push({file, line, tag});
+          }
+        }
+        for (const key of Object.keys(node)) {
+          if (
+            key === 'loc' ||
+            key === 'start' ||
+            key === 'end' ||
+            key === 'tokens' ||
+            key === 'comments'
+          ) {
+            continue;
+          }
+          const val = node[key];
+          if (Array.isArray(val)) {
+            for (const child of val) {
+              visit(child, file);
+            }
+          } else if (val && typeof val.type === 'string') {
+            visit(val, file);
+          }
+        }
+      };
+
+      for (const file of tsxFiles) {
+        const code = fs.readFileSync(file, 'utf-8');
+        const ast = babelParser.parse(code, {
+          sourceType: 'module',
+          plugins: ['jsx', 'typescript', 'decorators-legacy'],
+        });
+        visit(ast, file);
+      }
+
+      if (offenders.length > 0) {
+        const detail = offenders
+          .map(o => `  - ${path.relative(SRC, o.file)}:${o.line} <${o.tag}>`)
+          .join('\n');
+        throw new Error(`Unlabeled interactive control(s) found:\n${detail}`);
       }
       expect(offenders).toEqual([]);
     });

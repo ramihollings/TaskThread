@@ -1,7 +1,8 @@
 import {View, Alert} from 'react-native';
 import React, {useContext, useState} from 'react';
 
-import {Text, Button, Switch, ActivityIndicator} from 'react-native-paper';
+import {Text, Button, ActivityIndicator} from 'react-native-paper';
+import {LabeledSwitchRow} from '../ui';
 
 import {Sheet} from '../Sheet/Sheet';
 
@@ -164,6 +165,9 @@ export const ContentReportSheet: React.FC<ContentReportSheetProps> = ({
             {l10n.components.contentReportSheet.descriptionLabel}
           </Text>
           <TextInput
+            accessibilityLabel={
+              l10n.components.contentReportSheet.descriptionLabel
+            }
             multiline
             numberOfLines={4}
             defaultValue={description}
@@ -176,31 +180,31 @@ export const ContentReportSheet: React.FC<ContentReportSheetProps> = ({
         </View>
 
         <View style={styles.switchSection}>
-          <View style={styles.switchContent}>
-            <Text
-              variant="bodyMedium"
-              style={[
-                styles.switchLabel,
-                !hasActiveModel && styles.disabledText,
-              ]}>
-              {l10n.components.contentReportSheet.includeModelInfo}
-            </Text>
-            <Switch
-              value={includeModelInfo && hasActiveModel}
-              onValueChange={hasActiveModel ? setIncludeModelInfo : undefined}
-              disabled={!hasActiveModel}
-            />
-          </View>
-          <Text
-            variant="bodySmall"
-            style={[
+          <LabeledSwitchRow
+            label={l10n.components.contentReportSheet.includeModelInfo}
+            description={
+              hasActiveModel
+                ? l10n.components.contentReportSheet.includeModelInfoDescription
+                : l10n.components.contentReportSheet.noActiveModelNote
+            }
+            value={includeModelInfo && hasActiveModel}
+            onValueChange={value => {
+              if (hasActiveModel) {
+                setIncludeModelInfo(value);
+              }
+            }}
+            disabled={!hasActiveModel}
+            labelVariant="bodyMedium"
+            descriptionVariant="bodySmall"
+            labelStyle={[
+              styles.switchLabel,
+              !hasActiveModel && styles.disabledText,
+            ]}
+            descriptionStyle={[
               styles.switchDescription,
               !hasActiveModel && styles.disabledText,
-            ]}>
-            {hasActiveModel
-              ? l10n.components.contentReportSheet.includeModelInfoDescription
-              : l10n.components.contentReportSheet.noActiveModelNote}
-          </Text>
+            ]}
+          />
         </View>
       </Sheet.ScrollView>
 

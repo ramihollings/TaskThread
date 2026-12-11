@@ -3,11 +3,12 @@ import {Text, TextInput, View, type TextInputProps} from 'react-native';
 
 import {useTheme} from '../../../hooks';
 
-import type {CommonDSProps} from '../types';
+import type {CommonDSProps, WithRequiredA11yLabel} from '../types';
+import {warnIfNoA11yLabel} from '../types';
 
 import {createStyles, type InputSize, type InputVariant} from './styles';
 
-export type InputProps = Omit<CommonDSProps, 'accessibilityRole'> & {
+type BaseInputProps = Omit<CommonDSProps, 'accessibilityRole'> & {
   variant?: InputVariant;
   size?: InputSize;
   label?: string;
@@ -21,6 +22,8 @@ export type InputProps = Omit<CommonDSProps, 'accessibilityRole'> & {
   multiline?: boolean;
   inputProps?: Omit<TextInputProps, 'value' | 'onChangeText'>;
 };
+
+export type InputProps = WithRequiredA11yLabel<BaseInputProps>;
 
 /**
  * DS Input. Wraps RN TextInput with token-bound bottom-divider +
@@ -48,6 +51,7 @@ export const Input: React.FC<InputProps> = ({
   multiline,
   inputProps,
 }) => {
+  warnIfNoA11yLabel('Input', label, accessibilityLabel);
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const state = disabled ? 'disabled' : focused ? 'focused' : 'default';

@@ -1,5 +1,6 @@
 import React, {useContext} from 'react';
-import {TouchableOpacity, View} from 'react-native';
+import {View} from 'react-native';
+import {IconButton} from '../ui';
 
 import {observer} from 'mobx-react';
 import {Text} from 'react-native-paper';
@@ -116,13 +117,19 @@ export const AssistantTurnFooter: React.FC<AssistantTurnFooterProps> = observer(
           <ContextUsedButton context={message.metadata.workspaceContext} />
         ) : null}
         {copyable && (
-          <TouchableOpacity onPress={copyToClipboard} testID="footer-copy">
-            <CopyIcon
-              stroke={theme.colors.textSecondary}
-              width={16}
-              height={16}
-            />
-          </TouchableOpacity>
+          <IconButton
+            onPress={copyToClipboard}
+            testID="footer-copy"
+            size="s"
+            accessibilityLabel={l10n.accessibility.copyMessage}
+            icon={
+              <CopyIcon
+                stroke={theme.colors.textSecondary}
+                width={16}
+                height={16}
+              />
+            }
+          />
         )}
         {timings && fullTimingsString ? (
           <Text style={componentStyles.timing} testID="footer-timing">

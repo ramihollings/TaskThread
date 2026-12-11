@@ -53,6 +53,7 @@ const FormField = forwardRef<RNTextInput, FormFieldProps>(
             <TextInput
               testID={`form-field-${name}`}
               ref={ref}
+              accessibilityLabel={label}
               value={typeof value === 'string' ? value : ''}
               onChangeText={onChange}
               error={!!errors[name]}

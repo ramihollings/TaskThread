@@ -1,6 +1,7 @@
 import React, {useState, useContext, useMemo} from 'react';
 import {View} from 'react-native';
-import {Text, Button, Switch, ActivityIndicator} from 'react-native-paper';
+import {Text, Button, ActivityIndicator} from 'react-native-paper';
+import {Switch} from '../ui';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 import {Sheet} from '../Sheet';

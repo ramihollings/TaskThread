@@ -13,6 +13,8 @@ import {modelStore} from '../../store';
 
 import {Model} from '../../utils/types';
 import {L10nContext, formatBytes} from '../../utils';
+import {t} from '../../locales';
+import {IconButton} from '../ui';
 
 interface ProjectionModelSelectorProps {
   model: Model;
@@ -243,8 +245,18 @@ export const ProjectionModelSelector = observer(
                           <>
                             {projModel.isDownloaded ? (
                               <View style={styles.downloadedActions}>
-                                <TouchableOpacity
+                                <IconButton
                                   testID="select-projection-model-button"
+                                  size="s"
+                                  accessibilityLabel={t(
+                                    isSelected
+                                      ? l10n.accessibility
+                                          .selectedProjectionModel
+                                      : l10n.accessibility
+                                          .selectProjectionModel,
+                                    {name: projModel.name},
+                                  )}
+                                  accessibilityState={{selected: isSelected}}
                                   onPress={() =>
                                     handleSelectModel(projModel.id)
                                   }
@@ -252,32 +264,39 @@ export const ProjectionModelSelector = observer(
                                     styles.selectArea,
                                     isSelected && styles.selectedArea,
                                   ]}
-                                  activeOpacity={0.7}>
-                                  <Icon
-                                    name={
-                                      isSelected
-                                        ? 'check-circle'
-                                        : 'circle-outline'
-                                    }
-                                    size={20}
-                                    color={
-                                      isSelected
-                                        ? theme.colors.tertiary
-                                        : theme.colors.onSurfaceVariant
-                                    }
-                                  />
-                                </TouchableOpacity>
-                                <TouchableOpacity
+                                  icon={
+                                    <Icon
+                                      name={
+                                        isSelected
+                                          ? 'check-circle'
+                                          : 'circle-outline'
+                                      }
+                                      size={20}
+                                      color={
+                                        isSelected
+                                          ? theme.colors.tertiary
+                                          : theme.colors.onSurfaceVariant
+                                      }
+                                    />
+                                  }
+                                />
+                                <IconButton
                                   testID="delete-projection-model-button"
+                                  size="s"
+                                  accessibilityLabel={t(
+                                    l10n.accessibility.deleteProjectionModel,
+                                    {name: projModel.name},
+                                  )}
                                   onPress={() => handleDeleteModel(projModel)}
                                   style={styles.deleteArea}
-                                  activeOpacity={0.7}>
-                                  <Icon
-                                    name="delete-outline"
-                                    size={16}
-                                    color={theme.colors.error}
-                                  />
-                                </TouchableOpacity>
+                                  icon={
+                                    <Icon
+                                      name="delete-outline"
+                                      size={16}
+                                      color={theme.colors.error}
+                                    />
+                                  }
+                                />
                               </View>
                             ) : projModel.progress > 0 ? (
                               <View style={styles.downloadProgress}>
@@ -290,41 +309,56 @@ export const ProjectionModelSelector = observer(
                                 </Text>
                               </View>
                             ) : (
-                              <TouchableOpacity
+                              <IconButton
                                 testID="download-projection-model-button"
+                                size="s"
+                                accessibilityLabel={t(
+                                  l10n.accessibility.downloadProjectionModel,
+                                  {name: projModel.name},
+                                )}
                                 onPress={() => handleDownloadModel(projModel)}
                                 style={styles.downloadArea}
-                                activeOpacity={0.7}>
-                                <Icon
-                                  name="download"
-                                  size={16}
-                                  color={theme.colors.primary}
-                                />
-                              </TouchableOpacity>
+                                icon={
+                                  <Icon
+                                    name="download"
+                                    size={16}
+                                    color={theme.colors.primary}
+                                  />
+                                }
+                              />
                             )}
                           </>
                         ) : (
                           // Selection only for VisionDownloadSheet context
-                          <TouchableOpacity
+                          <IconButton
                             testID="select-projection-model-button"
+                            size="s"
+                            accessibilityLabel={t(
+                              isSelected
+                                ? l10n.accessibility.selectedProjectionModel
+                                : l10n.accessibility.selectProjectionModel,
+                              {name: projModel.name},
+                            )}
+                            accessibilityState={{selected: isSelected}}
                             onPress={() => handleSelectModel(projModel.id)}
                             style={[
                               styles.selectArea,
                               isSelected && styles.selectedArea,
                             ]}
-                            activeOpacity={0.7}>
-                            <Icon
-                              name={
-                                isSelected ? 'check-circle' : 'circle-outline'
-                              }
-                              size={20}
-                              color={
-                                isSelected
-                                  ? theme.colors.tertiary
-                                  : theme.colors.onSurfaceVariant
-                              }
-                            />
-                          </TouchableOpacity>
+                            icon={
+                              <Icon
+                                name={
+                                  isSelected ? 'check-circle' : 'circle-outline'
+                                }
+                                size={20}
+                                color={
+                                  isSelected
+                                    ? theme.colors.tertiary
+                                    : theme.colors.onSurfaceVariant
+                                }
+                              />
+                            }
+                          />
                         )}
                       </View>
                     </View>

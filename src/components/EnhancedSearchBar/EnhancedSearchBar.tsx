@@ -7,6 +7,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {useTheme} from '../../hooks';
 
 import {Sheet} from '..';
+import {IconButton} from '../ui';
 import {createStyles} from './styles';
 
 import {L10nContext} from '../../utils';
@@ -135,21 +136,28 @@ export const EnhancedSearchBar = ({
             value={value}
             onChangeText={onChangeText}
             placeholder={placeholder || l10n.models.search.searchPlaceholder}
+            accessibilityLabel={
+              placeholder || l10n.models.search.searchPlaceholder
+            }
             placeholderTextColor={theme.colors.onSurfaceVariant}
             style={styles.searchInput}
             testID="search-input"
           />
           {value.length > 0 && (
-            <TouchableOpacity
+            <IconButton
               onPress={handleClearSearch}
+              size="s"
               style={styles.clearButton}
-              hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
-              <Icon
-                name="close"
-                size={20}
-                color={theme.colors.onSurfaceVariant}
-              />
-            </TouchableOpacity>
+              hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}
+              accessibilityLabel={l10n.accessibility.clearSearch}
+              icon={
+                <Icon
+                  name="close"
+                  size={20}
+                  color={theme.colors.onSurfaceVariant}
+                />
+              }
+            />
           )}
         </View>
       </View>
@@ -236,16 +244,20 @@ export const EnhancedSearchBar = ({
               accessibilityLabel="Filter by author"
             />
             {filters.author.length > 0 && (
-              <TouchableOpacity
+              <IconButton
+                size="s"
                 style={styles.clearButton}
                 hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}
-                onPress={() => onFiltersChange({author: ''})}>
-                <XIcon
-                  width={20}
-                  height={20}
-                  fill={theme.colors.onSurfaceVariant}
-                />
-              </TouchableOpacity>
+                accessibilityLabel={l10n.accessibility.clearAuthorFilter}
+                onPress={() => onFiltersChange({author: ''})}
+                icon={
+                  <XIcon
+                    width={20}
+                    height={20}
+                    fill={theme.colors.onSurfaceVariant}
+                  />
+                }
+              />
             )}
           </View>
         </Sheet.ScrollView>

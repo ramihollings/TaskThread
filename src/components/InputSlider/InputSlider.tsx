@@ -179,7 +179,9 @@ export const InputSlider: React.FC<InputSliderProps> = ({
         {showInput && (
           <TextInput
             testID={`${testID}-input`}
-            accessibilityLabel={accessibilityLabel}
+            accessibilityLabel={
+              accessibilityLabel ?? label ?? testID ?? 'Value'
+            }
             style={[styles.textInput, disabled && styles.disabledTextInput]}
             value={textValue}
             onChangeText={handleTextChange}
