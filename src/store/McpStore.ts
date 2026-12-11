@@ -9,6 +9,7 @@ import {McpClient, McpAuthRequiredError} from '../services/mcp/client';
 import {headersForAuth, discoverOAuthMetadata} from '../services/mcp/auth';
 import {authorizeMcpServer, refreshMcpTokens} from '../services/mcp/oauth';
 import {isCuratedMcpUrl} from '../services/mcp/curatedServers';
+import {withContentRequest} from '../services/privacy/contentPolicy';
 import type {
   McpAuthKind,
   McpServerConfig,
@@ -337,9 +338,14 @@ class McpStore {
       throw new Error('Unknown MCP server.');
     }
     const metadata = await discoverOAuthMetadata(
-      fetch as unknown as (
-        url: string,
-      ) => Promise<{ok: boolean; status: number; json: () => Promise<any>}>,
+      url =>
+        withContentRequest('MCP sign-in', signal =>
+          fetch(url, {signal}),
+        ) as unknown as Promise<{
+          ok: boolean;
+          status: number;
+          json: () => Promise<any>;
+        }>,
       server.url,
       wwwAuthenticate,
     );
@@ -347,19 +353,15 @@ class McpStore {
     const {tokens, clientId: usedClientId} = await authorizeMcpServer({
       metadata,
       clientId,
-      fetchJson: fetch as unknown as (
-        url: string,
-        init?: {
-          method: string;
-          headers: Record<string, string>;
-          body?: string;
-        },
-      ) => Promise<{
-        ok: boolean;
-        status: number;
-        json: () => Promise<any>;
-        text: () => Promise<string>;
-      }>,
+      fetchJson: (url, init) =>
+        withContentRequest('MCP sign-in', signal =>
+          fetch(url, {...init, signal}),
+        ) as unknown as Promise<{
+          ok: boolean;
+          status: number;
+          json: () => Promise<any>;
+          text: () => Promise<string>;
+        }>,
     });
     clientId = usedClientId;
     // authorizeMcpServer registers a fresh client id when none was
