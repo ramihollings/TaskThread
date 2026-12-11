@@ -49,16 +49,86 @@ import Animated, {
 
 import {uiStore} from '../../store/UIStore';
 import {
-  resolveSuprTheme,
-  SUPR_COBALT_RAMP,
+  SUPR_BORDER_WIDTH,
+  SUPR_MOTION,
+  SUPR_RADII,
+  SUPR_SPACING,
+  SUPR_TYPOGRAPHY,
+  type SuprSemanticColors,
   type SuprTheme,
   type SuprThemeMode,
 } from '../../theme/suprTokens';
+import {darkColors, lightColors} from '../../theme/tokens/colors';
+
+const CANONICAL_DARK_COLORS: SuprSemanticColors = {
+  background: darkColors.background,
+  surface: darkColors.surface,
+  surfaceRaised: darkColors.surfaceContainerHigh,
+  border: darkColors.border,
+  borderStrong: darkColors.activeBorder,
+  text: darkColors.text,
+  textMuted: darkColors.textSecondary,
+  brand: darkColors.primary,
+  brandHover: darkColors.secondary,
+  brandForeground: darkColors.onPrimary,
+  danger: darkColors.error,
+  dangerHover: darkColors.errorContainer,
+  dangerSolid: darkColors.error,
+  track: darkColors.bgStatusIdle,
+  success: darkColors.bgStatusActive,
+  warning: darkColors.secondary,
+  cobaltGlowSoft: darkColors.dividerChampagne,
+  cobaltGlowLine: darkColors.activeBorder,
+};
+
+const CANONICAL_LIGHT_COLORS: SuprSemanticColors = {
+  background: lightColors.background,
+  surface: lightColors.surface,
+  surfaceRaised: lightColors.surfaceVariant,
+  border: lightColors.divider,
+  borderStrong: lightColors.activeBorder,
+  text: lightColors.text,
+  textMuted: lightColors.textSecondary,
+  brand: lightColors.primary,
+  brandHover: lightColors.btnPrimaryText,
+  brandForeground: lightColors.onPrimary,
+  danger: lightColors.error,
+  dangerHover: lightColors.onErrorContainer,
+  dangerSolid: lightColors.error,
+  track: lightColors.bgStatusIdle,
+  success: lightColors.bgStatusActive,
+  warning: lightColors.secondary,
+  cobaltGlowSoft: lightColors.menuBackgroundActive,
+  cobaltGlowLine: lightColors.dividerChampagne,
+};
+
+const canonicalSurfaceTheme: Record<SuprThemeMode, SuprTheme> = {
+  dark: {
+    mode: 'dark',
+    colors: CANONICAL_DARK_COLORS,
+    spacing: SUPR_SPACING,
+    radii: SUPR_RADII,
+    borderWidth: SUPR_BORDER_WIDTH,
+    typography: SUPR_TYPOGRAPHY,
+    motion: SUPR_MOTION,
+  },
+  light: {
+    mode: 'light',
+    colors: CANONICAL_LIGHT_COLORS,
+    spacing: SUPR_SPACING,
+    radii: SUPR_RADII,
+    borderWidth: SUPR_BORDER_WIDTH,
+    typography: SUPR_TYPOGRAPHY,
+    motion: SUPR_MOTION,
+  },
+};
 
 export function useSuprTheme(overrideMode?: SuprThemeMode): SuprTheme {
   const activeMode: SuprThemeMode =
     overrideMode ?? (uiStore.colorScheme === 'light' ? 'light' : 'dark');
-  return resolveSuprTheme(activeMode);
+  return activeMode === 'light'
+    ? canonicalSurfaceTheme.light
+    : canonicalSurfaceTheme.dark;
 }
 
 /**
@@ -116,18 +186,22 @@ export const SuprLightSweepSvg: React.FC<{
       style={[styles.svgHost, {height}]}
       testID="supr-light-sweep">
       <Animated.View style={[StyleSheet.absoluteFill, beamAnimatedStyle]}>
-        <Svg width="100%" height={height} viewBox="0 0 800 120" preserveAspectRatio="none">
+        <Svg
+          width="100%"
+          height={height}
+          viewBox="0 0 800 120"
+          preserveAspectRatio="none">
           <Defs>
             <RadialGradient id="suprCobaltOrb" cx="28%" cy="15%" r="65%">
               <Stop
                 offset="0%"
-                stopColor={SUPR_COBALT_RAMP[500]}
-                stopOpacity={isDark ? 0.34 : 0.16}
+                stopColor={t.colors.brand}
+                stopOpacity={isDark ? 0.16 : 0.12}
               />
               <Stop
                 offset="55%"
-                stopColor={SUPR_COBALT_RAMP[600]}
-                stopOpacity={isDark ? 0.1 : 0.04}
+                stopColor={t.colors.brandHover}
+                stopOpacity={isDark ? 0.06 : 0.04}
               />
               <Stop
                 offset="100%"
@@ -135,25 +209,36 @@ export const SuprLightSweepSvg: React.FC<{
                 stopOpacity={0}
               />
             </RadialGradient>
-            <LinearGradient id="suprFilamentBeam" x1="0%" y1="0%" x2="100%" y2="0%">
-              <Stop offset="0%" stopColor={SUPR_COBALT_RAMP[500]} stopOpacity={0} />
+            <LinearGradient
+              id="suprFilamentBeam"
+              x1="0%"
+              y1="0%"
+              x2="100%"
+              y2="0%">
+              <Stop offset="0%" stopColor={t.colors.brand} stopOpacity={0} />
               <Stop
                 offset="35%"
-                stopColor={isDark ? SUPR_COBALT_RAMP[400] : SUPR_COBALT_RAMP[500]}
-                stopOpacity={isDark ? 0.85 : 0.65}
+                stopColor={t.colors.brand}
+                stopOpacity={isDark ? 0.65 : 0.55}
               />
               <Stop
                 offset="70%"
-                stopColor={SUPR_COBALT_RAMP[300]}
-                stopOpacity={isDark ? 0.4 : 0.25}
+                stopColor={t.colors.brandHover}
+                stopOpacity={isDark ? 0.35 : 0.25}
               />
-              <Stop offset="100%" stopColor={SUPR_COBALT_RAMP[500]} stopOpacity={0} />
+              <Stop offset="100%" stopColor={t.colors.brand} stopOpacity={0} />
             </LinearGradient>
           </Defs>
 
-          <Rect x="0" y="0" width="800" height="120" fill="url(#suprCobaltOrb)" />
+          <Rect
+            x="0"
+            y="0"
+            width="800"
+            height="120"
+            fill="url(#suprCobaltOrb)"
+          />
 
-          {/* Architectural Swiss 1px grid hairlines */}
+          {/* Architectural hairline grid */}
           <Line
             x1="0"
             y1="36"
@@ -177,18 +262,18 @@ export const SuprLightSweepSvg: React.FC<{
             y1="0"
             x2="240"
             y2="120"
-            stroke={SUPR_COBALT_RAMP[500]}
+            stroke={t.colors.brand}
             strokeWidth="0.8"
-            strokeOpacity={isDark ? 0.28 : 0.18}
+            strokeOpacity={isDark ? 0.22 : 0.16}
           />
           <Line
             x1="540"
             y1="0"
             x2="470"
             y2="120"
-            stroke={SUPR_COBALT_RAMP[400]}
+            stroke={t.colors.brandHover}
             strokeWidth="0.8"
-            strokeOpacity={isDark ? 0.22 : 0.14}
+            strokeOpacity={isDark ? 0.18 : 0.12}
           />
 
           {/* Sweeping optical filament arc */}
@@ -198,18 +283,8 @@ export const SuprLightSweepSvg: React.FC<{
             stroke="url(#suprFilamentBeam)"
             strokeWidth="1.6"
           />
-          <Circle
-            cx="248"
-            cy="44"
-            r="2.6"
-            fill={isDark ? SUPR_COBALT_RAMP[300] : SUPR_COBALT_RAMP[500]}
-          />
-          <Circle
-            cx="518"
-            cy="64"
-            r="2"
-            fill={isDark ? SUPR_COBALT_RAMP[200] : SUPR_COBALT_RAMP[600]}
-          />
+          <Circle cx="248" cy="44" r="2.6" fill={t.colors.brand} />
+          <Circle cx="518" cy="64" r="2" fill={t.colors.brandHover} />
         </Svg>
       </Animated.View>
     </View>
@@ -221,11 +296,7 @@ export const SuprLightSweepSvg: React.FC<{
 // ===============================================================
 
 export type SuprButtonVariant =
-  | 'primary'
-  | 'secondary'
-  | 'outline'
-  | 'ghost'
-  | 'danger';
+  'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 export type SuprButtonSize = 'sm' | 'md' | 'lg';
 
 export const SuprButton: React.FC<{
@@ -257,7 +328,11 @@ export const SuprButton: React.FC<{
   }));
 
   const height =
-    size === 'sm' ? t.spacing[8] : size === 'lg' ? t.spacing[12] : t.spacing[10];
+    size === 'sm'
+      ? t.spacing[8]
+      : size === 'lg'
+        ? t.spacing[12]
+        : t.spacing[10];
   const typeSize =
     size === 'sm'
       ? t.typography.sizes.sm
@@ -315,8 +390,7 @@ export const SuprButton: React.FC<{
             height,
             paddingHorizontal: t.spacing[4],
             gap: t.spacing[2],
-            borderRadius:
-              shape === 'pill' ? t.radii.circular : t.radii.rounded,
+            borderRadius: shape === 'pill' ? t.radii.circular : t.radii.rounded,
             borderWidth: t.borderWidth.thin,
             borderColor: border,
             backgroundColor: bg,
@@ -672,7 +746,7 @@ export const SuprThemeToggle: React.FC = () => {
       testID="supr-theme-toggle"
       accessibilityRole="button"
       accessibilityLabel={
-        isLight ? 'Switch to Supr Dark theme' : 'Switch to Supr Light theme'
+        isLight ? 'Switch to Dark theme' : 'Switch to Light theme'
       }
       onPress={() => uiStore.setColorScheme(isLight ? 'dark' : 'light')}
       style={({pressed}) => ({
@@ -701,7 +775,7 @@ export const SuprThemeToggle: React.FC = () => {
           lineHeight: t.typography.sizes.xs.lineHeight,
           fontWeight: t.typography.weights.semibold,
         }}>
-        {isLight ? 'Light · Cobalt' : 'Dark · Cobalt'}
+        {isLight ? 'Light' : 'Dark'}
       </Text>
     </Pressable>
   );

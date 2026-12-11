@@ -75,14 +75,15 @@ export const OfflineReadinessPanel = observer(
           />
         </View>
         <Text style={bodyStyle}>
-          Pauses cloud chat and dictation, web tools, connected apps, remote
-          message images and phone actions in other apps. Existing requests are
-          stopped where possible; content already sent cannot be recalled.
+          Pauses cloud chat and dictation, Firebase sign-in and cloud sync, web
+          tools, connected apps, remote message images and phone actions in
+          other apps. Existing requests are stopped where possible; content
+          already sent cannot be recalled.
         </Text>
         <Text style={bodyStyle}>
-          Model and voice downloads, catalog checks, sign-in and purchases still
-          use the internet. Exports you choose are shared through your device.
-          This setting is not airplane mode.
+          Model and voice downloads, catalog checks and purchases still use the
+          internet. Exports you choose are shared through your device. This
+          setting is not airplane mode.
         </Text>
         {privacyStore.error ? (
           <View accessibilityLiveRegion="polite">

@@ -9,6 +9,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {observer} from 'mobx-react-lite';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Animated, {
   Easing,
@@ -23,6 +24,7 @@ import {ROUTES} from '../utils/navigationConstants';
 import {DownloadOverlay} from '../components/DownloadOverlay';
 import {useSuprTheme} from '../components/SuprSurface';
 import {ThreadPresenceDock} from '../components/ThreadPresenceDock';
+import {isCloudUiVisible} from '../services/privacy/cloudVisibility';
 import {getDestinationForRoute, PRIMARY_DESTINATIONS} from './destinations';
 
 const NavTabItem: React.FC<{
@@ -38,10 +40,7 @@ const NavTabItem: React.FC<{
   const indicatorScale = useSharedValue(active ? 1 : 0);
 
   useEffect(() => {
-    indicatorScale.value = withSpring(
-      active ? 1 : 0,
-      supr.motion.springSnappy,
-    );
+    indicatorScale.value = withSpring(active ? 1 : 0, supr.motion.springSnappy);
   }, [active, indicatorScale, supr.motion.springSnappy]);
 
   const itemAnimStyle = useAnimatedStyle(() => ({
@@ -54,7 +53,8 @@ const NavTabItem: React.FC<{
   }));
 
   return (
-    <Animated.View style={[rail ? undefined : styles.barItemHost, itemAnimStyle]}>
+    <Animated.View
+      style={[rail ? undefined : styles.barItemHost, itemAnimStyle]}>
       <Pressable
         testID={`destination-${route}`}
         accessibilityRole="tab"
@@ -115,8 +115,9 @@ export const AppNavigationShell: React.FC<{
   routeName: string;
   onNavigate: (route: string) => void;
   children: React.ReactNode;
-}> = ({routeName, onNavigate, children}) => {
+}> = observer(({routeName, onNavigate, children}) => {
   const supr = useSuprTheme();
+  const cloudVisible = isCloudUiVisible();
   const insets = useSafeAreaInsets();
   const {width} = useWindowDimensions();
   const rail = width >= 840;
@@ -225,8 +226,10 @@ export const AppNavigationShell: React.FC<{
         />
       ))}
       {rail ? (
-        <Text style={[styles.railNote, {color: supr.colors.textMuted}]}>
-          {'Supr UI · Cobalt\nLocal + Firebase'}
+        <Text
+          testID="navigation-rail-mode"
+          style={[styles.railNote, {color: supr.colors.textMuted}]}>
+          {cloudVisible ? 'Local + Cloud' : 'On device'}
         </Text>
       ) : null}
     </View>
@@ -266,7 +269,7 @@ export const AppNavigationShell: React.FC<{
       {!rail && !keyboardVisible ? navigation : null}
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   root: {flex: 1},

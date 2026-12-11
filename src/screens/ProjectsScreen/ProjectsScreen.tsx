@@ -16,6 +16,7 @@ import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {ProjectPicker} from '../../components/ProjectPicker';
 import {workspaceStore, type WorkspaceStore} from '../../store/WorkspaceStore';
 import {threadHubStore} from '../../store/ThreadHubStore';
+import {isCloudUiVisible} from '../../services/privacy/cloudVisibility';
 import {
   formatTaskDueDate,
   parseTaskDueDate,
@@ -116,6 +117,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
     const busyRef = useRef(false);
     const [error, setError] = useState<string | null>(null);
     const [collaboratorHandle, setCollaboratorHandle] = useState('');
+    const cloudVisible = isCloudUiVisible();
 
     useEffect(() => {
       store.load().catch(() => {});
@@ -539,49 +541,53 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                   Remove project
                 </Button>
               </View>
-              {(() => {
-                const shared = threadHubStore.getSharedProject(selected.id);
-                return (
-                  <View style={{marginTop: 12, gap: 8}}>
-                    <Text
-                      variant="bodySmall"
-                      style={{color: theme.colors.textSecondary}}>
-                      {shared
-                        ? `Multiplayer Project on Firebase · Invite link: ${shared.inviteUrl} · Members: ${shared.memberIds.join(', ')}`
-                        : 'Share this project on Firebase Firestore to collaborate on tasks, documents and Threads in real time.'}
-                    </Text>
-                    <View style={styles.row}>
-                      <TextInput
-                        mode="outlined"
-                        dense
-                        label="Collaborator (@handle)"
-                        value={collaboratorHandle}
-                        onChangeText={setCollaboratorHandle}
-                        style={{flex: 1, minWidth: 160}}
-                      />
-                      <Button
-                        mode="outlined"
-                        icon="account-multiple-plus-outline"
-                        disabled={busy}
-                        onPress={() => {
-                          void perform(async () => {
-                            await threadHubStore.shareProject({
-                              project: selected,
-                              tasks: store.tasks.filter(
-                                t => t.projectId === selected.id,
-                              ),
-                              resources: store.getProjectResources(selected.id),
-                              collaboratorHandle,
-                            });
-                            setCollaboratorHandle('');
-                          });
-                        }}>
-                        {shared ? 'Sync & invite' : 'Share project'}
-                      </Button>
-                    </View>
-                  </View>
-                );
-              })()}
+              {cloudVisible
+                ? (() => {
+                    const shared = threadHubStore.getSharedProject(selected.id);
+                    return (
+                      <View style={{marginTop: 12, gap: 8}}>
+                        <Text
+                          variant="bodySmall"
+                          style={{color: theme.colors.textSecondary}}>
+                          {shared
+                            ? `Multiplayer Project on Firebase · Invite link: ${shared.inviteUrl} · Members: ${shared.memberIds.join(', ')}`
+                            : 'Share this project on Firebase Firestore to collaborate on tasks, documents and Threads in real time.'}
+                        </Text>
+                        <View style={styles.row}>
+                          <TextInput
+                            mode="outlined"
+                            dense
+                            label="Collaborator (@handle)"
+                            value={collaboratorHandle}
+                            onChangeText={setCollaboratorHandle}
+                            style={{flex: 1, minWidth: 160}}
+                          />
+                          <Button
+                            mode="outlined"
+                            icon="account-multiple-plus-outline"
+                            disabled={busy}
+                            onPress={() => {
+                              void perform(async () => {
+                                await threadHubStore.shareProject({
+                                  project: selected,
+                                  tasks: store.tasks.filter(
+                                    t => t.projectId === selected.id,
+                                  ),
+                                  resources: store.getProjectResources(
+                                    selected.id,
+                                  ),
+                                  collaboratorHandle,
+                                });
+                                setCollaboratorHandle('');
+                              });
+                            }}>
+                            {shared ? 'Sync & invite' : 'Share project'}
+                          </Button>
+                        </View>
+                      </View>
+                    );
+                  })()
+                : null}
             </ThreadSection>
           ) : null}
 

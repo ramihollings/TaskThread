@@ -1,7 +1,9 @@
 import React from 'react';
 import {Text, Keyboard, Dimensions} from 'react-native';
 import {act, fireEvent, render} from '@testing-library/react-native';
+import {runInAction} from 'mobx';
 import {AppNavigationShell} from '../AppNavigationShell';
+import {privacyStore} from '../../store/PrivacyStore';
 
 const originalWindow = Dimensions.get('window');
 
@@ -107,5 +109,39 @@ describe('persistent workspace navigation', () => {
     expect(view.getByText('Editable conversation')).toBeTruthy();
     act(() => (listeners.keyboardWillHide ?? listeners.keyboardDidHide)());
     expect(view.getByTestId('workspace-navigation-bar')).toBeTruthy();
+  });
+
+  it('shows On device in the rail when local-only and reactively switches to Local + Cloud', () => {
+    act(() => {
+      Dimensions.set({
+        window: {width: 1000, height: 800, scale: 1, fontScale: 1},
+      });
+      runInAction(() => {
+        privacyStore.hydrated = true;
+        privacyStore.localOnly = true;
+      });
+    });
+
+    const view = render(
+      <AppNavigationShell routeName="Thread" onNavigate={jest.fn()}>
+        <Text>Home</Text>
+      </AppNavigationShell>,
+    );
+
+    expect(view.getByTestId('navigation-rail-mode').props.children).toBe(
+      'On device',
+    );
+    expect(view.queryByText(/Supr UI/i)).toBeNull();
+
+    act(() => {
+      runInAction(() => {
+        privacyStore.hydrated = true;
+        privacyStore.localOnly = false;
+      });
+    });
+
+    expect(view.getByTestId('navigation-rail-mode').props.children).toBe(
+      'Local + Cloud',
+    );
   });
 });

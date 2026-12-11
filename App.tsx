@@ -23,7 +23,6 @@ import {useTheme} from './src/hooks';
 import {useDeepLinking} from './src/hooks/useDeepLinking';
 import {Theme} from './src/utils/types';
 import {buildNavigationTheme} from './src/utils/navigationTheme';
-import {applySuprPaletteToAppTheme} from './src/theme/suprTokens';
 
 import {l10n, initLocale} from './src/locales';
 import {L10nContext} from './src/utils';
@@ -136,12 +135,7 @@ const App = observer(() => {
   const navigationRef = useNavigationContainerRef<any>();
   const [navigationReady, setNavigationReady] = React.useState(false);
   const {width: screenWidth} = useWindowDimensions();
-  const rawTheme = useTheme();
-  const activeScheme = uiStore.colorScheme === 'light' ? 'light' : 'dark';
-  const theme = React.useMemo(
-    () => applySuprPaletteToAppTheme(rawTheme, activeScheme),
-    [rawTheme, activeScheme],
-  );
+  const theme = useTheme();
   const styles = createStyles(theme);
   const currentL10n = l10n[uiStore.language];
   const navigationTheme = buildNavigationTheme(theme);

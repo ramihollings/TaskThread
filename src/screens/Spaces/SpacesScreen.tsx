@@ -60,6 +60,7 @@ import {
   refreshLabel,
 } from '../../services/spaces/types';
 import {threadHubStore} from '../../store/ThreadHubStore';
+import {isCloudUiVisible} from '../../services/privacy/cloudVisibility';
 import type {SpaceVisibility} from '../../services/firebase';
 import {createSpacesStyles} from './styles';
 
@@ -105,6 +106,7 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
     const refresherRef = useRef<SpaceRefresher | null>(null);
 
     const isPro = patternStore.isPro;
+    const cloudVisible = isCloudUiVisible();
 
     // Foreground-only scheduled refresh: starts when the screen mounts,
     // stops when it unmounts. Nothing refreshes while the app is closed.
@@ -362,104 +364,108 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                 ))}
               </View>
             </ThreadSection>
-            <ThreadSection title="Live on Firebase · Share & Collaborate">
-              {(() => {
-                const published = threadHubStore.getPublishedSpace(selected.id);
-                const publishWithMode = (mode: SpaceVisibility) => {
-                  void perform(async () => {
-                    await threadHubStore.publishSpace(selected, mode);
-                  });
-                };
-                return (
-                  <View style={styles.editor}>
-                    <Text variant="bodyMedium">
-                      {published
-                        ? `Live on Firebase Hosting (${published.visibility}): ${published.url}`
-                        : 'Publish this Space to Firebase Hosting for a live web link or real-time multiplayer board.'}
-                    </Text>
-                    <View style={styles.detailActions}>
-                      <Button
-                        mode={
-                          published?.visibility === 'unlisted'
-                            ? 'contained'
-                            : 'outlined'
-                        }
-                        disabled={operationBusy}
-                        onPress={() => publishWithMode('unlisted')}>
-                        Publish live link
-                      </Button>
-                      <Button
-                        mode={
-                          published?.visibility === 'collaborative'
-                            ? 'contained'
-                            : 'outlined'
-                        }
-                        disabled={operationBusy}
-                        onPress={() => publishWithMode('collaborative')}>
-                        Enable multiplayer board
-                      </Button>
-                      <Button
-                        mode="outlined"
-                        disabled={operationBusy}
-                        onPress={() => {
-                          void perform(async () => {
-                            await threadHubStore.publishToHub({
-                              kind: 'space_template',
-                              title: selected.name,
-                              description: selected.description,
-                              tags: [selected.kind, 'space'],
-                              requiredTalents: ['create_space'],
-                              payload: {
-                                name: selected.name,
-                                kind: selected.kind,
-                                description: selected.description,
-                                data: selected.data,
-                              },
-                            });
-                          });
-                        }}>
-                        Share to Thread Hub
-                      </Button>
-                      {published?.visibility === 'collaborative' && (
+            {cloudVisible ? (
+              <ThreadSection title="Live on Firebase · Share & Collaborate">
+                {(() => {
+                  const published = threadHubStore.getPublishedSpace(
+                    selected.id,
+                  );
+                  const publishWithMode = (mode: SpaceVisibility) => {
+                    void perform(async () => {
+                      await threadHubStore.publishSpace(selected, mode);
+                    });
+                  };
+                  return (
+                    <View style={styles.editor}>
+                      <Text variant="bodyMedium">
+                        {published
+                          ? `Live on Firebase Hosting (${published.visibility}): ${published.url}`
+                          : 'Publish this Space to Firebase Hosting for a live web link or real-time multiplayer board.'}
+                      </Text>
+                      <View style={styles.detailActions}>
+                        <Button
+                          mode={
+                            published?.visibility === 'unlisted'
+                              ? 'contained'
+                              : 'outlined'
+                          }
+                          disabled={operationBusy}
+                          onPress={() => publishWithMode('unlisted')}>
+                          Publish live link
+                        </Button>
+                        <Button
+                          mode={
+                            published?.visibility === 'collaborative'
+                              ? 'contained'
+                              : 'outlined'
+                          }
+                          disabled={operationBusy}
+                          onPress={() => publishWithMode('collaborative')}>
+                          Enable multiplayer board
+                        </Button>
                         <Button
                           mode="outlined"
                           disabled={operationBusy}
                           onPress={() => {
                             void perform(async () => {
-                              const remoteRows =
-                                await threadHubStore.pullCollaborativeSpace(
-                                  selected.id,
-                                );
-                              if (remoteRows) {
-                                await spaceStore.applyRefresh(
-                                  selected.id,
-                                  remoteRows,
-                                  'Synced collaborative edits from Firebase web board.',
-                                );
-                              }
+                              await threadHubStore.publishToHub({
+                                kind: 'space_template',
+                                title: selected.name,
+                                description: selected.description,
+                                tags: [selected.kind, 'space'],
+                                requiredTalents: ['create_space'],
+                                payload: {
+                                  name: selected.name,
+                                  kind: selected.kind,
+                                  description: selected.description,
+                                  data: selected.data,
+                                },
+                              });
                             });
                           }}>
-                          Sync web edits
+                          Share to Thread Hub
                         </Button>
-                      )}
-                      {published && (
-                        <Button
-                          mode="text"
-                          textColor={theme.colors.error}
-                          disabled={operationBusy}
-                          onPress={() => {
-                            void perform(() =>
-                              threadHubStore.unpublishSpace(selected.id),
-                            );
-                          }}>
-                          Unpublish
-                        </Button>
-                      )}
+                        {published?.visibility === 'collaborative' && (
+                          <Button
+                            mode="outlined"
+                            disabled={operationBusy}
+                            onPress={() => {
+                              void perform(async () => {
+                                const remoteRows =
+                                  await threadHubStore.pullCollaborativeSpace(
+                                    selected.id,
+                                  );
+                                if (remoteRows) {
+                                  await spaceStore.applyRefresh(
+                                    selected.id,
+                                    remoteRows,
+                                    'Synced collaborative edits from Firebase web board.',
+                                  );
+                                }
+                              });
+                            }}>
+                            Sync web edits
+                          </Button>
+                        )}
+                        {published && (
+                          <Button
+                            mode="text"
+                            textColor={theme.colors.error}
+                            disabled={operationBusy}
+                            onPress={() => {
+                              void perform(() =>
+                                threadHubStore.unpublishSpace(selected.id),
+                              );
+                            }}>
+                            Unpublish
+                          </Button>
+                        )}
+                      </View>
                     </View>
-                  </View>
-                );
-              })()}
-            </ThreadSection>
+                  );
+                })()}
+              </ThreadSection>
+            ) : null}
             <ThreadSection title="Keep a version, take it with you">
               <Text variant="bodyMedium">
                 Meaningful edits are saved as local versions. Restore earlier

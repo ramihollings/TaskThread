@@ -54,7 +54,6 @@ import {sttStore} from '../../store/STTStore';
 import {meetingStore} from '../../store/MeetingStore';
 import {threadHubStore} from '../../store/ThreadHubStore';
 import {workspaceStore} from '../../store/WorkspaceStore';
-import {SUPR_COBALT_RAMP} from '../../theme/suprTokens';
 import {suprGentleLayout} from '../../theme/transitions';
 import {ROUTES} from '../../utils/navigationConstants';
 import type {ThoughtDot} from '../../services/firebase';
@@ -230,7 +229,7 @@ export const MuseDotsOrbitalStage: React.FC<{
           ? supr.colors.warning
           : (config?.baseColor ?? supr.colors.brand);
 
-  const secondaryCueColor = config?.accentColor ?? SUPR_COBALT_RAMP[300];
+  const secondaryCueColor = config?.accentColor ?? supr.colors.brand;
   const dotRadius = avatarSize >= 120 ? 3.4 : 2.3;
 
   return (
@@ -468,7 +467,7 @@ export const DotsConstellationCanvas: React.FC<{
                   cx={node.x}
                   cy={node.y}
                   r={r}
-                  fill={selected ? supr.colors.brand : SUPR_COBALT_RAMP[300]}
+                  fill={selected ? supr.colors.brand : supr.colors.brandHover}
                 />
               </React.Fragment>
             );
