@@ -1,0 +1,357 @@
+import {after, before, beforeEach, describe, it} from 'node:test';
+import {readFileSync} from 'node:fs';
+import {resolve, dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {doc, setDoc} from 'firebase/firestore';
+import {
+  deleteObject,
+  getBytes,
+  ref,
+  uploadBytes,
+} from 'firebase/storage';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const PROJECT_ID = 'demo-taskthread';
+const ITEM_ID = 'hub_item_1';
+const MISSING_ITEM_ID = 'hub_item_missing';
+const MALFORMED_ITEM_ID = 'hub_item_no_creator';
+const CREATOR_UID = 'creator-user-1';
+const OTHER_UID = 'other-user-2';
+const ANON_UID = 'anon-user-3';
+
+function parseEmulatorHost(envVar, defaultHost, defaultPort) {
+  const raw = process.env[envVar];
+  if (!raw) {
+    return {host: defaultHost, port: defaultPort};
+  }
+  const [host, portStr] = raw.split(':');
+  return {
+    host: host || defaultHost,
+    port: Number(portStr) || defaultPort,
+  };
+}
+
+let testEnv;
+
+async function seedHubItem(itemId, data) {
+  await testEnv.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'hub_items', itemId), data);
+  });
+}
+
+async function seedStorageFile(path, bytes, contentType = 'application/json') {
+  await testEnv.withSecurityRulesDisabled(async context => {
+    const storage = context.storage();
+    await uploadBytes(ref(storage, path), bytes, {contentType});
+  });
+}
+
+describe('Firebase Storage rules: /hub/{itemId}/{fileName}', () => {
+  before(async () => {
+    const firestoreEmulator = parseEmulatorHost(
+      'FIRESTORE_EMULATOR_HOST',
+      '127.0.0.1',
+      8080,
+    );
+    const storageEmulator = parseEmulatorHost(
+      'FIREBASE_STORAGE_EMULATOR_HOST',
+      '127.0.0.1',
+      9199,
+    );
+
+    testEnv = await initializeTestEnvironment({
+      projectId: PROJECT_ID,
+      firestore: {
+        host: firestoreEmulator.host,
+        port: firestoreEmulator.port,
+        rules: readFileSync(resolve(__dirname, '../firestore.rules'), 'utf8'),
+      },
+      storage: {
+        host: storageEmulator.host,
+        port: storageEmulator.port,
+        rules: readFileSync(resolve(__dirname, '../storage.rules'), 'utf8'),
+      },
+    });
+  });
+
+  beforeEach(async () => {
+    await testEnv.clearFirestore();
+    await testEnv.clearStorage();
+    await seedHubItem(ITEM_ID, {
+      id: ITEM_ID,
+      creatorId: CREATOR_UID,
+      kind: 'skill',
+      title: 'Test Skill',
+      description: 'Test skill bundle',
+      moderationStatus: 'approved',
+      updatedAt: Date.now(),
+    });
+  });
+
+  after(async () => {
+    if (testEnv) {
+      await testEnv.cleanup();
+    }
+  });
+
+  describe('public reads', () => {
+    it('allows unauthenticated and authenticated users to read hub bundles', async () => {
+      const payload = new TextEncoder().encode('{"name":"skill"}');
+      await seedStorageFile(`hub/${ITEM_ID}/bundle.json`, payload);
+
+      const unauthStorage = testEnv.unauthenticatedContext().storage();
+      await assertSucceeds(getBytes(ref(unauthStorage, `hub/${ITEM_ID}/bundle.json`)));
+
+      const otherStorage = testEnv.authenticatedContext(OTHER_UID).storage();
+      await assertSucceeds(getBytes(ref(otherStorage, `hub/${ITEM_ID}/bundle.json`)));
+    });
+  });
+
+  describe('creator create, update, and delete', () => {
+    it('allows the item creator to create allowed bundle types under 2 MiB', async () => {
+      const creatorStorage = testEnv.authenticatedContext(CREATOR_UID).storage();
+
+      await assertSucceeds(
+        uploadBytes(
+          ref(creatorStorage, `hub/${ITEM_ID}/manifest.json`),
+          new TextEncoder().encode('{"version":1}'),
+          {contentType: 'application/json'},
+        ),
+      );
+
+      await assertSucceeds(
+        uploadBytes(
+          ref(creatorStorage, `hub/${ITEM_ID}/README.md`),
+          new TextEncoder().encode('# Skill docs'),
+          {contentType: 'text/markdown'},
+        ),
+      );
+
+      await assertSucceeds(
+        uploadBytes(
+          ref(creatorStorage, `hub/${ITEM_ID}/bundle.zip`),
+          new Uint8Array([0x50, 0x4b, 0x05, 0x06]),
+          {contentType: 'application/zip'},
+        ),
+      );
+    });
+
+    it('allows the item creator to update an existing bundle', async () => {
+      await seedStorageFile(
+        `hub/${ITEM_ID}/manifest.json`,
+        new TextEncoder().encode('{"version":1}'),
+        'application/json',
+      );
+
+      const creatorStorage = testEnv.authenticatedContext(CREATOR_UID).storage();
+      await assertSucceeds(
+        uploadBytes(
+          ref(creatorStorage, `hub/${ITEM_ID}/manifest.json`),
+          new TextEncoder().encode('{"version":2}'),
+          {contentType: 'application/json'},
+        ),
+      );
+    });
+
+    it('allows the item creator to delete an existing bundle', async () => {
+      await seedStorageFile(
+        `hub/${ITEM_ID}/manifest.json`,
+        new TextEncoder().encode('{"version":1}'),
+        'application/json',
+      );
+
+      const creatorStorage = testEnv.authenticatedContext(CREATOR_UID).storage();
+      await assertSucceeds(
+        deleteObject(ref(creatorStorage, `hub/${ITEM_ID}/manifest.json`)),
+      );
+    });
+  });
+
+  describe('unauthorized writes and deletes', () => {
+    it('denies create, update, and delete for another authenticated user', async () => {
+      await seedStorageFile(
+        `hub/${ITEM_ID}/existing.json`,
+        new TextEncoder().encode('{"version":1}'),
+        'application/json',
+      );
+
+      const otherStorage = testEnv.authenticatedContext(OTHER_UID).storage();
+
+      await assertFails(
+        uploadBytes(
+          ref(otherStorage, `hub/${ITEM_ID}/new.json`),
+          new TextEncoder().encode('{"hijacked":true}'),
+          {contentType: 'application/json'},
+        ),
+      );
+
+      await assertFails(
+        uploadBytes(
+          ref(otherStorage, `hub/${ITEM_ID}/existing.json`),
+          new TextEncoder().encode('{"hijacked":true}'),
+          {contentType: 'application/json'},
+        ),
+      );
+
+      await assertFails(
+        deleteObject(ref(otherStorage, `hub/${ITEM_ID}/existing.json`)),
+      );
+    });
+
+    it('denies create, update, and delete for an anonymous user who is not the creator', async () => {
+      await seedStorageFile(
+        `hub/${ITEM_ID}/existing.json`,
+        new TextEncoder().encode('{"version":1}'),
+        'application/json',
+      );
+
+      const anonStorage = testEnv
+        .authenticatedContext(ANON_UID, {
+          firebase: {sign_in_provider: 'anonymous'},
+        })
+        .storage();
+
+      await assertFails(
+        uploadBytes(
+          ref(anonStorage, `hub/${ITEM_ID}/anon.json`),
+          new TextEncoder().encode('{"anon":true}'),
+          {contentType: 'application/json'},
+        ),
+      );
+
+      await assertFails(
+        uploadBytes(
+          ref(anonStorage, `hub/${ITEM_ID}/existing.json`),
+          new TextEncoder().encode('{"anon":true}'),
+          {contentType: 'application/json'},
+        ),
+      );
+
+      await assertFails(
+        deleteObject(ref(anonStorage, `hub/${ITEM_ID}/existing.json`)),
+      );
+    });
+
+    it('denies create, update, and delete for unauthenticated callers', async () => {
+      await seedStorageFile(
+        `hub/${ITEM_ID}/existing.json`,
+        new TextEncoder().encode('{"version":1}'),
+        'application/json',
+      );
+
+      const unauthStorage = testEnv.unauthenticatedContext().storage();
+
+      await assertFails(
+        uploadBytes(
+          ref(unauthStorage, `hub/${ITEM_ID}/new.json`),
+          new TextEncoder().encode('{"unauth":true}'),
+          {contentType: 'application/json'},
+        ),
+      );
+
+      await assertFails(
+        deleteObject(ref(unauthStorage, `hub/${ITEM_ID}/existing.json`)),
+      );
+    });
+
+    it('denies uploads when the matching Firestore hub_items document does not exist', async () => {
+      const creatorStorage = testEnv.authenticatedContext(CREATOR_UID).storage();
+
+      await assertFails(
+        uploadBytes(
+          ref(creatorStorage, `hub/${MISSING_ITEM_ID}/manifest.json`),
+          new TextEncoder().encode('{"version":1}'),
+          {contentType: 'application/json'},
+        ),
+      );
+    });
+
+    it('denies uploads when the Firestore hub_items document has no creatorId', async () => {
+      await seedHubItem(MALFORMED_ITEM_ID, {
+        id: MALFORMED_ITEM_ID,
+        kind: 'skill',
+        title: 'Malformed',
+      });
+
+      const creatorStorage = testEnv.authenticatedContext(CREATOR_UID).storage();
+
+      await assertFails(
+        uploadBytes(
+          ref(creatorStorage, `hub/${MALFORMED_ITEM_ID}/manifest.json`),
+          new TextEncoder().encode('{"version":1}'),
+          {contentType: 'application/json'},
+        ),
+      );
+    });
+  });
+
+  describe('content type and size validation', () => {
+    it('denies disallowed content types even for the item creator', async () => {
+      const creatorStorage = testEnv.authenticatedContext(CREATOR_UID).storage();
+
+      await assertFails(
+        uploadBytes(
+          ref(creatorStorage, `hub/${ITEM_ID}/index.html`),
+          new TextEncoder().encode('<script>alert(1)</script>'),
+          {contentType: 'text/html'},
+        ),
+      );
+
+      await assertFails(
+        uploadBytes(
+          ref(creatorStorage, `hub/${ITEM_ID}/payload.js`),
+          new TextEncoder().encode('console.log(1)'),
+          {contentType: 'application/javascript'},
+        ),
+      );
+
+      await assertFails(
+        uploadBytes(
+          ref(creatorStorage, `hub/${ITEM_ID}/icon.svg`),
+          new TextEncoder().encode('<svg/>'),
+          {contentType: 'image/svg+xml'},
+        ),
+      );
+    });
+
+    it('denies uploads of 2 MiB or larger even for the item creator', async () => {
+      const creatorStorage = testEnv.authenticatedContext(CREATOR_UID).storage();
+      const twoMiB = new Uint8Array(2 * 1024 * 1024);
+
+      await assertFails(
+        uploadBytes(ref(creatorStorage, `hub/${ITEM_ID}/large.json`), twoMiB, {
+          contentType: 'application/json',
+        }),
+      );
+    });
+  });
+
+  describe('existing /users/{uid}/vault rules remain unchanged', () => {
+    it('allows vault owner to upload and denies other users', async () => {
+      const ownerStorage = testEnv.authenticatedContext(CREATOR_UID).storage();
+      const otherStorage = testEnv.authenticatedContext(OTHER_UID).storage();
+
+      await assertSucceeds(
+        uploadBytes(
+          ref(ownerStorage, `users/${CREATOR_UID}/vault/note.bin`),
+          new Uint8Array([1, 2, 3]),
+          {contentType: 'application/octet-stream'},
+        ),
+      );
+
+      await assertFails(
+        uploadBytes(
+          ref(otherStorage, `users/${CREATOR_UID}/vault/note.bin`),
+          new Uint8Array([4, 5, 6]),
+          {contentType: 'application/octet-stream'},
+        ),
+      );
+    });
+  });
+});

@@ -17,7 +17,6 @@
 
 import React, {createContext, useContext, useEffect, useState} from 'react';
 import {
-  AccessibilityInfo,
   Pressable,
   StyleSheet,
   Text,
@@ -38,6 +37,7 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
@@ -47,6 +47,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import {useAnimationGate} from '../ThreadAvatar/useAnimationGate';
 import {uiStore} from '../../store/UIStore';
 import {
   resolveSuprTheme,
@@ -73,35 +74,34 @@ export const SuprLightSweepSvg: React.FC<{
   const t = useSuprTheme();
   const sweep = useSharedValue(0);
   const pulse = useSharedValue(0.65);
+  const shouldAnimate = useAnimationGate();
 
   useEffect(() => {
-    let cancelled = false;
-    AccessibilityInfo.isReduceMotionEnabled?.()
-      .then(reduced => {
-        if (cancelled || reduced) {
-          sweep.value = 0.5;
-          pulse.value = 0.85;
-          return;
-        }
-        sweep.value = 0;
-        sweep.value = withTiming(1, {
-          duration: t.motion.durationSlow,
-          easing: Easing.bezier(0.22, 1, 0.36, 1),
-        });
-        pulse.value = withRepeat(
-          withSequence(
-            withTiming(1, {duration: 2400}),
-            withTiming(0.55, {duration: 2400}),
-          ),
-          -1,
-          true,
-        );
-      })
-      .catch(() => undefined);
+    if (!shouldAnimate) {
+      cancelAnimation(sweep);
+      cancelAnimation(pulse);
+      sweep.value = 0.5;
+      pulse.value = 0.85;
+      return;
+    }
+    sweep.value = 0;
+    sweep.value = withTiming(1, {
+      duration: t.motion.durationSlow,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+    });
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1, {duration: 2400}),
+        withTiming(0.55, {duration: 2400}),
+      ),
+      -1,
+      true,
+    );
     return () => {
-      cancelled = true;
+      cancelAnimation(sweep);
+      cancelAnimation(pulse);
     };
-  }, [triggerKey, pulse, sweep, t.motion.durationSlow]);
+  }, [triggerKey, pulse, shouldAnimate, sweep, t.motion.durationSlow]);
 
   const beamAnimatedStyle = useAnimatedStyle(() => ({
     opacity: pulse.value,
