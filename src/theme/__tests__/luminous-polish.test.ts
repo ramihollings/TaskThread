@@ -42,8 +42,8 @@ describe('luminous dark tokens', () => {
     expect(darkColors.surfaceContainerLowest).toBe('#121820');
   });
 
-  it('hairline border is white at 10%', () => {
-    expect(darkColors.border).toBe('rgba(255, 255, 255, 0.10)');
+  it('border is white at 42% for WCAG 2.2 non-text contrast', () => {
+    expect(darkColors.border).toBe('rgba(255, 255, 255, 0.42)');
   });
 
   it('accent is warm champagne', () => {
@@ -85,7 +85,7 @@ describe('warm light tokens', () => {
     expect(lightColors.text).toBe('#1B2028');
     expect(lightColors.textSecondary).toBe('rgba(38, 43, 51, 0.72)');
     expect(lightColors.onSurfaceVariant).toBe('#5A626D');
-    expect(lightColors.border).toBe('rgba(38, 43, 51, 0.05)');
+    expect(lightColors.border).toBe('rgba(38, 43, 51, 0.54)');
     expect(lightColors.mutedLight).toBe('#e5e3e1');
     expect(lightColors.secondaryDefault).toBe('#F0EBE4');
     expect(lightColors.menuBackground).toBe('#FFFDFA');
