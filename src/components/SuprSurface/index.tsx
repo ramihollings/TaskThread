@@ -24,6 +24,7 @@ import {
   View,
   type KeyboardTypeOptions,
   type StyleProp,
+  type TextStyle,
   type ViewStyle,
 } from 'react-native';
 import Svg, {
@@ -537,26 +538,36 @@ export const SuprInput: React.FC<{
   onChangeText: (text: string) => void;
   placeholder?: string;
   label?: string;
+  accessibilityLabel?: string;
   error?: string | null;
   secureTextEntry?: boolean;
   keyboardType?: KeyboardTypeOptions;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   maxLength?: number;
+  multiline?: boolean;
+  numberOfLines?: number;
+  editable?: boolean;
   onSubmitEditing?: () => void;
   style?: StyleProp<ViewStyle>;
+  inputStyle?: StyleProp<TextStyle>;
   testID?: string;
 }> = ({
   value,
   onChangeText,
   placeholder,
   label,
+  accessibilityLabel,
   error,
   secureTextEntry,
   keyboardType,
   autoCapitalize,
   maxLength,
+  multiline = false,
+  numberOfLines,
+  editable = true,
   onSubmitEditing,
   style,
+  inputStyle,
   testID,
 }) => {
   const t = useSuprTheme();
@@ -576,7 +587,7 @@ export const SuprInput: React.FC<{
       ) : null}
       <TextInput
         testID={testID}
-        accessibilityLabel={label ?? placeholder}
+        accessibilityLabel={accessibilityLabel ?? label ?? placeholder}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -585,23 +596,33 @@ export const SuprInput: React.FC<{
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
         maxLength={maxLength}
+        multiline={multiline}
+        numberOfLines={numberOfLines}
+        editable={editable}
         onSubmitEditing={onSubmitEditing}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={{
-          height: t.spacing[10],
-          paddingHorizontal: t.spacing[3],
-          borderRadius: t.radii.rounded,
-          borderWidth: t.borderWidth.thin,
-          borderColor: error
-            ? t.colors.danger
-            : focused
-              ? t.colors.brand
-              : t.colors.border,
-          backgroundColor: t.colors.surfaceRaised,
-          color: t.colors.text,
-          fontSize: t.typography.sizes.sm.fontSize,
-        }}
+        style={[
+          {
+            minHeight: multiline ? 120 : t.spacing[10],
+            height: multiline ? undefined : t.spacing[10],
+            paddingHorizontal: t.spacing[3],
+            paddingVertical: multiline ? t.spacing[3] : 0,
+            textAlignVertical: multiline ? 'top' : 'center',
+            borderRadius: t.radii.rounded,
+            borderWidth: t.borderWidth.thin,
+            borderColor: error
+              ? t.colors.danger
+              : focused
+                ? t.colors.brand
+                : t.colors.border,
+            backgroundColor: t.colors.surfaceRaised,
+            color: t.colors.text,
+            fontSize: t.typography.sizes.sm.fontSize,
+            opacity: editable ? 1 : 0.6,
+          },
+          inputStyle,
+        ]}
       />
       {error ? (
         <Text
