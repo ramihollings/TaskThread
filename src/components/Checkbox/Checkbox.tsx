@@ -31,6 +31,7 @@ export const Checkbox: React.FC<Props> = ({
     <TouchableOpacity
       onPress={onPress}
       disabled={disabled}
+      hitSlop={10}
       style={styles.container}
       testID={testID ?? 'checkbox'}>
       <View
