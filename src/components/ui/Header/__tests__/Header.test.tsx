@@ -6,10 +6,18 @@ import {Header} from '../Header';
 import {runSnapshotMatrix} from '../../__tests__/helpers/snapshotMatrix';
 
 describe('Header', () => {
-  it('defaults to testID=ui-header and accessibilityRole=header', () => {
-    const {getByTestId} = render(<Header title="Hello" />);
+  it('defaults to testID=ui-header and places accessibilityRole=header on title text', () => {
+    const {getByRole, getByTestId, getByText} = render(
+      <Header
+        title="Hello"
+        leading={<Text accessibilityRole="button">Back</Text>}
+        trailing={<Text accessibilityRole="button">Close</Text>}
+      />,
+    );
     const el = getByTestId('ui-header');
-    expect(el.props.accessibilityRole).toBe('header');
+    expect(el.props.accessibilityRole).toBeUndefined();
+    expect(getByText('Hello').props.accessibilityRole).toBe('header');
+    expect(getByRole('header', {name: 'Hello'})).toBeTruthy();
   });
 
   it('renders title and subtitle when both are provided', () => {

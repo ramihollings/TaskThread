@@ -865,7 +865,7 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                     </Text>
                     <Text
                       onPress={() => setSelectedId(item.id)}
-                      accessibilityRole="button"
+                      accessibilityRole="header"
                       style={{
                         color: supr.colors.text,
                         fontSize: supr.typography.sizes.lg.fontSize,
