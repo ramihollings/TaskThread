@@ -1,3 +1,4 @@
+import {AppState, AppStateStatus} from 'react-native';
 import {makeAutoObservable, runInAction} from 'mobx';
 import {isToday, isYesterday} from 'date-fns';
 import * as RNFS from '@dr.pogodin/react-native-fs';
@@ -157,8 +158,36 @@ class ChatSessionStore {
       loadSessionListPromise: false,
       pendingForcedLoadPromise: false,
     } as any);
+    this.setupAppStateListener();
     this.initialize();
   }
+
+  private appStateSubscription: ReturnType<
+    typeof AppState.addEventListener
+  > | null = null;
+
+  private setupAppStateListener(): void {
+    this.appStateSubscription = AppState.addEventListener(
+      'change',
+      this.handleAppStateChange,
+    );
+  }
+
+  handleAppStateChange = (nextAppState: AppStateStatus): void => {
+    if (nextAppState === 'background' || nextAppState === 'inactive') {
+      const target = this.activeStreamingTarget;
+      if (target) {
+        this.activeStreamingTarget = null;
+        this.flushAndPersistStreamingMessage(target.id, target.sessionId).catch(
+          error =>
+            console.error(
+              'Failed to persist streaming message on app background:',
+              error,
+            ),
+        );
+      }
+    }
+  };
 
   async initialize() {
     try {
@@ -794,6 +823,13 @@ class ChatSessionStore {
       }
     | null = null;
   private lastStreamingUpdateTime: number = 0;
+  /**
+   * Tracks the message currently receiving in-memory streaming updates
+   * that have not yet been persisted to SQLite. Cleared on structural
+   * boundary writes, explicit flush/persist, cancellation, or app
+   * backgrounding so a single background/inactive transition persists once.
+   */
+  private activeStreamingTarget: {id: string; sessionId: string} | null = null;
 
   /**
    * Schedule a throttled update through the shared throttle slot. The
@@ -838,7 +874,7 @@ class ChatSessionStore {
    * showing step 0's text duplicated under the talent block until the
    * follow-up step's first real token replaces it.
    */
-  private flushStreamingUpdate(): void {
+  flushStreamingUpdate(): void {
     if (this.streamingThrottleTimer) {
       clearTimeout(this.streamingThrottleTimer);
       this.streamingThrottleTimer = null;
@@ -846,6 +882,81 @@ class ChatSessionStore {
     if (this.pendingStreamingUpdate) {
       this.applyStreamingUpdate();
       this.lastStreamingUpdateTime = Date.now();
+    }
+  }
+
+  /**
+   * Cancel any pending throttled streaming timer and clear unpersisted
+   * streaming tracking for `id` (or any message if omitted) without
+   * applying the buffered update. Call before deleting an empty turn so
+   * a late timer cannot mutate removed state.
+   */
+  cancelStreamingUpdate(id?: string): void {
+    if (
+      this.pendingStreamingUpdate &&
+      (!id || this.pendingStreamingUpdate.id === id)
+    ) {
+      if (this.streamingThrottleTimer) {
+        clearTimeout(this.streamingThrottleTimer);
+        this.streamingThrottleTimer = null;
+      }
+      this.pendingStreamingUpdate = null;
+    } else if (!id && this.streamingThrottleTimer) {
+      clearTimeout(this.streamingThrottleTimer);
+      this.streamingThrottleTimer = null;
+    }
+    if (
+      this.activeStreamingTarget &&
+      (!id || this.activeStreamingTarget.id === id)
+    ) {
+      this.activeStreamingTarget = null;
+    }
+  }
+
+  /**
+   * Flush any buffered streaming update into MobX state and persist the
+   * message's current content (`steps` for `assistant_turn`, `text` for
+   * legacy `text`) to SQLite once.
+   */
+  async flushAndPersistStreamingMessage(
+    id: string,
+    sessionId: string,
+  ): Promise<void> {
+    this.flushStreamingUpdate();
+    if (this.activeStreamingTarget?.id === id) {
+      this.activeStreamingTarget = null;
+    }
+
+    const targetSessionId = sessionId || this.activeSessionId;
+    if (!targetSessionId) {
+      return;
+    }
+
+    const session = this.sessions.find(s => s.id === targetSessionId);
+    if (!session) {
+      return;
+    }
+
+    const message = session.messages.find(msg => msg.id === id);
+    if (!message) {
+      return;
+    }
+
+    try {
+      if (message.type === 'assistant_turn') {
+        const turn = message as MessageType.AssistantTurn;
+        await chatSessionRepository.updateMessage(id, {steps: turn.steps});
+      } else if (message.type === 'text') {
+        const textMsg = message as MessageType.Text;
+        await chatSessionRepository.updateMessage(id, {
+          text: textMsg.text,
+          ...(textMsg.metadata !== undefined
+            ? {metadata: textMsg.metadata}
+            : {}),
+        });
+      }
+    } catch (error) {
+      console.error('Failed to persist streaming update to DB:', error);
     }
   }
 
@@ -859,6 +970,7 @@ class ChatSessionStore {
     sessionId: string,
     update: MessageUpdate,
   ): void {
+    this.activeStreamingTarget = {id, sessionId};
     this.pendingStreamingUpdate = {
       kind: 'text',
       id,
@@ -879,6 +991,7 @@ class ChatSessionStore {
     sessionId: string,
     partial: Partial<AgentStep>,
   ): void {
+    this.activeStreamingTarget = {id, sessionId};
     this.pendingStreamingUpdate = {kind: 'step', id, sessionId, partial};
     this.scheduleStreamingUpdate();
   }
@@ -925,11 +1038,6 @@ class ChatSessionStore {
           };
         }
       });
-      chatSessionRepository
-        .updateMessage(pending.id, update)
-        .catch(error =>
-          console.error('Failed to persist streaming update to DB:', error),
-        );
       return;
     }
 
@@ -952,11 +1060,6 @@ class ChatSessionStore {
         ...partial,
       };
     });
-    chatSessionRepository
-      .updateMessage(pending.id, {steps: turn.steps})
-      .catch(error =>
-        console.error('Failed to persist streaming step update to DB:', error),
-      );
   }
 
   async updateMessage(
@@ -964,6 +1067,13 @@ class ChatSessionStore {
     sessionId: string,
     update: MessageUpdate,
   ): Promise<void> {
+    if (
+      this.activeStreamingTarget?.id === id &&
+      (('steps' in update && update.steps !== undefined) ||
+        ('text' in update && update.text !== undefined))
+    ) {
+      this.activeStreamingTarget = null;
+    }
     try {
       // Update in database
       await chatSessionRepository.updateMessage(id, update);
@@ -1027,6 +1137,9 @@ class ChatSessionStore {
     // step-0 write would land on the freshly pushed step-1 when the
     // timer fires.
     this.flushStreamingUpdate();
+    if (this.activeStreamingTarget?.id === id) {
+      this.activeStreamingTarget = null;
+    }
     const targetSessionId = sessionId || this.activeSessionId;
     if (!targetSessionId) {
       return;
@@ -1070,6 +1183,12 @@ class ChatSessionStore {
     sessionId: string,
     calls: AgentToolCall[],
   ): Promise<void> {
+    // Drain any pending throttled token update before replacing toolCalls
+    // so no buffered streaming text is overwritten or lost.
+    this.flushStreamingUpdate();
+    if (this.activeStreamingTarget?.id === id) {
+      this.activeStreamingTarget = null;
+    }
     const targetSessionId = sessionId || this.activeSessionId;
     if (!targetSessionId) {
       return;
@@ -1114,6 +1233,9 @@ class ChatSessionStore {
     sessionId: string,
     outcome: AgentToolOutcome,
   ): Promise<void> {
+    if (this.activeStreamingTarget?.id === id) {
+      this.activeStreamingTarget = null;
+    }
     const targetSessionId = sessionId || this.activeSessionId;
     if (!targetSessionId) {
       return;
@@ -1163,6 +1285,9 @@ class ChatSessionStore {
     // either (a) write to a stale array reference or (b) write to
     // whatever step happens to be lastIdx after this finalize completes.
     this.flushStreamingUpdate();
+    if (this.activeStreamingTarget?.id === id) {
+      this.activeStreamingTarget = null;
+    }
     const targetSessionId = sessionId || this.activeSessionId;
     if (!targetSessionId) {
       return;

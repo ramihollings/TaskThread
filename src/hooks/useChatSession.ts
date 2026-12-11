@@ -1201,6 +1201,11 @@ export const useChatSession = (
       // rows and does not clobber metadata.steps.
       let turnAbsorbedError = false;
       if (currentMessageInfo.current) {
+        // Drain any buffered streaming token into MobX state before checking
+        // hasPartialContent so partial content within the 30 ms throttle window
+        // is preserved and persisted on abort/error.
+        chatSessionStore.flushStreamingUpdate();
+
         const session = chatSessionStore.sessions.find(
           s => s.id === currentMessageInfo.current!.sessionId,
         );
@@ -1237,6 +1242,11 @@ export const useChatSession = (
             currentMessageInfo.current.id,
             currentMessageInfo.current.sessionId,
             {
+              ...(currentMsg?.type === 'assistant_turn'
+                ? {steps: (currentMsg as MessageType.AssistantTurn).steps}
+                : currentMsg?.type === 'text'
+                  ? {text: (currentMsg as MessageType.Text).text}
+                  : {}),
               metadata: {
                 interrupted: true,
                 copyable: true,
@@ -1270,6 +1280,9 @@ export const useChatSession = (
             turnAbsorbedError = true;
           }
           try {
+            chatSessionStore.cancelStreamingUpdate(
+              currentMessageInfo.current.id,
+            );
             await chatSessionRepository.deleteMessage(
               currentMessageInfo.current.id,
             );
