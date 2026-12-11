@@ -65,12 +65,20 @@ describe('ThreadAvatar', () => {
     expect(build).toHaveBeenCalledTimes(1);
     await act(async () => {});
   });
-  it('keeps small indicators static and starts only an eligible hero', async () => {
+  it('keeps small indicators static and animates avatars at 56dp and above', async () => {
     const {rerender} = render(<ThreadAvatar size={36} config={config} />);
     await act(async () => {});
     expect(Reanimated.useFrameCallback).not.toHaveBeenCalled();
     expect(AppState.addEventListener).not.toHaveBeenCalled();
     expect(active).not.toHaveBeenCalledWith(true);
+
+    rerender(<ThreadAvatar size={56} config={config} />);
+    await act(async () => {});
+    act(() => appState('active'));
+    expect(active).toHaveBeenLastCalledWith(true);
+
+    rerender(<ThreadAvatar size={56} config={config} paused />);
+    expect(active).toHaveBeenLastCalledWith(false);
 
     rerender(<ThreadAvatar size={168} config={config} />);
     await act(async () => {});

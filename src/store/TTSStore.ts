@@ -110,6 +110,8 @@ export class TTSStore {
 
   // Runtime playback state (discriminated union)
   playbackState: TTSPlaybackState = {mode: 'idle'};
+  /** Normalized speaking cadence amplitude in [0, 1] while playing or streaming. */
+  audioAmplitude: number = 0;
 
   // Persisted user preferences
   autoSpeakEnabled: boolean = false;
@@ -163,9 +165,17 @@ export class TTSStore {
   // Per-streaming-session state for stripping `<think>…</think>` markup.
   private streamStripper: ThinkingStripper | null = null;
   private streamPlaceholderEmitted: boolean = false;
+  private amplitudeTimer: ReturnType<typeof setInterval> | null = null;
+  private amplitudePhase: number = 0;
 
   constructor() {
-    makeAutoObservable(this, {}, {autoBind: true});
+    makeAutoObservable(
+      this,
+      {amplitudeTimer: false, amplitudePhase: false} as Parameters<
+        typeof makeAutoObservable
+      >[1],
+      {autoBind: true},
+    );
     makePersistable(this, {
       name: 'TTSStore',
       properties: [
@@ -384,6 +394,56 @@ export class TTSStore {
     return this.kittenDownloadState;
   }
 
+  private stopAmplitudeEnvelope() {
+    if (this.amplitudeTimer !== null) {
+      clearInterval(this.amplitudeTimer);
+      this.amplitudeTimer = null;
+    }
+    this.amplitudePhase = 0;
+    this.audioAmplitude = 0;
+  }
+
+  private startAmplitudeEnvelope() {
+    if (this.amplitudeTimer !== null) {
+      return;
+    }
+    this.amplitudePhase = 0;
+    this.audioAmplitude = 0.45;
+    const timer = setInterval(() => {
+      if (this.playbackState.mode === 'idle') {
+        runInAction(() => {
+          this.stopAmplitudeEnvelope();
+        });
+        return;
+      }
+      this.amplitudePhase = (this.amplitudePhase + 0.55) % (Math.PI * 20);
+      const p = this.amplitudePhase;
+      const sample = 0.5 + 0.24 * Math.sin(p) + 0.14 * Math.sin(p * 2.3 + 0.7);
+      const clamped = Math.max(0, Math.min(1, sample));
+      runInAction(() => {
+        this.audioAmplitude = clamped;
+      });
+    }, 90);
+    if (
+      typeof timer === 'object' &&
+      timer !== null &&
+      'unref' in timer &&
+      typeof timer.unref === 'function'
+    ) {
+      timer.unref();
+    }
+    this.amplitudeTimer = timer;
+  }
+
+  private setPlaybackState(next: TTSPlaybackState) {
+    this.playbackState = next;
+    if (next.mode === 'idle') {
+      this.stopAmplitudeEnvelope();
+    } else {
+      this.startAmplitudeEnvelope();
+    }
+  }
+
   /**
    * Stop any in-flight playback and reset state to idle.
    */
@@ -391,7 +451,7 @@ export class TTSStore {
     const state = this.playbackState;
     const voice = this.currentVoice;
     runInAction(() => {
-      this.playbackState = {mode: 'idle'};
+      this.setPlaybackState({mode: 'idle'});
     });
     this.streamStripper = null;
     this.streamPlaceholderEmitted = false;
@@ -439,7 +499,7 @@ export class TTSStore {
       : cleanText;
 
     runInAction(() => {
-      this.playbackState = {mode: 'playing', messageId};
+      this.setPlaybackState({mode: 'playing', messageId});
     });
 
     try {
@@ -460,7 +520,7 @@ export class TTSStore {
           this.playbackState.mode === 'playing' &&
           this.playbackState.messageId === messageId
         ) {
-          this.playbackState = {mode: 'idle'};
+          this.setPlaybackState({mode: 'idle'});
         }
       });
     }
@@ -484,7 +544,7 @@ export class TTSStore {
     const messageId = previewMessageId(voice);
     await this.stop();
     runInAction(() => {
-      this.playbackState = {mode: 'playing', messageId};
+      this.setPlaybackState({mode: 'playing', messageId});
     });
     try {
       const engine = getEngine(voice.engine);
@@ -504,7 +564,7 @@ export class TTSStore {
           this.playbackState.mode === 'playing' &&
           this.playbackState.messageId === messageId
         ) {
-          this.playbackState = {mode: 'idle'};
+          this.setPlaybackState({mode: 'idle'});
         }
       });
     }
@@ -555,7 +615,7 @@ export class TTSStore {
           })
         : engine.playStreaming(voice, stopDone);
     runInAction(() => {
-      this.playbackState = {mode: 'streaming', messageId, handle};
+      this.setPlaybackState({mode: 'streaming', messageId, handle});
     });
   }
 
@@ -626,7 +686,7 @@ export class TTSStore {
               this.playbackState.mode === 'streaming' &&
               this.playbackState.messageId === messageId
             ) {
-              this.playbackState = {mode: 'idle'};
+              this.setPlaybackState({mode: 'idle'});
               // Only reset stripper if this message still owns it —
               // a new message may have already set its own stripper.
               this.streamStripper = null;

@@ -492,6 +492,54 @@ describe('STTStore', () => {
     expect(store.state).toBe('idle');
     expect(store.error).toBeNull();
   });
+
+  it('publishes clamped audioAmplitude while listening and resets to 0 on stop, cancel, and error', async () => {
+    let emitAmplitude: ((amp: number) => void) | undefined;
+    const deps = makeDeps();
+    (deps.engine.startCapture as jest.Mock).mockImplementation(
+      async (_onAutoStop?: () => void, onAmplitude?: (amp: number) => void) => {
+        emitAmplitude = onAmplitude;
+      },
+    );
+    const store = new STTStore(deps);
+    await store.init();
+    expect(store.audioAmplitude).toBe(0);
+
+    // On-device capture: updates while listening and clamps values.
+    await store.startListening(rationale);
+    expect(store.state).toBe('listening');
+    emitAmplitude?.(0.65);
+    expect(store.audioAmplitude).toBe(0.65);
+    emitAmplitude?.(2.5);
+    expect(store.audioAmplitude).toBe(1);
+    emitAmplitude?.(-0.4);
+    expect(store.audioAmplitude).toBe(0);
+    emitAmplitude?.(Number.NaN);
+    expect(store.audioAmplitude).toBe(0);
+    emitAmplitude?.(0.42);
+    expect(store.audioAmplitude).toBe(0.42);
+
+    // Resets to 0 on stop and ignores late callbacks.
+    await store.stopListening();
+    expect(store.audioAmplitude).toBe(0);
+    emitAmplitude?.(0.9);
+    expect(store.audioAmplitude).toBe(0);
+
+    // Resets to 0 on cancel.
+    await store.startListening(rationale);
+    emitAmplitude?.(0.75);
+    expect(store.audioAmplitude).toBe(0.75);
+    await store.cancelListening();
+    expect(store.audioAmplitude).toBe(0);
+
+    // Resets to 0 on capture error.
+    (deps.engine.startCapture as jest.Mock).mockRejectedValueOnce(
+      new Error('mic failed'),
+    );
+    await store.startListening(rationale);
+    expect(store.state).toBe('error');
+    expect(store.audioAmplitude).toBe(0);
+  });
 });
 
 it('forces local voice even when cloud preference and consent were previously selected', async () => {
