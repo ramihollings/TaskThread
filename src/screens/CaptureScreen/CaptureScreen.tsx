@@ -1,17 +1,25 @@
 import React, {useEffect, useState} from 'react';
-import {Alert, AppState, Pressable, StyleSheet, View} from 'react-native';
-import {Button, ProgressBar, Text, TextInput} from 'react-native-paper';
+import {Alert, AppState, Pressable, StyleSheet, Text, View} from 'react-native';
 import {observer} from 'mobx-react';
 import {useIsFocused, useNavigation} from '@react-navigation/native';
 import {pick, types} from '@react-native-documents/picker';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 import {SpeechPackPicker} from './components/SpeechPackPicker';
 import {MeetingReviewPanel} from './components/MeetingReviewPanel';
 import {MeetingTaskPanel} from './components/MeetingTaskPanel';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
-import {MuseDotsOrbitalStage} from '../../components/ThreadPresenceDock';
-import {useTheme} from '../../hooks/useTheme';
+import {
+  SuprButton,
+  SuprCard,
+  SuprInput,
+  useSuprTheme,
+} from '../../components/SuprSurface';
+import {Sheet} from '../../components/Sheet';
+import {MuseSignalDots} from '../../components/ThreadPresenceDock';
 import {meetingStore, type MeetingStore} from '../../store/MeetingStore';
+import {sttStore} from '../../store/STTStore';
+import {SPEECH_PACKS, speechPack} from '../../services/stt/speechPacks';
 import {ROUTES} from '../../utils/navigationConstants';
 import type {MeetingRecord} from '../../services/meetings/meetingFiles';
 
@@ -28,15 +36,19 @@ export const CaptureScreen = observer(
     store?: MeetingStore;
     route?: {params?: {meetingId?: string}};
   }) => {
-    const theme = useTheme();
+    const supr = useSuprTheme();
     const navigation = useNavigation<any>();
     const isFocused = useIsFocused();
     const [now, setNow] = useState(Date.now());
     const [pickerError, setPickerError] = useState<string | null>(null);
+    const [speechSheetVisible, setSpeechSheetVisible] = useState(false);
     const isRecording = store.state === 'recording';
     const selected = store.selected;
     const target = store.summaryTarget;
     const hasText = Boolean(store.transcriptDraft.trim());
+    const activePack =
+      SPEECH_PACKS.find(item => item.id === sttStore.selectedPackId) ??
+      speechPack('tiny.en');
 
     useEffect(() => {
       void store.load();
@@ -209,74 +221,144 @@ export const CaptureScreen = observer(
                 ? 'Stopping and retaining recoverable audio…'
                 : store.state === 'requesting-permission'
                   ? 'Preparing the microphone…'
-                  : 'A place for spoken thoughts';
+                  : 'Ready to capture on this device';
+
+    const progressPercent = Math.max(
+      0,
+      Math.min(100, Math.round((store.progress || 0) * 100)),
+    );
+    const indeterminateProgress =
+      store.state === 'importing' ||
+      store.state === 'requesting-permission' ||
+      store.state === 'cancelling';
 
     return (
       <ThreadPage
         testID="capture-screen"
         eyebrow="YOUR PERSONAL THREAD"
         title="Capture"
-        description="Turn a conversation into something you can return to.">
-        <View style={styles.hero}>
-          <MuseDotsOrbitalStage
-            avatarSize={172}
-            aiState={
-              isRecording ? 'LISTENING' : store.isBusy ? 'THINKING' : 'IDLE'
-            }
-          />
-          <Text
-            accessibilityRole="header"
-            style={[
-              theme.typography.titleM,
-              styles.center,
-              {color: theme.colors.onBackground},
+        action={
+          <Pressable
+            testID="capture-speech-engine"
+            accessibilityRole="button"
+            accessibilityLabel="Open speech engine settings"
+            onPress={() => setSpeechSheetVisible(true)}
+            style={({pressed}) => [
+              styles.enginePill,
+              {
+                borderColor: pressed ? supr.colors.brand : supr.colors.border,
+                backgroundColor: pressed
+                  ? supr.colors.surfaceRaised
+                  : supr.colors.surface,
+                borderRadius: supr.radii.circular,
+                borderWidth: supr.borderWidth.thin,
+                paddingHorizontal: supr.spacing[3],
+                height: supr.spacing[8],
+                gap: supr.spacing[2],
+              },
             ]}>
-            {status}
-          </Text>
-          <Text
-            style={[
-              theme.typography.bodyM,
-              styles.center,
-              {color: theme.colors.textSecondary},
-            ]}>
-            Local Whisper turns spoken thoughts into editable text. Choose a
-            speech pack below; audio stays on your device.
-          </Text>
-          {store.isBusy && !isRecording ? (
-            <ProgressBar
-              testID="capture-progress"
-              indeterminate={
-                store.state === 'importing' ||
-                store.state === 'requesting-permission' ||
-                store.state === 'cancelling'
-              }
-              progress={store.progress}
-              style={styles.progress}
+            <View
+              style={[
+                styles.statusDot,
+                {
+                  backgroundColor:
+                    sttStore.modelState === 'ready'
+                      ? supr.colors.success
+                      : supr.colors.brand,
+                },
+              ]}
             />
-          ) : null}
-        </View>
+            <Text
+              numberOfLines={1}
+              style={{
+                color: supr.colors.text,
+                fontSize: supr.typography.sizes.xs.fontSize,
+                lineHeight: supr.typography.sizes.xs.lineHeight,
+                fontWeight: supr.typography.weights.semibold,
+              }}>
+              {`Speech engine · ${activePack.name}`}
+            </Text>
+            <Icon name="tune-variant" size={14} color={supr.colors.brand} />
+          </Pressable>
+        }>
+        {/* Compact Recording Status Bar & Primary Actions */}
+        <SuprCard style={{gap: supr.spacing[3]}}>
+          <View style={styles.statusRow}>
+            <MuseSignalDots
+              aiState={
+                isRecording ? 'LISTENING' : store.isBusy ? 'THINKING' : 'IDLE'
+              }
+            />
+            <View style={styles.statusCopy}>
+              <Text
+                accessibilityRole="header"
+                style={{
+                  color: supr.colors.text,
+                  fontSize: supr.typography.sizes.base.fontSize,
+                  lineHeight: supr.typography.sizes.base.lineHeight,
+                  fontWeight: supr.typography.weights.semibold,
+                }}>
+                {status}
+              </Text>
+              <Text
+                numberOfLines={2}
+                style={{
+                  color: supr.colors.textMuted,
+                  fontSize: supr.typography.sizes.xs.fontSize,
+                  lineHeight: supr.typography.sizes.xs.lineHeight,
+                }}>
+                Keep the app open while recording (up to 60 min). Audio stays on
+                your device.
+              </Text>
+            </View>
+          </View>
 
-        <ThreadSection
-          title={
-            isRecording
-              ? 'Your meeting is recording'
-              : 'Bring a meeting into Thread'
-          }
-          description="Keep the app open. Recording stops when you leave the foreground. Up to 60 minutes; imports up to 256 MiB.">
+          {store.isBusy && !isRecording ? (
+            <View
+              testID="capture-progress"
+              style={[
+                styles.progressTrack,
+                {backgroundColor: supr.colors.surfaceRaised},
+              ]}>
+              <View
+                style={[
+                  styles.progressFill,
+                  {
+                    backgroundColor: supr.colors.brand,
+                    width: indeterminateProgress
+                      ? '45%'
+                      : `${progressPercent}%`,
+                  },
+                ]}
+              />
+            </View>
+          ) : null}
+
           <View style={styles.actions}>
             {isRecording ? (
               <>
-                <Button
+                <SuprButton
                   testID="capture-stop-recording"
-                  icon="stop"
-                  mode="contained"
+                  variant="primary"
+                  size="md"
+                  shape="pill"
+                  icon={
+                    <Icon
+                      name="stop"
+                      size={16}
+                      color={supr.colors.brandForeground}
+                    />
+                  }
                   onPress={() => {
                     void store.stopRecording();
                   }}>
                   Stop & transcribe
-                </Button>
-                <Button
+                </SuprButton>
+                <SuprButton
                   testID="capture-discard-recording"
+                  variant="danger"
+                  size="md"
+                  shape="pill"
                   onPress={() => {
                     Alert.alert(
                       'Discard this recording?',
@@ -294,129 +376,148 @@ export const CaptureScreen = observer(
                     );
                   }}>
                   Discard
-                </Button>
+                </SuprButton>
               </>
             ) : (
               <>
-                <Button
+                <SuprButton
                   testID="capture-record"
-                  icon="microphone"
-                  mode="contained"
+                  variant="primary"
+                  size="md"
+                  shape="pill"
                   disabled={store.isBusy}
+                  icon={
+                    <Icon
+                      name="microphone"
+                      size={16}
+                      color={supr.colors.brandForeground}
+                    />
+                  }
                   onPress={() =>
                     preserveDraft(() => {
                       void store.startRecording();
                     })
                   }>
                   Record a meeting
-                </Button>
-                <Button
+                </SuprButton>
+                <SuprButton
                   testID="capture-import"
-                  icon="file-music-outline"
-                  mode="outlined"
+                  variant="secondary"
+                  size="md"
+                  shape="pill"
                   disabled={store.isBusy}
+                  icon={
+                    <Icon
+                      name="file-music-outline"
+                      size={16}
+                      color={supr.colors.brand}
+                    />
+                  }
                   onPress={() =>
                     preserveDraft(() => {
                       void importAudio();
                     })
                   }>
                   Import audio
-                </Button>
+                </SuprButton>
               </>
             )}
             {store.isBusy && !isRecording ? (
-              <Button
+              <SuprButton
                 testID="capture-cancel"
+                variant="outline"
+                size="md"
+                shape="pill"
                 disabled={store.state === 'cancelling'}
                 onPress={() => {
                   void store.cancel();
                 }}>
                 Cancel
-              </Button>
+              </SuprButton>
             ) : null}
           </View>
-          <Text
-            style={[
-              theme.typography.bodyS,
-              {color: theme.colors.textSecondary},
-            ]}>
-            Import WAV, MP3, M4A or AAC. The selected speech pack downloads once
-            before transcription. Speaker identification and background
-            recording are not available.
-          </Text>
-        </ThreadSection>
-
-        <ThreadSection title="Your local speech engine">
-          <SpeechPackPicker disabled={store.isBusy} />
-        </ThreadSection>
+        </SuprCard>
 
         {store.error || pickerError ? (
           <ThreadSection title="Your capture needs attention">
             <Text
               testID="capture-error"
               accessibilityRole="alert"
-              style={{color: theme.colors.error}}>
+              style={{
+                color: supr.colors.danger,
+                fontSize: supr.typography.sizes.sm.fontSize,
+                lineHeight: supr.typography.sizes.sm.lineHeight,
+              }}>
               {pickerError ?? store.error}
             </Text>
             {selected &&
             (selected.audioPaths.length || selected.originalPath) ? (
-              <Button
+              <SuprButton
+                variant="secondary"
+                size="sm"
                 disabled={store.isBusy}
                 onPress={() => {
                   void store.retryTranscription();
                 }}>
                 Retry local transcription
-              </Button>
+              </SuprButton>
             ) : null}
           </ThreadSection>
         ) : null}
+
         {store.notice ? (
           <Text
             testID="capture-notice"
             accessibilityLiveRegion="polite"
-            style={[
-              theme.typography.bodyM,
-              {color: theme.colors.textSecondary},
-            ]}>
+            style={{
+              color: supr.colors.textMuted,
+              fontSize: supr.typography.sizes.sm.fontSize,
+              lineHeight: supr.typography.sizes.sm.lineHeight,
+            }}>
             {store.notice}
           </Text>
         ) : null}
 
+        {/* Active Transcript Workspace Immediately Below */}
         {selected ? (
           <ThreadSection
+            index={1}
             title={selected.title}
             description={`${duration(selected.durationMs)} · ${selected.transcriptPath ? 'Saved on this device' : 'Audio retained on this device'}`}
             trailing={
-              <Button
+              <SuprButton
+                variant="danger"
+                size="sm"
                 disabled={store.isBusy}
-                textColor={theme.colors.error}
                 onPress={() => deleteCapture(selected)}>
                 Delete
-              </Button>
+              </SuprButton>
             }>
-            <TextInput
+            <SuprInput
               testID="capture-transcript"
               label="Transcript"
               placeholder="Your local transcript will appear here. Review and correct it before saving."
               value={store.transcriptDraft}
               onChangeText={store.updateTranscript}
               multiline
-              disabled={store.isBusy}
-              mode="outlined"
-              style={styles.editor}
+              editable={!store.isBusy}
+              inputStyle={styles.editor}
             />
             <View style={styles.actions}>
-              <Button
+              <SuprButton
                 testID="capture-save"
-                mode="contained"
+                variant="primary"
+                size="sm"
                 disabled={!hasText || store.isBusy}
                 onPress={() => {
                   void store.saveTranscript();
                 }}>
                 {store.dirty ? 'Save edits to workspace' : 'Save to workspace'}
-              </Button>
-              <Button
+              </SuprButton>
+              <SuprButton
                 testID="capture-transcribe"
+                variant="secondary"
+                size="sm"
                 disabled={
                   store.isBusy ||
                   (!selected.audioPaths.length && !selected.originalPath)
@@ -427,62 +528,75 @@ export const CaptureScreen = observer(
                   })
                 }>
                 Transcribe again
-              </Button>
+              </SuprButton>
             </View>
             <View
               style={[
                 styles.summaryIntro,
-                {borderColor: theme.colors.dividerChampagne},
+                {borderColor: supr.colors.border},
               ]}>
               <Text
-                style={[
-                  theme.typography.titleM,
-                  {color: theme.colors.onSurface},
-                ]}>
+                style={{
+                  color: supr.colors.text,
+                  fontSize: supr.typography.sizes.base.fontSize,
+                  lineHeight: supr.typography.sizes.base.lineHeight,
+                  fontWeight: supr.typography.weights.semibold,
+                }}>
                 Find the useful parts
               </Text>
               <Text
-                style={[
-                  theme.typography.bodyS,
-                  {color: theme.colors.textSecondary},
-                ]}>
+                style={{
+                  color: supr.colors.textMuted,
+                  fontSize: supr.typography.sizes.xs.fontSize,
+                  lineHeight: supr.typography.sizes.xs.lineHeight,
+                }}>
                 {target
                   ? `Selected model: ${target.label}.`
                   : 'Choose and load a model in Library to generate a summary.'}{' '}
                 Summaries may miss details; review agreed owners and deadlines.
               </Text>
-              <Button
+              <SuprButton
                 testID="capture-summarize"
-                icon="text-box-outline"
-                mode="outlined"
+                variant="outline"
+                size="sm"
+                icon={
+                  <Icon
+                    name="text-box-outline"
+                    size={15}
+                    color={supr.colors.brand}
+                  />
+                }
                 disabled={!hasText || store.isBusy}
                 onPress={summarize}>
                 Summary & action items
-              </Button>
+              </SuprButton>
             </View>
             {store.summaryDraft ? (
-              <TextInput
+              <SuprInput
                 testID="capture-summary"
                 label="Summary & action items"
                 value={store.summaryDraft}
                 onChangeText={store.updateSummary}
                 multiline
-                disabled={store.isBusy}
-                mode="outlined"
-                style={styles.editor}
+                editable={!store.isBusy}
+                inputStyle={styles.editor}
               />
             ) : null}
             <View style={styles.actions}>
-              <Button
+              <SuprButton
                 testID="capture-memory"
+                variant="secondary"
+                size="sm"
                 disabled={!hasText || store.isBusy}
                 onPress={() => {
                   void store.saveToMemory();
                 }}>
                 Save to Memory
-              </Button>
-              <Button
+              </SuprButton>
+              <SuprButton
                 testID="capture-open-chat"
+                variant="outline"
+                size="sm"
                 disabled={!hasText || store.isBusy}
                 onPress={() => {
                   void store.openInChat().then(opened => {
@@ -492,13 +606,14 @@ export const CaptureScreen = observer(
                   });
                 }}>
                 Open text in chat
-              </Button>
+              </SuprButton>
             </View>
             <Text
-              style={[
-                theme.typography.bodyS,
-                {color: theme.colors.textSecondary},
-              ]}>
+              style={{
+                color: supr.colors.textMuted,
+                fontSize: supr.typography.sizes.xs.fontSize,
+                lineHeight: supr.typography.sizes.xs.lineHeight,
+              }}>
               These actions use your summary when present, otherwise the
               transcript. Memory follows your existing memory-sharing settings.
               Opening a chat adds text locally; it does not send a model
@@ -514,127 +629,191 @@ export const CaptureScreen = observer(
           </>
         ) : null}
 
+        {/* Capture History Immediately Below */}
         <ThreadSection
+          index={2}
           title="Capture history"
           description={`${store.meetings.length} of 100 captures · saved text and recoverable audio`}>
           {!store.meetings.length ? (
             <Text
-              style={[
-                theme.typography.bodyM,
-                {color: theme.colors.textSecondary},
-              ]}>
+              style={{
+                color: supr.colors.textMuted,
+                fontSize: supr.typography.sizes.sm.fontSize,
+                lineHeight: supr.typography.sizes.sm.lineHeight,
+              }}>
               Your saved transcripts and retained recordings will live here.
             </Text>
           ) : (
-            store.meetings.map(capture => (
-              <Pressable
-                key={capture.id}
-                testID={`capture-history-${capture.id}`}
-                accessibilityRole="button"
-                accessibilityLabel={`Open ${capture.title}`}
-                accessibilityState={{
-                  selected: capture.id === selected?.id,
-                  disabled: store.isBusy,
-                }}
-                disabled={store.isBusy}
-                onPress={() =>
-                  preserveDraft(() => {
-                    void store.select(capture.id);
-                  })
-                }
-                style={[
-                  styles.historyItem,
-                  {
-                    borderColor:
-                      capture.id === selected?.id
-                        ? theme.colors.champagne
-                        : theme.colors.dividerChampagne,
-                  },
-                ]}>
-                <View
+            store.meetings.map(capture => {
+              const isSelected = capture.id === selected?.id;
+              return (
+                <Pressable
+                  key={capture.id}
+                  testID={`capture-history-${capture.id}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${capture.title}`}
+                  accessibilityState={{
+                    selected: isSelected,
+                    disabled: store.isBusy,
+                  }}
+                  disabled={store.isBusy}
+                  onPress={() =>
+                    preserveDraft(() => {
+                      void store.select(capture.id);
+                    })
+                  }
                   style={[
-                    styles.historyDot,
-                    {backgroundColor: theme.colors.champagne},
-                  ]}
-                />
-                <View style={styles.historyCopy}>
-                  <Text
+                    styles.historyItem,
+                    {
+                      backgroundColor: isSelected
+                        ? supr.colors.surfaceRaised
+                        : supr.colors.surface,
+                      borderColor: isSelected
+                        ? supr.colors.brand
+                        : supr.colors.border,
+                      borderRadius: supr.radii.rounded,
+                    },
+                  ]}>
+                  <View
                     style={[
-                      theme.typography.titleS,
-                      {color: theme.colors.onSurface},
-                    ]}>
-                    {capture.title}
-                  </Text>
-                  <Text
-                    style={[
-                      theme.typography.bodyS,
-                      {color: theme.colors.textSecondary},
-                    ]}>
-                    {new Date(capture.createdAt).toLocaleDateString()} ·{' '}
-                    {duration(capture.durationMs)} ·{' '}
-                    {capture.transcriptPath
-                      ? 'Transcript saved'
-                      : 'Audio to review'}
-                  </Text>
-                </View>
-              </Pressable>
-            ))
+                      styles.historyDot,
+                      {
+                        backgroundColor: isSelected
+                          ? supr.colors.brand
+                          : supr.colors.borderStrong,
+                      },
+                    ]}
+                  />
+                  <View style={styles.historyCopy}>
+                    <Text
+                      style={{
+                        color: supr.colors.text,
+                        fontSize: supr.typography.sizes.sm.fontSize,
+                        lineHeight: supr.typography.sizes.sm.lineHeight,
+                        fontWeight: supr.typography.weights.semibold,
+                      }}>
+                      {capture.title}
+                    </Text>
+                    <Text
+                      style={{
+                        color: supr.colors.textMuted,
+                        fontSize: supr.typography.sizes.xs.fontSize,
+                        lineHeight: supr.typography.sizes.xs.lineHeight,
+                      }}>
+                      {new Date(capture.createdAt).toLocaleDateString()} ·{' '}
+                      {duration(capture.durationMs)} ·{' '}
+                      {capture.transcriptPath
+                        ? 'Transcript saved'
+                        : 'Audio to review'}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })
           )}
         </ThreadSection>
 
         <ThreadSection
+          index={3}
           title="Just a quick thought?"
           description="Dictate into a chat, edit the words, then send when you are ready.">
-          <Button
-            disabled={store.isBusy}
-            icon="waveform"
-            mode="contained-tonal"
-            onPress={() => navigation.navigate(ROUTES.VOICE_CONVERSATION)}>
-            Talk to Thread
-          </Button>
-          <Button
-            testID="capture-dictation"
-            icon="message-text-outline"
-            disabled={store.isBusy}
-            onPress={() => navigation.navigate(ROUTES.CHAT)}>
-            Open chat dictation
-          </Button>
+          <View style={styles.actions}>
+            <SuprButton
+              variant="secondary"
+              size="sm"
+              disabled={store.isBusy}
+              icon={
+                <Icon name="waveform" size={16} color={supr.colors.brand} />
+              }
+              onPress={() => navigation.navigate(ROUTES.VOICE_CONVERSATION)}>
+              Talk to Thread
+            </SuprButton>
+            <SuprButton
+              testID="capture-dictation"
+              variant="outline"
+              size="sm"
+              icon={
+                <Icon
+                  name="message-text-outline"
+                  size={16}
+                  color={supr.colors.text}
+                />
+              }
+              disabled={store.isBusy}
+              onPress={() => navigation.navigate(ROUTES.CHAT)}>
+              Open chat dictation
+            </SuprButton>
+          </View>
         </ThreadSection>
+
+        {/* Speech Engine Bottom Sheet */}
+        <Sheet
+          isVisible={speechSheetVisible}
+          onClose={() => setSpeechSheetVisible(false)}
+          title="Speech engine"
+          snapPoints={['65%', '88%']}>
+          {speechSheetVisible ? (
+            <Sheet.ScrollView contentContainerStyle={styles.sheetContent}>
+              <SpeechPackPicker disabled={store.isBusy} />
+            </Sheet.ScrollView>
+          ) : null}
+        </Sheet>
       </ThreadPage>
     );
   },
 );
 
 const styles = StyleSheet.create({
-  hero: {
+  enginePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    maxWidth: 240,
+  },
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 9999,
+  },
+  statusRow: {
+    flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingBottom: 16,
-    paddingHorizontal: 12,
   },
-  center: {textAlign: 'center', maxWidth: 520},
-  progress: {width: 220, maxWidth: '100%', height: 4, borderRadius: 2},
+  statusCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  progressTrack: {
+    width: '100%',
+    height: 4,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: 4,
+    borderRadius: 2,
+  },
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
   },
-  editor: {minHeight: 160, maxHeight: 440},
+  editor: {minHeight: 140, maxHeight: 400},
   summaryIntro: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 20,
-    gap: 12,
+    paddingTop: 16,
+    gap: 10,
   },
   historyItem: {
-    minHeight: 72,
+    minHeight: 64,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    padding: 16,
+    padding: 12,
     borderWidth: 1,
-    borderRadius: 18,
   },
-  historyCopy: {flex: 1, gap: 6},
+  historyCopy: {flex: 1, gap: 4},
   historyDot: {height: 7, width: 7, borderRadius: 4},
+  sheetContent: {paddingHorizontal: 16, paddingBottom: 32},
 });

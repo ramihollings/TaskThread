@@ -76,8 +76,8 @@ export const SkillsDisplay: React.FC<SkillsDisplayProps> = ({
         skill.labelKey as keyof typeof l10n.models.modelCapabilities
       ] || skill.labelKey;
 
-    const skillContent = (
-      <View style={[styles.skillItem, skill.isSpecial && styles.specialSkill]}>
+    const skillBadgeContent = (
+      <>
         {(skill.icon || iconName) && (
           <IconButton
             icon={(iconName || skill.icon) as string}
@@ -94,12 +94,32 @@ export const SkillsDisplay: React.FC<SkillsDisplayProps> = ({
           ]}>
           {label}
         </Text>
+      </>
+    );
+
+    return (
+      <View
+        key={skill.key}
+        style={[styles.skillItem, skill.isSpecial && styles.specialSkill]}>
+        {isClickable ? (
+          <TouchableOpacity
+            testID="vision-skill-touchable"
+            onPress={onVisionPress}
+            style={styles.skillTouchable}
+            hitSlop={{top: 6, bottom: 6, left: 2, right: 2}}
+            activeOpacity={0.7}>
+            {skillBadgeContent}
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.skillBadge}>{skillBadgeContent}</View>
+        )}
         {/* Show warning badge for vision skill when projection model is missing */}
         {showWarning && (
           <TouchableOpacity
             testID="projection-warning-badge"
             onPress={onProjectionWarningPress}
             style={styles.warningBadge}
+            hitSlop={{top: 6, bottom: 6, left: 2, right: 2}}
             activeOpacity={0.7}>
             <View style={styles.warningContent}>
               <IconButton
@@ -116,20 +136,6 @@ export const SkillsDisplay: React.FC<SkillsDisplayProps> = ({
         )}
       </View>
     );
-
-    if (isClickable) {
-      return (
-        <TouchableOpacity
-          testID="vision-skill-touchable"
-          key={skill.key}
-          onPress={onVisionPress}
-          activeOpacity={0.7}>
-          {skillContent}
-        </TouchableOpacity>
-      );
-    }
-
-    return <View key={skill.key}>{skillContent}</View>;
   };
 
   const renderSkillsText = () => {
