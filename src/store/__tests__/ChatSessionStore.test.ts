@@ -11,6 +11,7 @@ import {waitFor} from '@testing-library/react-native';
 
 // Make the repository methods mockable
 jest.spyOn(chatSessionRepository, 'getAllSessions');
+jest.spyOn(chatSessionRepository, 'getAllSessionsWithSettings');
 jest.spyOn(chatSessionRepository, 'getSessionById');
 jest.spyOn(chatSessionRepository, 'getSessionMetadataWithSettings');
 jest.spyOn(chatSessionRepository, 'createSession');
@@ -77,48 +78,337 @@ describe('chatSessionStore', () => {
         id: '1',
         title: 'Session 1',
         date: new Date().toISOString(),
+        activePalId: 'pal-1',
+        settingsSource: 'custom',
+        pinned: true,
       };
 
+      const expectedSettings = {
+        ...defaultCompletionSettings,
+        temperature: 0.7,
+      };
       const mockCompletionSettings = {
-        getSettings: () => ({
-          ...defaultCompletionSettings,
-          temperature: 0.7,
-        }),
+        getSettings: () => expectedSettings,
       };
 
-      const mockSessionData = {
-        session: mockSession,
-        completionSettings: mockCompletionSettings,
-      };
-
-      (chatSessionRepository.getAllSessions as jest.Mock).mockResolvedValue([
-        mockSession,
-      ]);
       (
-        chatSessionRepository.getSessionMetadataWithSettings as jest.Mock
-      ).mockResolvedValue(mockSessionData);
+        chatSessionRepository.getAllSessionsWithSettings as jest.Mock
+      ).mockResolvedValue([
+        {
+          session: mockSession,
+          completionSettings: mockCompletionSettings,
+        },
+      ]);
 
       await chatSessionStore.loadSessionList();
 
-      expect(chatSessionStore.sessions.length).toBe(1);
-      expect(chatSessionStore.sessions[0].title).toBe('Session 1');
-      expect(chatSessionStore.sessions[0].messages).toEqual([]);
-      expect(chatSessionStore.sessions[0].messagesLoaded).toBe(false);
-      expect(chatSessionRepository.getAllSessions).toHaveBeenCalled();
+      expect(chatSessionStore.sessions).toEqual([
+        {
+          id: '1',
+          title: 'Session 1',
+          date: mockSession.date,
+          messages: [],
+          completionSettings: expectedSettings,
+          activePalId: 'pal-1',
+          settingsSource: 'custom',
+          pinned: true,
+          messagesLoaded: false,
+        },
+      ]);
+      expect(
+        chatSessionRepository.getAllSessionsWithSettings,
+      ).toHaveBeenCalledTimes(1);
       expect(
         chatSessionRepository.getSessionMetadataWithSettings,
-      ).toHaveBeenCalledWith('1');
+      ).not.toHaveBeenCalled();
+    });
+
+    it('falls back to defaultCompletionSettings and warns when completionSettings is missing', async () => {
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const mockSession = {
+        id: 'missing-settings',
+        title: 'Session without settings',
+        date: new Date().toISOString(),
+      };
+
+      (
+        chatSessionRepository.getAllSessionsWithSettings as jest.Mock
+      ).mockResolvedValue([
+        {
+          session: mockSession,
+          completionSettings: null,
+        },
+      ]);
+
+      await chatSessionStore.loadSessionList();
+
+      expect(chatSessionStore.sessions).toEqual([
+        {
+          id: 'missing-settings',
+          title: 'Session without settings',
+          date: mockSession.date,
+          messages: [],
+          completionSettings: defaultCompletionSettings,
+          activePalId: undefined,
+          settingsSource: 'pal',
+          pinned: false,
+          messagesLoaded: false,
+        },
+      ]);
+      expect(warnSpy).toHaveBeenCalledWith(
+        'No completion settings found for session missing-settings, using defaults',
+      );
+      warnSpy.mockRestore();
     });
 
     it('handles database error gracefully', async () => {
-      (chatSessionRepository.getAllSessions as jest.Mock).mockRejectedValue(
-        new Error('Database error'),
-      );
+      (
+        chatSessionRepository.getAllSessionsWithSettings as jest.Mock
+      ).mockRejectedValue(new Error('Database error'));
 
       await chatSessionStore.loadSessionList();
 
       expect(chatSessionStore.sessions).toEqual([]);
-      expect(chatSessionRepository.getAllSessions).toHaveBeenCalled();
+      expect(
+        chatSessionRepository.getAllSessionsWithSettings,
+      ).toHaveBeenCalledTimes(1);
+    });
+
+    it('coalesces three concurrent loadSessionList calls into a single repository load', async () => {
+      let resolveLoad!: (value: any[]) => void;
+      (
+        chatSessionRepository.getAllSessionsWithSettings as jest.Mock
+      ).mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveLoad = resolve;
+          }),
+      );
+
+      const p1 = chatSessionStore.loadSessionList();
+      const p2 = chatSessionStore.loadSessionList();
+      const p3 = chatSessionStore.loadSessionList();
+
+      expect(
+        chatSessionRepository.getAllSessionsWithSettings,
+      ).toHaveBeenCalledTimes(1);
+
+      const session = {
+        id: 'shared-1',
+        title: 'Shared Session',
+        date: new Date().toISOString(),
+      };
+      resolveLoad([
+        {
+          session,
+          completionSettings: {getSettings: () => defaultCompletionSettings},
+        },
+      ]);
+
+      await Promise.all([p1, p2, p3]);
+
+      expect(
+        chatSessionRepository.getAllSessionsWithSettings,
+      ).toHaveBeenCalledTimes(1);
+      expect(chatSessionStore.sessions).toHaveLength(1);
+      expect(chatSessionStore.sessions[0].id).toBe('shared-1');
+    });
+
+    it('runs one follow-up refresh when loadSessionList({force: true}) is called during an in-flight load', async () => {
+      let resolveFirst!: (value: any[]) => void;
+      let resolveSecond!: (value: any[]) => void;
+
+      (chatSessionRepository.getAllSessionsWithSettings as jest.Mock)
+        .mockImplementationOnce(
+          () =>
+            new Promise(resolve => {
+              resolveFirst = resolve;
+            }),
+        )
+        .mockImplementationOnce(
+          () =>
+            new Promise(resolve => {
+              resolveSecond = resolve;
+            }),
+        );
+
+      const initialLoad = chatSessionStore.loadSessionList();
+      const forcedLoad = chatSessionStore.loadSessionList({force: true});
+      const secondForcedLoad = chatSessionStore.loadSessionList({force: true});
+
+      expect(
+        chatSessionRepository.getAllSessionsWithSettings,
+      ).toHaveBeenCalledTimes(1);
+
+      resolveFirst([
+        {
+          session: {
+            id: 'old-1',
+            title: 'Old Session',
+            date: new Date().toISOString(),
+          },
+          completionSettings: {getSettings: () => defaultCompletionSettings},
+        },
+      ]);
+
+      await initialLoad;
+      await waitFor(() => {
+        expect(
+          chatSessionRepository.getAllSessionsWithSettings,
+        ).toHaveBeenCalledTimes(2);
+      });
+
+      resolveSecond([
+        {
+          session: {
+            id: 'old-1',
+            title: 'Old Session',
+            date: new Date().toISOString(),
+          },
+          completionSettings: {getSettings: () => defaultCompletionSettings},
+        },
+        {
+          session: {
+            id: 'imported-2',
+            title: 'Imported Session',
+            date: new Date().toISOString(),
+          },
+          completionSettings: {getSettings: () => defaultCompletionSettings},
+        },
+      ]);
+
+      await Promise.all([forcedLoad, secondForcedLoad]);
+
+      expect(
+        chatSessionRepository.getAllSessionsWithSettings,
+      ).toHaveBeenCalledTimes(2);
+      expect(chatSessionStore.sessions.map(s => s.id)).toEqual([
+        'old-1',
+        'imported-2',
+      ]);
+    });
+
+    it('benchmark: loads 100 sessions in 2 WatermelonDB queries (0 find calls) and deduplicates 3 cold-start triggers', async () => {
+      const {database} = require('../../database');
+      const {chatSessionRepository: realChatSessionRepository} =
+        jest.requireActual('../../repositories/ChatSessionRepository');
+
+      const sessionCount = 100;
+      const storedSessions = Array.from({length: sessionCount}, (_, index) => ({
+        id: `session-${index}`,
+        title: `Session ${index}`,
+        date: new Date(2026, 0, 1, 0, index).toISOString(),
+        activePalId: index % 3 === 0 ? `pal-${index}` : undefined,
+        settingsSource: index % 2 === 0 ? 'pal' : 'custom',
+        pinned: index < 3,
+      }));
+      const storedSettings = storedSessions.map((session, index) => ({
+        id: `setting-${index}`,
+        sessionId: session.id,
+        getSettings: () => ({
+          ...defaultCompletionSettings,
+          temperature: Number((0.5 + index * 0.001).toFixed(3)),
+        }),
+      }));
+
+      const makeDatabaseSpy = () => {
+        const counts = {
+          chatSessionsFetch: 0,
+          completionSettingsFetch: 0,
+          findCalls: 0,
+        };
+        const spy = jest
+          .spyOn(database.collections, 'get')
+          .mockImplementation((tableName: unknown) => {
+            if (tableName === 'chat_sessions') {
+              return {
+                query: jest.fn(() => ({
+                  fetch: jest.fn(async () => {
+                    counts.chatSessionsFetch += 1;
+                    return storedSessions;
+                  }),
+                })),
+                find: jest.fn(async (id: string) => {
+                  counts.findCalls += 1;
+                  return storedSessions.find(s => s.id === id);
+                }),
+              };
+            }
+            if (tableName === 'completion_settings') {
+              return {
+                query: jest.fn(() => ({
+                  fetch: jest.fn(async () => {
+                    counts.completionSettingsFetch += 1;
+                    return storedSettings;
+                  }),
+                })),
+                find: jest.fn(async () => {
+                  counts.findCalls += 1;
+                  return null;
+                }),
+              };
+            }
+            throw new Error(`Unexpected collection: ${String(tableName)}`);
+          });
+        return {counts, spy};
+      };
+
+      // Before: legacy 1 + 2N waterfall on 100 sessions = 201 DB calls
+      const before = makeDatabaseSpy();
+      const legacySessions = await realChatSessionRepository.getAllSessions();
+      for (const session of legacySessions) {
+        await realChatSessionRepository.getSessionMetadataWithSettings(
+          session.id,
+        );
+      }
+      const beforeTotalQueries =
+        before.counts.chatSessionsFetch +
+        before.counts.completionSettingsFetch +
+        before.counts.findCalls;
+      before.spy.mockRestore();
+      expect(beforeTotalQueries).toBe(201);
+
+      // After: store.loadSessionList() delegated to realChatSessionRepository
+      const afterSingle = makeDatabaseSpy();
+      (
+        chatSessionRepository.getAllSessionsWithSettings as jest.Mock
+      ).mockImplementation(() =>
+        realChatSessionRepository.getAllSessionsWithSettings(),
+      );
+
+      await chatSessionStore.loadSessionList();
+
+      expect(afterSingle.counts.chatSessionsFetch).toBe(1);
+      expect(afterSingle.counts.completionSettingsFetch).toBe(1);
+      expect(afterSingle.counts.findCalls).toBe(0);
+      expect(chatSessionStore.sessions).toHaveLength(sessionCount);
+      expect(chatSessionStore.sessions[0]).toEqual({
+        id: 'session-0',
+        title: 'Session 0',
+        date: storedSessions[0].date,
+        messages: [],
+        completionSettings: storedSettings[0].getSettings(),
+        activePalId: 'pal-0',
+        settingsSource: 'pal',
+        pinned: true,
+        messagesLoaded: false,
+      });
+      afterSingle.spy.mockRestore();
+
+      // Three concurrent cold-start triggers execute only 2 total DB queries
+      const afterConcurrent = makeDatabaseSpy();
+      chatSessionStore.sessions = [];
+      await Promise.all([
+        chatSessionStore.loadSessionList(),
+        chatSessionStore.loadSessionList(),
+        chatSessionStore.loadSessionList(),
+      ]);
+
+      expect(afterConcurrent.counts.chatSessionsFetch).toBe(1);
+      expect(afterConcurrent.counts.completionSettingsFetch).toBe(1);
+      expect(afterConcurrent.counts.findCalls).toBe(0);
+      expect(chatSessionStore.sessions).toHaveLength(sessionCount);
+      afterConcurrent.spy.mockRestore();
     });
   });
 
@@ -2578,15 +2868,14 @@ describe('chatSessionStore', () => {
           date: new Date().toISOString(),
           pinned,
         };
-        (chatSessionRepository.getAllSessions as jest.Mock).mockResolvedValue([
-          session,
-        ]);
         (
-          chatSessionRepository.getSessionMetadataWithSettings as jest.Mock
-        ).mockResolvedValue({
-          session,
-          completionSettings: {getSettings: () => defaultCompletionSettings},
-        });
+          chatSessionRepository.getAllSessionsWithSettings as jest.Mock
+        ).mockResolvedValue([
+          {
+            session,
+            completionSettings: {getSettings: () => defaultCompletionSettings},
+          },
+        ]);
 
         await chatSessionStore.loadSessionList();
       };
