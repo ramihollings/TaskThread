@@ -5,6 +5,7 @@ import {useFormContext, Controller} from 'react-hook-form';
 
 import {useTheme} from '../../../hooks';
 import {L10nContext} from '../../../utils';
+import {t} from '../../../locales';
 import {TextInput} from '../../TextInput';
 import {SectionDivider} from '../SectionDivider';
 import type {PalFormData} from '../types';
@@ -31,6 +32,7 @@ export const GreetingSection = () => {
           render={({field: {onChange, value}}) => (
             <TextInput
               testID="form-field-greetingText"
+              accessibilityLabel={labels.textLabel}
               value={typeof value === 'string' ? value : ''}
               onChangeText={onChange}
               placeholder={labels.textPlaceholder}
@@ -56,6 +58,10 @@ export const GreetingSection = () => {
                       <View style={styles.promptInput}>
                         <TextInput
                           testID={`suggested-prompt-input-${idx}`}
+                          accessibilityLabel={t(
+                            l10n.accessibility.suggestedPromptInput,
+                            {index: String(idx + 1)},
+                          )}
                           value={typeof prompt === 'string' ? prompt : ''}
                           onChangeText={text =>
                             onChange([

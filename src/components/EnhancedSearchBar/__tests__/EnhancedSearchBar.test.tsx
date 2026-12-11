@@ -121,4 +121,41 @@ describe('EnhancedSearchBar', () => {
     // Should show the author filter value when active
     expect(getByText('test-author')).toBeTruthy();
   });
+
+  it('exposes accessible labels on search input and clear buttons', () => {
+    const onChangeText = jest.fn();
+    const onFiltersChange = jest.fn();
+    const {getByLabelText, getByRole} = render(
+      <EnhancedSearchBar
+        {...defaultProps}
+        value="llama"
+        onChangeText={onChangeText}
+        filters={{...defaultFilters, author: 'bartowski'}}
+        onFiltersChange={onFiltersChange}
+      />,
+      {
+        withBottomSheetProvider: true,
+      },
+    );
+
+    expect(
+      getByLabelText(l10n.en.models.search.searchPlaceholder),
+    ).toBeTruthy();
+
+    const clearSearchBtn = getByRole('button', {
+      name: l10n.en.accessibility.clearSearch,
+    });
+    expect(clearSearchBtn).toBeTruthy();
+    fireEvent.press(clearSearchBtn);
+    expect(onChangeText).toHaveBeenCalledWith('');
+
+    const clearAuthorBtn = getByRole('button', {
+      name: l10n.en.accessibility.clearAuthorFilter,
+    });
+    expect(clearAuthorBtn).toBeTruthy();
+    fireEvent.press(clearAuthorBtn);
+    expect(onFiltersChange).toHaveBeenCalledWith({
+      author: '',
+    });
+  });
 });

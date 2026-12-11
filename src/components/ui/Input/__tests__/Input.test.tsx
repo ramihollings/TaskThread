@@ -29,6 +29,24 @@ describe('Input', () => {
     expect(getByText('bad')).toBeTruthy();
     expect(queryByText('hint')).toBeNull();
   });
+
+  it('exposes label as accessibilityLabel by default and supports explicit override', () => {
+    const {getByLabelText, rerender} = render(<Input label="Context size" />);
+    expect(getByLabelText('Context size')).toBeTruthy();
+
+    rerender(
+      <Input label="Context size" accessibilityLabel="Custom context size" />,
+    );
+    expect(getByLabelText('Custom context size')).toBeTruthy();
+  });
+
+  it('warns in dev when rendered without label or accessibilityLabel', () => {
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const UnsafeInput = Input as React.ComponentType<Record<string, unknown>>;
+    render(<UnsafeInput />);
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[ui/Input]'));
+    warnSpy.mockRestore();
+  });
 });
 
 runSnapshotMatrix(

@@ -1412,6 +1412,31 @@ describe('SettingsScreen', () => {
     });
   });
 
+  it('exposes accessible switch roles, labels, hints, and context-size input label', () => {
+    const {getByRole, getByLabelText} = render(<SettingsScreen />, {
+      withSafeArea: true,
+      withNavigation: true,
+    });
+
+    const autoOffloadRow = getByRole('switch', {
+      name: l10n.en.settings.autoOffloadLoad,
+    });
+    expect(autoOffloadRow.props.accessibilityHint).toBe(
+      l10n.en.settings.autoOffloadLoadDescription,
+    );
+    expect(autoOffloadRow.props.accessibilityState).toEqual(
+      expect.objectContaining({checked: modelStore.useAutoRelease}),
+    );
+
+    const darkModeRow = getByRole('switch', {
+      name: l10n.en.settings.darkMode,
+    });
+    expect(darkModeRow).toBeTruthy();
+
+    const contextSizeInput = getByLabelText(l10n.en.settings.contextSize);
+    expect(contextSizeInput.props.testID).toBe('context-size-input');
+  });
+
   it('renders OpenCL docs link with 24x24 dp touch target, hitSlop, and opens URL on press', async () => {
     const originalOS = Platform.OS;
     const originalSettings = {...modelStore.contextInitParams};

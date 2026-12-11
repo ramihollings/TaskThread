@@ -43,6 +43,7 @@ export const DynamicTextField: React.FC<DynamicTextFieldProps> = ({
         render={({field: {onChange, value}}) => (
           <TextInput
             testID={`dynamic-field-${parameter.key}`}
+            accessibilityLabel={parameter.label}
             value={value || ''}
             onChangeText={onChange}
             error={!!error}

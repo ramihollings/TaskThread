@@ -17,6 +17,15 @@ export type SwitchProps = Omit<CommonDSProps, 'accessibilityRole'> & {
   onValueChange: (value: boolean) => void;
   /** Required — Switch has no visible label. */
   accessibilityLabel: string;
+  /**
+   * Optional testID forwarded directly to the underlying PaperSwitch
+   * (used by LabeledSwitchRow so existing switch testIDs keep working).
+   */
+  switchTestID?: string;
+  /** Optional platform a11y overrides when embedded inside LabeledSwitchRow. */
+  accessible?: boolean;
+  importantForAccessibility?: 'auto' | 'yes' | 'no' | 'no-hide-descendants';
+  accessibilityElementsHidden?: boolean;
 };
 
 /**
@@ -28,8 +37,12 @@ export type SwitchProps = Omit<CommonDSProps, 'accessibilityRole'> & {
  */
 export const Switch: React.FC<SwitchProps> = ({
   testID = 'ui-switch',
+  switchTestID,
   accessibilityLabel,
   accessibilityHint,
+  accessible,
+  importantForAccessibility,
+  accessibilityElementsHidden,
   style,
   disabled,
   variant: _variant = 'default',
@@ -40,12 +53,20 @@ export const Switch: React.FC<SwitchProps> = ({
   warnIfNoA11yLabel('Switch', undefined, accessibilityLabel);
   const styles = createStyles(theme);
   return (
-    <View testID={testID} style={[styles.root, style]}>
+    <View
+      testID={testID}
+      style={[styles.root, style]}
+      importantForAccessibility={importantForAccessibility}
+      accessibilityElementsHidden={accessibilityElementsHidden}>
       <PaperSwitch
+        testID={switchTestID}
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
         color={theme.colors.primary}
+        accessible={accessible}
+        importantForAccessibility={importantForAccessibility}
+        accessibilityElementsHidden={accessibilityElementsHidden}
         accessibilityLabel={accessibilityLabel}
         accessibilityHint={accessibilityHint}
       />

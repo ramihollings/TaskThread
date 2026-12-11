@@ -2,8 +2,9 @@ import React, {useEffect, useRef, useState, useContext} from 'react';
 import {TextInput as RNTextInput} from 'react-native';
 import {View, Keyboard} from 'react-native';
 
-import {Button, Text, Switch, Chip} from 'react-native-paper';
+import {Button, Text, Chip} from 'react-native-paper';
 import {ThreadSection} from '../../../components/ThreadScaffold';
+import {LabeledSwitchRow} from '../../../components/ui';
 
 import {Divider, TextInput} from '../../../components';
 
@@ -15,6 +16,7 @@ import {ChatTemplatePicker} from '../ChatTemplatePicker';
 import {ChatTemplateConfig} from '../../../utils/types';
 import {Sheet} from '../../../components/Sheet';
 import {L10nContext} from '../../../utils';
+import {t} from '../../../locales';
 import {CompletionParams} from '../../../utils/completionTypes';
 
 interface ModelSettingsProps {
@@ -95,16 +97,17 @@ export const ModelSettings: React.FC<ModelSettingsProps> = ({
     tokenName?: string,
   ) => (
     <View>
-      <View style={styles.switchContainer}>
-        <Text style={styles.switchLabel}>{label}</Text>
-        <Switch
-          testID={`${testID}-switch`}
-          value={isEnabled}
-          onValueChange={value => onChange(toggleName, value)}
-        />
-      </View>
+      <LabeledSwitchRow
+        testID={`${testID}-switch`}
+        label={label}
+        value={isEnabled}
+        onValueChange={value => onChange(toggleName, value)}
+        style={styles.switchContainer}
+        labelStyle={styles.switchLabel}
+      />
       {isEnabled && tokenName && (
         <TextInput
+          accessibilityLabel={t(l10n.accessibility.tokenInput, {label})}
           placeholder={`${label} Token`}
           value={token}
           onChangeText={text => onChange(tokenName, text)}
@@ -161,6 +164,7 @@ export const ModelSettings: React.FC<ModelSettingsProps> = ({
 
       {/* Input for new stop words */}
       <TextInput
+        accessibilityLabel={l10n.models.modelSettings.stopWords.label}
         value={newStopWord}
         placeholder={l10n.models.modelSettings.stopWords.placeholder}
         onChangeText={setNewStopWord}
@@ -188,6 +192,7 @@ export const ModelSettings: React.FC<ModelSettingsProps> = ({
           {l10n.models.modelCard.labels.modelName}
         </Text>
         <TextInput
+          accessibilityLabel={l10n.models.modelCard.labels.modelName}
           value={modelName}
           onChangeText={text => onModelNameChange(text)}
         />
@@ -275,6 +280,7 @@ export const ModelSettings: React.FC<ModelSettingsProps> = ({
           </ThreadSection>
           <TextInput
             ref={textInputRef}
+            accessibilityLabel={l10n.models.modelSettings.template.label}
             placeholder={l10n.models.modelSettings.template.placeholder}
             defaultValue={localChatTemplate}
             onChangeText={text => setLocalChatTemplate(text)}

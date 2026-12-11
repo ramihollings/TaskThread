@@ -75,6 +75,12 @@ module.exports = {
                 message:
                   "DS replacement available: import 'Surface' from 'src/components/ui' instead. Locked thin Paper set: Text, Button, IconButton, Portal, Provider.",
               },
+              {
+                name: 'react-native-paper',
+                importNames: ['Switch'],
+                message:
+                  "DS replacement available: import 'Switch' or 'LabeledSwitchRow' from 'src/components/ui' instead.",
+              },
             ],
             patterns: [
               {
@@ -93,6 +99,77 @@ module.exports = {
                   'Do not import from src/phoneAgent/ outside the phone-agent folder itself. Lane B is sideload-only (see src/phoneAgent/README.md).',
               },
             ],
+          },
+        ],
+      },
+    },
+    {
+      // Carve-out for the wrap-Paper DS Switch folder so it can wrap
+      // Paper's Switch while keeping Surface and internal-boundary bans active.
+      files: ['src/components/ui/Switch/**/*.{ts,tsx}'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            paths: [
+              {
+                name: 'react-native-paper',
+                importNames: ['Surface'],
+                message:
+                  "DS replacement available: import 'Surface' from 'src/components/ui' instead. Locked thin Paper set: Text, Button, IconButton, Portal, Provider.",
+              },
+            ],
+            patterns: [
+              {
+                group: ['**/__automation__', '**/__automation__/**'],
+                message:
+                  'Do not import from src/__automation__/ outside the automation folder itself. See src/__automation__/README.md.',
+              },
+              {
+                group: ['**/phoneAgent', '**/phoneAgent/**'],
+                message:
+                  'Do not import from src/phoneAgent/ outside the phone-agent folder itself. Lane B is sideload-only (see src/phoneAgent/README.md).',
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      // Accessibility guardrail: require explicit accessible names on
+      // IconButton, Switch, and TextInput JSX elements across production code.
+      files: ['src/**/*.tsx'],
+      excludedFiles: [
+        'src/__automation__/**',
+        'src/**/__tests__/**',
+        'src/**/__mocks__/**',
+      ],
+      rules: {
+        'no-restricted-syntax': [
+          'error',
+          {
+            selector:
+              "CallExpression[callee.property.name='setIsGeneratingToolCall']",
+            message:
+              'Imperative agent-status setters are banned. Drive agentUiState through agentStateReducer + chatSessionStore.setAgentUiState.',
+          },
+          {
+            selector:
+              "JSXOpeningElement[name.name=/^(IconButton|PaperIconButton|DSIconButton)$/]:not(:has(JSXAttribute[name.name='accessibilityLabel']))",
+            message:
+              'Interactive IconButton must specify a localized accessibilityLabel (or use a decorative non-interactive Icon hidden from assistive tech).',
+          },
+          {
+            selector:
+              "JSXOpeningElement[name.name=/^(Switch|PaperSwitch)$/]:not(:has(JSXAttribute[name.name='accessibilityLabel']))",
+            message:
+              'Switch must specify accessibilityLabel or use LabeledSwitchRow from src/components/ui.',
+          },
+          {
+            selector:
+              "JSXOpeningElement[name.name=/^(TextInput|PaperTextInput)$/]:not(:has(JSXAttribute[name.name='accessibilityLabel'])):not(:has(JSXAttribute[name.name='label']))",
+            message:
+              'TextInput must specify accessibilityLabel or label so screen readers announce the field name.',
           },
         ],
       },

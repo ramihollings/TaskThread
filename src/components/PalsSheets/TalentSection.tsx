@@ -1,6 +1,6 @@
 import React, {useContext, useMemo} from 'react';
 import {View} from 'react-native';
-import {Switch, Text} from 'react-native-paper';
+import {LabeledSwitchRow} from '../ui';
 import {observer} from 'mobx-react-lite';
 import {useFormContext, Controller} from 'react-hook-form';
 
@@ -39,29 +39,26 @@ export const TalentSection = observer(() => {
                 descriptions[engine.name as keyof typeof descriptions] ??
                 engine.toToolDefinition().function.description;
               return (
-                <View
+                <LabeledSwitchRow
                   key={engine.name}
+                  rowTestID={`talent-item-${engine.name}`}
+                  testID={`talent-switch-${engine.name}`}
+                  label={title}
+                  description={description}
+                  value={isEnabled}
+                  onValueChange={checked => {
+                    const current = value ?? [];
+                    onChange(
+                      checked
+                        ? [...current, engine.name]
+                        : current.filter((n: string) => n !== engine.name),
+                    );
+                  }}
                   style={styles.talentItem}
-                  testID={`talent-item-${engine.name}`}>
-                  <View style={styles.talentInfo}>
-                    <Text variant="bodyMedium">{title}</Text>
-                    <Text variant="bodySmall" style={styles.talentDescription}>
-                      {description}
-                    </Text>
-                  </View>
-                  <Switch
-                    testID={`talent-switch-${engine.name}`}
-                    value={isEnabled}
-                    onValueChange={checked => {
-                      const current = value ?? [];
-                      onChange(
-                        checked
-                          ? [...current, engine.name]
-                          : current.filter((n: string) => n !== engine.name),
-                      );
-                    }}
-                  />
-                </View>
+                  labelVariant="bodyMedium"
+                  descriptionVariant="bodySmall"
+                  descriptionStyle={styles.talentDescription}
+                />
               );
             })}
           </View>

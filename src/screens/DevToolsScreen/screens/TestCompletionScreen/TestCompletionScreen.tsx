@@ -13,11 +13,13 @@ import {
   Card,
   ActivityIndicator,
   Divider,
-  IconButton,
+  Icon,
   SegmentedButtons,
   RadioButton,
   TextInput,
 } from 'react-native-paper';
+import {IconButton} from '../../../../components/ui';
+import {L10nContext} from '../../../../utils';
 
 import {Menu} from '../../../../components';
 
@@ -179,6 +181,7 @@ export const TestCompletionScreen: React.FC = observer(() => {
   } | null>(null);
 
   const theme = useTheme();
+  const l10n = React.useContext(L10nContext);
   const styles = createStyles(theme);
 
   // Parsed n_predict, falling back to 200 for empty/invalid input.
@@ -1093,8 +1096,14 @@ export const TestCompletionScreen: React.FC = observer(() => {
           right={props =>
             result?.text ? (
               <IconButton
-                {...props}
-                icon="content-copy"
+                icon={
+                  <Icon
+                    source="content-copy"
+                    size={props.size ?? 24}
+                    color={theme.colors.onSurface}
+                  />
+                }
+                accessibilityLabel={l10n.accessibility.copyResult}
                 onPress={() => copyToClipboard(result.text)}
               />
             ) : null
@@ -1273,6 +1282,7 @@ export const TestCompletionScreen: React.FC = observer(() => {
                     <View style={styles.jinjaOption}>
                       <Text style={styles.optionLabel}>n_predict:</Text>
                       <TextInput
+                        accessibilityLabel={l10n.accessibility.nPredictInput}
                         mode="outlined"
                         dense
                         keyboardType="number-pad"
