@@ -373,7 +373,7 @@ export function getStateParams(aiState: ThreadAiState): ThreadStateParams {
     case 'LISTENING':
       return {rotationSpeed: 0.5, radiusScale: 1.035, dashSpeed: 0.8};
     case 'THINKING':
-      return {rotationSpeed: 1.6, radiusScale: 1, dashSpeed: 2.5};
+      return {rotationSpeed: 0.35, radiusScale: 1, dashSpeed: 0.5};
     case 'SPEAKING':
       return {rotationSpeed: 0.9, radiusScale: 1, dashSpeed: 1.2};
     case 'ERROR':
@@ -790,7 +790,7 @@ export function advanceThreadSoul(
   const curiosity =
     current.curiosity + (targetCuriosity - current.curiosity) * easeCuriosity;
   const cometSpeed = (34 + curiosity * 72 + pokePulse * 140) * speedScale;
-  const irisBase = aiState === 'THINKING' ? -64 : -18;
+  const irisBase = -18;
   const irisSpeed = (irisBase - curiosity * 28 - pokePulse * 95) * speedScale;
 
   const wiggleTilt =
