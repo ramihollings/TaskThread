@@ -754,7 +754,7 @@ export const projectsApi = onRequest(
         return;
       }
 
-      const sec = await verifyRequestSecurity(req, {requireAuth: isWrite});
+      const sec = await verifyRequestSecurity(req, {requireAuth: true});
       if (!checkRateLimit('projects', getCallerKey(req, sec.uid), 20)) {
         res.status(429).json({error: 'Rate limit exceeded'});
         return;
@@ -775,7 +775,23 @@ export const projectsApi = onRequest(
           res.status(404).json({error: 'Shared project not found'});
           return;
         }
-        res.status(200).json(snap.data());
+        const data = snap.data() ?? {};
+        const members = Array.isArray(data.memberIds)
+          ? data.memberIds.filter(
+              (memberId: unknown): memberId is string =>
+                typeof memberId === 'string' &&
+                memberId.trim().length > 0 &&
+                !memberId.trim().startsWith('@'),
+            )
+          : [];
+        if (
+          !sec.uid ||
+          (data.ownerId !== sec.uid && !members.includes(sec.uid))
+        ) {
+          res.status(403).json({error: 'Private Project access denied'});
+          return;
+        }
+        res.status(200).json(data);
         return;
       }
 
@@ -809,11 +825,29 @@ export const projectsApi = onRequest(
         return;
       }
 
+      const rawMemberIds = Array.isArray(payload.memberIds)
+        ? payload.memberIds
+        : [];
+      const memberIds = Array.from(
+        new Set([
+          sec.uid!,
+          ...rawMemberIds
+            .filter(
+              (memberId: unknown): memberId is string =>
+                typeof memberId === 'string' &&
+                memberId.trim().length > 0 &&
+                !memberId.trim().startsWith('@'),
+            )
+            .map((memberId: string) => memberId.trim()),
+        ]),
+      );
+
       const origin = getProjectHostingOrigin();
       const record = {
         ...payload,
         projectId: id,
         ownerId: sec.uid,
+        memberIds,
         updatedAt: Date.now(),
       };
       await docRef.set(record, {merge: true});

@@ -210,13 +210,18 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
         tasks: [],
         resources: [],
         collaboratorHandle: 'alex.dev',
+        collaboratorUid: 'uid_alex_dev',
       });
 
       expect(envelope.inviteUrl).toBe(
         'https://example-taskthread.web.app/p/proj-q4',
       );
-      expect(envelope.memberIds).toContain('@rami');
-      expect(envelope.memberIds).toContain('@alex.dev');
+      expect(envelope.memberIds).toContain(store.user.uid);
+      expect(envelope.memberIds).toContain('uid_alex_dev');
+      expect(envelope.memberIds).not.toContain('@rami');
+      expect(envelope.memberIds).not.toContain('@alex.dev');
+      expect(envelope.memberHandles).toContain('@rami');
+      expect(envelope.memberHandles).toContain('@alex.dev');
       expect(store.getSharedProject('proj-q4')?.inviteUrl).toBe(
         'https://example-taskthread.web.app/p/proj-q4',
       );

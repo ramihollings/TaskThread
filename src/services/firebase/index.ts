@@ -65,6 +65,7 @@ export interface SharedProjectEnvelope {
   inviteUrl: string;
   ownerId: string;
   memberIds: string[];
+  memberHandles?: string[];
   project: WorkspaceProject;
   tasks: WorkspaceTask[];
   resources: WorkspaceResource[];
@@ -391,6 +392,7 @@ export class FirebaseCloudClient {
   async syncSharedProject(input: {
     ownerId: string;
     memberIds: string[];
+    memberHandles?: string[];
     project: WorkspaceProject;
     tasks: WorkspaceTask[];
     resources: WorkspaceResource[];
@@ -403,6 +405,7 @@ export class FirebaseCloudClient {
       inviteUrl: `${cfg.hostingOrigin}/p/${encodeURIComponent(input.project.id)}`,
       ownerId: input.ownerId,
       memberIds: input.memberIds,
+      ...(input.memberHandles ? {memberHandles: input.memberHandles} : {}),
       project: input.project,
       tasks: input.tasks,
       resources: input.resources,

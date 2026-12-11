@@ -714,6 +714,7 @@ export class ThreadHubStore {
     tasks: WorkspaceTask[];
     resources: WorkspaceResource[];
     collaboratorHandle?: string;
+    collaboratorUid?: string;
   }): Promise<SharedProjectEnvelope> {
     await this.load();
     runInAction(() => {
@@ -722,10 +723,31 @@ export class ThreadHubStore {
     });
     try {
       const existing = this.sharedProjects[input.project.id];
+      const existingUids = (existing?.memberIds ?? []).filter(
+        id =>
+          typeof id === 'string' &&
+          id.trim().length > 0 &&
+          !id.trim().startsWith('@'),
+      );
+      const existingHandles = [
+        ...(existing?.memberHandles ?? []),
+        ...(existing?.memberIds ?? []).filter(
+          id => typeof id === 'string' && id.trim().startsWith('@'),
+        ),
+      ];
       const memberIds = Array.from(
         new Set([
+          this.user.uid,
+          ...existingUids,
+          ...(input.collaboratorUid?.trim()
+            ? [input.collaboratorUid.trim()]
+            : []),
+        ]),
+      );
+      const memberHandles = Array.from(
+        new Set([
           this.user.handle,
-          ...(existing?.memberIds ?? []),
+          ...existingHandles,
           ...(input.collaboratorHandle?.trim()
             ? [
                 input.collaboratorHandle.trim().startsWith('@')
@@ -738,6 +760,7 @@ export class ThreadHubStore {
       const envelope = await this.client.syncSharedProject({
         ownerId: this.user.uid,
         memberIds,
+        memberHandles,
         project: input.project,
         tasks: input.tasks,
         resources: input.resources,

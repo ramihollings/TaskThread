@@ -547,7 +547,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                       variant="bodySmall"
                       style={{color: theme.colors.textSecondary}}>
                       {shared
-                        ? `Multiplayer Project on Firebase · Invite link: ${shared.inviteUrl} · Members: ${shared.memberIds.join(', ')}`
+                        ? `Multiplayer Project on Firebase · Invite link: ${shared.inviteUrl} · Members: ${(shared.memberHandles ?? shared.memberIds).join(', ')}`
                         : 'Share this project on Firebase Firestore to collaborate on tasks, documents and Threads in real time.'}
                     </Text>
                     <View style={styles.row}>
