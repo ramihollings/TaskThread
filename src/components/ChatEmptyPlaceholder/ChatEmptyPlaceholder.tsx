@@ -35,7 +35,7 @@ export const ChatEmptyPlaceholder = observer(
     const l10n = useContext(L10nContext);
     const styles = createStyles({theme});
     const {height} = useWindowDimensions();
-    const {aiState} = useThreadAvatarState();
+    const {aiState, audioAmplitude} = useThreadAvatarState();
     const {config: avatarConfig, updateConfig} = useThreadAvatarConfig();
     const [avatarSheetVisible, setAvatarSheetVisible] = useState(false);
 
@@ -118,6 +118,7 @@ export const ChatEmptyPlaceholder = observer(
             size={height < 700 ? 144 : 200}
             config={avatarConfig}
             aiState={aiState}
+            audioAmplitude={audioAmplitude}
             onPress={() => setAvatarSheetVisible(true)}
             onLongPress={() => setAvatarSheetVisible(true)}
           />

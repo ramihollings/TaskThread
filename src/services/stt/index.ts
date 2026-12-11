@@ -8,6 +8,7 @@ export {
   WhisperEngine,
   whisperEngine,
   pcmChunksToFloat32,
+  computePcmRmsAmplitude,
 } from './whisperEngine';
 export type {
   WhisperEngineDeps,
@@ -17,6 +18,7 @@ export type {
 } from './whisperEngine';
 export {SPEECH_PACKS, SPEECH_LANGUAGES, speechPack} from './speechPacks';
 export {
+  normalizeMeteringDb,
   startCloudRecording,
   stopCloudRecording,
   transcribeCloudAudio,

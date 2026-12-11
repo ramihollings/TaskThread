@@ -191,6 +191,24 @@ export const VoiceConversationScreen = observer(() => {
       setDraft('');
     }
   };
+  const isListening = sttStore.isListening && ownsCapture.current;
+  const isSpeaking =
+    ttsStore.playbackState.mode !== 'idle' &&
+    ttsStore.playbackState.messageId.startsWith('voice-');
+  const avatarState = isListening
+    ? 'LISTENING'
+    : isSpeaking
+      ? 'SPEAKING'
+      : conversation.busy
+        ? 'THINKING'
+        : error || conversation.error || sttStore.error
+          ? 'ERROR'
+          : 'IDLE';
+  const avatarAmplitude = isListening
+    ? sttStore.audioAmplitude
+    : isSpeaking
+      ? ttsStore.audioAmplitude
+      : undefined;
   return (
     <ThreadPage
       eyebrow="A MOMENT WITH YOUR THREAD"
@@ -199,16 +217,8 @@ export const VoiceConversationScreen = observer(() => {
       <View style={styles.avatarSection}>
         <ThreadAvatar
           size={210}
-          aiState={
-            sttStore.isListening && ownsCapture.current
-              ? 'LISTENING'
-              : ttsStore.playbackState.mode !== 'idle' &&
-                  ttsStore.playbackState.messageId.startsWith('voice-')
-                ? 'SPEAKING'
-                : conversation.busy
-                  ? 'THINKING'
-                  : 'IDLE'
-          }
+          aiState={avatarState}
+          audioAmplitude={avatarAmplitude}
         />
         <Text style={{color: theme.colors.textSecondary}}>
           {modelStore.activeModel

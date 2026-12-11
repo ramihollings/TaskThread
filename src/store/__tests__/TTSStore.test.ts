@@ -1443,4 +1443,58 @@ describe('TTSStore', () => {
       expect(store.playbackState).toEqual({mode: 'idle'});
     });
   });
+
+  describe('audioAmplitude cadence envelope', () => {
+    it('publishes amplitude in (0, 1] during playing and resets to 0 on idle', async () => {
+      const store = await makeStore();
+      store.setCurrentVoice(SYSTEM_VOICE);
+      expect(store.audioAmplitude).toBe(0);
+
+      jest.useFakeTimers();
+      try {
+        let resolvePlay!: () => void;
+        mockSystemPlay.mockImplementationOnce(
+          () => new Promise<void>(r => (resolvePlay = r)),
+        );
+        const playing = store.play('msg-amp', 'Hello world');
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(store.playbackState).toEqual({
+          mode: 'playing',
+          messageId: 'msg-amp',
+        });
+        expect(store.audioAmplitude).toBeGreaterThan(0);
+        expect(store.audioAmplitude).toBeLessThanOrEqual(1);
+
+        const initial = store.audioAmplitude;
+        jest.advanceTimersByTime(180);
+        expect(store.audioAmplitude).toBeGreaterThan(0);
+        expect(store.audioAmplitude).toBeLessThanOrEqual(1);
+        expect(store.audioAmplitude).not.toBe(initial);
+
+        resolvePlay();
+        await playing;
+        expect(store.playbackState).toEqual({mode: 'idle'});
+        expect(store.audioAmplitude).toBe(0);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('publishes amplitude during streaming and resets to 0 on stop', async () => {
+      const store = await makeStore();
+      store.setCurrentVoice(SYSTEM_VOICE);
+      store.setAutoSpeak(true);
+
+      store.onAssistantMessageStart('msg-stream-amp');
+      expect(store.playbackState.mode).toBe('streaming');
+      expect(store.audioAmplitude).toBeGreaterThan(0);
+      expect(store.audioAmplitude).toBeLessThanOrEqual(1);
+
+      await store.stop();
+      expect(store.playbackState).toEqual({mode: 'idle'});
+      expect(store.audioAmplitude).toBe(0);
+    });
+  });
 });

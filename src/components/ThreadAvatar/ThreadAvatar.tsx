@@ -392,7 +392,7 @@ export interface ThreadAvatarProps {
   audioAmplitude?: number;
   /** Optional external emote trigger (e.g. customization studio Greet / Spin / Glance). */
   emoteSignal?: ThreadEmoteTrigger;
-  /** Pauses explicitly. Small avatars below 64dp are always static. */
+  /** Pauses explicitly. Small avatars below 56dp are always static. */
   paused?: boolean;
   onPress?: () => void;
   onLongPress?: () => void;
@@ -599,7 +599,7 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
 
   const frame = useFrameCallback(onFrame, false);
   const animate =
-    size >= 64 &&
+    size >= 56 &&
     !paused &&
     !reducedMotion &&
     appActive &&
