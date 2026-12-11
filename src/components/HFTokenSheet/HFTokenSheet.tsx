@@ -1,14 +1,9 @@
 import React, {useState, useContext, useEffect} from 'react';
 import {View, Linking} from 'react-native';
-import {
-  Text,
-  Button,
-  Snackbar,
-  TextInput as PaperTextInput,
-} from 'react-native-paper';
+import {Text, Button, TextInput as PaperTextInput} from 'react-native-paper';
 import {observer} from 'mobx-react';
 
-import {Sheet, TextInput} from '..';
+import {AccessibleSnackbar, Sheet, TextInput} from '..';
 import {useTheme} from '../../hooks';
 import {hfStore} from '../../store';
 import {L10nContext} from '../../utils';
@@ -190,24 +185,26 @@ export const HFTokenSheet: React.FC<HFTokenSheetProps> = observer(
           </Sheet.Actions>
         </Sheet>
 
-        <Snackbar
+        <AccessibleSnackbar
           visible={showSuccess}
           onDismiss={() => setShowSuccess(false)}
-          duration={3000}>
+          duration={3000}
+          severity="success">
           {successMessage}
-        </Snackbar>
+        </AccessibleSnackbar>
 
-        <Snackbar
+        <AccessibleSnackbar
           visible={showError}
           onDismiss={() => setShowError(false)}
           duration={3000}
+          severity="error"
           style={styles.errorSnackbar}
           action={{
             label: l10n.common.dismiss,
             onPress: () => setShowError(false),
           }}>
           {l10n.components.hfTokenSheet.error.saving}
-        </Snackbar>
+        </AccessibleSnackbar>
       </>
     );
   },

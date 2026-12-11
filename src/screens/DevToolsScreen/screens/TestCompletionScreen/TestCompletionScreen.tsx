@@ -1,5 +1,5 @@
 /* eslint-disable no-useless-escape */
-import React, {useState} from 'react';
+import React, {useContext, useState} from 'react';
 import {View} from 'react-native';
 
 import {observer} from 'mobx-react';
@@ -11,7 +11,6 @@ import {
   Text,
   Button,
   Card,
-  ActivityIndicator,
   Divider,
   IconButton,
   SegmentedButtons,
@@ -19,9 +18,10 @@ import {
   TextInput,
 } from 'react-native-paper';
 
-import {Menu} from '../../../../components';
+import {AccessibleActivityIndicator, Menu} from '../../../../components';
 
 import {useTheme} from '../../../../hooks';
+import {L10nContext} from '../../../../utils';
 import {ThreadPage, ThreadSection} from '../../../../components/ThreadScaffold';
 
 import {createStyles} from './styles';
@@ -179,6 +179,7 @@ export const TestCompletionScreen: React.FC = observer(() => {
   } | null>(null);
 
   const theme = useTheme();
+  const l10n = useContext(L10nContext);
   const styles = createStyles(theme);
 
   // Parsed n_predict, falling back to 200 for empty/invalid input.
@@ -1103,7 +1104,10 @@ export const TestCompletionScreen: React.FC = observer(() => {
         <Card.Content>
           {currentTest === testId ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" />
+              <AccessibleActivityIndicator
+                size="large"
+                accessibilityLabel={l10n.accessibility.runningTest}
+              />
               <Text style={styles.streamingText}>{tokenBuffer}</Text>
             </View>
           ) : result ? (
@@ -1214,7 +1218,10 @@ export const TestCompletionScreen: React.FC = observer(() => {
 
           {modelStore.loadingModel ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" />
+              <AccessibleActivityIndicator
+                size="large"
+                accessibilityLabel={l10n.accessibility.loadingModels}
+              />
               <Text style={styles.loadingText}>Initializing model...</Text>
             </View>
           ) : (

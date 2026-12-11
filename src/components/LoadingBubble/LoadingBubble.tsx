@@ -1,7 +1,8 @@
 import {View, Animated} from 'react-native';
-import React, {useEffect, useRef} from 'react';
+import React, {useContext, useEffect, useRef} from 'react';
 
-import {useTheme} from '../../hooks';
+import {useStatusAnnouncement, useTheme} from '../../hooks';
+import {L10nContext} from '../../utils';
 
 import {styles} from './styles';
 
@@ -35,6 +36,8 @@ const LoadingDot: React.FC<LoadingDotProps> = ({delay, theme}) => {
 
   return (
     <Animated.View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       style={[
         styles.dot,
         {
@@ -48,9 +51,21 @@ const LoadingDot: React.FC<LoadingDotProps> = ({delay, theme}) => {
 
 export const LoadingBubble: React.FC = () => {
   const theme = useTheme();
+  const l10n = useContext(L10nContext);
+  const {announce} = useStatusAnnouncement();
+  const loadingLabel = l10n.accessibility.loadingResponse;
+
+  useEffect(() => {
+    announce(loadingLabel, {priority: 'polite'});
+    // Announce once politely on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={loadingLabel}
       style={[
         styles.container,
         {backgroundColor: theme.colors.surfaceVariant},

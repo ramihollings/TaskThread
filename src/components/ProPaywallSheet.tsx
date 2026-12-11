@@ -13,19 +13,14 @@
  */
 import React, {useContext} from 'react';
 import {StyleSheet, TouchableOpacity, View} from 'react-native';
-import {
-  Text,
-  Button,
-  HelperText,
-  ActivityIndicator,
-  RadioButton,
-} from 'react-native-paper';
+import {Text, Button, HelperText, RadioButton} from 'react-native-paper';
 import {observer} from 'mobx-react-lite';
 
 import {useTheme} from '../hooks';
 import {L10nContext} from '../utils';
 import {t} from '../locales';
 import {Sheet} from './Sheet';
+import {AccessibleActivityIndicator} from './AccessibleActivityIndicator';
 import {offerPresentation} from '../services/billing/billingAdapter';
 import {patternStore, billingStore} from '../store';
 import {
@@ -95,7 +90,9 @@ export const ProPaywallSheet: React.FC<ProPaywallSheetProps> = observer(
               </Text>
             </>
           ) : billingConnecting ? (
-            <ActivityIndicator
+            <AccessibleActivityIndicator
+              accessibilityLabel={l10n.accessibility.loadingSubscription}
+              announceOnMount
               style={styles.connectingSpinner}
               testID="paywall-connecting-spinner"
             />
@@ -182,9 +179,10 @@ export const ProPaywallSheet: React.FC<ProPaywallSheetProps> = observer(
                 icon={
                   billingStore.isPurchasing
                     ? () => (
-                        <ActivityIndicator
+                        <AccessibleActivityIndicator
                           size="small"
                           color={theme.colors.onPrimary}
+                          accessibilityLabel={l10n.proPaywall.subscribing}
                         />
                       )
                     : undefined

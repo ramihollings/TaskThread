@@ -1,4 +1,4 @@
-import React, {useContext} from 'react';
+import React, {useContext, useEffect} from 'react';
 import {View} from 'react-native';
 
 import {observer} from 'mobx-react';
@@ -7,7 +7,7 @@ import {Button, Text} from 'react-native-paper';
 import {createStyles} from './styles';
 
 import {AlertIcon} from '../../assets/icons';
-import {useTheme} from '../../hooks';
+import {useStatusAnnouncement, useTheme} from '../../hooks';
 import {chatSessionStore, modelStore} from '../../store';
 import {L10nContext} from '../../utils';
 import {MessageType, ModelOrigin} from '../../utils/types';
@@ -82,6 +82,7 @@ export const BannerRow: React.FC<BannerRowProps> = observer(
     const theme = useTheme();
     const styles = createStyles({theme});
     const l10n = useContext(L10nContext);
+    const {announce, reset} = useStatusAnnouncement();
 
     const error = theme.colors.error;
     const tint = {
@@ -115,13 +116,56 @@ export const BannerRow: React.FC<BannerRowProps> = observer(
       },
     );
 
+    const talentNames = l10n.components.palSheet.talentNames;
+    const heavyTalentLabel = heavyTalentName
+      ? (talentNames[heavyTalentName as keyof typeof talentNames] ??
+        heavyTalentName)
+      : undefined;
+    // Remote wins over every local variant: the escalated and heavy-talent
+    // copies both carry the "increase the context size" advice, but a remote
+    // model has no in-app context control, so remote always gets the single
+    // remote copy (no increase clause) regardless of failure count / talent.
+    const fullText = isRemote
+      ? l10n.chat.contextFullRemote
+      : heavyTalentLabel
+        ? t(l10n.chat.contextFullHeavyTalent, {talent: heavyTalentLabel})
+        : chatSessionStore.consecutiveFullFailures >= 2
+          ? l10n.chat.contextFullEscalated
+          : l10n.chat.contextFull;
+
+    const announcementText =
+      variant === 'html-soft-cap'
+        ? l10n.chat.softCapWarning
+        : variant === 'context-warning'
+          ? l10n.chat.contextWarning
+          : variant === 'context-remote-hedged'
+            ? l10n.chat.contextRemoteHedged
+            : variant === 'context-full'
+              ? fullText
+              : '';
+
+    useEffect(() => {
+      if (variant === 'none' || !announcementText) {
+        reset();
+        return;
+      }
+      announce(announcementText, {
+        priority: variant === 'context-full' ? 'assertive' : 'polite',
+        iosOnly: true,
+      });
+    }, [variant, announcementText, announce, reset]);
+
     if (variant === 'none') {
       return null;
     }
 
     if (variant === 'html-soft-cap') {
       return (
-        <View testID="soft-cap-warning" style={styles.softCapBanner}>
+        <View
+          testID="soft-cap-warning"
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          style={styles.softCapBanner}>
           <Text style={styles.softCapBannerText}>
             {l10n.chat.softCapWarning}
           </Text>
@@ -199,28 +243,11 @@ export const BannerRow: React.FC<BannerRowProps> = observer(
     }
 
     // context-full (dismissable per draft).
-    const talentNames = l10n.components.palSheet.talentNames;
-    const heavyTalentLabel = heavyTalentName
-      ? (talentNames[heavyTalentName as keyof typeof talentNames] ??
-        heavyTalentName)
-      : undefined;
-    // Remote wins over every local variant: the escalated and heavy-talent
-    // copies both carry the "increase the context size" advice, but a remote
-    // model has no in-app context control, so remote always gets the single
-    // remote copy (no increase clause) regardless of failure count / talent.
-    const fullText = isRemote
-      ? l10n.chat.contextFullRemote
-      : heavyTalentLabel
-        ? t(l10n.chat.contextFullHeavyTalent, {talent: heavyTalentLabel})
-        : chatSessionStore.consecutiveFullFailures >= 2
-          ? l10n.chat.contextFullEscalated
-          : l10n.chat.contextFull;
-
     return (
       <View
         testID="context-full-banner"
         accessibilityRole="alert"
-        accessibilityLiveRegion="polite"
+        accessibilityLiveRegion="assertive"
         style={[styles.banner, tint.full]}>
         <View style={styles.bannerHeader}>
           <AlertIcon width={14} height={14} stroke={error} />

@@ -1,13 +1,15 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useContext, useEffect, useRef, useState} from 'react';
 import {Alert, FlatList, Pressable, StyleSheet, View} from 'react-native';
-import {ActivityIndicator, Button, Text, TextInput} from 'react-native-paper';
+import {Button, Text, TextInput} from 'react-native-paper';
 import {observer} from 'mobx-react';
 import {useNavigation, useRoute} from '@react-navigation/native';
 import {pick, types} from '@react-native-documents/picker';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {ProjectPicker} from '../../components/ProjectPicker';
+import {AccessibleActivityIndicator} from '../../components/AccessibleActivityIndicator';
 import {useTheme} from '../../hooks/useTheme';
+import {L10nContext} from '../../utils';
 import {documentStore, type DocumentStore} from '../../store/DocumentStore';
 import {workspaceStore} from '../../store/WorkspaceStore';
 import {openWorkspaceChat} from '../../services/workspace/openWorkspaceChat';
@@ -20,6 +22,7 @@ import type {
 export const DocumentsScreen = observer(
   ({store = documentStore}: {store?: DocumentStore}) => {
     const theme = useTheme();
+    const l10n = useContext(L10nContext);
     const navigation = useNavigation<any>();
     const route = useRoute<any>();
     const [selectedId, setSelectedId] = useState<string | null>(
@@ -215,7 +218,10 @@ export const DocumentsScreen = observer(
                 <ThreadSection
                   title="Weaving in your document"
                   description="Extracting and indexing text on this device.">
-                  <ActivityIndicator />
+                  <AccessibleActivityIndicator
+                    accessibilityLabel={l10n.accessibility.loadingDocuments}
+                    announceOnMount
+                  />
                   <Button onPress={store.cancelImport}>Cancel import</Button>
                 </ThreadSection>
               ) : null}
@@ -303,7 +309,10 @@ export const DocumentsScreen = observer(
                         included yet.
                       </Text>
                     ) : !content ? (
-                      <ActivityIndicator />
+                      <AccessibleActivityIndicator
+                        accessibilityLabel={l10n.accessibility.loadingDocuments}
+                        announceOnMount
+                      />
                     ) : (
                       <Text
                         selectable

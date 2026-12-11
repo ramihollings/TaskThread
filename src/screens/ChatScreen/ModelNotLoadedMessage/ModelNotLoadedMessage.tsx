@@ -1,8 +1,9 @@
 import React, {useState, useEffect} from 'react';
 
-import {Snackbar} from 'react-native-paper';
 import {useNavigation} from '@react-navigation/native';
 import {DrawerNavigationProp} from '@react-navigation/drawer';
+
+import {AccessibleSnackbar} from '../../../components';
 
 import {useTheme} from '../../../hooks';
 import Animated from 'react-native-reanimated';
@@ -55,9 +56,10 @@ export const ModelNotLoadedMessage: React.FC = () => {
 
   return (
     <Animated.View entering={fadeInEntering} style={styles.container}>
-      <Snackbar
+      <AccessibleSnackbar
         visible={true}
         onDismiss={onDismiss}
+        severity="info"
         action={{
           label: lastUsedModel ? l10n.chat.load : l10n.chat.goToModels,
           onPress: lastUsedModel ? loadModelDirectly : navigateToModelsPage,
@@ -68,7 +70,7 @@ export const ModelNotLoadedMessage: React.FC = () => {
           },
         }}>
         {lastUsedModel ? l10n.chat.readyToChat : l10n.chat.pleaseLoadModel}
-      </Snackbar>
+      </AccessibleSnackbar>
     </Animated.View>
   );
 };

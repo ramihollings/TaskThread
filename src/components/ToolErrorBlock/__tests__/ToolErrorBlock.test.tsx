@@ -32,4 +32,33 @@ describe('ToolErrorBlock', () => {
     const {queryByTestId} = render(<ToolErrorBlock toolName="" />);
     expect(queryByTestId('tool-error-block')).toBeNull();
   });
+
+  it('sets alert role and assertive live region on Android and announces on iOS', () => {
+    const {AccessibilityInfo, Platform} = require('react-native');
+    const originalOS = Platform.OS;
+    const announceSpy = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(jest.fn());
+
+    Platform.OS = 'android';
+    const {getByTestId, unmount} = render(
+      <ToolErrorBlock toolName="calculate" errorMessage="Division by zero" />,
+    );
+    const block = getByTestId('tool-error-block');
+    expect(block.props.accessibilityRole).toBe('alert');
+    expect(block.props.accessibilityLiveRegion).toBe('assertive');
+    expect(announceSpy).not.toHaveBeenCalled();
+    unmount();
+
+    Platform.OS = 'ios';
+    render(
+      <ToolErrorBlock toolName="calculate" errorMessage="Division by zero" />,
+    );
+    expect(announceSpy).toHaveBeenCalledWith(
+      'calculate failed. Division by zero',
+    );
+
+    announceSpy.mockRestore();
+    Platform.OS = originalOS;
+  });
 });

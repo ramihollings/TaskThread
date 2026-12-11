@@ -1,17 +1,12 @@
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {Alert, Modal, ScrollView, StyleSheet, View} from 'react-native';
-import {
-  ActivityIndicator,
-  Button,
-  Chip,
-  IconButton,
-  Text,
-  TextInput,
-} from 'react-native-paper';
+import {Button, Chip, IconButton, Text, TextInput} from 'react-native-paper';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
 import {observer} from 'mobx-react-lite';
 import {useTheme} from '../../hooks';
+import {L10nContext} from '../../utils';
+import {AccessibleActivityIndicator} from '../../components/AccessibleActivityIndicator';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {ProjectPicker} from '../../components/ProjectPicker';
 import {workspaceStore, type WorkspaceStore} from '../../store/WorkspaceStore';
@@ -99,6 +94,7 @@ const WorkspaceEditor: React.FC<{
 export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
   ({route, onOpenResource, store = workspaceStore}) => {
     const theme = useTheme();
+    const l10n = useContext(L10nContext);
     const navigation = useNavigation<any>();
     const [selection, setSelection] = useState<string | null>(
       route?.params?.projectId ?? null,
@@ -314,7 +310,10 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                 </Button>
               </ThreadSection>
             ) : (
-              <ActivityIndicator accessibilityLabel="Loading projects" />
+              <AccessibleActivityIndicator
+                accessibilityLabel={l10n.accessibility.loadingProjects}
+                announceOnMount
+              />
             )}
           </ThreadPage>
         </SafeAreaView>

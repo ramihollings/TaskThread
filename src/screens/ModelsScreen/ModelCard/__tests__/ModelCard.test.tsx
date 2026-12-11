@@ -1081,4 +1081,37 @@ describe('ModelCard', () => {
     // glyph would be new noise on every text model.
     expect(queryAllByLabelText(/^Vision:/)).toHaveLength(0);
   });
+
+  it('exposes alert role and live region on memory warning and announces readiness transitions', async () => {
+    const {AccessibilityInfo} = require('react-native');
+    const announceSpy = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(jest.fn());
+
+    const model = {
+      ...largeMemoryModel,
+      id: 'readiness-model',
+      name: 'Readiness Model',
+      isDownloaded: true,
+    };
+
+    const {getByTestId, rerender} = customRender(<ModelCard model={model} />);
+    await waitFor(() => {
+      const warningButton = getByTestId('memory-warning-button');
+      expect(warningButton.props.accessibilityRole).toBe('alert');
+      expect(warningButton.props.accessibilityLiveRegion).toBe('polite');
+    });
+
+    // Transition readiness from ON DEVICE · READY TO LOAD -> IN USE
+    rerender(<ModelCard model={model} activeModelId={model.id} />);
+    expect(announceSpy).toHaveBeenCalledWith('Readiness Model: IN USE');
+
+    // Transition back to ON DEVICE · READY TO LOAD
+    rerender(<ModelCard model={model} activeModelId={undefined} />);
+    expect(announceSpy).toHaveBeenCalledWith(
+      'Readiness Model: ON DEVICE · READY TO LOAD',
+    );
+
+    announceSpy.mockRestore();
+  });
 });

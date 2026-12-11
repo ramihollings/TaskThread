@@ -1,7 +1,7 @@
 import {View, Alert} from 'react-native';
 import React, {useContext, useState} from 'react';
 
-import {Text, Button, Switch, ActivityIndicator} from 'react-native-paper';
+import {Text, Button, Switch} from 'react-native-paper';
 
 import {Sheet} from '../Sheet/Sheet';
 
@@ -18,7 +18,7 @@ import {modelStore} from '../../store';
 
 import {L10nContext} from '../../utils';
 
-import {TextInput} from '..';
+import {AccessibleActivityIndicator, TextInput} from '..';
 
 interface ContentReportSheetProps {
   isVisible: boolean;
@@ -219,7 +219,10 @@ export const ContentReportSheet: React.FC<ContentReportSheetProps> = ({
             disabled={isSubmitting}
             style={styles.button}>
             {isSubmitting ? (
-              <ActivityIndicator size="small" />
+              <AccessibleActivityIndicator
+                size="small"
+                accessibilityLabel={l10n.accessibility.submittingReport}
+              />
             ) : (
               l10n.components.contentReportSheet.submit
             )}

@@ -11,7 +11,6 @@ import {
   Text,
   Button,
   TextInput as PaperTextInput,
-  ActivityIndicator,
   Icon,
 } from 'react-native-paper';
 import {Dropdown} from '../ui';
@@ -19,7 +18,7 @@ import {ThreadSection} from '../ThreadScaffold';
 import {observer} from 'mobx-react';
 import debounce from 'lodash/debounce';
 
-import {Sheet, TextInput} from '..';
+import {AccessibleActivityIndicator, Sheet, TextInput} from '..';
 import {useTheme} from '../../hooks';
 import {serverStore} from '../../store';
 import {L10nContext} from '../../utils';
@@ -312,7 +311,10 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
             {/* Probe status */}
             {isProbing && (
               <View style={styles.probeStatusContainer}>
-                <ActivityIndicator size="small" />
+                <AccessibleActivityIndicator
+                  size="small"
+                  accessibilityLabel={l10n.accessibility.loadingServerDetails}
+                />
                 <Text
                   style={[
                     styles.probeStatusText,

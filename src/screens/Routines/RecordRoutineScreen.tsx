@@ -9,19 +9,15 @@
  * warnings call out every placeholder that must be replaced before the
  * routine can run.
  */
-import React, {useCallback, useState} from 'react';
+import React, {useCallback, useContext, useState} from 'react';
 import {View, Alert} from 'react-native';
-import {
-  Text,
-  Button,
-  TextInput,
-  ActivityIndicator,
-  HelperText,
-} from 'react-native-paper';
+import {Text, Button, TextInput, HelperText} from 'react-native-paper';
 import {useNavigation} from '@react-navigation/native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 
 import {useTheme} from '../../hooks';
+import {L10nContext} from '../../utils';
+import {AccessibleActivityIndicator} from '../../components/AccessibleActivityIndicator';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {
@@ -65,6 +61,7 @@ function describeRecordedStep(
 
 export const RecordRoutineScreen: React.FC = () => {
   const theme = useTheme();
+  const l10n = useContext(L10nContext);
   const styles = createRecordRoutineStyles(theme);
   const navigation = useNavigation<any>();
 
@@ -204,7 +201,10 @@ export const RecordRoutineScreen: React.FC = () => {
         {phase === 'recording' && (
           <ThreadSection title="2 · Return to review">
             <View style={styles.recordingRow}>
-              <ActivityIndicator size="small" />
+              <AccessibleActivityIndicator
+                size="small"
+                accessibilityLabel={l10n.accessibility.loadingRoutines}
+              />
               <Text variant="titleMedium">Recording…</Text>
             </View>
             <Text variant="bodyMedium" style={styles.body}>

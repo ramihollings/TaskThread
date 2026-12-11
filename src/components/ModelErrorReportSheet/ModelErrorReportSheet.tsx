@@ -3,13 +3,7 @@ import React, {useContext, useState, useEffect, useCallback} from 'react';
 
 import {ContextParams} from 'llama.rn';
 import DeviceInfo from 'react-native-device-info';
-import {
-  Text,
-  Button,
-  Checkbox,
-  ActivityIndicator,
-  Icon,
-} from 'react-native-paper';
+import {Text, Button, Checkbox, Icon} from 'react-native-paper';
 
 import {submitModelLoadErrorReport} from '../../api/feedback';
 
@@ -19,7 +13,7 @@ import {createStyles} from './styles';
 
 import {ErrorState, L10nContext, formatBytes} from '../../utils';
 
-import {Sheet, TextInput} from '..';
+import {AccessibleActivityIndicator, Sheet, TextInput} from '..';
 import {ThreadSection} from '../ThreadScaffold';
 
 interface ModelErrorReportSheetProps {
@@ -360,7 +354,10 @@ export const ModelErrorReportSheet: React.FC<ModelErrorReportSheetProps> = ({
             disabled={isSubmitting}
             style={styles.button}>
             {isSubmitting ? (
-              <ActivityIndicator size="small" />
+              <AccessibleActivityIndicator
+                size="small"
+                accessibilityLabel={l10n.accessibility.submittingReport}
+              />
             ) : (
               l10n.components.modelErrorReportSheet.submit
             )}

@@ -6,11 +6,16 @@ import {observer} from 'mobx-react';
 import RNDeviceInfo from 'react-native-device-info';
 import Slider from '@react-native-community/slider';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {Text, Button, ActivityIndicator, Icon} from 'react-native-paper';
+import {Text, Button, Icon} from 'react-native-paper';
 
 import {submitBenchmark} from '../../api/benchmark';
 
-import {Menu, Dialog, Checkbox} from '../../components';
+import {
+  AccessibleActivityIndicator,
+  Menu,
+  Dialog,
+  Checkbox,
+} from '../../components';
 
 import {useTheme} from '../../hooks';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
@@ -558,9 +563,10 @@ export const BenchmarkScreen: React.FC = observer(() => {
 
           {modelStore.loadingModel ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator
+              <AccessibleActivityIndicator
                 testID="loading-indicator-model-init"
                 size="large"
+                accessibilityLabel={l10n.benchmark.messages.initializingModel}
               />
               <Text style={styles.loadingText}>
                 {l10n.benchmark.messages.initializingModel}
@@ -598,9 +604,10 @@ export const BenchmarkScreen: React.FC = observer(() => {
 
                   {isRunning && (
                     <View style={styles.loadingContainer}>
-                      <ActivityIndicator
+                      <AccessibleActivityIndicator
                         testID="loading-indicator-benchmark"
                         size="large"
+                        accessibilityLabel={l10n.accessibility.runningBenchmark}
                       />
                       <Text style={styles.warningText}>
                         {l10n.benchmark.messages.keepScreenOpen}

@@ -1,9 +1,10 @@
 import React, {useState, useContext, useMemo} from 'react';
 import {View} from 'react-native';
-import {Text, Button, Switch, ActivityIndicator} from 'react-native-paper';
+import {Text, Button, Switch} from 'react-native-paper';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 import {Sheet} from '../Sheet';
+import {AccessibleActivityIndicator} from '../AccessibleActivityIndicator';
 import {ThreadSection} from '../ThreadScaffold';
 import {ProjectionModelSelector} from '../ProjectionModelSelector';
 import {useTheme} from '../../hooks';
@@ -186,7 +187,10 @@ export const VisionDownloadSheet: React.FC<VisionDownloadSheetProps> = ({
         </ThreadSection>
         {isDownloading ? (
           <View style={styles.downloadState}>
-            <ActivityIndicator size="small" />
+            <AccessibleActivityIndicator
+              size="small"
+              accessibilityLabel={l10n.accessibility.downloading}
+            />
             <Text style={styles.statusText}>
               {l10n.models.multimodal.download}
             </Text>
@@ -216,7 +220,11 @@ export const VisionDownloadSheet: React.FC<VisionDownloadSheetProps> = ({
           loading={isDownloading}
           disabled={isDownloading}>
           {isDownloading ? (
-            <ActivityIndicator size="small" color={theme.colors.onPrimary} />
+            <AccessibleActivityIndicator
+              size="small"
+              color={theme.colors.onPrimary}
+              accessibilityLabel={l10n.accessibility.downloading}
+            />
           ) : visionEnabled ? (
             l10n.models.multimodal.visionControls.downloadWithVision
           ) : (

@@ -2,7 +2,8 @@ import {assertContentNetworkAllowed} from '../../services/privacy/contentPolicy'
 import React, {useContext, useState} from 'react';
 import {Linking, TouchableOpacity, View} from 'react-native';
 
-import {Snackbar, Text} from 'react-native-paper';
+import {Text} from 'react-native-paper';
+import {AccessibleSnackbar} from '../AccessibleSnackbar';
 
 import {Sheet} from '../Sheet';
 import {useTheme} from '../../hooks';
@@ -120,16 +121,17 @@ export const WebSearchResultsSheet: React.FC<WebSearchResultsSheetProps> = ({
       </Sheet.ScrollView>
       {/* Inside the sheet's modal layer — the gorhom portal paints above
             siblings and paper Portals, which would hide this feedback. */}
-      <Snackbar
+      <AccessibleSnackbar
         visible={showOpenError}
         onDismiss={() => setShowOpenError(false)}
         duration={3000}
+        severity="error"
         action={{
           label: l10n.common.dismiss,
           onPress: () => setShowOpenError(false),
         }}>
         {l10n.chat.webSearch.openLinkError}
-      </Snackbar>
+      </AccessibleSnackbar>
     </Sheet>
   );
 };

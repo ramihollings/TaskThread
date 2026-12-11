@@ -20,19 +20,22 @@
  * the convention noted in PatternsScreen / RoutinesScreen (other locales
  * fall back to English).
  */
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {Alert, FlatList, StyleSheet, View} from 'react-native';
-import {
-  ActivityIndicator,
-  Button,
-  IconButton,
-  Text,
-  TextInput,
-} from 'react-native-paper';
+import {Button, IconButton, Text, TextInput} from 'react-native-paper';
 import {observer} from 'mobx-react-lite';
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {ROUTES} from '../../utils/navigationConstants';
 import {ProjectPicker} from '../../components/ProjectPicker';
+import {AccessibleActivityIndicator} from '../../components/AccessibleActivityIndicator';
+import {L10nContext} from '../../utils';
 import {workspaceStore} from '../../store/WorkspaceStore';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {SafeAreaView} from 'react-native-safe-area-context';
@@ -66,6 +69,7 @@ import {createSpacesStyles} from './styles';
 export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
   observer(({route}) => {
     const theme = useTheme();
+    const l10n = useContext(L10nContext);
     const navigation = useNavigation<any>();
     const styles = createSpacesStyles(theme);
     const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -222,7 +226,11 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
             description="Loading your trackers, planners, and boards…"
             scroll={false}>
             <View style={styles.loading}>
-              <ActivityIndicator color={theme.colors.primary} />
+              <AccessibleActivityIndicator
+                color={theme.colors.primary}
+                accessibilityLabel={l10n.accessibility.loadingSpaces}
+                announceOnMount
+              />
             </View>
           </ThreadPage>
         </SafeAreaView>

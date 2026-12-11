@@ -11,21 +11,17 @@
  * (other locales fall back to English).
  */
 
-import React, {useCallback, useState} from 'react';
+import React, {useCallback, useContext, useState} from 'react';
 import {View, FlatList, Alert} from 'react-native';
-import {
-  Text,
-  Button,
-  ActivityIndicator,
-  IconButton,
-  TextInput,
-} from 'react-native-paper';
+import {Text, Button, IconButton, TextInput} from 'react-native-paper';
 import {observer} from 'mobx-react-lite';
 import {useFocusEffect} from '@react-navigation/native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 
 import {useTheme} from '../../hooks';
+import {L10nContext} from '../../utils';
+import {AccessibleActivityIndicator} from '../../components/AccessibleActivityIndicator';
 import Animated from 'react-native-reanimated';
 import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {fadeInEntering} from '../../theme/transitions';
@@ -52,6 +48,7 @@ export const MemoriesScreen: React.FC<{
   route?: {params?: {memoryId?: string}};
 }> = observer(({route}) => {
   const theme = useTheme();
+  const l10n = useContext(L10nContext);
   const styles = createMemoriesStyles(theme);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState('');
@@ -321,9 +318,11 @@ export const MemoriesScreen: React.FC<{
           eyebrow="Workspace"
           description="Loading the context you've saved…"
           scroll={false}>
-          <ActivityIndicator
+          <AccessibleActivityIndicator
             style={styles.loading}
             color={theme.colors.champagne}
+            accessibilityLabel={l10n.accessibility.loadingMemories}
+            announceOnMount
           />
         </ThreadPage>
       </SafeAreaView>

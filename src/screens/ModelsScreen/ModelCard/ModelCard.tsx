@@ -1,4 +1,4 @@
-import React, {useCallback, useState, useEffect, useMemo} from 'react';
+import React, {useCallback, useState, useEffect, useMemo, useRef} from 'react';
 import {
   Alert,
   Linking,
@@ -20,14 +20,22 @@ import {
   IconButton,
   Text,
   TouchableRipple,
-  Snackbar,
   Switch,
   HelperText,
 } from 'react-native-paper';
 
-import {ProjectionModelSelector, MemoryRequirement} from '../../../components';
+import {
+  AccessibleSnackbar,
+  ProjectionModelSelector,
+  MemoryRequirement,
+} from '../../../components';
 
-import {useTheme, useMemoryCheck, useStorageCheck} from '../../../hooks';
+import {
+  useTheme,
+  useMemoryCheck,
+  useStorageCheck,
+  useStatusAnnouncement,
+} from '../../../hooks';
 
 import {createStyles} from './styles';
 import {
@@ -133,6 +141,76 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
     const isHfModel = model.origin === ModelOrigin.HF;
     const isRemoteModel = model.origin === ModelOrigin.REMOTE;
     const cardId = model.filename || model.id;
+
+    const readinessLabel = isActiveModel
+      ? 'IN USE'
+      : isVerifying
+        ? 'VERIFYING DOWNLOAD'
+        : isDownloading
+          ? 'DOWNLOADING'
+          : isRemoteModel
+            ? 'REMOTE PROVIDER'
+            : isDownloaded
+              ? 'ON DEVICE · READY TO LOAD'
+              : 'AVAILABLE TO DOWNLOAD';
+
+    const {announce: announceReadiness} = useStatusAnnouncement({
+      cooldownMs: 0,
+    });
+    const {announce: announceAlert} = useStatusAnnouncement();
+    const previousReadinessRef = useRef<string>(readinessLabel);
+
+    useEffect(() => {
+      if (previousReadinessRef.current !== readinessLabel) {
+        previousReadinessRef.current = readinessLabel;
+        if (
+          readinessLabel === 'DOWNLOADING' ||
+          readinessLabel === 'VERIFYING DOWNLOAD' ||
+          readinessLabel === 'ON DEVICE · READY TO LOAD' ||
+          readinessLabel === 'IN USE'
+        ) {
+          announceReadiness(
+            t(l10n.accessibility.modelReadinessChanged, {
+              name: model.name,
+              status: readinessLabel,
+            }),
+            {priority: 'polite'},
+          );
+        }
+      }
+    }, [
+      readinessLabel,
+      model.name,
+      announceReadiness,
+      l10n.accessibility.modelReadinessChanged,
+    ]);
+
+    const showStorageError = !isRemoteModel && !storageOk && !isDownloaded;
+    const warningMessage = shortMemoryWarning || multimodalWarning;
+    const showWarning =
+      !isRemoteModel && Boolean(warningMessage) && isDownloaded;
+    const showIntegrityError = !isRemoteModel && Boolean(integrityError);
+
+    useEffect(() => {
+      if (showStorageError && storageNOkMessage) {
+        announceAlert(storageNOkMessage, {
+          priority: 'assertive',
+          iosOnly: true,
+        });
+      }
+    }, [showStorageError, storageNOkMessage, announceAlert]);
+
+    useEffect(() => {
+      if (showWarning && warningMessage) {
+        announceAlert(warningMessage, {priority: 'polite', iosOnly: true});
+      }
+    }, [showWarning, warningMessage, announceAlert]);
+
+    useEffect(() => {
+      if (showIntegrityError && integrityError) {
+        announceAlert(integrityError, {priority: 'assertive', iosOnly: true});
+      }
+    }, [showIntegrityError, integrityError, announceAlert]);
 
     const modelCaps = modelStore.capsFor(model);
     const visionLabel =
@@ -703,19 +781,7 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
           <View style={styles.compactHeader}>
             <View style={styles.readinessStrip}>
               {getStatusDot()}
-              <Text style={styles.readinessLabel}>
-                {isActiveModel
-                  ? 'IN USE'
-                  : isVerifying
-                    ? 'VERIFYING DOWNLOAD'
-                    : isDownloading
-                      ? 'DOWNLOADING'
-                      : isRemoteModel
-                        ? 'REMOTE PROVIDER'
-                        : isDownloaded
-                          ? 'ON DEVICE · READY TO LOAD'
-                          : 'AVAILABLE TO DOWNLOAD'}
-              </Text>
+              <Text style={styles.readinessLabel}>{readinessLabel}</Text>
               <View
                 style={styles.modelTypeIcon}
                 {...(isRemoteModel && {
@@ -798,42 +864,44 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
               </View>
             )}
             {/* Storage Error Display */}
-            {!isRemoteModel && !storageOk && !isDownloaded && (
+            {showStorageError && (
               <HelperText
                 testID="storage-error-text"
                 type="error"
                 visible={!storageOk}
                 padding="none"
+                accessibilityRole="alert"
+                accessibilityLiveRegion="assertive"
                 style={styles.storageErrorText}>
                 {storageNOkMessage}
               </HelperText>
             )}
 
             {/* Display warnings */}
-            {!isRemoteModel &&
-              (shortMemoryWarning || multimodalWarning) &&
-              isDownloaded && (
-                <TouchableRipple
-                  testID="memory-warning-button"
-                  onPress={handleWarningPress}
-                  style={styles.warningContainer}>
-                  <View style={styles.warningContent}>
-                    <IconButton
-                      icon="alert-circle-outline"
-                      iconColor={theme.colors.error}
-                      size={20}
-                      style={styles.warningIcon}
-                    />
-                    <Text style={styles.warningText}>
-                      {shortMemoryWarning || multimodalWarning}
-                    </Text>
-                  </View>
-                </TouchableRipple>
-              )}
+            {showWarning && (
+              <TouchableRipple
+                testID="memory-warning-button"
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                onPress={handleWarningPress}
+                style={styles.warningContainer}>
+                <View style={styles.warningContent}>
+                  <IconButton
+                    icon="alert-circle-outline"
+                    iconColor={theme.colors.error}
+                    size={20}
+                    style={styles.warningIcon}
+                  />
+                  <Text style={styles.warningText}>{warningMessage}</Text>
+                </View>
+              </TouchableRipple>
+            )}
 
-            {!isRemoteModel && integrityError && (
+            {showIntegrityError && (
               <TouchableRipple
                 testID="integrity-warning-button"
+                accessibilityRole="alert"
+                accessibilityLiveRegion="assertive"
                 style={styles.warningContainer}>
                 <View style={styles.warningContent}>
                   <IconButton
@@ -1080,11 +1148,12 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
           </View>
         </Card>
         {/* Snackbar to show full memory warning */}
-        <Snackbar
+        <AccessibleSnackbar
           testID="memory-warning-snackbar"
           visible={snackbarVisible}
           onDismiss={() => setSnackbarVisible(false)}
-          duration={Snackbar.DURATION_MEDIUM}
+          duration={AccessibleSnackbar.DURATION_MEDIUM}
+          severity="warning"
           action={{
             label: l10n.common.dismiss,
             onPress: () => {
@@ -1095,7 +1164,7 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
             multimodalWarning ||
             (hasProjectionModelWarning &&
               l10n.models.multimodal.projectionMissingWarning)}
-        </Snackbar>
+        </AccessibleSnackbar>
       </>
     );
   },

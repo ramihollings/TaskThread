@@ -1,19 +1,23 @@
 import * as React from 'react';
 import {Animated, ColorValue, Easing, StyleProp, ViewStyle} from 'react-native';
 
+import {L10nContext} from '../../utils';
 import styles from './styles';
 
 export interface CircularActivityIndicatorProps {
   color: ColorValue;
   size?: number;
   style?: StyleProp<ViewStyle>;
+  accessibilityLabel?: string;
 }
 
 export const CircularActivityIndicator = ({
   color,
   size = 24,
   style,
+  accessibilityLabel,
 }: CircularActivityIndicatorProps) => {
+  const l10n = React.useContext(L10nContext);
   const spinValue = React.useRef(new Animated.Value(0)).current;
   const {circle} = styles({color, size});
 
@@ -31,6 +35,9 @@ export const CircularActivityIndicator = ({
 
   return (
     <Animated.View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={accessibilityLabel ?? l10n.accessibility.loading}
       style={[
         {
           transform: [

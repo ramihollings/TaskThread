@@ -13,7 +13,6 @@ import {
   TextInput as PaperTextInput,
   Chip,
   RadioButton,
-  ActivityIndicator,
   Icon,
 } from 'react-native-paper';
 import {Dropdown} from '../ui';
@@ -22,7 +21,7 @@ import {observer} from 'mobx-react';
 import {runInAction} from 'mobx';
 import debounce from 'lodash/debounce';
 
-import {Sheet, TextInput} from '..';
+import {AccessibleActivityIndicator, Sheet, TextInput} from '..';
 import {useTheme} from '../../hooks';
 import {serverStore} from '../../store';
 import {L10nContext} from '../../utils';
@@ -477,7 +476,10 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
               {/* Probe status */}
               {isProbing && (
                 <View style={styles.probeStatusContainer}>
-                  <ActivityIndicator size="small" />
+                  <AccessibleActivityIndicator
+                    size="small"
+                    accessibilityLabel={l10n.accessibility.loadingModels}
+                  />
                   <Text
                     style={[
                       styles.probeStatusText,
@@ -724,7 +726,10 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
           {/* Probing indicator for chip selection */}
           {selectedServerId && isProbing && (
             <View style={styles.probeStatusContainer}>
-              <ActivityIndicator size="small" />
+              <AccessibleActivityIndicator
+                size="small"
+                accessibilityLabel={l10n.accessibility.loadingModels}
+              />
               <Text
                 style={[
                   styles.probeStatusText,

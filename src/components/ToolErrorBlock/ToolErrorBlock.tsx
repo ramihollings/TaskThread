@@ -1,10 +1,10 @@
-import React, {useContext} from 'react';
+import React, {useContext, useEffect} from 'react';
 import {View} from 'react-native';
 
 import {Text} from 'react-native-paper';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
-import {useTheme} from '../../hooks';
+import {useStatusAnnouncement, useTheme} from '../../hooks';
 
 import {styles} from './styles';
 
@@ -27,6 +27,20 @@ export const ToolErrorBlock: React.FC<ToolErrorBlockProps> = ({
 }) => {
   const theme = useTheme();
   const l10n = useContext(L10nContext);
+  const {announce} = useStatusAnnouncement();
+
+  const headerText = toolName
+    ? t(l10n.chat.toolErrorBlock, {name: toolName})
+    : '';
+  const announcementText = errorMessage
+    ? `${headerText}. ${errorMessage}`
+    : headerText;
+
+  useEffect(() => {
+    if (announcementText) {
+      announce(announcementText, {priority: 'assertive', iosOnly: true});
+    }
+  }, [announcementText, announce]);
 
   if (!toolName) {
     return null;
@@ -35,16 +49,18 @@ export const ToolErrorBlock: React.FC<ToolErrorBlockProps> = ({
   const componentStyles = styles({theme});
 
   return (
-    <View style={componentStyles.container} testID="tool-error-block">
+    <View
+      accessibilityRole="alert"
+      accessibilityLiveRegion="assertive"
+      style={componentStyles.container}
+      testID="tool-error-block">
       <View style={componentStyles.row}>
         <Icon
           name="alert-circle-outline"
           style={componentStyles.icon}
           testID="tool-error-block-icon"
         />
-        <Text style={componentStyles.label}>
-          {t(l10n.chat.toolErrorBlock, {name: toolName})}
-        </Text>
+        <Text style={componentStyles.label}>{headerText}</Text>
       </View>
       {errorMessage ? (
         <Text style={componentStyles.message} testID="tool-error-block-message">
