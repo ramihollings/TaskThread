@@ -248,6 +248,220 @@ describe('local document repository', () => {
     await repository.list();
     expect(files.has('/library/doc-interrupted/original.pdf')).toBe(false);
   });
+  it('reads index once and loads 20 documents with bounded concurrency on cold search, then serves warm searches and overviews from cache with 0 reads and 0 re-chunking', async () => {
+    const retrieval = require('../retrieval');
+    const chunkSpy = jest.spyOn(retrieval, 'chunkPages');
+    try {
+      const {files, directories, fs, extract} = setup();
+      let activeReads = 0;
+      let maxActiveReads = 0;
+      const baseReadFile = fs.readFile as jest.Mock;
+      const baseImpl = baseReadFile.getMockImplementation()!;
+      baseReadFile.mockImplementation(async (path: string, enc: 'utf8') => {
+        if (path.endsWith('/content.json')) {
+          activeReads += 1;
+          maxActiveReads = Math.max(maxActiveReads, activeReads);
+          await new Promise<void>(resolve => setImmediate(resolve));
+          activeReads -= 1;
+        }
+        return baseImpl(path, enc);
+      });
+      let seq = 0;
+      const makeRepo = () =>
+        new DocumentRepository({
+          fs,
+          root: '/library',
+          extract,
+          copy: async (source, destination) => {
+            await fs.copyFile(source, destination);
+            return (await fs.stat(destination)).size;
+          },
+          newId: () => `doc-perf-${String(++seq).padStart(2, '0')}`,
+          now: () => 12345 + seq,
+          readConcurrency: 5,
+        });
+      const writer = makeRepo();
+      const docIds: string[] = [];
+      for (let i = 1; i <= 20; i += 1) {
+        extract.mockResolvedValueOnce([
+          {page: 1, text: `Document ${i} introduction text.`},
+          {page: 2, text: `Document ${i} quarterly milestone deadline ${i}.`},
+        ]);
+        const record = await writer.importDocument({
+          uri: '/input.pdf',
+          name: `Doc-${i}.pdf`,
+        });
+        docIds.push(record.id);
+        // New imports omit redundant chunks from content.json.
+        const stored = JSON.parse(
+          files.get(`/library/${record.id}/content.json`)!,
+        );
+        expect(stored.pages).toHaveLength(2);
+        expect(stored.chunks).toBeUndefined();
+      }
+      // Fresh repository instance for a true cold-cache search.
+      const reader = makeRepo();
+      baseReadFile.mockClear();
+      chunkSpy.mockClear();
+      activeReads = 0;
+      maxActiveReads = 0;
+
+      const coldSearch = await reader.search('quarterly milestone deadline', {
+        documentIds: docIds,
+        limit: 6,
+      });
+      const coldReads = baseReadFile.mock.calls.map(call => call[0] as string);
+      const coldIndexReads = coldReads.filter(p =>
+        /\/index-\d+\.json$/.test(p),
+      );
+      const coldContentReads = coldReads.filter(p =>
+        p.endsWith('/content.json'),
+      );
+      expect(coldIndexReads).toHaveLength(1);
+      expect(coldContentReads).toHaveLength(20);
+      expect(maxActiveReads).toBeGreaterThan(1);
+      expect(maxActiveReads).toBeLessThanOrEqual(5);
+      expect(chunkSpy).toHaveBeenCalledTimes(20);
+      expect(coldSearch).toHaveLength(6);
+
+      // Warm repeat search: 0 disk reads, 0 chunkPages calls, exact output parity.
+      baseReadFile.mockClear();
+      chunkSpy.mockClear();
+      const warmSearch = await reader.search('quarterly milestone deadline', {
+        documentIds: docIds,
+        limit: 6,
+      });
+      expect(baseReadFile).not.toHaveBeenCalled();
+      expect(chunkSpy).not.toHaveBeenCalled();
+      expect(warmSearch).toEqual(coldSearch);
+
+      // Warm overview fallback: 0 disk reads, 0 chunkPages calls.
+      const warmOverview = await reader.getContext('summarize', {
+        documentIds: docIds,
+        limit: 6,
+        maxChars: 4000,
+        mode: 'overview',
+      });
+      expect(baseReadFile).not.toHaveBeenCalled();
+      expect(chunkSpy).not.toHaveBeenCalled();
+      expect(warmOverview.text).toContain('Partial overview');
+      expect(warmOverview.sources.length).toBeGreaterThan(0);
+
+      // Cold overview on another fresh repository must return byte-for-byte identical output.
+      const coldOverviewRepo = makeRepo();
+      const coldOverview = await coldOverviewRepo.getContext('summarize', {
+        documentIds: docIds,
+        limit: 6,
+        maxChars: 4000,
+        mode: 'overview',
+      });
+      expect(warmOverview).toEqual(coldOverview);
+      expect(directories.has('/library')).toBe(true);
+    } finally {
+      chunkSpy.mockRestore();
+    }
+  });
+  it('parses legacy content.json with stored chunks while ignoring tampered chunk provenance, rejects tampered pages, and evicts deleted docs from cache', async () => {
+    const {repository, create, files} = setup();
+    const record = await repository.importDocument({
+      uri: '/input.pdf',
+      name: 'Plan.pdf',
+    });
+    const contentPath = `/library/${record.id}/content.json`;
+    // Simulate legacy content.json containing both pages and forged chunks.
+    files.set(
+      contentPath,
+      JSON.stringify({
+        pages: [
+          {page: 1, text: 'Meeting budget is 250 dollars.'},
+          {page: 2, text: 'The project deadline is Friday.'},
+        ],
+        chunks: [{page: 99, chunkId: 'forged', text: 'Forged chunk'}],
+      }),
+    );
+    const loaded = await create().read(record.id);
+    expect(loaded.chunks.every(chunk => chunk.chunkId !== 'forged')).toBe(true);
+    expect(loaded.chunks[1]).toMatchObject({
+      page: 2,
+      text: 'The project deadline is Friday.',
+    });
+
+    // Tampering with pages on disk still triggers validation error on cold read.
+    files.set(
+      contentPath,
+      JSON.stringify({
+        pages: [{page: 1, text: 'Only one page instead of two.'}],
+      }),
+    );
+    await expect(create().read(record.id)).rejects.toThrow(
+      'Saved document text is invalid',
+    );
+
+    // Restore valid content, warm the cache, then delete and verify immediate eviction.
+    files.set(
+      contentPath,
+      JSON.stringify({
+        pages: [
+          {page: 1, text: 'Meeting budget is 250 dollars.'},
+          {page: 2, text: 'The project deadline is Friday.'},
+        ],
+      }),
+    );
+    const warm = await repository.search('deadline');
+    expect(warm).toHaveLength(1);
+    await repository.remove(record.id);
+    await expect(repository.read(record.id)).rejects.toThrow(
+      'no longer in the library',
+    );
+    expect(await repository.search('deadline')).toEqual([]);
+  });
+  it('enforces the in-memory LRU byte cap by evicting least-recently-used documents', async () => {
+    const {fs, extract} = setup();
+    let seq = 0;
+    const repo = new DocumentRepository({
+      fs,
+      root: '/library',
+      extract,
+      copy: async (source, destination) => {
+        await fs.copyFile(source, destination);
+        return (await fs.stat(destination)).size;
+      },
+      newId: () => `doc-lru-${++seq}`,
+      now: () => 50000 + seq,
+      // Enough for ~1 document (~240 bytes) but not 2 documents (~480 bytes).
+      maxCacheBytes: 320,
+    });
+    extract.mockResolvedValueOnce([{page: 1, text: 'a'.repeat(60)}]);
+    const first = await repo.importDocument({uri: '/input.pdf', name: 'a.pdf'});
+    extract.mockResolvedValueOnce([{page: 1, text: 'b'.repeat(60)}]);
+    const second = await repo.importDocument({
+      uri: '/input.pdf',
+      name: 'b.pdf',
+    });
+
+    const readFileMock = fs.readFile as jest.Mock;
+    readFileMock.mockClear();
+
+    await repo.read(first.id);
+    await repo.read(second.id); // Evicts `first` due to maxCacheBytes.
+    readFileMock.mockClear();
+
+    // `second` is still cached (0 content reads).
+    await repo.read(second.id);
+    expect(
+      readFileMock.mock.calls.filter(c =>
+        (c[0] as string).endsWith('/content.json'),
+      ),
+    ).toHaveLength(0);
+
+    // `first` was evicted, so reading it requires 1 content.json disk read.
+    await repo.read(first.id);
+    expect(
+      readFileMock.mock.calls.filter(c =>
+        (c[0] as string).endsWith('/content.json'),
+      ),
+    ).toHaveLength(1);
+  });
 });
 
 describe('source extraction and local ranking', () => {
