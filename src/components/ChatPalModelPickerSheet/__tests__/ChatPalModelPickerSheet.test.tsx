@@ -1,8 +1,12 @@
 import React from 'react';
-import {render, fireEvent, waitFor} from '@testing-library/react-native';
-import {Alert, Keyboard} from 'react-native';
+import {act, render, fireEvent, waitFor} from '@testing-library/react-native';
+import {Alert, BackHandler, Keyboard, Text} from 'react-native';
 
 import {ChatPalModelPickerSheet} from '../ChatPalModelPickerSheet';
+import {
+  ModalContainmentBackground,
+  ModalContainmentProvider,
+} from '../../../contexts/ModalContainmentContext';
 import {modelStore, chatSessionStore} from '../../../store';
 import {routerStore} from '../../../store/RouterStore';
 import {user} from '../../../../jest/fixtures';
@@ -71,11 +75,33 @@ jest.mock('../../../store/RouterStore', () => ({
 // Mock @gorhom/bottom-sheet
 jest.mock('@gorhom/bottom-sheet', () => {
   const mockReact = require('react');
+  const createSheetComponent = () =>
+    mockReact.forwardRef(({children, ...props}: any, ref: any) => {
+      mockReact.useImperativeHandle(
+        ref,
+        () => ({
+          present: jest.fn(),
+          dismiss: jest.fn(),
+          close: jest.fn(),
+        }),
+        [],
+      );
+      return mockReact.createElement(
+        'View',
+        {...props, ref, testID: 'bottom-sheet'},
+        children,
+      );
+    });
+  const MockSheet = createSheetComponent();
   return {
     __esModule: true,
-    default: mockReact.forwardRef(({children}: any, ref: any) =>
-      mockReact.createElement('View', {ref, testID: 'bottom-sheet'}, children),
-    ),
+    default: MockSheet,
+    BottomSheetModal: MockSheet,
+    BottomSheetBackdrop: (props: any) =>
+      mockReact.createElement('View', {
+        ...props,
+        testID: 'bottom-sheet-backdrop',
+      }),
     BottomSheetFlatList: ({data, renderItem}: any) =>
       mockReact.createElement(
         'View',
@@ -428,6 +454,75 @@ describe('ChatPalModelPickerSheet', () => {
         'session-1',
         'manual',
       );
+    });
+  });
+
+  describe('accessibility and modal containment', () => {
+    it('sets accessibilityViewIsModal={true}, preserves accessible={false}, and exposes a labeled close button', () => {
+      const mockOnClose = jest.fn();
+      const {getByTestId} = render(
+        <ModalContainmentProvider>
+          <UserContext.Provider value={user}>
+            <L10nContext.Provider value={l10n.en}>
+              <ModalContainmentBackground>
+                <Text>Chat Behind</Text>
+              </ModalContainmentBackground>
+              <ChatPalModelPickerSheet
+                {...defaultProps}
+                isVisible={true}
+                onClose={mockOnClose}
+              />
+            </L10nContext.Provider>
+          </UserContext.Provider>
+        </ModalContainmentProvider>,
+      );
+
+      const sheet = getByTestId('bottom-sheet');
+      expect(sheet.props.accessible).toBe(false);
+      expect(sheet.props.accessibilityViewIsModal).toBe(true);
+      expect(
+        getByTestId('modal-containment-background', {
+          includeHiddenElements: true,
+        }).props.importantForAccessibility,
+      ).toBe('no-hide-descendants');
+
+      const closeButton = getByTestId('chat-pal-model-picker-close-button');
+      expect(closeButton.props.accessibilityRole).toBe('button');
+      expect(closeButton.props.accessibilityLabel).toBe(l10n.en.common.close);
+
+      fireEvent.press(closeButton);
+      expect(mockOnClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('dismisses on Android hardware Back press', () => {
+      const mockOnClose = jest.fn();
+      let backHandler: (() => boolean | null | undefined) | undefined;
+      const spy = jest
+        .spyOn(BackHandler, 'addEventListener')
+        .mockImplementation((_event, handler) => {
+          backHandler = handler;
+          return {remove: jest.fn()};
+        });
+
+      render(
+        <ModalContainmentProvider>
+          <UserContext.Provider value={user}>
+            <L10nContext.Provider value={l10n.en}>
+              <ChatPalModelPickerSheet
+                {...defaultProps}
+                isVisible={true}
+                onClose={mockOnClose}
+              />
+            </L10nContext.Provider>
+          </UserContext.Provider>
+        </ModalContainmentProvider>,
+      );
+
+      act(() => {
+        expect(backHandler?.()).toBe(true);
+      });
+      expect(mockOnClose).toHaveBeenCalledTimes(1);
+      spy.mockRestore();
     });
   });
 });

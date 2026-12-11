@@ -97,7 +97,7 @@ export const HFModelSearch: React.FC<HFModelSearchProps> = observer(
           enablePanDownToClose
           enableContentPanningGesture={false} // Prevent gesture conflicts with FlatList scroll (Android)
           onClose={() => setDetailsVisible(false)}
-          showCloseButton={false}>
+          showCloseButton={true}>
           {selectedModel && <DetailsView hfModel={selectedModel} />}
         </Sheet>
       </>

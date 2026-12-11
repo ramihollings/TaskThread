@@ -92,6 +92,9 @@ describe('EnhancedSearchBar', () => {
     expect(authorButton).toBeTruthy();
     fireEvent.press(authorButton);
 
+    // Dismiss the open modal sheet so background filter buttons are accessible again
+    fireEvent.press(getByTestId('sheet-close-button'));
+
     // Test that Sort filter button exists and can be pressed
     const sortButton = getByTestId('filter-button-sort');
     expect(sortButton).toBeTruthy();

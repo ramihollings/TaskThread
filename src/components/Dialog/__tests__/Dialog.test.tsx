@@ -1,5 +1,6 @@
 import React from 'react';
 import {fireEvent, render} from '../../../../jest/test-utils';
+import {ModalContainmentBackground} from '../../../contexts/ModalContainmentContext';
 import {Dialog} from '../Dialog';
 import {Text} from 'react-native';
 
@@ -45,5 +46,35 @@ describe('Dialog', () => {
     const {queryByText} = render(<Dialog {...defaultProps} visible={false} />);
 
     expect(queryByText('Test Dialog')).toBeNull();
+  });
+
+  it('hides background content from accessibility when visible and restores on close', () => {
+    const {getByTestId, rerender} = render(
+      <>
+        <ModalContainmentBackground>
+          <Text>Background</Text>
+        </ModalContainmentBackground>
+        <Dialog {...defaultProps} visible={true} />
+      </>,
+    );
+
+    expect(
+      getByTestId('modal-containment-background', {includeHiddenElements: true})
+        .props.importantForAccessibility,
+    ).toBe('no-hide-descendants');
+
+    rerender(
+      <>
+        <ModalContainmentBackground>
+          <Text>Background</Text>
+        </ModalContainmentBackground>
+        <Dialog {...defaultProps} visible={false} />
+      </>,
+    );
+
+    expect(
+      getByTestId('modal-containment-background', {includeHiddenElements: true})
+        .props.importantForAccessibility,
+    ).toBe('auto');
   });
 });

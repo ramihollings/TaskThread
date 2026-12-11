@@ -1,8 +1,10 @@
-import React from 'react';
+import React, {useContext} from 'react';
 import {Pressable, View} from 'react-native';
 import {Portal} from 'react-native-paper';
 
 import {useTheme} from '../../../hooks';
+import {useModalContainment} from '../../../contexts/ModalContainmentContext';
+import {L10nContext} from '../../../utils';
 import {Header} from '../Header';
 import {Surface} from '../Surface';
 
@@ -16,9 +18,7 @@ export type DialogProps = Omit<CommonDSProps, 'disabled'> & {
   onDismiss?: () => void;
   /**
    * Localized accessibility label for the scrim's dismiss Pressable.
-   * Consumers pass an L10n string (e.g. l10n.common.dismiss). When
-   * undefined, the Pressable is rendered without an accessibility
-   * label rather than with a hard-coded English fallback.
+   * Defaults to `l10n.common.dismiss`.
    */
   dismissAccessibilityLabel?: string;
   title?: string;
@@ -53,16 +53,19 @@ const DialogBase: React.FC<DialogProps> = ({
   children,
 }) => {
   const theme = useTheme();
+  const l10n = useContext(L10nContext);
   const styles = createStyles(theme);
+  useModalContainment(Boolean(isVisible), onDismiss);
   if (!isVisible) {
     return null;
   }
+  const resolvedDismissLabel = dismissAccessibilityLabel ?? l10n.common.dismiss;
   return (
     <Portal>
-      <View style={styles.centerWrapper}>
+      <View accessibilityViewIsModal={true} style={styles.centerWrapper}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={dismissAccessibilityLabel}
+          accessibilityLabel={resolvedDismissLabel}
           onPress={onDismiss}
           style={styles.scrim}
         />

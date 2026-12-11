@@ -1,14 +1,27 @@
-import React, {useRef, useContext, useEffect} from 'react';
-import {Alert, Dimensions, View, Pressable, Keyboard} from 'react-native';
+import React, {useRef, useContext, useEffect, useCallback} from 'react';
+import {
+  Alert,
+  Dimensions,
+  View,
+  Pressable,
+  Keyboard,
+  TouchableOpacity,
+} from 'react-native';
 import {observer} from 'mobx-react';
 import {Text} from 'react-native-paper';
-import BottomSheet, {
+import {
   BottomSheetFlatList,
   BottomSheetFlatListMethods,
+  BottomSheetModal,
   BottomSheetScrollView,
 } from '@gorhom/bottom-sheet';
+import type {BottomSheetModalMethods} from '@gorhom/bottom-sheet/lib/typescript/types';
 
 import {useTheme} from '../../hooks';
+import {
+  ModalSheetContainer,
+  useModalContainment,
+} from '../../contexts/ModalContainmentContext';
 import {createStyles} from './styles';
 import {useThreadAvatarConfig, ThreadAvatar} from '../ThreadAvatar';
 import {modelStore, palStore, chatSessionStore} from '../../store';
@@ -83,8 +96,23 @@ export const ChatPalModelPickerSheet = observer(
     const {config: avatarConfig} = useThreadAvatarConfig();
     const l10n = useContext(L10nContext);
     const styles = createStyles({theme});
-    const bottomSheetRef = useRef<BottomSheet>(null);
+    const bottomSheetRef = useRef<BottomSheetModalMethods>(null);
     const flatListRef = useRef<BottomSheetFlatListMethods>(null);
+
+    useEffect(() => {
+      if (isVisible) {
+        bottomSheetRef.current?.present();
+      } else {
+        bottomSheetRef.current?.dismiss();
+      }
+    }, [isVisible]);
+
+    const handleClose = useCallback(() => {
+      bottomSheetRef.current?.dismiss();
+      onClose();
+    }, [onClose]);
+
+    useModalContainment(isVisible, handleClose);
 
     const TABS = React.useMemo(
       () => [
@@ -449,14 +477,15 @@ export const ChatPalModelPickerSheet = observer(
     const snapPoints = React.useMemo(() => ['70%'], []);
 
     return (
-      <BottomSheet
+      <BottomSheetModal
         ref={bottomSheetRef}
-        // index={-1} // remove this line to make it visible by default
-        onClose={onClose}
+        onDismiss={onClose}
+        stackBehavior="push"
         enablePanDownToClose
         snapPoints={snapPoints} // Dynamic sizing is not working properly in all situations, like keyboard open/close android/ios ...
         enableDynamicSizing={false}
-        backdropComponent={isVisible ? CustomBackdrop : undefined} // on android we need this check to ensure it doenst' block interaction
+        backdropComponent={CustomBackdrop}
+        containerComponent={ModalSheetContainer}
         backgroundStyle={styles.sheetBackground}
         handleIndicatorStyle={{
           backgroundColor: theme.colors.champagne,
@@ -468,7 +497,8 @@ export const ChatPalModelPickerSheet = observer(
         // Without this, BottomSheet sets accessible={true} which collapses all
         // children from the accessibility tree. Same fix as Sheet.tsx.
         // See: https://github.com/gorhom/react-native-bottom-sheet/issues/1141
-        accessible={false}>
+        accessible={false}
+        accessibilityViewIsModal={isVisible}>
         <View style={styles.identity}>
           <ThreadAvatar size={44} config={avatarConfig} paused />
           <View style={styles.headingCopy}>
@@ -479,6 +509,18 @@ export const ChatPalModelPickerSheet = observer(
               Pair an assistant mode with the model that fits your work.
             </Text>
           </View>
+          <TouchableOpacity
+            style={[
+              styles.closeBtn,
+              {backgroundColor: theme.colors.surfaceVariant},
+            ]}
+            onPress={handleClose}
+            hitSlop={10}
+            testID="chat-pal-model-picker-close-button"
+            accessibilityLabel={l10n.common.close}
+            accessibilityRole="button">
+            <CloseIcon stroke={theme.colors.primary} />
+          </TouchableOpacity>
         </View>
         <View style={styles.tabs}>
           {TABS.map((tab, index) => renderTab(tab.id, tab.label, index))}
@@ -496,7 +538,7 @@ export const ChatPalModelPickerSheet = observer(
           onViewableItemsChanged={onViewableItemsChanged}
           viewabilityConfig={viewabilityConfig}
         />
-      </BottomSheet>
+      </BottomSheetModal>
     );
   },
 );

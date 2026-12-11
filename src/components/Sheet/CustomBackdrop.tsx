@@ -2,8 +2,9 @@ import {
   BottomSheetBackdrop,
   BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
-import React, {useMemo} from 'react';
+import React, {useContext, useMemo} from 'react';
 import {useTheme} from 'react-native-paper';
+import {L10nContext} from '../../utils';
 // import {Extrapolation, interpolate} from 'react-native-reanimated';
 // import {useAnimatedStyle} from 'react-native-reanimated';
 
@@ -13,6 +14,7 @@ export const CustomBackdrop = ({
   style,
 }: BottomSheetBackdropProps) => {
   const theme = useTheme();
+  const l10n = useContext(L10nContext);
 
   // const containerAnimatedStyle = useAnimatedStyle(() => ({
   //   opacity: interpolate(
@@ -40,6 +42,9 @@ export const CustomBackdrop = ({
       animatedPosition={animatedPosition}
       disappearsOnIndex={-1}
       style={containerStyle}
+      accessibilityRole="button"
+      accessibilityLabel={l10n.common.dismiss}
+      accessibilityHint="Closes the sheet"
     />
   );
 };

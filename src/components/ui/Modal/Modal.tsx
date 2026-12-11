@@ -3,6 +3,7 @@ import {View} from 'react-native';
 import {Portal} from 'react-native-paper';
 
 import {useTheme} from '../../../hooks';
+import {useModalContainment} from '../../../contexts/ModalContainmentContext';
 import {Header} from '../Header';
 
 import type {CommonDSProps} from '../types';
@@ -45,6 +46,7 @@ const ModalBase: React.FC<ModalProps> = ({
   testID = 'ui-modal',
   style,
   isVisible,
+  onDismiss,
   title,
   subtitle,
   leading,
@@ -54,12 +56,16 @@ const ModalBase: React.FC<ModalProps> = ({
 }) => {
   const theme = useTheme();
   const styles = createStyles(theme);
+  useModalContainment(Boolean(isVisible), onDismiss);
   if (!isVisible) {
     return null;
   }
   return (
     <Portal>
-      <View testID={testID} style={[styles.surface, style]}>
+      <View
+        testID={testID}
+        accessibilityViewIsModal={true}
+        style={[styles.surface, style]}>
         {(title || subtitle || leading || trailing) && (
           <Header
             title={title}

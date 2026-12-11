@@ -11,6 +11,7 @@ import {Button, Portal, Dialog as PaperDialog} from 'react-native-paper';
 import {KeyboardAwareScrollView} from 'react-native-keyboard-controller';
 
 import {useTheme} from '../../hooks';
+import {useModalContainment} from '../../contexts/ModalContainmentContext';
 
 import {createStyles} from './styles';
 
@@ -58,6 +59,7 @@ export const Dialog: React.FC<CustomDialogProps> = ({
 }) => {
   const theme = useTheme();
   const styles = createStyles(theme, scrollableBorderShown);
+  useModalContainment(visible, dismissableBackButton ? onDismiss : undefined);
 
   const content = scrollable ? (
     <PaperDialog.ScrollArea style={[styles.dialogContent, contentStyle]}>

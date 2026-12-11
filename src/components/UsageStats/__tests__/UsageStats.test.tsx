@@ -1,4 +1,5 @@
 import React from 'react';
+import {BackHandler, Text} from 'react-native';
 
 import DeviceInfo from 'react-native-device-info';
 
@@ -8,6 +9,7 @@ import {
   act,
   cleanupAsync,
 } from '../../../../jest/test-utils';
+import {ModalContainmentBackground} from '../../../contexts/ModalContainmentContext';
 
 import {UsageStats} from '../UsageStats';
 
@@ -130,5 +132,56 @@ describe('UsageStats Component', () => {
     unmount();
     await jest.advanceTimersByTimeAsync(9000);
     expect(DeviceInfo.getUsedMemory).toHaveBeenCalledTimes(2);
+  });
+
+  it('hides background and dismisses tooltip on hardware Back press', async () => {
+    let backHandler: (() => boolean | null | undefined) | undefined;
+    const spy = jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation((_event, handler) => {
+        backHandler = handler;
+        return {remove: jest.fn()};
+      });
+
+    const {getByTestId, queryByTestId} = render(
+      <>
+        <ModalContainmentBackground>
+          <Text>Background</Text>
+        </ModalContainmentBackground>
+        <UsageStats width={100} height={50} />
+      </>,
+    );
+
+    await act(async () => {});
+    expect(
+      getByTestId('modal-containment-background', {includeHiddenElements: true})
+        .props.importantForAccessibility,
+    ).toBe('auto');
+
+    const touchable = getByTestId('memory-usage-touchable') as any;
+    touchable._nativeTag = 'mock-tag';
+    touchable.measure = mockMeasure;
+
+    fireEvent.press(touchable, {
+      target: touchable,
+      nativeEvent: {pageX: 10, pageY: 20},
+    });
+
+    expect(getByTestId('memory-usage-tooltip')).toBeTruthy();
+    expect(
+      getByTestId('modal-containment-background', {includeHiddenElements: true})
+        .props.importantForAccessibility,
+    ).toBe('no-hide-descendants');
+
+    act(() => {
+      expect(backHandler?.()).toBe(true);
+    });
+
+    expect(queryByTestId('memory-usage-tooltip')).toBeNull();
+    expect(
+      getByTestId('modal-containment-background', {includeHiddenElements: true})
+        .props.importantForAccessibility,
+    ).toBe('auto');
+    spy.mockRestore();
   });
 });

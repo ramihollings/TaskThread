@@ -1,7 +1,7 @@
 import React from 'react';
-import {Text} from 'react-native';
+import {BackHandler, Text} from 'react-native';
 
-import {render} from '../../../../../jest/test-utils';
+import {act, render} from '../../../../../jest/test-utils';
 import {Modal} from '../Modal';
 
 describe('Modal', () => {
@@ -22,5 +22,30 @@ describe('Modal', () => {
       </Modal>,
     );
     expect(queryByTestId('ui-modal')).toBeNull();
+  });
+
+  it('sets accessibilityViewIsModal={true} and dismisses on hardware Back', () => {
+    const onDismiss = jest.fn();
+    let backHandler: (() => boolean | null | undefined) | undefined;
+    const spy = jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation((_event, handler) => {
+        backHandler = handler;
+        return {remove: jest.fn()};
+      });
+
+    const {getByTestId} = render(
+      <Modal isVisible title="Settings" onDismiss={onDismiss}>
+        <Text>body</Text>
+      </Modal>,
+    );
+
+    expect(getByTestId('ui-modal').props.accessibilityViewIsModal).toBe(true);
+
+    act(() => {
+      expect(backHandler?.()).toBe(true);
+    });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
   });
 });
