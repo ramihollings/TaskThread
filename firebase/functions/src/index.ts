@@ -689,16 +689,88 @@ export const hubApi = onRequest(
       }
 
       const item = req.body;
-      if (
-        !item ||
-        typeof item.title !== 'string' ||
-        typeof item.kind !== 'string'
-      ) {
+      const allowedKinds = ['thread', 'skill', 'pattern', 'space_template'];
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
         res.status(400).json({error: 'Invalid Hub item'});
         return;
       }
+      if (typeof item.kind !== 'string' || !allowedKinds.includes(item.kind)) {
+        res.status(400).json({error: 'Invalid Hub item kind'});
+        return;
+      }
+      if (typeof item.title !== 'string') {
+        res.status(400).json({error: 'Invalid Hub item title'});
+        return;
+      }
+      const title = item.title.trim();
+      if (title.length < 1 || title.length > 160) {
+        res
+          .status(400)
+          .json({error: 'Hub item title must be between 1 and 160 characters'});
+        return;
+      }
+      if (typeof item.description !== 'string') {
+        res.status(400).json({error: 'Invalid Hub item description'});
+        return;
+      }
+      const description = item.description.trim();
+      if (description.length < 1 || description.length > 2000) {
+        res.status(400).json({
+          error: 'Hub item description must be between 1 and 2000 characters',
+        });
+        return;
+      }
+      if (
+        item.id !== undefined &&
+        (typeof item.id !== 'string' ||
+          item.id.trim().length > 128 ||
+          item.id.includes('/'))
+      ) {
+        res.status(400).json({error: 'Invalid Hub item id'});
+        return;
+      }
+      if (
+        item.creatorName !== undefined &&
+        (typeof item.creatorName !== 'string' ||
+          item.creatorName.trim().length > 120)
+      ) {
+        res.status(400).json({error: 'Invalid Hub item creatorName'});
+        return;
+      }
+      if (
+        item.tags !== undefined &&
+        (!Array.isArray(item.tags) ||
+          item.tags.length > 12 ||
+          !item.tags.every((t: unknown) => typeof t === 'string'))
+      ) {
+        res
+          .status(400)
+          .json({error: 'Hub item tags must be a list of at most 12 strings'});
+        return;
+      }
+      if (
+        item.requiredTalents !== undefined &&
+        (!Array.isArray(item.requiredTalents) ||
+          item.requiredTalents.length > 20 ||
+          !item.requiredTalents.every((t: unknown) => typeof t === 'string'))
+      ) {
+        res.status(400).json({
+          error: 'Hub item requiredTalents must be a list of strings',
+        });
+        return;
+      }
+      if (
+        item.payload !== undefined &&
+        (typeof item.payload !== 'object' ||
+          item.payload === null ||
+          Array.isArray(item.payload))
+      ) {
+        res.status(400).json({error: 'Hub item payload must be an object'});
+        return;
+      }
+
       const safety = evaluateContentSafetyPayload(
-        `${item.title}\n${item.description ?? ''}\n${JSON.stringify(item.payload ?? {})}`,
+        `${title}\n${description}\n${JSON.stringify(item.payload ?? {})}`,
       );
       if (!safety.allowed) {
         res.status(422).json({error: safety.reason});
@@ -709,25 +781,79 @@ export const hubApi = onRequest(
           ? item.id.trim()
           : `hub_${Date.now().toString(36)}`;
       const existing = await db.collection('hub_items').doc(id).get();
+      const existingData = existing.exists ? existing.data() : undefined;
       if (
         existing.exists &&
-        existing.data()?.creatorId &&
-        existing.data()?.creatorId !== sec.uid
+        existingData?.creatorId &&
+        existingData.creatorId !== sec.uid
       ) {
         res
           .status(403)
           .json({error: 'Only the Hub item creator can update this entry'});
         return;
       }
+      if (existing.exists && existingData?.moderationStatus === 'flagged') {
+        res
+          .status(403)
+          .json({error: 'Flagged Hub items cannot be updated by creators'});
+        return;
+      }
+
+      const now = Date.now();
+      const preservedModerationStatus =
+        existing.exists &&
+        (existingData?.moderationStatus === 'approved' ||
+          existingData?.moderationStatus === 'pending')
+          ? existingData.moderationStatus
+          : 'pending';
+      const preservedInstallsCount =
+        existing.exists && typeof existingData?.installsCount === 'number'
+          ? existingData.installsCount
+          : 0;
+      const preservedAverageRating =
+        existing.exists && typeof existingData?.averageRating === 'number'
+          ? existingData.averageRating
+          : 0;
       const record = {
-        ...item,
         id,
         creatorId: sec.uid,
-        moderationStatus: 'approved',
-        installsCount: item.installsCount ?? 0,
-        averageRating: item.averageRating ?? 5.0,
-        createdAt: existing.data()?.createdAt ?? Date.now(),
-        updatedAt: Date.now(),
+        kind: item.kind,
+        title,
+        description,
+        creatorName:
+          typeof item.creatorName === 'string'
+            ? item.creatorName.trim()
+            : typeof existingData?.creatorName === 'string'
+              ? existingData.creatorName
+              : '',
+        tags:
+          item.tags !== undefined
+            ? item.tags.map((t: string) => t.trim())
+            : Array.isArray(existingData?.tags)
+              ? existingData.tags
+              : [],
+        requiredTalents:
+          item.requiredTalents !== undefined
+            ? item.requiredTalents.map((t: string) => t.trim())
+            : Array.isArray(existingData?.requiredTalents)
+              ? existingData.requiredTalents
+              : [],
+        payload:
+          item.payload !== undefined
+            ? item.payload
+            : existingData?.payload &&
+                typeof existingData.payload === 'object' &&
+                !Array.isArray(existingData.payload)
+              ? existingData.payload
+              : {},
+        moderationStatus: preservedModerationStatus,
+        installsCount: preservedInstallsCount,
+        averageRating: preservedAverageRating,
+        createdAt:
+          existing.exists && typeof existingData?.createdAt === 'number'
+            ? existingData.createdAt
+            : now,
+        updatedAt: now,
       };
       await db.collection('hub_items').doc(id).set(record, {merge: true});
       res.status(200).json({published: true, item: record});
