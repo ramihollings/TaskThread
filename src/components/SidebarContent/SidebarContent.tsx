@@ -338,17 +338,16 @@ const SelectAllRow: React.FC<SelectAllRowProps> = ({
   styles,
 }) => {
   return (
-    <TouchableOpacity
+    <Checkbox
+      checked={allSelected}
       onPress={onToggle}
       style={styles.selectAllRow}
-      testID="select-all-row">
-      <View style={styles.selectAllCheckbox}>
-        <Checkbox checked={allSelected} onPress={onToggle} />
-      </View>
+      testID="select-all-row"
+      accessibilityLabel={l10n.components.sidebarContent.selectAll}>
       <Text style={styles.selectAllText}>
         {l10n.components.sidebarContent.selectAll}
       </Text>
-    </TouchableOpacity>
+    </Checkbox>
   );
 };
 
@@ -662,7 +661,9 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
           <View style={styles.identityRow}>
             <ThreadAvatar size={40} paused />
             <View style={styles.identityCopy}>
-              <Text style={styles.identityTitle}>Your conversations</Text>
+              <Text accessibilityRole="header" style={styles.identityTitle}>
+                Your conversations
+              </Text>
               <Text style={styles.identityCaption}>
                 A thread worth picking up.
               </Text>
@@ -696,7 +697,9 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
             New chat
           </Button>
           <View style={styles.toolsHeading}>
-            <Text style={styles.eyebrow}>QUICK ACCESS</Text>
+            <Text accessibilityRole="header" style={styles.eyebrow}>
+              QUICK ACCESS
+            </Text>
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel="Open your workspace"
@@ -719,7 +722,9 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
             ))}
           </View>
           <View style={styles.historyHeading}>
-            <Text style={styles.historyTitle}>Conversation history</Text>
+            <Text accessibilityRole="header" style={styles.historyTitle}>
+              Conversation history
+            </Text>
             <Text style={styles.identityCaption}>
               Use the ••• menu to pin, rename, export or select.
             </Text>

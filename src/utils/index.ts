@@ -119,8 +119,8 @@ export const calculateChatMessages = (
     showDateHeaders?: boolean;
   },
 ) => {
-  let chatMessages: MessageType.DerivedAny[] = [];
-  let gallery: PreviewImage[] = [];
+  const chatMessages: MessageType.DerivedAny[] = [];
+  const gallery: PreviewImage[] = [];
 
   let shouldShowName = false;
 
@@ -168,10 +168,12 @@ export const calculateChatMessages = (
       nextMessageDateThreshold =
         nextMessage!.createdAt! - message.createdAt! >= 900000;
 
-      nextMessageDifferentDay = !dayjs(message.createdAt!).isSame(
-        nextMessage!.createdAt!,
-        'day',
-      );
+      if (showDateHeaders && !nextMessageDateThreshold) {
+        nextMessageDifferentDay = !dayjs(message.createdAt!).isSame(
+          nextMessage!.createdAt!,
+          'day',
+        );
+      }
 
       nextMessageInGroup =
         nextMessageSameAuthor &&
@@ -185,24 +187,21 @@ export const calculateChatMessages = (
           dateFormat,
           timeFormat,
         });
-      chatMessages = [{id: text, text, type: 'dateHeader'}, ...chatMessages];
+      chatMessages.push({id: text, text, type: 'dateHeader'});
     }
 
-    chatMessages = [
-      {
-        ...message,
-        nextMessageInGroup,
-        // TODO: Check this
-        offset: !nextMessageInGroup ? 12 : 0,
-        showName:
-          notMyMessage &&
-          showUserNames &&
-          showName &&
-          !!getUserName(message.author),
-        showStatus: true,
-      },
-      ...chatMessages,
-    ];
+    chatMessages.push({
+      ...message,
+      nextMessageInGroup,
+      // TODO: Check this
+      offset: !nextMessageInGroup ? 12 : 0,
+      showName:
+        notMyMessage &&
+        showUserNames &&
+        showName &&
+        !!getUserName(message.author),
+      showStatus: true,
+    });
 
     if (
       (nextMessageDifferentDay || nextMessageDateThreshold) &&
@@ -215,20 +214,19 @@ export const calculateChatMessages = (
           timeFormat,
         });
 
-      chatMessages = [
-        {
-          id: text,
-          text,
-          type: 'dateHeader',
-        },
-        ...chatMessages,
-      ];
+      chatMessages.push({
+        id: text,
+        text,
+        type: 'dateHeader',
+      });
     }
 
     if (message.type === 'image') {
-      gallery = [...gallery, {id: message.id, uri: message.uri}];
+      gallery.push({id: message.id, uri: message.uri});
     }
   }
+
+  chatMessages.reverse();
 
   return {
     chatMessages,

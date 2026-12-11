@@ -498,6 +498,247 @@ describe('ChatSessionStore — AssistantTurn extensions', () => {
         'text',
       );
     });
+
+    it('regression: repeated updateActiveStepStreaming calls over 1s of fake timers invoke chatSessionRepository.updateMessage zero times', () => {
+      const turn = makeAssistantTurn([{content: '', partial: true}]);
+      chatSessionStore.sessions = [
+        {
+          id: 'session1',
+          title: '',
+          date: '',
+          messages: [turn],
+          completionSettings: defaultCompletionSettings,
+          settingsSource: 'pal',
+        },
+      ];
+      chatSessionStore.activeSessionId = 'session1';
+
+      let acc = '';
+      for (let i = 0; i < 100; i++) {
+        acc += `t${i} `;
+        chatSessionStore.updateActiveStepStreaming(turn.id, 'session1', {
+          content: acc,
+        });
+        mockTime += 10;
+        jest.advanceTimersByTime(10);
+      }
+      // Advance past any trailing throttle window.
+      mockTime += 50;
+      jest.advanceTimersByTime(50);
+
+      const updated = chatSessionStore.sessions[0]
+        .messages[0] as MessageType.AssistantTurn;
+      expect(updated.steps[0].content).toBe(acc);
+      expect(chatSessionRepository.updateMessage).not.toHaveBeenCalled();
+    });
+
+    it('500-token multi-step turn triggers zero DB writes during streaming and exactly one write per lifecycle boundary', async () => {
+      const turn = makeAssistantTurn([]);
+      chatSessionStore.sessions = [
+        {
+          id: 'session1',
+          title: '',
+          date: '',
+          messages: [turn],
+          completionSettings: defaultCompletionSettings,
+          settingsSource: 'pal',
+        },
+      ];
+      chatSessionStore.activeSessionId = 'session1';
+
+      // Step 1: step_started (1 write)
+      await chatSessionStore.pushAgentStep(turn.id, 'session1', {
+        partial: true,
+      });
+      expect(chatSessionRepository.updateMessage).toHaveBeenCalledTimes(1);
+
+      // 250 streamed tokens (0 writes)
+      let acc = '';
+      for (let i = 0; i < 250; i++) {
+        acc += `tok${i} `;
+        chatSessionStore.updateActiveStepStreaming(turn.id, 'session1', {
+          content: acc,
+        });
+        mockTime += 30;
+        jest.advanceTimersByTime(30);
+      }
+      expect(chatSessionRepository.updateMessage).toHaveBeenCalledTimes(1);
+
+      // tool_call (1 write), step_finished (1 write), tool_outcome (1 write)
+      await chatSessionStore.appendToolCall(turn.id, 'session1', [
+        {
+          id: 'call_1',
+          type: 'function',
+          function: {name: 'calculate', arguments: '{"x":1}'},
+        },
+      ]);
+      expect(chatSessionRepository.updateMessage).toHaveBeenCalledTimes(2);
+
+      await chatSessionStore.finalizeActiveStep(turn.id, 'session1');
+      expect(chatSessionRepository.updateMessage).toHaveBeenCalledTimes(3);
+
+      await chatSessionStore.appendToolOutcome(turn.id, 'session1', {
+        callId: 'call_1',
+        toolName: 'calculate',
+        result: {type: 'text', summary: '2'},
+        responseContent: '2',
+      });
+      expect(chatSessionRepository.updateMessage).toHaveBeenCalledTimes(4);
+
+      // Step 2: step_started (1 write)
+      await chatSessionStore.pushAgentStep(turn.id, 'session1', {
+        partial: true,
+      });
+      expect(chatSessionRepository.updateMessage).toHaveBeenCalledTimes(5);
+
+      // 250 streamed tokens (0 writes)
+      acc = '';
+      for (let i = 0; i < 250; i++) {
+        acc += `ans${i} `;
+        chatSessionStore.updateActiveStepStreaming(turn.id, 'session1', {
+          content: acc,
+        });
+        mockTime += 30;
+        jest.advanceTimersByTime(30);
+      }
+      expect(chatSessionRepository.updateMessage).toHaveBeenCalledTimes(5);
+
+      // step_finished (1 write) + run_finished (1 write)
+      await chatSessionStore.finalizeActiveStep(turn.id, 'session1');
+      expect(chatSessionRepository.updateMessage).toHaveBeenCalledTimes(6);
+
+      await chatSessionStore.updateMessage(turn.id, 'session1', {
+        metadata: {copyable: true, timings: {predicted_per_second: 50}},
+      });
+      expect(chatSessionRepository.updateMessage).toHaveBeenCalledTimes(7);
+    });
+
+    it('appendToolCall drains pending buffered streaming tokens before persisting toolCalls', async () => {
+      const turn = makeAssistantTurn([{content: 'initial', partial: true}]);
+      chatSessionStore.sessions = [
+        {
+          id: 'session1',
+          title: '',
+          date: '',
+          messages: [turn],
+          completionSettings: defaultCompletionSettings,
+          settingsSource: 'pal',
+        },
+      ];
+      chatSessionStore.activeSessionId = 'session1';
+
+      // Force throttle timer path
+      (chatSessionStore as any).lastStreamingUpdateTime = Date.now();
+      chatSessionStore.updateActiveStepStreaming(turn.id, 'session1', {
+        content: 'buffered final token',
+      });
+      expect((chatSessionStore as any).pendingStreamingUpdate).not.toBeNull();
+
+      await chatSessionStore.appendToolCall(turn.id, 'session1', [
+        {
+          id: 'call_0',
+          type: 'function',
+          function: {name: 'calculate', arguments: '{}'},
+        },
+      ]);
+
+      const updated = chatSessionStore.sessions[0]
+        .messages[0] as MessageType.AssistantTurn;
+      expect(updated.steps[0].content).toBe('buffered final token');
+      expect(updated.steps[0].toolCalls).toHaveLength(1);
+      expect(chatSessionRepository.updateMessage).toHaveBeenCalledWith(
+        turn.id,
+        {
+          steps: [
+            expect.objectContaining({
+              content: 'buffered final token',
+              toolCalls: expect.arrayContaining([
+                expect.objectContaining({id: 'call_0'}),
+              ]),
+            }),
+          ],
+        },
+      );
+    });
+
+    it('AppState transition to background flushes and persists active streaming steps once', async () => {
+      const turn = makeAssistantTurn([{content: '', partial: true}]);
+      chatSessionStore.sessions = [
+        {
+          id: 'session1',
+          title: '',
+          date: '',
+          messages: [turn],
+          completionSettings: defaultCompletionSettings,
+          settingsSource: 'pal',
+        },
+      ];
+      chatSessionStore.activeSessionId = 'session1';
+
+      // First token applies inline; second token stays in throttle buffer
+      chatSessionStore.updateActiveStepStreaming(turn.id, 'session1', {
+        content: 'Hello',
+      });
+      chatSessionStore.updateActiveStepStreaming(turn.id, 'session1', {
+        content: 'Hello background',
+      });
+      expect(chatSessionRepository.updateMessage).not.toHaveBeenCalled();
+
+      // Transition active -> inactive -> background (iOS pattern): persists once
+      chatSessionStore.handleAppStateChange('inactive');
+      chatSessionStore.handleAppStateChange('background');
+      await Promise.resolve();
+
+      expect(chatSessionRepository.updateMessage).toHaveBeenCalledTimes(1);
+      expect(chatSessionRepository.updateMessage).toHaveBeenCalledWith(
+        turn.id,
+        {
+          steps: [{content: 'Hello background', partial: true}],
+        },
+      );
+
+      // Transitioning to active or background again with no new tokens does not write
+      chatSessionStore.handleAppStateChange('active');
+      chatSessionStore.handleAppStateChange('background');
+      await Promise.resolve();
+      expect(chatSessionRepository.updateMessage).toHaveBeenCalledTimes(1);
+    });
+
+    it('cancelStreamingUpdate clears pending throttle timer and prevents late mutation', () => {
+      const turn = makeAssistantTurn([{content: '', partial: true}]);
+      chatSessionStore.sessions = [
+        {
+          id: 'session1',
+          title: '',
+          date: '',
+          messages: [turn],
+          completionSettings: defaultCompletionSettings,
+          settingsSource: 'pal',
+        },
+      ];
+      chatSessionStore.activeSessionId = 'session1';
+
+      (chatSessionStore as any).lastStreamingUpdateTime = Date.now();
+      chatSessionStore.updateActiveStepStreaming(turn.id, 'session1', {
+        content: 'should never apply',
+      });
+      expect((chatSessionStore as any).streamingThrottleTimer).not.toBeNull();
+
+      chatSessionStore.cancelStreamingUpdate(turn.id);
+      expect((chatSessionStore as any).streamingThrottleTimer).toBeNull();
+      expect((chatSessionStore as any).pendingStreamingUpdate).toBeNull();
+
+      mockTime += 100;
+      jest.advanceTimersByTime(100);
+      expect(
+        (chatSessionStore.sessions[0].messages[0] as MessageType.AssistantTurn)
+          .steps[0].content,
+      ).toBe('');
+
+      // Backgrounding after cancel does not persist
+      chatSessionStore.handleAppStateChange('background');
+      expect(chatSessionRepository.updateMessage).not.toHaveBeenCalled();
+    });
   });
 
   // ---------- updateMessage on assistant_turn ----------

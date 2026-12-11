@@ -1,5 +1,6 @@
 import React, {useState, useEffect, memo, useContext} from 'react';
-import {Button, Text, Switch, Chip} from 'react-native-paper';
+import {Button, Text, Chip} from 'react-native-paper';
+import {LabeledSwitchRow} from '../ui';
 
 import {ModelSettings} from '../../screens/ModelsScreen/ModelSettings';
 import {Sheet} from '../Sheet';
@@ -218,31 +219,29 @@ export const ModelSettingsSheet: React.FC<ModelSettingsSheetProps> = memo(
               detection is wrong or impossible (remote models). */}
           <ThreadSection
             title={l10n.components.modelSettingsSheet.reasoningSection}>
-            <View style={styles.reasoningRow}>
-              <Text style={styles.reasoningLabel}>
-                {l10n.components.modelSettingsSheet.isReasoningModel}
-              </Text>
-              <Switch
-                testID="reasoning-is-reasoning-switch"
-                value={isReasoningModel}
-                onValueChange={onIsReasoningModelChange}
-              />
-            </View>
-            <Text variant="bodySmall" style={styles.reasoningHelp}>
-              {l10n.components.modelSettingsSheet.isReasoningModelHelp}
-            </Text>
+            <LabeledSwitchRow
+              testID="reasoning-is-reasoning-switch"
+              label={l10n.components.modelSettingsSheet.isReasoningModel}
+              description={
+                l10n.components.modelSettingsSheet.isReasoningModelHelp
+              }
+              value={isReasoningModel}
+              onValueChange={onIsReasoningModelChange}
+              style={styles.reasoningRow}
+              labelStyle={styles.reasoningLabel}
+              descriptionVariant="bodySmall"
+              descriptionStyle={styles.reasoningHelp}
+            />
             {isReasoningModel && (
               <>
-                <View style={styles.reasoningRow}>
-                  <Text style={styles.reasoningLabel}>
-                    {l10n.components.modelSettingsSheet.supportsEffort}
-                  </Text>
-                  <Switch
-                    testID="reasoning-supports-effort-switch"
-                    value={supportsEffort}
-                    onValueChange={onSupportsEffortChange}
-                  />
-                </View>
+                <LabeledSwitchRow
+                  testID="reasoning-supports-effort-switch"
+                  label={l10n.components.modelSettingsSheet.supportsEffort}
+                  value={supportsEffort}
+                  onValueChange={onSupportsEffortChange}
+                  style={styles.reasoningRow}
+                  labelStyle={styles.reasoningLabel}
+                />
                 {supportsEffort && (
                   <>
                     <Text variant="bodySmall" style={styles.reasoningHelp}>

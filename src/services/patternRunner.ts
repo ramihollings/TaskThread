@@ -465,6 +465,9 @@ export async function runPatternTurn(
     console.error('Pattern run failed:', error);
     // Rollback: keep partial content tagged as interrupted; delete the
     // empty turn when nothing streamed (mirrors useChatSession).
+    if (messageId && sessionId) {
+      chatSessionStore.flushStreamingUpdate();
+    }
     const session = chatSessionStore.sessions.find(s => s.id === sessionId);
     const currentMsg = session?.messages.find(msg => msg.id === messageId);
     const hasPartialContent =
@@ -477,9 +480,13 @@ export async function runPatternTurn(
         // Preparation failed before an assistant turn was created.
       } else if (hasPartialContent) {
         await chatSessionStore.updateMessage(messageId, sessionId, {
+          ...(currentMsg?.type === 'assistant_turn'
+            ? {steps: (currentMsg as MessageType.AssistantTurn).steps}
+            : {}),
           metadata: {interrupted: true, copyable: true},
         });
       } else {
+        chatSessionStore.cancelStreamingUpdate(messageId);
         await chatSessionRepository.deleteMessage(messageId);
         if (session) {
           runInAction(() => {

@@ -91,4 +91,25 @@ describe('ColorSection', () => {
     // Check if form values were updated
     expect(formMethods?.getValues().color).toEqual(['#70A6F5', '#D9F2FF']); // Values for blue-light color pair
   });
+
+  it('exposes radio accessibilityRole, selected state, and labels on swatches', () => {
+    const {getAllByRole} = render(
+      <TestWrapper>
+        <ColorSection />
+      </TestWrapper>,
+    );
+
+    const radios = getAllByRole('radio');
+    expect(radios).toHaveLength(9);
+    expect(radios[0].props.accessibilityState).toEqual({selected: true});
+    expect(radios[0].props.accessibilityLabel).toBe('light mode');
+    expect(radios[1].props.accessibilityState).toEqual({selected: false});
+
+    fireEvent.press(radios[1]);
+    const updatedRadios = getAllByRole('radio');
+    expect(updatedRadios[0].props.accessibilityState).toEqual({
+      selected: false,
+    });
+    expect(updatedRadios[1].props.accessibilityState).toEqual({selected: true});
+  });
 });

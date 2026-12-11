@@ -108,6 +108,8 @@ export const ResponseBubble: React.FC<ResponseBubbleProps> = ({children}) => {
 
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityState={{expanded: bubbleState === BubbleState.EXPANDED}}
       style={styles.shadowContainer}
       activeOpacity={0.9}
       onPress={toggleState}>

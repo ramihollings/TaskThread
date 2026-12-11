@@ -106,6 +106,7 @@ const DatabaseInspectorScreen = () => {
           {COLLECTIONS.map(collectionName => (
             <TouchableOpacity
               key={collectionName}
+              accessibilityRole="button"
               style={styles.collectionItem}
               onPress={() => setSelectedCollection(collectionName)}>
               <Text style={styles.collectionName}>{collectionName}</Text>
@@ -159,6 +160,7 @@ const DatabaseInspectorScreen = () => {
               records.map(record => (
                 <TouchableOpacity
                   key={record.id}
+                  accessibilityRole="button"
                   style={styles.recordItem}
                   onPress={() => setSelectedRecord(record)}>
                   <Text style={styles.recordId}>{record.id}</Text>
@@ -316,6 +318,7 @@ const DatabaseInspectorScreen = () => {
                       {relatedItems.map(record => (
                         <TouchableOpacity
                           key={record.id}
+                          accessibilityRole="button"
                           style={styles.relatedRecord}
                           onPress={() => {
                             setSelectedCollection(collection);

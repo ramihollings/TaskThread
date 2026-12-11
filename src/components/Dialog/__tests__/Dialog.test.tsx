@@ -22,9 +22,11 @@ describe('Dialog', () => {
   };
 
   it('renders dialog with title and content', () => {
-    const {getByText} = render(<Dialog {...defaultProps} />);
+    const {getByRole, getByText} = render(<Dialog {...defaultProps} />);
 
     expect(getByText('Test Dialog')).toBeDefined();
+    expect(getByText('Test Dialog').props.accessibilityRole).toBe('header');
+    expect(getByRole('header', {name: 'Test Dialog'})).toBeDefined();
     expect(getByText('Dialog content')).toBeDefined();
   });
 
@@ -45,5 +47,13 @@ describe('Dialog', () => {
     const {queryByText} = render(<Dialog {...defaultProps} visible={false} />);
 
     expect(queryByText('Test Dialog')).toBeNull();
+  });
+
+  it('marks the keyboard-dismiss wrapper as accessible={false}', () => {
+    const {TouchableWithoutFeedback} = require('react-native');
+    const {UNSAFE_getByType} = render(<Dialog {...defaultProps} />);
+
+    const wrapper = UNSAFE_getByType(TouchableWithoutFeedback);
+    expect(wrapper.props.accessible).toBe(false);
   });
 });

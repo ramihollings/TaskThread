@@ -70,6 +70,7 @@ import {
   refreshLabel,
 } from '../../services/spaces/types';
 import {threadHubStore} from '../../store/ThreadHubStore';
+import {isCloudUiVisible} from '../../services/privacy/cloudVisibility';
 import type {SpaceVisibility} from '../../services/firebase';
 import {createSpacesStyles} from './styles';
 
@@ -122,6 +123,7 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
     const refresherRef = useRef<SpaceRefresher | null>(null);
 
     const isPro = patternStore.isPro;
+    const cloudVisible = isCloudUiVisible();
 
     // Foreground-only scheduled refresh: starts when the screen mounts,
     // stops when it unmounts. Nothing refreshes while the app is closed.
@@ -328,7 +330,7 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                   />
                 }
                 onPress={() => setManageSheetVisible(true)}>
-                Manage & Share
+                {cloudVisible ? 'Manage & Share' : 'Manage'}
               </SuprButton>
             </View>
 
@@ -403,7 +405,7 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
           <Sheet
             isVisible={manageSheetVisible}
             onClose={() => setManageSheetVisible(false)}
-            title="Manage & Share"
+            title={cloudVisible ? 'Manage & Share' : 'Manage'}
             snapPoints={['75%', '92%']}>
             {manageSheetVisible ? (
               <Sheet.ScrollView contentContainerStyle={styles.sheetContent}>
@@ -554,110 +556,112 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                 </SuprCard>
 
                 {/* Live on Firebase */}
-                <SuprCard raised>
-                  <Text
-                    style={{
-                      color: supr.colors.text,
-                      fontSize: supr.typography.sizes.base.fontSize,
-                      lineHeight: supr.typography.sizes.base.lineHeight,
-                      fontWeight: supr.typography.weights.semibold,
-                    }}>
-                    Live on Firebase · Share & Collaborate
-                  </Text>
-                  <Text
-                    style={{
-                      color: supr.colors.textMuted,
-                      fontSize: supr.typography.sizes.sm.fontSize,
-                      lineHeight: supr.typography.sizes.sm.lineHeight,
-                    }}>
-                    {published
-                      ? `Live on Firebase Hosting (${published.visibility}): ${published.url}`
-                      : 'Publish this Space to Firebase Hosting for a live web link or real-time multiplayer board.'}
-                  </Text>
-                  <View style={styles.detailActions}>
-                    <SuprButton
-                      variant={
-                        published?.visibility === 'unlisted'
-                          ? 'primary'
-                          : 'outline'
-                      }
-                      size="sm"
-                      disabled={operationBusy}
-                      onPress={() => publishWithMode('unlisted')}>
-                      Publish live link
-                    </SuprButton>
-                    <SuprButton
-                      variant={
-                        published?.visibility === 'collaborative'
-                          ? 'primary'
-                          : 'outline'
-                      }
-                      size="sm"
-                      disabled={operationBusy}
-                      onPress={() => publishWithMode('collaborative')}>
-                      Enable multiplayer board
-                    </SuprButton>
-                    <SuprButton
-                      variant="outline"
-                      size="sm"
-                      disabled={operationBusy}
-                      onPress={() => {
-                        void perform(async () => {
-                          await threadHubStore.publishToHub({
-                            kind: 'space_template',
-                            title: selected.name,
-                            description: selected.description,
-                            tags: [selected.kind, 'space'],
-                            requiredTalents: ['create_space'],
-                            payload: {
-                              name: selected.name,
-                              kind: selected.kind,
-                              description: selected.description,
-                              data: selected.data,
-                            },
-                          });
-                        });
+                {cloudVisible ? (
+                  <SuprCard raised>
+                    <Text
+                      style={{
+                        color: supr.colors.text,
+                        fontSize: supr.typography.sizes.base.fontSize,
+                        lineHeight: supr.typography.sizes.base.lineHeight,
+                        fontWeight: supr.typography.weights.semibold,
                       }}>
-                      Share to Thread Hub
-                    </SuprButton>
-                    {published?.visibility === 'collaborative' && (
+                      Live on Firebase · Share & Collaborate
+                    </Text>
+                    <Text
+                      style={{
+                        color: supr.colors.textMuted,
+                        fontSize: supr.typography.sizes.sm.fontSize,
+                        lineHeight: supr.typography.sizes.sm.lineHeight,
+                      }}>
+                      {published
+                        ? `Live on Firebase Hosting (${published.visibility}): ${published.url}`
+                        : 'Publish this Space to Firebase Hosting for a live web link or real-time multiplayer board.'}
+                    </Text>
+                    <View style={styles.detailActions}>
+                      <SuprButton
+                        variant={
+                          published?.visibility === 'unlisted'
+                            ? 'primary'
+                            : 'outline'
+                        }
+                        size="sm"
+                        disabled={operationBusy}
+                        onPress={() => publishWithMode('unlisted')}>
+                        Publish live link
+                      </SuprButton>
+                      <SuprButton
+                        variant={
+                          published?.visibility === 'collaborative'
+                            ? 'primary'
+                            : 'outline'
+                        }
+                        size="sm"
+                        disabled={operationBusy}
+                        onPress={() => publishWithMode('collaborative')}>
+                        Enable multiplayer board
+                      </SuprButton>
                       <SuprButton
                         variant="outline"
                         size="sm"
                         disabled={operationBusy}
                         onPress={() => {
                           void perform(async () => {
-                            const remoteRows =
-                              await threadHubStore.pullCollaborativeSpace(
-                                selected.id,
-                              );
-                            if (remoteRows) {
-                              await spaceStore.applyRefresh(
-                                selected.id,
-                                remoteRows,
-                                'Synced collaborative edits from Firebase web board.',
-                              );
-                            }
+                            await threadHubStore.publishToHub({
+                              kind: 'space_template',
+                              title: selected.name,
+                              description: selected.description,
+                              tags: [selected.kind, 'space'],
+                              requiredTalents: ['create_space'],
+                              payload: {
+                                name: selected.name,
+                                kind: selected.kind,
+                                description: selected.description,
+                                data: selected.data,
+                              },
+                            });
                           });
                         }}>
-                        Sync web edits
+                        Share to Thread Hub
                       </SuprButton>
-                    )}
-                    {published && (
-                      <SuprButton
-                        variant="danger"
-                        size="sm"
-                        disabled={operationBusy}
-                        onPress={() => {
-                          void perform(() =>
-                            threadHubStore.unpublishSpace(selected.id),
-                          );
-                        }}>
-                        Unpublish
-                      </SuprButton>
-                    )}
-                  </View>
-                </SuprCard>
+                      {published?.visibility === 'collaborative' && (
+                        <SuprButton
+                          variant="outline"
+                          size="sm"
+                          disabled={operationBusy}
+                          onPress={() => {
+                            void perform(async () => {
+                              const remoteRows =
+                                await threadHubStore.pullCollaborativeSpace(
+                                  selected.id,
+                                );
+                              if (remoteRows) {
+                                await spaceStore.applyRefresh(
+                                  selected.id,
+                                  remoteRows,
+                                  'Synced collaborative edits from Firebase web board.',
+                                );
+                              }
+                            });
+                          }}>
+                          Sync web edits
+                        </SuprButton>
+                      )}
+                      {published && (
+                        <SuprButton
+                          variant="danger"
+                          size="sm"
+                          disabled={operationBusy}
+                          onPress={() => {
+                            void perform(() =>
+                              threadHubStore.unpublishSpace(selected.id),
+                            );
+                          }}>
+                          Unpublish
+                        </SuprButton>
+                      )}
+                    </View>
+                  </SuprCard>
+                ) : null}
 
                 {/* Version History & Export */}
                 <SuprCard raised>
@@ -875,7 +879,7 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                     </Text>
                     <Text
                       onPress={() => setSelectedId(item.id)}
-                      accessibilityRole="button"
+                      accessibilityRole="header"
                       style={{
                         color: supr.colors.text,
                         fontSize: supr.typography.sizes.lg.fontSize,

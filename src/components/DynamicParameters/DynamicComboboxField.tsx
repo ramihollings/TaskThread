@@ -55,6 +55,7 @@ const ComboboxInput: React.FC<{
       anchor={
         <TextInput
           testID={`dynamic-combobox-input-${parameter.key}`}
+          accessibilityLabel={parameter.label}
           value={displayValue}
           onChangeText={text => {
             if (disabled) {

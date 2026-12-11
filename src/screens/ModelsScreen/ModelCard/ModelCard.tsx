@@ -17,12 +17,11 @@ import {
   Icon,
   ProgressBar,
   Button,
-  IconButton,
   Text,
   TouchableRipple,
-  Switch,
   HelperText,
 } from 'react-native-paper';
+import {Switch} from '../../../components/ui';
 
 import {
   AccessibleSnackbar,
@@ -801,6 +800,7 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                 {isRemoteModel ? (
                   <TouchableOpacity
                     testID="server-link"
+                    accessibilityRole="button"
                     onPress={() => {
                       if (model.serverId && onOpenServerDetails) {
                         onOpenServerDetails(model.serverId);
@@ -887,12 +887,16 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                 onPress={handleWarningPress}
                 style={styles.warningContainer}>
                 <View style={styles.warningContent}>
-                  <IconButton
-                    icon="alert-circle-outline"
-                    iconColor={theme.colors.error}
-                    size={20}
+                  <View
                     style={styles.warningIcon}
-                  />
+                    importantForAccessibility="no-hide-descendants"
+                    accessibilityElementsHidden={true}>
+                    <Icon
+                      source="alert-circle-outline"
+                      color={theme.colors.error}
+                      size={20}
+                    />
+                  </View>
                   <Text style={styles.warningText}>{warningMessage}</Text>
                 </View>
               </TouchableRipple>
@@ -905,12 +909,16 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                 accessibilityLiveRegion="assertive"
                 style={styles.warningContainer}>
                 <View style={styles.warningContent}>
-                  <IconButton
-                    icon="alert-circle-outline"
-                    iconColor={theme.colors.error}
-                    size={20}
+                  <View
                     style={styles.warningIcon}
-                  />
+                    importantForAccessibility="no-hide-descendants"
+                    accessibilityElementsHidden={true}>
+                    <Icon
+                      source="alert-circle-outline"
+                      color={theme.colors.error}
+                      size={20}
+                    />
+                  </View>
                   <Text style={styles.warningText}>{integrityError}</Text>
                 </View>
               </TouchableRipple>
@@ -1004,7 +1012,8 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                         </Text>
                       </View>
                       <Switch
-                        testID="vision-toggle-switch"
+                        testID="vision-toggle-switch-container"
+                        switchTestID="vision-toggle-switch"
                         accessibilityLabel={l10n.models.modelCard.labels.vision}
                         value={modelStore.getModelVisionPreference(model)}
                         onValueChange={handleVisionToggle}
@@ -1113,6 +1122,7 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                 {hasProjectionModelWarning && (
                   <TouchableOpacity
                     testID="projection-warning-badge"
+                    accessibilityRole="button"
                     onPress={handleProjectionWarningPress}
                     style={styles.warningButton}
                     activeOpacity={0.7}>
@@ -1126,6 +1136,7 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
                 {model.hfUrl && (
                   <TouchableOpacity
                     testID="open-huggingface-url"
+                    accessibilityRole="link"
                     onPress={openHuggingFaceUrl}
                     style={styles.hfLinkButton}
                     activeOpacity={0.7}>

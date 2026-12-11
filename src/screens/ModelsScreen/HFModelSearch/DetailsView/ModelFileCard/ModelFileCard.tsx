@@ -3,13 +3,15 @@ import {Alert, View, Pressable} from 'react-native';
 import {computed} from 'mobx';
 import {observer} from 'mobx-react';
 import {
-  IconButton,
+  Icon,
+  IconButton as PaperIconButton,
   Text,
   Tooltip,
   Portal,
   Chip,
   ProgressBar,
 } from 'react-native-paper';
+import {IconButton} from '../../../../../components/ui';
 
 import {AccessibleSnackbar} from '../../../../../components';
 import {useTheme, useMemoryCheck} from '../../../../../hooks';
@@ -312,16 +314,21 @@ export const ModelFileCard: FC<ModelFileCardProps> = observer(
                 )}
                 {isModelInfoReady && warnings.length > 0 && (
                   <Pressable
+                    accessibilityRole="button"
                     onPress={handleWarningPress}
                     hitSlop={{top: 4, bottom: 2, left: 4, right: 4}}
                     testID="model-file-warning-chip">
                     <View style={styles.warningChip}>
-                      <IconButton
-                        icon={warnings[0].icon}
-                        iconColor={theme.colors.onErrorContainer}
-                        size={12}
+                      <View
                         style={styles.warningIcon}
-                      />
+                        importantForAccessibility="no-hide-descendants"
+                        accessibilityElementsHidden={true}>
+                        <Icon
+                          source={warnings[0].icon}
+                          color={theme.colors.onErrorContainer}
+                          size={12}
+                        />
+                      </View>
                       <Text style={styles.warningText}>
                         {warnings.length > 1
                           ? t(l10n.models.modelFile.warnings.multiple, {
@@ -334,12 +341,16 @@ export const ModelFileCard: FC<ModelFileCardProps> = observer(
                 )}
                 {Boolean(hfModel.gated) && (
                   <View style={styles.warningChip}>
-                    <IconButton
-                      icon="lock"
-                      iconColor={theme.colors.primary}
-                      size={12}
+                    <View
                       style={styles.warningIcon}
-                    />
+                      importantForAccessibility="no-hide-descendants"
+                      accessibilityElementsHidden={true}>
+                      <Icon
+                        source="lock"
+                        color={theme.colors.primary}
+                        size={12}
+                      />
+                    </View>
                     <Text style={styles.gatedText}>
                       {l10n.components.hfTokenSheet.gatedModelIndicator}
                     </Text>
@@ -381,7 +392,7 @@ export const ModelFileCard: FC<ModelFileCardProps> = observer(
             </View>
           </View>
           <View style={styles.fileActions}>
-            <IconButton
+            <PaperIconButton
               accessibilityLabel={
                 isBookmarked ? 'Remove saved model' : 'Save model to library'
               }
@@ -394,10 +405,15 @@ export const ModelFileCard: FC<ModelFileCardProps> = observer(
             {isDownloading ? (
               <IconButton
                 testID="cancel-button"
-                icon="close"
+                accessibilityLabel={l10n.accessibility.cancelDownload}
+                icon={
+                  <Icon
+                    source="close"
+                    size={20}
+                    color={theme.colors.onSurface}
+                  />
+                }
                 onPress={handleCancel}
-                size={20}
-                animated
               />
             ) : (
               <Tooltip
@@ -408,7 +424,7 @@ export const ModelFileCard: FC<ModelFileCardProps> = observer(
                     : ''
                 }>
                 <View>
-                  <IconButton
+                  <PaperIconButton
                     testID="download-button"
                     accessibilityLabel={
                       isDownloaded

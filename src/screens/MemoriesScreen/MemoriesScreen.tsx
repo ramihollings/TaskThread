@@ -264,7 +264,9 @@ export const MemoriesScreen: React.FC<{
               {KIND_LABELS[item.kind]}
               {item.pinnedToIndex ? ' · Pinned within scope' : ''}
             </Text>
-            <Text variant="titleLarge">{item.title}</Text>
+            <Text accessibilityRole="header" variant="titleLarge">
+              {item.title}
+            </Text>
           </View>
           {!isEditing ? (
             <View style={styles.editorActions}>

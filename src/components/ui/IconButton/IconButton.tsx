@@ -1,4 +1,5 @@
 import React from 'react';
+import type {PressableProps as RNPressableProps} from 'react-native';
 
 import {useTheme} from '../../../hooks';
 import {Pressable} from '../primitives/Pressable';
@@ -22,7 +23,9 @@ export type IconButtonProps = CommonDSProps & {
    * accessibilityLabel must be supplied.
    */
   accessibilityLabel: string;
-  onPress?: () => void;
+  accessibilityState?: RNPressableProps['accessibilityState'];
+  hitSlop?: RNPressableProps['hitSlop'];
+  onPress?: RNPressableProps['onPress'];
 };
 
 /**
@@ -37,6 +40,8 @@ export const IconButton: React.FC<IconButtonProps> = ({
   accessibilityRole = 'button',
   accessibilityLabel,
   accessibilityHint,
+  accessibilityState,
+  hitSlop,
   style,
   disabled,
   variant = 'standard',
@@ -53,6 +58,8 @@ export const IconButton: React.FC<IconButtonProps> = ({
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
+      accessibilityState={accessibilityState}
+      hitSlop={hitSlop}
       disabled={disabled}
       onPress={onPress}
       style={[styles.root, style]}>

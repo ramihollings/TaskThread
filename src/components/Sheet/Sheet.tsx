@@ -7,12 +7,7 @@ import {
 import React, {forwardRef, useEffect, useMemo, useRef} from 'react';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {BottomSheetModalMethods} from '@gorhom/bottom-sheet/lib/typescript/types';
-import {
-  Dimensions,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import {Dimensions, Text, TouchableOpacity, View} from 'react-native';
 import {CloseIcon} from '../../assets/icons';
 import {useSuprTheme} from '../SuprSurface';
 import {styles} from './styles';
@@ -116,6 +111,7 @@ export const Sheet = forwardRef(
             <View style={styles.identity}>
               <ThreadAvatar size={28} paused />
               <Text
+                accessibilityRole="header"
                 style={[
                   styles.title,
                   {

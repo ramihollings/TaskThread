@@ -41,6 +41,18 @@ describe('SidebarContent Component', () => {
     expect(chatSessionStore.loadSessionList).toHaveBeenCalledTimes(1);
   });
 
+  it('renders drawer section titles with accessibilityRole="header"', () => {
+    const {getByText} = render(<TestNavigator />);
+
+    expect(getByText('Your conversations').props.accessibilityRole).toBe(
+      'header',
+    );
+    expect(getByText('QUICK ACCESS').props.accessibilityRole).toBe('header');
+    expect(getByText('Conversation history').props.accessibilityRole).toBe(
+      'header',
+    );
+  });
+
   it('renders session groups and items correctly', () => {
     const {getByText} = render(<TestNavigator />);
 
@@ -109,7 +121,13 @@ describe('SidebarContent Component', () => {
       expect(getByTestId('bulk-delete-button')).toBeTruthy();
 
       // Check for Select all row
-      expect(getByTestId('select-all-row')).toBeTruthy();
+      const selectAllRow = getByTestId('select-all-row');
+      expect(selectAllRow).toBeTruthy();
+      expect(selectAllRow.props.accessibilityRole).toBe('checkbox');
+      expect(selectAllRow.props.accessibilityState).toEqual({
+        checked: false,
+        disabled: false,
+      });
     });
 
     it('checkboxes appear next to sessions in selection mode', () => {

@@ -12,7 +12,9 @@ import {StyleSheet, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 
 import {observer} from 'mobx-react-lite';
-import {Button, Switch, Text} from 'react-native-paper';
+import {Button, Text} from 'react-native-paper';
+
+import {LabeledSwitchRow} from '../../components/ui';
 
 import {useTheme} from '../../hooks';
 import {createStyles} from './styles';
@@ -51,61 +53,46 @@ export const MemorySection: React.FC<{embedded?: boolean}> = observer(
             {l10n.settings.memoryDescription}
           </Text>
           <View style={styles.settingItemContainer}>
-            <View style={styles.switchContainer}>
-              <View style={styles.textContainer}>
-                <Text variant="titleMedium" style={styles.textLabel}>
-                  {l10n.settings.memoryCloudChat}
-                </Text>
-                <Text variant="labelSmall" style={styles.textDescription}>
-                  {l10n.settings.memoryCloudChatDescription}
-                </Text>
-              </View>
-              <Switch
-                testID="memory-cloud-chat-switch"
-                value={memoryStore.cloudChatMemoryEnabled}
-                onValueChange={value =>
-                  memoryStore.setCloudChatMemoryEnabled(value)
-                }
-              />
-            </View>
+            <LabeledSwitchRow
+              testID="memory-cloud-chat-switch"
+              label={l10n.settings.memoryCloudChat}
+              description={l10n.settings.memoryCloudChatDescription}
+              value={memoryStore.cloudChatMemoryEnabled}
+              onValueChange={value =>
+                memoryStore.setCloudChatMemoryEnabled(value)
+              }
+              style={styles.switchContainer}
+              labelStyle={styles.textLabel}
+              descriptionStyle={styles.textDescription}
+            />
           </View>
           <View style={styles.settingItemContainer}>
-            <View style={styles.switchContainer}>
-              <View style={styles.textContainer}>
-                <Text variant="titleMedium" style={styles.textLabel}>
-                  {l10n.settings.memoryConsolidation}
-                </Text>
-                <Text variant="labelSmall" style={styles.textDescription}>
-                  {l10n.settings.memoryConsolidationDescription}
-                </Text>
-              </View>
-              <Switch
-                testID="memory-consolidation-switch"
-                value={memoryStore.consolidationEnabled}
-                onValueChange={value =>
-                  memoryStore.setConsolidationEnabled(value)
-                }
-              />
-            </View>
+            <LabeledSwitchRow
+              testID="memory-consolidation-switch"
+              label={l10n.settings.memoryConsolidation}
+              description={l10n.settings.memoryConsolidationDescription}
+              value={memoryStore.consolidationEnabled}
+              onValueChange={value =>
+                memoryStore.setConsolidationEnabled(value)
+              }
+              style={styles.switchContainer}
+              labelStyle={styles.textLabel}
+              descriptionStyle={styles.textDescription}
+            />
           </View>
           <View style={styles.settingItemContainer}>
-            <View style={styles.switchContainer}>
-              <View style={styles.textContainer}>
-                <Text variant="titleMedium" style={styles.textLabel}>
-                  {l10n.settings.memoryCloudConsolidation}
-                </Text>
-                <Text variant="labelSmall" style={styles.textDescription}>
-                  {l10n.settings.memoryCloudConsolidationDescription}
-                </Text>
-              </View>
-              <Switch
-                testID="memory-cloud-consolidation-switch"
-                value={memoryStore.cloudConsolidationEnabled}
-                onValueChange={value =>
-                  memoryStore.setCloudConsolidationEnabled(value)
-                }
-              />
-            </View>
+            <LabeledSwitchRow
+              testID="memory-cloud-consolidation-switch"
+              label={l10n.settings.memoryCloudConsolidation}
+              description={l10n.settings.memoryCloudConsolidationDescription}
+              value={memoryStore.cloudConsolidationEnabled}
+              onValueChange={value =>
+                memoryStore.setCloudConsolidationEnabled(value)
+              }
+              style={styles.switchContainer}
+              labelStyle={styles.textLabel}
+              descriptionStyle={styles.textDescription}
+            />
           </View>
           <Text variant="labelSmall" style={styles.textDescription}>
             {memoryStore.localModelNote}

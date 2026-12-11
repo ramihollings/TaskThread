@@ -107,4 +107,48 @@ describe('ComposioStore', () => {
     expect(composioStore.status).toBe('error');
     expect(composioStore.errorMessage).toContain('network down');
   });
+
+  it('runs ensureSession and listConnectedAccounts concurrently in refreshConnections', async () => {
+    await composioStore.setApiKey('ak-live');
+    runInAction(() => {
+      composioStore.sessionId = null;
+    });
+
+    let resolveSession!: (val: {sessionId: string}) => void;
+    let resolveAccounts!: (val: any[]) => void;
+    let sessionStarted = false;
+    let accountsStarted = false;
+
+    mockClient.createToolRouterSession.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          sessionStarted = true;
+          resolveSession = resolve;
+        }),
+    );
+    mockClient.listConnectedAccounts.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          accountsStarted = true;
+          resolveAccounts = resolve;
+        }),
+    );
+
+    const pending = composioStore.refreshConnections();
+    await new Promise(r => setTimeout(r, 0));
+
+    // Both calls must be in-flight simultaneously before either resolves.
+    expect(sessionStarted).toBe(true);
+    expect(accountsStarted).toBe(true);
+
+    resolveSession({sessionId: 'sess-parallel'});
+    resolveAccounts([
+      {connectedAccountId: 'ca-9', toolkitSlug: 'github', status: 'ACTIVE'},
+    ]);
+    await pending;
+
+    expect(composioStore.sessionId).toBe('sess-parallel');
+    expect(composioStore.connections).toHaveLength(1);
+    expect(composioStore.status).toBe('ready');
+  });
 });

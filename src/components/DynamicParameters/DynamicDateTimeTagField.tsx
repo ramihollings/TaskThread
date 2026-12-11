@@ -45,6 +45,8 @@ export const DynamicDateTimeTagField: React.FC<
         render={({field: {onChange, value}}) => (
           <View>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{disabled: Boolean(disabled)}}
               style={[
                 styles.dateTimeButton,
                 error

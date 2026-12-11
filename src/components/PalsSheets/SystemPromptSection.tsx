@@ -1,6 +1,7 @@
 import React, {useContext, useState, useMemo} from 'react';
 import {View} from 'react-native';
-import {Button, Text, IconButton} from 'react-native-paper';
+import {Button, Icon, Text} from 'react-native-paper';
+import {IconButton} from '../ui';
 import {observer} from 'mobx-react-lite';
 import {Controller, useFormContext} from 'react-hook-form';
 
@@ -370,8 +371,19 @@ export const SystemPromptSection = observer(
                 {showTemplateMode ? 'Template Mode' : 'System Prompt'}
               </Text>
               <IconButton
-                icon={showTemplateMode ? 'eye' : 'code-tags'}
-                size={20}
+                testID="icon-button"
+                icon={
+                  <Icon
+                    source={showTemplateMode ? 'eye' : 'code-tags'}
+                    size={20}
+                    color={theme.colors.onSurface}
+                  />
+                }
+                accessibilityLabel={
+                  showTemplateMode
+                    ? l10n.accessibility.toggleTemplateModeShowPreview
+                    : l10n.accessibility.toggleTemplateModeShowTemplate
+                }
                 onPress={handleToggleTemplateMode}
                 style={styles.toggleButton}
               />

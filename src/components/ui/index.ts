@@ -50,8 +50,8 @@ export type {DropdownProps, DropdownOption} from './Dropdown';
 export {MessageContent} from './MessageContent';
 export type {MessageContentProps} from './MessageContent';
 
-export {Switch} from './Switch';
-export type {SwitchProps, SwitchVariant} from './Switch';
+export {Switch, LabeledSwitchRow} from './Switch';
+export type {SwitchProps, SwitchVariant, LabeledSwitchRowProps} from './Switch';
 
 export {Checkbox} from './Checkbox';
 export type {CheckboxProps, CheckboxVariant} from './Checkbox';
@@ -72,5 +72,8 @@ export type {ModalProps} from './Modal';
 
 export {Dialog} from './Dialog';
 export type {DialogProps} from './Dialog';
+
+export {SelectableRow} from './primitives/SelectableRow';
+export type {SelectableRowProps} from './primitives/SelectableRow';
 
 export type {CommonDSProps, WithRequiredA11yLabel} from './types';

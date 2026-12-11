@@ -156,8 +156,10 @@ class ComposioStore {
       this.status = 'loading';
     });
     try {
-      await this.ensureSession();
-      const connections = await client.listConnectedAccounts(this.userId);
+      const [, connections] = await Promise.all([
+        this.ensureSession(),
+        client.listConnectedAccounts(this.userId),
+      ]);
       runInAction(() => {
         this.connections = connections;
         this.status = 'ready';

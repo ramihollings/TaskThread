@@ -47,11 +47,69 @@ interface Dependencies {
   copy: typeof copyFileBounded;
   newId?: () => string;
   now?: () => number;
+  maxCacheBytes?: number;
+  readConcurrency?: number;
+}
+interface CachedDocument {
+  revision: number;
+  signature: string;
+  content: DocumentContent;
+  sizeBytes: number;
+}
+interface CachedIndex {
+  name: string;
+  size: number;
+  index: Index;
+}
+
+const DEFAULT_MAX_CACHE_BYTES = 16 * 1024 * 1024;
+const DEFAULT_READ_CONCURRENCY = 5;
+
+function recordSignature(record: DocumentRecord): string {
+  return `${record.createdAt}:${record.size}:${record.pageCount}:${record.charCount}:${record.chunkCount}:${record.status}`;
+}
+
+function contentByteSize(content: DocumentContent): number {
+  let chars = 0;
+  for (const page of content.pages) {
+    chars += page.text.length;
+  }
+  for (const chunk of content.chunks) {
+    chars += chunk.text.length;
+  }
+  return chars * 2;
+}
+
+async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  worker: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  if (items.length === 0) {
+    return [];
+  }
+  const results = new Array<R>(items.length);
+  const limit = Math.max(1, Math.min(Math.floor(concurrency), items.length));
+  let nextIndex = 0;
+  const runWorker = async () => {
+    while (nextIndex < items.length) {
+      const current = nextIndex;
+      nextIndex += 1;
+      results[current] = await worker(items[current], current);
+    }
+  };
+  await Promise.all(Array.from({length: limit}, () => runWorker()));
+  return results;
 }
 
 export class DocumentRepository {
   warning: string | null = null;
   private readonly deps: Dependencies;
+  private readonly maxCacheBytes: number;
+  private readonly readConcurrency: number;
+  private readonly contentCache = new Map<string, CachedDocument>();
+  private cachedBytes = 0;
+  private cachedIndex: CachedIndex | null = null;
   private queue: Promise<unknown> = Promise.resolve();
   private revision = 0;
   constructor(deps?: Dependencies) {
@@ -61,6 +119,85 @@ export class DocumentRepository {
       extract: extractPages,
       copy: copyFileBounded,
     };
+    this.maxCacheBytes = Math.max(
+      0,
+      this.deps.maxCacheBytes ?? DEFAULT_MAX_CACHE_BYTES,
+    );
+    this.readConcurrency = Math.max(
+      1,
+      Math.floor(this.deps.readConcurrency ?? DEFAULT_READ_CONCURRENCY),
+    );
+  }
+  private evictCached(id: string): void {
+    const existing = this.contentCache.get(id);
+    if (existing) {
+      this.cachedBytes -= existing.sizeBytes;
+      this.contentCache.delete(id);
+    }
+  }
+  private getCached(
+    record: DocumentRecord,
+    revision: number,
+  ): DocumentContent | null {
+    const entry = this.contentCache.get(record.id);
+    if (!entry) {
+      return null;
+    }
+    if (
+      entry.revision !== revision ||
+      entry.signature !== recordSignature(record)
+    ) {
+      this.evictCached(record.id);
+      return null;
+    }
+    // Move to most-recently-used position.
+    this.contentCache.delete(record.id);
+    this.contentCache.set(record.id, entry);
+    return entry.content;
+  }
+  private setCached(
+    record: DocumentRecord,
+    revision: number,
+    content: DocumentContent,
+  ): void {
+    if (revision < this.revision || this.maxCacheBytes <= 0) {
+      return;
+    }
+    const sizeBytes = contentByteSize(content);
+    this.evictCached(record.id);
+    if (sizeBytes > this.maxCacheBytes) {
+      return;
+    }
+    while (
+      this.cachedBytes + sizeBytes > this.maxCacheBytes &&
+      this.contentCache.size > 0
+    ) {
+      const oldestKey = this.contentCache.keys().next().value;
+      if (oldestKey === undefined) {
+        break;
+      }
+      this.evictCached(oldestKey);
+    }
+    this.contentCache.set(record.id, {
+      revision,
+      signature: recordSignature(record),
+      content,
+      sizeBytes,
+    });
+    this.cachedBytes += sizeBytes;
+  }
+  private syncCacheWithSavedIndex(index: Index): void {
+    const activeRecords = new Map(
+      index.documents.map(record => [record.id, record]),
+    );
+    for (const [id, entry] of [...this.contentCache.entries()]) {
+      const record = activeRecords.get(id);
+      if (!record || entry.signature !== recordSignature(record)) {
+        this.evictCached(id);
+      } else {
+        entry.revision = this.revision;
+      }
+    }
   }
   private exclusive<T>(operation: () => Promise<T>): Promise<T> {
     const result = this.queue.then(operation);
@@ -79,17 +216,31 @@ export class DocumentRepository {
       .filter(name => /^index-\d{1,16}\.json$/.test(name))
       .sort((a, b) => Number(b.slice(6, -5)) - Number(a.slice(6, -5)));
   }
-  private async index(): Promise<Index> {
+  private async readIndex(
+    useCache = false,
+  ): Promise<{index: Index; revision: number}> {
     const names = await this.names();
     if (!names.length) {
-      return {version: 1, documents: [], trash: []};
+      this.cachedIndex = null;
+      return {index: {version: 1, documents: [], trash: []}, revision: 0};
     }
-    this.revision = Math.max(this.revision, Number(names[0].slice(6, -5)));
-    const path = `${this.deps.root}/${names[0]}`;
-    if ((await this.deps.fs.stat(path)).size > 256 * 1024) {
+    const latestName = names[0];
+    const revision = Number(latestName.slice(6, -5));
+    this.revision = Math.max(this.revision, revision);
+    const path = `${this.deps.root}/${latestName}`;
+    const {size} = await this.deps.fs.stat(path);
+    if (size > 256 * 1024) {
       throw new Error(
         'Document library index is oversized. Saved files have been retained.',
       );
+    }
+    if (
+      useCache &&
+      this.cachedIndex &&
+      this.cachedIndex.name === latestName &&
+      this.cachedIndex.size === size
+    ) {
+      return {index: this.cachedIndex.index, revision};
     }
     const value: Index = JSON.parse(await this.deps.fs.readFile(path, 'utf8'));
     if (
@@ -139,7 +290,11 @@ export class DocumentRepository {
         throw new Error('Document deletion metadata is invalid.');
       }
     });
-    return value;
+    this.cachedIndex = {name: latestName, size, index: value};
+    return {index: value, revision};
+  }
+  private async index(): Promise<Index> {
+    return (await this.readIndex(false)).index;
   }
   private async save(index: Index): Promise<void> {
     await this.deps.fs.mkdir(this.deps.root, {
@@ -150,6 +305,8 @@ export class DocumentRepository {
     const path = `${this.deps.root}/index-${this.revision}.json`;
     await this.deps.fs.writeFile(`${path}.part`, JSON.stringify(index), 'utf8');
     await this.deps.fs.moveFile(`${path}.part`, path);
+    this.cachedIndex = null;
+    this.syncCacheWithSavedIndex(index);
     this.warning = null;
     for (const old of previous) {
       try {
@@ -321,10 +478,9 @@ export class DocumentRepository {
         chunkCount: chunks.length,
         status: chunks.length ? 'ready' : 'no-text',
       };
-      const content: DocumentContent = {pages, chunks};
       await this.deps.fs.writeFile(
         `${directory}/content.json.part`,
-        JSON.stringify(content),
+        JSON.stringify({pages}),
         'utf8',
       );
       await this.deps.fs.moveFile(
@@ -339,6 +495,7 @@ export class DocumentRepository {
         this.assertQuota(index, record.size);
         index.documents.unshift(record);
         await this.save(index);
+        this.evictCached(id);
         published = true;
         return record;
       });
@@ -357,36 +514,61 @@ export class DocumentRepository {
       }
     }
   }
-  async read(id: string): Promise<DocumentContent> {
-    await this.queue;
-    const index = await this.index();
-    const record = index.documents.find(item => item.id === id);
-    if (!record) {
-      throw new Error('This document is no longer in the library.');
+  private async readRecord(
+    record: DocumentRecord,
+    revision: number,
+  ): Promise<DocumentContent> {
+    const cached = this.getCached(record, revision);
+    if (cached) {
+      return cached;
     }
-    const path = `${this.directory(id)}/content.json`;
+    const path = `${this.directory(record.id)}/content.json`;
     if ((await this.deps.fs.stat(path)).size > 16 * 1024 * 1024) {
       throw new Error('Saved document text is oversized.');
     }
-    const content: DocumentContent = JSON.parse(
+    const parsed: unknown = JSON.parse(
       await this.deps.fs.readFile(path, 'utf8'),
     );
+    const pages =
+      parsed && typeof parsed === 'object'
+        ? (parsed as {pages?: unknown}).pages
+        : undefined;
     if (
-      !Array.isArray(content.pages) ||
-      content.pages.length !== record.pageCount ||
-      content.pages.some(
+      !Array.isArray(pages) ||
+      pages.length !== record.pageCount ||
+      pages.some(
         (page, position) =>
-          page.page !== position + 1 || typeof page.text !== 'string',
+          !page ||
+          typeof page !== 'object' ||
+          (page as {page?: unknown}).page !== position + 1 ||
+          typeof (page as {text?: unknown}).text !== 'string',
       ) ||
-      content.pages.reduce((sum, page) => sum + page.text.length, 0) >
-        MAX_DOCUMENT_CHARS
+      pages.reduce(
+        (sum, page) => sum + (page as {text: string}).text.length,
+        0,
+      ) > MAX_DOCUMENT_CHARS
     ) {
       throw new Error(
         'Saved document text is invalid. Import the source again.',
       );
     }
+    const validatedPages = pages as DocumentContent['pages'];
     // Rebuild source IDs from validated pages instead of trusting stored chunk provenance.
-    return {pages: content.pages, chunks: chunkPages(content.pages)};
+    const result: DocumentContent = {
+      pages: validatedPages,
+      chunks: chunkPages(validatedPages),
+    };
+    this.setCached(record, revision, result);
+    return result;
+  }
+  async read(id: string): Promise<DocumentContent> {
+    await this.queue;
+    const {index, revision} = await this.readIndex(true);
+    const record = index.documents.find(item => item.id === id);
+    if (!record) {
+      throw new Error('This document is no longer in the library.');
+    }
+    return this.readRecord(record, revision);
   }
   async remove(id: string): Promise<void> {
     return this.exclusive(async () => {
@@ -399,6 +581,7 @@ export class DocumentRepository {
       index.documents = index.documents.filter(item => item.id !== id);
       index.trash = [...new Set([...index.trash, id])];
       await this.save(index);
+      this.evictCached(id);
       await this.purge(index);
       if (index.trash.length) {
         throw new Error(
@@ -411,16 +594,23 @@ export class DocumentRepository {
     query: string,
     options: DocumentContextOptions = {},
   ): Promise<DocumentSource[]> {
-    const records = await this.list();
+    await this.queue;
+    const {index, revision} = await this.readIndex(true);
     const selected = options.documentIds
-      ? records.filter(record => options.documentIds!.includes(record.id))
-      : records;
+      ? index.documents.filter(record =>
+          options.documentIds!.includes(record.id),
+        )
+      : index.documents;
+    const ready = selected.filter(record => record.status === 'ready');
+    const contents = await mapWithConcurrency(
+      ready,
+      this.readConcurrency,
+      record => this.readRecord(record, revision),
+    );
     const candidates: DocumentSource[] = [];
-    for (const record of selected) {
-      if (record.status !== 'ready') {
-        continue;
-      }
-      const content = await this.read(record.id);
+    for (let i = 0; i < ready.length; i += 1) {
+      const record = ready[i];
+      const content = contents[i];
       candidates.push(
         ...rankSources(
           query,
@@ -443,13 +633,21 @@ export class DocumentRepository {
       if (!options.documentIds?.length) {
         return {text: '', sources: []};
       }
-      const records = (await this.list()).filter(
+      await this.queue;
+      const {index, revision} = await this.readIndex(true);
+      const records = index.documents.filter(
         record =>
           options.documentIds!.includes(record.id) && record.status === 'ready',
       );
+      const contents = await mapWithConcurrency(
+        records,
+        this.readConcurrency,
+        record => this.readRecord(record, revision),
+      );
       const groups: DocumentSource[][] = [];
-      for (const record of records) {
-        const {chunks} = await this.read(record.id);
+      for (let i = 0; i < records.length; i += 1) {
+        const record = records[i];
+        const {chunks} = contents[i];
         const positions = [
           ...new Set([0, Math.floor(chunks.length / 2), chunks.length - 1]),
         ];

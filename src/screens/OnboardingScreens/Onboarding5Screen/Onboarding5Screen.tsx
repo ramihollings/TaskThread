@@ -30,7 +30,9 @@ export const Onboarding5Screen: React.FC = observer(() => {
       content={
         <>
           <View style={styles.header}>
-            <Text style={styles.title}>{t.screen5.title}</Text>
+            <Text accessibilityRole="header" style={styles.title}>
+              {t.screen5.title}
+            </Text>
             <Text style={styles.body}>{t.screen5.body}</Text>
           </View>
           <TopicChipGrid

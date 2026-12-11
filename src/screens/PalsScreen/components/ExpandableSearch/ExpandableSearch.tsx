@@ -1,5 +1,6 @@
 import React, {useState, useEffect, useCallback, useContext} from 'react';
-import {View, Animated, TextInput, TouchableOpacity} from 'react-native';
+import {View, Animated, TextInput} from 'react-native';
+import {IconButton} from '../../../../components/ui';
 
 import {observer} from 'mobx-react-lite';
 
@@ -87,6 +88,7 @@ export const ExpandableSearch: React.FC<ExpandableSearchProps> = observer(
             />
             <TextInput
               placeholder={l10n.palsScreen.searchAllPals}
+              accessibilityLabel={l10n.palsScreen.searchAllPals}
               placeholderTextColor={theme.colors.onSurfaceVariant}
               value={searchQuery}
               onChangeText={setSearchQuery}
@@ -96,30 +98,38 @@ export const ExpandableSearch: React.FC<ExpandableSearchProps> = observer(
               testID="search-input"
             />
             {searchQuery.length > 0 && (
-              <TouchableOpacity
+              <IconButton
                 onPress={() => setSearchQuery('')}
+                size="s"
                 style={styles.clearButton}
-                testID="clear-search-button">
-                <XIcon
-                  stroke={theme.colors.onSurfaceVariant}
-                  width={16}
-                  height={16}
-                />
-              </TouchableOpacity>
+                testID="clear-search-button"
+                accessibilityLabel={l10n.accessibility.clearSearch}
+                icon={
+                  <XIcon
+                    stroke={theme.colors.onSurfaceVariant}
+                    width={16}
+                    height={16}
+                  />
+                }
+              />
             )}
           </View>
 
           <View style={styles.searchActions}>
-            <TouchableOpacity
+            <IconButton
               onPress={handleClose}
+              size="s"
               style={styles.closeButton}
-              testID="close-search-button">
-              <XIcon
-                stroke={theme.colors.onSurfaceVariant}
-                width={18}
-                height={18}
-              />
-            </TouchableOpacity>
+              testID="close-search-button"
+              accessibilityLabel={l10n.accessibility.closeSearch}
+              icon={
+                <XIcon
+                  stroke={theme.colors.onSurfaceVariant}
+                  width={18}
+                  height={18}
+                />
+              }
+            />
           </View>
         </View>
       </Animated.View>

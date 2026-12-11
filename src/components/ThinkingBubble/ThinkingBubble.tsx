@@ -292,6 +292,7 @@ export const ThinkingBubble: React.FC<ThinkingBubbleProps> = ({
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={l10n.components.thinkingBubble.reasoning}
+        accessibilityState={{expanded: false}}
         activeOpacity={0.6}
         onPress={handlePress}
         hitSlop={{top: 8, bottom: 8, left: 8, right: 8}}>
@@ -318,6 +319,9 @@ export const ThinkingBubble: React.FC<ThinkingBubbleProps> = ({
   // PARTIAL / EXPANDED — original card rendering.
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={l10n.components.thinkingBubble.reasoning}
+      accessibilityState={{expanded: true}}
       style={styles.shadowContainer}
       activeOpacity={0.9}
       onPress={handlePress}>

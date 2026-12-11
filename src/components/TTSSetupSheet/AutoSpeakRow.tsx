@@ -1,6 +1,7 @@
 import React, {useContext} from 'react';
 import {View} from 'react-native';
-import {Switch, Text} from 'react-native-paper';
+import {Text} from 'react-native-paper';
+import {Switch} from '../ui';
 import {observer} from 'mobx-react';
 
 import {useTheme} from '../../hooks';
@@ -32,7 +33,8 @@ export const AutoSpeakRow: React.FC = observer(() => {
         accessibilityLabel={l10n.voiceAndSpeech.autoSpeakLabel}
         value={ttsStore.autoSpeakEnabled}
         onValueChange={v => ttsStore.setAutoSpeak(v)}
-        testID="tts-auto-speak-switch"
+        testID="tts-auto-speak-switch-container"
+        switchTestID="tts-auto-speak-switch"
       />
     </View>
   );

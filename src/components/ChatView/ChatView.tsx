@@ -8,13 +8,13 @@ import {
   StatusBar,
   StatusBarProps,
   View,
-  TouchableOpacity,
   Keyboard,
 } from 'react-native';
 
 import dayjs from 'dayjs';
 import {observer} from 'mobx-react';
 import calendar from 'dayjs/plugin/calendar';
+import {IconButton} from '../ui';
 import {useIsFocused} from '@react-navigation/native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -248,7 +248,7 @@ export const ChatView = observer(
     // ============ THEME & LOCALIZATION ============
     const l10n = React.useContext(L10nContext);
     const theme = useTheme();
-    const styles = createStyles({theme});
+    const styles = React.useMemo(() => createStyles({theme}), [theme]);
     const insets = useSafeAreaInsets();
     const isFocused = useIsFocused();
 
@@ -513,13 +513,25 @@ export const ChatView = observer(
 
     // ============ MESSAGE PROCESSING & CALCULATIONS ============
     // Calculate chat messages with date headers and user names
-    const {chatMessages, gallery} = calculateChatMessages(messages, user, {
-      customDateHeaderText,
-      dateFormat,
-      showUserNames,
-      timeFormat,
-      showDateHeaders,
-    });
+    const {chatMessages, gallery} = React.useMemo(
+      () =>
+        calculateChatMessages(messages, user, {
+          customDateHeaderText,
+          dateFormat,
+          showUserNames,
+          timeFormat,
+          showDateHeaders,
+        }),
+      [
+        messages,
+        user,
+        customDateHeaderText,
+        dateFormat,
+        showUserNames,
+        timeFormat,
+        showDateHeaders,
+      ],
+    );
 
     const previousChatMessages = usePrevious(chatMessages);
 
@@ -1093,20 +1105,24 @@ export const ChatView = observer(
               },
             ]}>
             <KeyboardStickyView offset={{closed: 0, opened: insets.bottom}}>
-              <TouchableOpacity
+              <IconButton
                 style={styles.scrollToBottomButton}
-                onPress={scrollToBottom}>
-                <Icon
-                  name="chevron-down"
-                  size={20}
-                  color={theme.colors.onPrimary}
-                />
-              </TouchableOpacity>
+                accessibilityLabel={l10n.accessibility.scrollToBottom}
+                onPress={scrollToBottom}
+                icon={
+                  <Icon
+                    name="chevron-down"
+                    size={20}
+                    color={theme.colors.onPrimary}
+                  />
+                }
+              />
             </KeyboardStickyView>
           </Reanimated.View>
         </>
       ),
       [
+        l10n.accessibility.scrollToBottom,
         styles.flatListContentContainer,
         styles.flatList,
         styles.scrollToBottomButton,

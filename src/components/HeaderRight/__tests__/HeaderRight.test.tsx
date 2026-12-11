@@ -70,6 +70,16 @@ describe('HeaderRight', () => {
     expect(chatSessionStore.resetActiveSession).toHaveBeenCalled();
   });
 
+  it('exposes accessible button roles and localized labels on reset and menu buttons', () => {
+    const {getByRole} = renderWithI18n(<HeaderRight />);
+    expect(
+      getByRole('button', {name: l10n.en.accessibility.newChat}),
+    ).toBeTruthy();
+    expect(
+      getByRole('button', {name: l10n.en.accessibility.openChatMenu}),
+    ).toBeTruthy();
+  });
+
   describe('Menu functionality', () => {
     it('opens menu when menu button is pressed', () => {
       const {getByTestId} = renderWithI18n(<HeaderRight />);

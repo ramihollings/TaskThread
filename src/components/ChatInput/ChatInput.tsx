@@ -14,7 +14,8 @@ import {useCameraPermission} from 'react-native-vision-camera';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 
 import {observer} from 'mobx-react';
-import {IconButton, Text} from 'react-native-paper';
+import {Icon, IconButton, Text} from 'react-native-paper';
+import {IconButton as DSIconButton} from '../ui';
 
 import {hasVideoCapability} from '../../utils/pal-capabilities';
 
@@ -432,12 +433,19 @@ export const ChatInput = observer(
               <Text variant="labelSmall" style={styles.editBarText}>
                 Editing message
               </Text>
-              <IconButton
-                icon="close"
-                size={16}
+              <DSIconButton
+                testID="icon-button"
+                icon={
+                  <Icon
+                    source="close"
+                    size={16}
+                    color={theme.colors.onSurfaceVariant}
+                  />
+                }
+                size="s"
+                accessibilityLabel={l10n.accessibility.cancelEdit}
                 onPress={handleCancel}
                 style={styles.editBarButton}
-                iconColor={theme.colors.onSurfaceVariant}
               />
             </Animated.View>
           )}

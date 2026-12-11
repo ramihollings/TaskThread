@@ -21,7 +21,7 @@ export const ModelsResetDialog: React.FC<ModelsResetDialogProps> = observer(
     return (
       <Portal>
         <Dialog testID={testID} visible={visible} onDismiss={onDismiss}>
-          <Dialog.Title>
+          <Dialog.Title accessibilityRole="header">
             {l10n.components.modelsResetDialog.confirmReset}
           </Dialog.Title>
           <Dialog.Content>

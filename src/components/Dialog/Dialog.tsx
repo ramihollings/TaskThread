@@ -83,7 +83,7 @@ export const Dialog: React.FC<CustomDialogProps> = ({
       )}
     </PaperDialog.ScrollArea>
   ) : (
-    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <PaperDialog.Content style={[styles.dialogContent, contentStyle]}>
         {avoidKeyboard ? (
           <KeyboardAwareScrollView>{children}</KeyboardAwareScrollView>
@@ -103,7 +103,9 @@ export const Dialog: React.FC<CustomDialogProps> = ({
         visible={visible}
         onDismiss={onDismiss}
         style={[styles.dialog, style]}>
-        <PaperDialog.Title style={styles.dialogTitle}>
+        <PaperDialog.Title
+          accessibilityRole="header"
+          style={styles.dialogTitle}>
           {title}
         </PaperDialog.Title>
         <View>

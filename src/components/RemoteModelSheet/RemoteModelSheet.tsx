@@ -15,7 +15,7 @@ import {
   RadioButton,
   Icon,
 } from 'react-native-paper';
-import {Dropdown} from '../ui';
+import {Dropdown, IconButton} from '../ui';
 import {ThreadSection} from '../ThreadScaffold';
 import {observer} from 'mobx-react';
 import {runInAction} from 'mobx';
@@ -379,16 +379,20 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
               <Text style={styles.privacyText}>
                 {l10n.settings.remotePrivacyNotice}
               </Text>
-              <TouchableOpacity
+              <IconButton
                 testID="privacy-notice-dismiss"
+                size="s"
                 style={styles.privacyDismiss}
-                onPress={() => serverStore.acknowledgePrivacyNotice()}>
-                <Icon
-                  source="close"
-                  size={18}
-                  color={theme.colors.onTertiaryContainer}
-                />
-              </TouchableOpacity>
+                accessibilityLabel={l10n.accessibility.dismissPrivacyNotice}
+                onPress={() => serverStore.acknowledgePrivacyNotice()}
+                icon={
+                  <Icon
+                    source="close"
+                    size={18}
+                    color={theme.colors.onTertiaryContainer}
+                  />
+                }
+              />
             </View>
           )}
 

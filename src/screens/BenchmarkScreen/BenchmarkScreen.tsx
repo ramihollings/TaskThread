@@ -635,11 +635,10 @@ export const BenchmarkScreen: React.FC = observer(() => {
           </ThreadSection>
         ) : null}
         {benchmarkStore.results.length > 0 && (
-          <ThreadSection>
-            <View style={styles.resultsHeader}>
-              <Text variant="titleSmall">
-                {l10n.benchmark.sections.testResults}
-              </Text>
+          <ThreadSection
+            title={l10n.benchmark.sections.testResults}
+            titleVariant="compact"
+            trailing={
               <Button
                 testID="clear-all-button"
                 mode="text"
@@ -648,7 +647,7 @@ export const BenchmarkScreen: React.FC = observer(() => {
                 compact>
                 {l10n.benchmark.buttons.clearAll}
               </Button>
-            </View>
+            }>
             {benchmarkStore.results.map((result, index) => (
               <View key={index} style={styles.resultItem}>
                 <BenchResultCard

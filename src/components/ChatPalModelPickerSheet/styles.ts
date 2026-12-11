@@ -81,6 +81,11 @@ export const createStyles = ({theme}: {theme: Theme}) =>
       marginLeft: 12,
       justifyContent: 'space-between',
     },
+    palRowSelectable: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
     itemTextContent: {
       flex: 1,
     },
