@@ -74,6 +74,26 @@ describe('registerOAuthClient', () => {
       registerOAuthClient(fetch as any, 'https://auth.example.com/register'),
     ).rejects.toThrow(/does not let Task Thread register itself/);
   });
+
+  it.each([
+    'http://127.0.0.1:4321/register',
+    'file:///tmp/register',
+    // eslint-disable-next-line no-script-url
+    'javascript:alert(1)',
+    'https://localhost/register',
+    'https://localhost./register',
+    'https://127.0.0.1/register',
+    'https://169.254.169.254/register',
+    'https://10.0.0.1/register',
+    'https://[::1]/register',
+    'https://[::ffff:127.0.0.1]/register',
+  ])('rejects unsafe registration endpoint before fetch: %s', async url => {
+    const fetch = fetchJson({});
+    await expect(registerOAuthClient(fetch as any, url)).rejects.toThrow(
+      /OAuth endpoint URL/,
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
 });
 
 describe('authorizeMcpServer', () => {
@@ -124,6 +144,40 @@ describe('authorizeMcpServer', () => {
       }),
     ).rejects.toThrow(/does not let Task Thread register itself/);
   });
+
+  it('rejects non-https and loopback endpoints before registration or appAuth.authorize', async () => {
+    const fetch = fetchJson({});
+    await expect(
+      authorizeMcpServer({
+        metadata: {
+          authorizationEndpoint: 'http://example.invalid/oauth/authorize',
+          tokenEndpoint: 'http://example.invalid/oauth/token',
+          registrationEndpoint: 'http://127.0.0.1:4321/register',
+        },
+        fetchJson: fetch as any,
+        appAuth: appAuth as any,
+      }),
+    ).rejects.toThrow(/OAuth endpoint URL/);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(appAuth.authorize).not.toHaveBeenCalled();
+  });
+
+  it('rejects unsafe metadata endpoints even when a client id is already supplied', async () => {
+    const fetch = fetchJson({});
+    await expect(
+      authorizeMcpServer({
+        metadata: {
+          authorizationEndpoint: 'https://auth.example.com/authorize',
+          tokenEndpoint: 'https://169.254.169.254/token',
+        },
+        clientId: 'pre-registered',
+        fetchJson: fetch as any,
+        appAuth: appAuth as any,
+      }),
+    ).rejects.toThrow(/public address/);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(appAuth.authorize).not.toHaveBeenCalled();
+  });
 });
 
 describe('refreshMcpTokens', () => {
@@ -139,5 +193,20 @@ describe('refreshMcpTokens', () => {
       expect.objectContaining({clientId: 'issued-client-1'}),
       {refreshToken: 'refresh-1'},
     );
+  });
+
+  it('rejects unsafe stored metadata before calling appAuth.refresh', async () => {
+    await expect(
+      refreshMcpTokens(
+        {
+          authorizationEndpoint: 'https://auth.example.com/authorize',
+          tokenEndpoint: 'https://[::1]/token',
+        },
+        'issued-client-1',
+        'refresh-1',
+        appAuth as any,
+      ),
+    ).rejects.toThrow(/public address/);
+    expect(appAuth.refresh).not.toHaveBeenCalled();
   });
 });
