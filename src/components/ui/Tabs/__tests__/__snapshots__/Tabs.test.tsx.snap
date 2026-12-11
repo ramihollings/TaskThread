@@ -59,7 +59,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "#FFFDFA",
-          "borderColor": "rgba(146, 109, 44, 0.45)",
+          "borderColor": "rgba(121, 90, 40, 0.75)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -133,7 +133,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "transparent",
-          "borderColor": "rgba(38, 43, 51, 0.05)",
+          "borderColor": "rgba(38, 43, 51, 0.54)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -207,7 +207,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "transparent",
-          "borderColor": "rgba(38, 43, 51, 0.05)",
+          "borderColor": "rgba(38, 43, 51, 0.54)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -308,7 +308,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "#FFFDFA",
-          "borderColor": "rgba(146, 109, 44, 0.45)",
+          "borderColor": "rgba(121, 90, 40, 0.75)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -382,7 +382,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "transparent",
-          "borderColor": "rgba(38, 43, 51, 0.05)",
+          "borderColor": "rgba(38, 43, 51, 0.54)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -456,7 +456,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "transparent",
-          "borderColor": "rgba(38, 43, 51, 0.05)",
+          "borderColor": "rgba(38, 43, 51, 0.54)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -557,7 +557,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "#FFFDFA",
-          "borderColor": "rgba(146, 109, 44, 0.45)",
+          "borderColor": "rgba(121, 90, 40, 0.75)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -631,7 +631,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "transparent",
-          "borderColor": "rgba(38, 43, 51, 0.05)",
+          "borderColor": "rgba(38, 43, 51, 0.54)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -705,7 +705,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "transparent",
-          "borderColor": "rgba(38, 43, 51, 0.05)",
+          "borderColor": "rgba(38, 43, 51, 0.54)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -806,7 +806,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "#FFFDFA",
-          "borderColor": "rgba(146, 109, 44, 0.45)",
+          "borderColor": "rgba(121, 90, 40, 0.75)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -880,7 +880,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "transparent",
-          "borderColor": "rgba(38, 43, 51, 0.05)",
+          "borderColor": "rgba(38, 43, 51, 0.54)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -954,7 +954,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "transparent",
-          "borderColor": "rgba(38, 43, 51, 0.05)",
+          "borderColor": "rgba(38, 43, 51, 0.54)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -1055,7 +1055,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "#FFFDFA",
-          "borderColor": "rgba(146, 109, 44, 0.45)",
+          "borderColor": "rgba(121, 90, 40, 0.75)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -1129,7 +1129,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "transparent",
-          "borderColor": "rgba(38, 43, 51, 0.05)",
+          "borderColor": "rgba(38, 43, 51, 0.54)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -1203,7 +1203,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "transparent",
-          "borderColor": "rgba(38, 43, 51, 0.05)",
+          "borderColor": "rgba(38, 43, 51, 0.54)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -1304,7 +1304,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "#FFFDFA",
-          "borderColor": "rgba(146, 109, 44, 0.45)",
+          "borderColor": "rgba(121, 90, 40, 0.75)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -1378,7 +1378,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "transparent",
-          "borderColor": "rgba(38, 43, 51, 0.05)",
+          "borderColor": "rgba(38, 43, 51, 0.54)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -1452,7 +1452,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "transparent",
-          "borderColor": "rgba(38, 43, 51, 0.05)",
+          "borderColor": "rgba(38, 43, 51, 0.54)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -1553,7 +1553,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "#FFFDFA",
-          "borderColor": "rgba(146, 109, 44, 0.45)",
+          "borderColor": "rgba(121, 90, 40, 0.75)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -1627,7 +1627,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "transparent",
-          "borderColor": "rgba(38, 43, 51, 0.05)",
+          "borderColor": "rgba(38, 43, 51, 0.54)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -1701,7 +1701,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "transparent",
-          "borderColor": "rgba(38, 43, 51, 0.05)",
+          "borderColor": "rgba(38, 43, 51, 0.54)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -1802,7 +1802,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "#FFFDFA",
-          "borderColor": "rgba(146, 109, 44, 0.45)",
+          "borderColor": "rgba(121, 90, 40, 0.75)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -1876,7 +1876,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "transparent",
-          "borderColor": "rgba(38, 43, 51, 0.05)",
+          "borderColor": "rgba(38, 43, 51, 0.54)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",
@@ -1950,7 +1950,7 @@ exports[`Tabs — snapshot matrix baseline (variant x size x {default,disabled} 
         {
           "alignItems": "center",
           "backgroundColor": "transparent",
-          "borderColor": "rgba(38, 43, 51, 0.05)",
+          "borderColor": "rgba(38, 43, 51, 0.54)",
           "borderRadius": 20,
           "borderWidth": 1,
           "flexDirection": "row",

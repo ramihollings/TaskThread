@@ -418,4 +418,29 @@ describe('ServerDetailsSheet', () => {
       );
     });
   });
+
+  it('rejects public cleartext http:// URLs on probe and save', async () => {
+    const mockDismiss = jest.fn();
+
+    const {getByTestId, findByText} = render(
+      <ServerDetailsSheet
+        isVisible={true}
+        onDismiss={mockDismiss}
+        serverId="srv-1"
+      />,
+    );
+
+    fireEvent.changeText(
+      getByTestId('server-details-url-input'),
+      'http://example.com',
+    );
+    fireEvent.press(getByTestId('save-server-button'));
+
+    expect(
+      await findByText(/HTTPS is required for non-local servers/i),
+    ).toBeTruthy();
+    expect(mockedTestConnection).not.toHaveBeenCalled();
+    expect(serverStore.updateServer).not.toHaveBeenCalled();
+    expect(mockDismiss).not.toHaveBeenCalled();
+  });
 });

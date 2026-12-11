@@ -359,8 +359,8 @@ export class FirebaseCloudClient {
     const published: HubItem = {
       ...item,
       installsCount: 0,
-      averageRating: 5.0,
-      moderationStatus: 'approved',
+      averageRating: 0,
+      moderationStatus: 'pending',
       createdAt: now,
       updatedAt: now,
     };
@@ -370,14 +370,29 @@ export class FirebaseCloudClient {
         'Content-Type': 'application/json',
         Accept: 'application/json',
       });
-      await withContentRequest('Publishing to Thread Hub', signal =>
+      const res = await withContentRequest('Publishing to Thread Hub', signal =>
         this.fetcher(`${cfg.functionsBaseUrl}/hub`, {
           method: 'POST',
           headers,
-          body: JSON.stringify(published),
+          body: JSON.stringify({
+            id: item.id,
+            kind: item.kind,
+            title: item.title,
+            description: item.description,
+            creatorName: item.creatorName,
+            tags: item.tags,
+            requiredTalents: item.requiredTalents,
+            payload: item.payload,
+          }),
           signal,
         }),
       );
+      if (res.ok) {
+        const parsed = JSON.parse(await res.text());
+        if (parsed?.item && typeof parsed.item === 'object') {
+          return parsed.item as HubItem;
+        }
+      }
     } catch {
       // Retain local published item even when staging backend is unreachable.
     }

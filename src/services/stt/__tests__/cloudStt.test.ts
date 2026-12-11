@@ -1,4 +1,5 @@
 import {
+  normalizeMeteringDb,
   startCloudRecording,
   stopCloudRecording,
   transcribeCloudAudio,
@@ -104,5 +105,42 @@ describe('cloud STT', () => {
         fetchFn: fetchFn as any,
       }),
     ).rejects.toThrow('Network request failed');
+  });
+
+  it('normalizes decibel metering values into [0, 1]', () => {
+    expect(normalizeMeteringDb(undefined)).toBeUndefined();
+    expect(normalizeMeteringDb(Number.NaN)).toBeUndefined();
+    expect(normalizeMeteringDb(-80)).toBe(0);
+    expect(normalizeMeteringDb(-60)).toBe(0);
+    expect(normalizeMeteringDb(-30)).toBeCloseTo(0.5, 4);
+    expect(normalizeMeteringDb(0)).toBe(1);
+    expect(normalizeMeteringDb(10)).toBe(1);
+  });
+
+  it('enables metering when onAmplitude is supplied and cleans up on stop', async () => {
+    let listener: ((meta: {currentMetering?: number}) => void) | undefined;
+    const recorder = {
+      startRecorder: jest.fn().mockResolvedValue('/docs/stt/recording.m4a'),
+      stopRecorder: jest.fn().mockResolvedValue('/docs/stt/recording.m4a'),
+      addRecordBackListener: jest.fn(cb => {
+        listener = cb;
+      }),
+      removeRecordBackListener: jest.fn(),
+    };
+    const onAmplitude = jest.fn();
+    await startCloudRecording({
+      recorder,
+      documentDirectoryPath: '/docs',
+      onAmplitude,
+    });
+    expect(recorder.startRecorder).toHaveBeenCalledWith(
+      '/docs/stt/recording.m4a',
+      CLOUD_RECORDER_AUDIO_SET,
+      true,
+    );
+    listener?.({currentMetering: -30});
+    expect(onAmplitude).toHaveBeenCalledWith(0.5);
+    await stopCloudRecording({recorder});
+    expect(recorder.removeRecordBackListener).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,4 +1,5 @@
 import React from 'react';
+import {StyleSheet} from 'react-native';
 import {Checkbox} from '../Checkbox';
 import {fireEvent, render} from '../../../../jest/test-utils';
 
@@ -42,5 +43,19 @@ describe('Checkbox', () => {
 
     fireEvent.press(getByTestId('checkbox'));
     expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('enforces 24x24 dp minimum touch target frame and hitSlop', () => {
+    const onPress = jest.fn();
+    const {getByTestId} = render(
+      <Checkbox checked={false} onPress={onPress} />,
+    );
+
+    const checkbox = getByTestId('checkbox');
+    const style = StyleSheet.flatten(checkbox.props.style);
+    expect(style.minWidth).toBeGreaterThanOrEqual(24);
+    expect(style.minHeight).toBeGreaterThanOrEqual(24);
+    expect(style.justifyContent).toBe('center');
+    expect(checkbox.props.hitSlop).toBe(10);
   });
 });

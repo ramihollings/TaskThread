@@ -19,6 +19,8 @@ import {
   type DocumentSource,
 } from './types';
 
+const MAX_LIBRARY_BYTES = 500 * 1024 * 1024;
+
 export interface DocumentFiles {
   exists(path: string): Promise<boolean>;
   mkdir(
@@ -346,7 +348,10 @@ export class DocumentRepository {
     ]);
     const latestIndex = (await this.names())[0];
     for (const name of await this.deps.fs.readdir(this.deps.root)) {
-      const orphan = /^doc-[a-z0-9-]{1,100}$/.test(name) && !retained.has(name);
+      const orphan =
+        /^doc-[a-z0-9-]{1,100}$/.test(name) &&
+        !retained.has(name) &&
+        !activeDocumentStages.has(name);
       const abandonedAttachment =
         /^attachment-[a-z0-9-]{1,100}$/.test(name) &&
         !activeDocumentStages.has(name);
@@ -372,114 +377,131 @@ export class DocumentRepository {
       return index.documents;
     });
   }
+  private assertQuota(index: Index, incomingSize: number): void {
+    if (index.documents.length >= MAX_DOCUMENTS) {
+      throw new Error(
+        'The library holds up to 100 documents. Remove a document before importing another.',
+      );
+    }
+    if (
+      index.documents.reduce((sum, record) => sum + record.size, 0) +
+        incomingSize >
+      MAX_LIBRARY_BYTES
+    ) {
+      throw new Error(
+        'The document library is limited to 500 MiB. Remove a document to free space.',
+      );
+    }
+  }
   async importDocument(
     file: DocumentImport,
     options: {signal?: AbortSignal} = {},
   ): Promise<DocumentRecord> {
-    return this.exclusive(async () => {
-      const {signal} = options;
+    const {signal} = options;
+    checkDocumentCancelled(signal);
+    const kind = detectDocKind(file.name ?? '', file.type ?? undefined);
+    if (!kind) {
+      throw new Error('Choose a PDF, TXT or DOCX document.');
+    }
+    if (
+      !/^(?:content:\/\/|file:\/\/|\/)/.test(file.uri) ||
+      file.uri.includes('\0')
+    ) {
+      throw new Error('Only a file selected on this device can be imported.');
+    }
+    if (
+      file.size != null &&
+      (!Number.isFinite(file.size) ||
+        file.size < 0 ||
+        file.size > MAX_DOCUMENT_BYTES)
+    ) {
+      throw new Error('Documents must be no larger than 20 MiB.');
+    }
+    const metadata = await this.deps.fs.stat(file.uri);
+    if (
+      !Number.isFinite(metadata.size) ||
+      metadata.size < 1 ||
+      metadata.size > MAX_DOCUMENT_BYTES
+    ) {
+      throw new Error('Choose a nonempty document no larger than 20 MiB.');
+    }
+    await this.queue;
+    const preflightIndex = await this.index();
+    this.assertQuota(preflightIndex, metadata.size);
+
+    const id = this.deps.newId?.() ?? `doc-${uuid()}`;
+    const directory = this.directory(id);
+    if (activeDocumentStages.has(id)) {
+      throw new Error('Document import identifier already exists. Try again.');
+    }
+    activeDocumentStages.add(id);
+    let created = false;
+    let published = false;
+    try {
       checkDocumentCancelled(signal);
-      const kind = detectDocKind(file.name ?? '', file.type ?? undefined);
-      if (!kind) {
-        throw new Error('Choose a PDF, TXT or DOCX document.');
-      }
-      if (
-        !/^(?:content:\/\/|file:\/\/|\/)/.test(file.uri) ||
-        file.uri.includes('\0')
-      ) {
-        throw new Error('Only a file selected on this device can be imported.');
-      }
-      if (
-        file.size != null &&
-        (!Number.isFinite(file.size) ||
-          file.size < 0 ||
-          file.size > MAX_DOCUMENT_BYTES)
-      ) {
-        throw new Error('Documents must be no larger than 20 MiB.');
-      }
-      const index = await this.index();
-      await this.purge(index);
-      if (index.documents.length >= MAX_DOCUMENTS) {
-        throw new Error(
-          'The library holds up to 100 documents. Remove a document before importing another.',
-        );
-      }
-      const metadata = await this.deps.fs.stat(file.uri);
-      if (
-        !Number.isFinite(metadata.size) ||
-        metadata.size < 1 ||
-        metadata.size > MAX_DOCUMENT_BYTES
-      ) {
-        throw new Error('Choose a nonempty document no larger than 20 MiB.');
-      }
-      if (
-        index.documents.reduce((sum, record) => sum + record.size, 0) +
-          metadata.size >
-        500 * 1024 * 1024
-      ) {
-        throw new Error(
-          'The document library is limited to 500 MiB. Remove a document to free space.',
-        );
-      }
-      const id = this.deps.newId?.() ?? `doc-${uuid()}`;
-      const directory = this.directory(id);
       if (await this.deps.fs.exists(directory)) {
         throw new Error(
           'Document import identifier already exists. Try again.',
         );
       }
       await this.deps.fs.mkdir(directory, {NSURLIsExcludedFromBackupKey: true});
-      let published = false;
-      try {
-        const path = `${directory}/original.${kind}`;
-        await this.deps.copy(file.uri, path, MAX_DOCUMENT_BYTES, id, signal);
-        const actual = await this.deps.fs.stat(path);
-        if (
-          actual.size < 1 ||
-          actual.size > MAX_DOCUMENT_BYTES ||
-          actual.size !== metadata.size
-        ) {
-          throw new Error(
-            'Document size changed during import. Choose the file again.',
-          );
-        }
-        checkDocumentCancelled(signal);
-        const pages = await this.deps.extract(path, kind, id, signal);
-        checkDocumentCancelled(signal);
-        const chunks = chunkPages(pages);
-        const record: DocumentRecord = {
-          id,
-          title:
-            (file.name ?? `Untitled ${kind.toUpperCase()}`)
-              // eslint-disable-next-line no-control-regex -- Strip control characters from untrusted display names.
-              .replace(/[\u0000-\u001f]/g, ' ')
-              .trim()
-              .slice(0, 180) || 'Untitled document',
-          kind,
-          createdAt: (this.deps.now ?? Date.now)(),
-          size: actual.size,
-          pageCount: pages.length,
-          charCount: pages.reduce((sum, page) => sum + page.text.length, 0),
-          chunkCount: chunks.length,
-          status: chunks.length ? 'ready' : 'no-text',
-        };
-        await this.deps.fs.writeFile(
-          `${directory}/content.json.part`,
-          JSON.stringify({pages}),
-          'utf8',
+      created = true;
+      const path = `${directory}/original.${kind}`;
+      await this.deps.copy(file.uri, path, MAX_DOCUMENT_BYTES, id, signal);
+      const actual = await this.deps.fs.stat(path);
+      if (
+        actual.size < 1 ||
+        actual.size > MAX_DOCUMENT_BYTES ||
+        actual.size !== metadata.size
+      ) {
+        throw new Error(
+          'Document size changed during import. Choose the file again.',
         );
-        await this.deps.fs.moveFile(
-          `${directory}/content.json.part`,
-          `${directory}/content.json`,
-        );
+      }
+      checkDocumentCancelled(signal);
+      const pages = await this.deps.extract(path, kind, id, signal);
+      checkDocumentCancelled(signal);
+      const chunks = chunkPages(pages);
+      const record: DocumentRecord = {
+        id,
+        title:
+          (file.name ?? `Untitled ${kind.toUpperCase()}`)
+            // eslint-disable-next-line no-control-regex -- Strip control characters from untrusted display names.
+            .replace(/[\u0000-\u001f]/g, ' ')
+            .trim()
+            .slice(0, 180) || 'Untitled document',
+        kind,
+        createdAt: (this.deps.now ?? Date.now)(),
+        size: actual.size,
+        pageCount: pages.length,
+        charCount: pages.reduce((sum, page) => sum + page.text.length, 0),
+        chunkCount: chunks.length,
+        status: chunks.length ? 'ready' : 'no-text',
+      };
+      await this.deps.fs.writeFile(
+        `${directory}/content.json.part`,
+        JSON.stringify({pages}),
+        'utf8',
+      );
+      await this.deps.fs.moveFile(
+        `${directory}/content.json.part`,
+        `${directory}/content.json`,
+      );
+      checkDocumentCancelled(signal);
+      return await this.exclusive(async () => {
+        const index = await this.index();
+        await this.purge(index);
         checkDocumentCancelled(signal);
+        this.assertQuota(index, record.size);
         index.documents.unshift(record);
         await this.save(index);
         this.evictCached(id);
         published = true;
         return record;
-      } finally {
-        if (!published) {
+      });
+    } finally {
+      try {
+        if (!published && created) {
           try {
             await this.deps.fs.unlink(directory);
           } catch {
@@ -487,8 +509,10 @@ export class DocumentRepository {
               'Import did not finish and a partial file could not be removed. Reopen Documents to retry cleanup.';
           }
         }
+      } finally {
+        activeDocumentStages.delete(id);
       }
-    });
+    }
   }
   private async readRecord(
     record: DocumentRecord,

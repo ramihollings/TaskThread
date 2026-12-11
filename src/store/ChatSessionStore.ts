@@ -148,8 +148,15 @@ class ChatSessionStore {
   consecutiveFullFailures: number = 0;
   palLoadHintSeen: Set<string> = new Set();
 
+  // Internal promise references for coalescing concurrent loadSessionList calls.
+  private loadSessionListPromise: Promise<void> | null = null;
+  private pendingForcedLoadPromise: Promise<void> | null = null;
+
   constructor() {
-    makeAutoObservable(this);
+    makeAutoObservable(this, {
+      loadSessionListPromise: false,
+      pendingForcedLoadPromise: false,
+    } as any);
     this.initialize();
   }
 
@@ -285,30 +292,53 @@ class ChatSessionStore {
     return this.agentUiState.status === 'generating_tool_call';
   }
 
-  async loadSessionList(): Promise<void> {
+  loadSessionList(options?: {force?: boolean}): Promise<void> {
+    if (this.loadSessionListPromise) {
+      if (options?.force) {
+        if (!this.pendingForcedLoadPromise) {
+          const currentLoad = this.loadSessionListPromise;
+          const runFollowUp = () => {
+            this.pendingForcedLoadPromise = null;
+            return this.loadSessionList();
+          };
+          this.pendingForcedLoadPromise = currentLoad.then(
+            runFollowUp,
+            runFollowUp,
+          );
+        }
+        return this.pendingForcedLoadPromise;
+      }
+      return this.loadSessionListPromise;
+    }
+
+    const loadPromise = this.executeLoadSessionList().finally(() => {
+      if (this.loadSessionListPromise === loadPromise) {
+        this.loadSessionListPromise = null;
+      }
+    });
+    this.loadSessionListPromise = loadPromise;
+    return loadPromise;
+  }
+
+  private async executeLoadSessionList(): Promise<void> {
     try {
-      const sessions = await chatSessionRepository.getAllSessions();
+      const sessionsWithSettings =
+        await chatSessionRepository.getAllSessionsWithSettings();
 
       // Convert to SessionMetaData format
       const sessionMetadata: SessionMetaData[] = [];
 
-      for (const session of sessions) {
-        // Use metadata-only method instead of full getSessionById
-        const sessionData =
-          await chatSessionRepository.getSessionMetadataWithSettings(
-            session.id,
-          );
-        if (!sessionData) {
-          continue;
-        }
-
+      for (const {
+        session,
+        completionSettings: completionSettingsRecord,
+      } of sessionsWithSettings) {
         // DON'T load messages - leave array empty
         const messages: MessageType.Any[] = [];
 
         // Handle case where completionSettings might be null
         let completionSettings = defaultCompletionSettings;
-        if (sessionData.completionSettings) {
-          completionSettings = sessionData.completionSettings.getSettings();
+        if (completionSettingsRecord) {
+          completionSettings = completionSettingsRecord.getSettings();
         } else {
           console.warn(
             `No completion settings found for session ${session.id}, using defaults`,

@@ -100,6 +100,8 @@ export class STTStore {
   state: SttState = 'idle';
   source: SttSource | null = null;
   error: SttError | null = null;
+  /** Live normalized voice input amplitude in [0, 1] while listening. */
+  audioAmplitude = 0;
   /** Latest finished transcription, for the chat input to pick up. */
   lastTranscript: string | null = null;
   /** Increments on every finished transcription (even a repeated phrase). */
@@ -361,6 +363,18 @@ export class STTStore {
     }
   }
 
+  private handleAmplitude(generation: number, amplitude: number): void {
+    if (generation !== this.captureGeneration || this.state !== 'listening') {
+      return;
+    }
+    const clamped = Number.isFinite(amplitude)
+      ? Math.max(0, Math.min(1, amplitude))
+      : 0;
+    runInAction(() => {
+      this.audioAmplitude = clamped;
+    });
+  }
+
   /**
    * Start a voice capture: mic permission first, then backend selection,
    * then recording. When the model is missing and the preference allows
@@ -381,6 +395,7 @@ export class STTStore {
       this.source = null;
       this.captureCloudChoice = null;
       this.error = null;
+      this.audioAmplitude = 0;
     });
     if (!this.initialized) {
       try {
@@ -480,13 +495,17 @@ export class STTStore {
       );
       this.releaseMicrophone = releaseMicrophone;
       this.source = source;
+      const onAmplitude = (amplitude: number) => {
+        this.handleAmplitude(generation, amplitude);
+      };
       const starting =
         source === 'on-device'
           ? this.deps.engine.startCapture(() => {
               this.stopListening();
-            })
+            }, onAmplitude)
           : this.deps.startCloudRecordingFn({
               recorder: this.deps.cloudRecorder,
+              onAmplitude,
             });
       this.pendingCaptureStart = starting;
       try {
@@ -517,6 +536,7 @@ export class STTStore {
       const message = err instanceof Error ? err.message : String(err);
       runInAction(() => {
         this.state = 'error';
+        this.audioAmplitude = 0;
         this.error = toSttError('init-failed', message);
       });
     }
@@ -536,6 +556,7 @@ export class STTStore {
     const releaseMicrophone = this.releaseMicrophone;
     runInAction(() => {
       this.state = 'transcribing';
+      this.audioAmplitude = 0;
     });
     try {
       let text: string;
@@ -654,6 +675,7 @@ export class STTStore {
       } finally {
         runInAction(() => {
           this.state = 'idle';
+          this.audioAmplitude = 0;
         });
         releaseMicrophone?.();
         if (this.releaseMicrophone === releaseMicrophone) {

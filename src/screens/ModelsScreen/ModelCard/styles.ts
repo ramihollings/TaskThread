@@ -110,6 +110,9 @@ export const createStyles = (theme: Theme) =>
     serverLink: {
       flexDirection: 'row',
       alignItems: 'center',
+      minWidth: 24,
+      minHeight: 24,
+      paddingVertical: 4,
       marginRight: 8,
     },
     serverLinkText: {

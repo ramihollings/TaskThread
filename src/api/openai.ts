@@ -13,6 +13,7 @@ import {
   ToolCall,
 } from '../utils/completionTypes';
 import {RemoteModelCaps} from '../utils/types';
+import {isSecureOrLocalUrl} from '../utils/network';
 
 /**
  * Raw API response shape from OpenAI /v1/models. The optional fields are what
@@ -209,10 +210,17 @@ function buildHeaders(apiKey?: string): Record<string, string> {
 }
 
 /**
- * Normalize server URL: remove trailing slash.
+ * Normalize and validate server URL: remove trailing slash and require https:
+ * for public internet hosts (http: is permitted only for loopback/LAN hosts).
  */
 function normalizeUrl(serverUrl: string): string {
-  return serverUrl.replace(/\/+$/, '');
+  const normalized = serverUrl.trim().replace(/\/+$/, '');
+  if (!isSecureOrLocalUrl(normalized)) {
+    throw new Error(
+      'HTTPS is required for non-local servers. Use https:// or a local network address.',
+    );
+  }
+  return normalized;
 }
 
 /**

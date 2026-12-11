@@ -64,13 +64,19 @@ describe('BrowserHost', () => {
 
     const guard = webview!.props.onShouldStartLoadWithRequest;
     expect(guard({url: 'https://example.com/page'})).toBe(true);
-    expect(guard({url: 'http://example.com'})).toBe(true);
+    expect(guard({url: 'http://example.com'})).toBe(false);
+    expect(guard({url: 'http://localhost:8080/page'})).toBe(true);
+    expect(guard({url: 'http://127.0.0.1:3000/'})).toBe(true);
+    expect(guard({url: 'http://10.0.2.2:1234/'})).toBe(true);
+    expect(guard({url: 'http://192.168.1.50:8080/'})).toBe(true);
+    expect(guard({url: 'http://ollama.local:11434/'})).toBe(true);
     expect(guard({url: 'about:blank'})).toBe(true);
     // eslint-disable-next-line no-script-url -- Deliberately unsafe URL verifies that navigation rejects script execution.
     expect(guard({url: 'javascript:alert(1)'})).toBe(false);
     expect(guard({url: 'data:text/html,<h1>x</h1>'})).toBe(false);
     expect(guard({url: 'file:///etc/passwd'})).toBe(false);
     expect(guard({url: 'https://user:pass@example.com/'})).toBe(false);
+    expect(guard({url: 'http://user:pass@localhost:8080/'})).toBe(false);
 
     // Finish the test-owned load through the host's real error callback.
     // Dropping the singleton alone leaves its 30-second deadline alive.

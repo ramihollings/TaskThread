@@ -135,6 +135,10 @@ export const createStyles = (theme: Theme) =>
     linkContainer: {
       flexDirection: 'row',
       alignItems: 'center',
+      alignSelf: 'flex-start',
+      minWidth: 24,
+      minHeight: 24,
+      paddingVertical: 4,
       marginTop: 4,
     },
     linkIcon: {

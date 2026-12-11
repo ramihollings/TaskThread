@@ -17,12 +17,20 @@ const MAX_DOCUMENT_CONTEXT_CHARS = 16000;
 const OVERVIEW_PROMPT_PATTERN = /\b(?:summari[sz]e|summary|overview)\b/i;
 const MEMORY_WRAPPER_CHARS = memorySystemMessage('x')!.content.length - 1;
 
+export interface WorkspaceContextMemo {
+  memories?: {
+    text: string;
+    sources: MemoryContextSource[];
+  };
+}
+
 export interface PrepareWorkspaceContextInput {
   query: string;
   projectId: string | null;
   documentIds: string[];
   isRemote: boolean;
   maxContextChars?: number;
+  memo?: WorkspaceContextMemo;
 }
 
 export interface PreparedWorkspaceContext {
@@ -161,30 +169,36 @@ export async function retrieveWorkspaceContext(
       ),
     };
   }
-
-  const eligibleIds = memoryStore.memories
-    .filter(memory => {
-      const persistedScope = memory.scope;
-      if (persistedScope !== undefined) {
-        return (
-          persistedScope === 'global' ||
-          (project !== undefined && persistedScope === `project:${project.id}`)
-        );
-      }
-      // Legacy records without a persisted scope still honor existing membership.
-      const scope =
-        workspaceStore.projectForResource('memory', memory.id) ??
-        (memory.sourceSessionId
-          ? workspaceStore.projectForResource('chat', memory.sourceSessionId)
-          : undefined);
-      return !scope || scope.id === project?.id;
-    })
-    .map(memory => memory.id);
-  const memories = memoryStore.memoryContextForChat(
-    invocation.text,
-    input.isRemote,
-    eligibleIds,
-  );
+  let memories = input.memo?.memories;
+  if (!memories) {
+    const eligibleIds = memoryStore.memories
+      .filter(memory => {
+        const persistedScope = memory.scope;
+        if (persistedScope !== undefined) {
+          return (
+            persistedScope === 'global' ||
+            (project !== undefined &&
+              persistedScope === `project:${project.id}`)
+          );
+        }
+        // Legacy records without a persisted scope still honor existing membership.
+        const scope =
+          workspaceStore.projectForResource('memory', memory.id) ??
+          (memory.sourceSessionId
+            ? workspaceStore.projectForResource('chat', memory.sourceSessionId)
+            : undefined);
+        return !scope || scope.id === project?.id;
+      })
+      .map(memory => memory.id);
+    memories = memoryStore.memoryContextForChat(
+      invocation.text,
+      input.isRemote,
+      eligibleIds,
+    );
+    if (input.memo) {
+      input.memo.memories = memories;
+    }
+  }
 
   let documentSources: DocumentSource[] = [];
   if (documentIds.length) {
