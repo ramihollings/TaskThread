@@ -54,6 +54,7 @@ export interface AssistantPolicyConfig {
   allowed: string[];
   blocked: string[];
   rules: string[];
+  internalDomains?: string[];
   updatedAt: number;
 }
 
@@ -184,6 +185,51 @@ export function computeDeterministicArgsHash(
   return `sha256_${hex1}${hex2}`;
 }
 
+const NORMALIZED_READ_ONLY_TOOL_NAMES = new Set<string>(
+  Array.from(READ_ONLY_TOOL_NAMES, tool => tool.toLowerCase()),
+);
+
+function normalizePolicySlug(value: unknown): string {
+  return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+function safeSerializePolicyInput(input: unknown): string {
+  try {
+    return JSON.stringify(input ?? '').toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+function isAllowlistedInternalEmail(
+  serializedInput: string,
+  internalDomains: string[],
+): boolean {
+  const normalizedDomains = internalDomains
+    .map(domain =>
+      typeof domain === 'string'
+        ? domain.trim().toLowerCase().replace(/^@/, '')
+        : '',
+    )
+    .filter(Boolean);
+  if (normalizedDomains.length === 0) {
+    return false;
+  }
+  const emails = serializedInput.match(
+    /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/g,
+  );
+  if (!emails || emails.length === 0) {
+    return false;
+  }
+  return emails.every(email => {
+    const domain = email.split('@')[1] ?? '';
+    return normalizedDomains.some(
+      allowedDomain =>
+        domain === allowedDomain || domain.endsWith(`.${allowedDomain}`),
+    );
+  });
+}
+
 /**
  * Extract inner tool slugs when Composio's `COMPOSIO_MULTI_EXECUTE_TOOL` meta-tool
  * wraps underlying app actions (e.g. `GMAIL_SEND_EMAIL`, `GOOGLECALENDAR_DELETE_EVENT`).
@@ -192,20 +238,36 @@ export function extractPolicySlugs(
   toolName: string,
   input: Record<string, unknown>,
 ): string[] {
+  const trimmedToolName = typeof toolName === 'string' ? toolName.trim() : '';
   if (
-    toolName === 'COMPOSIO_MULTI_EXECUTE_TOOL' &&
-    Array.isArray(input?.tools)
+    trimmedToolName.toUpperCase() === 'COMPOSIO_MULTI_EXECUTE_TOOL' &&
+    input &&
+    typeof input === 'object' &&
+    Array.isArray(input.tools) &&
+    input.tools.length > 0
   ) {
-    const extracted = (
-      input.tools as Array<{tool_slug?: string; slug?: string}>
-    )
-      .map(item => String(item?.tool_slug || item?.slug || '').trim())
-      .filter(Boolean);
-    if (extracted.length > 0) {
-      return extracted;
+    const extracted: string[] = [];
+    for (const item of input.tools) {
+      if (!item || typeof item !== 'object') {
+        continue;
+      }
+      const record = item as {tool_slug?: unknown; slug?: unknown};
+      const rawSlug =
+        typeof record.tool_slug === 'string' && record.tool_slug.trim()
+          ? record.tool_slug.trim()
+          : typeof record.slug === 'string' && record.slug.trim()
+            ? record.slug.trim()
+            : '';
+      if (rawSlug) {
+        extracted.push(rawSlug);
+      }
     }
+    if (extracted.length === 0 || extracted.length !== input.tools.length) {
+      return trimmedToolName ? [...extracted, trimmedToolName] : extracted;
+    }
+    return extracted;
   }
-  return [toolName];
+  return trimmedToolName ? [trimmedToolName] : [];
 }
 
 /**
@@ -217,34 +279,63 @@ export function checkToolPolicy(
   toolName: string,
   input: Record<string, unknown> = {},
 ): PolicyVerdict {
-  const slugs = extractPolicySlugs(toolName, input);
+  const allowed = new Set(
+    (Array.isArray(policy.allowed) ? policy.allowed : [])
+      .map(normalizePolicySlug)
+      .filter(Boolean),
+  );
+  const blocked = new Set(
+    (Array.isArray(policy.blocked) ? policy.blocked : [])
+      .map(normalizePolicySlug)
+      .filter(Boolean),
+  );
+  const rules = Array.isArray(policy.rules)
+    ? policy.rules.filter((rule): rule is string => typeof rule === 'string')
+    : [];
+  const internalDomains = Array.isArray(policy.internalDomains)
+    ? policy.internalDomains
+    : [];
 
-  // 1. Explicit blocklist wins immediately
-  if (slugs.some(slug => policy.blocked.includes(slug))) {
+  const normalizedOuterTool = normalizePolicySlug(toolName);
+  const slugs = extractPolicySlugs(toolName, input)
+    .map(normalizePolicySlug)
+    .filter(Boolean);
+
+  // 1. Explicit blocklist wins immediately (check both outer meta-tool and inner slugs)
+  if (
+    (normalizedOuterTool && blocked.has(normalizedOuterTool)) ||
+    slugs.some(slug => blocked.has(slug))
+  ) {
     return 'block';
   }
 
+  // Fail closed when no valid slugs could be extracted
+  if (slugs.length === 0) {
+    return 'confirm';
+  }
+
   // 2. Plain-English rules evaluation
-  const serializedInput = JSON.stringify(input).toLowerCase();
-  for (const rule of policy.rules) {
+  const serializedInput = safeSerializePolicyInput(input);
+  for (const rule of rules) {
     const lowerRule = rule.toLowerCase();
     if (
       lowerRule.includes('never delete') &&
-      slugs.some(s => s.toLowerCase().includes('delete'))
+      slugs.some(s => s.includes('delete'))
     ) {
       return 'block';
     }
     if (
       lowerRule.includes('never email') &&
-      slugs.some(s => s.toLowerCase().includes('gmail_send')) &&
-      (serializedInput.includes('external') || lowerRule.includes('anyone'))
+      slugs.some(s => s.includes('gmail_send'))
     ) {
-      return 'block';
+      const allowInternalOnly =
+        !lowerRule.includes('anyone') &&
+        isAllowlistedInternalEmail(serializedInput, internalDomains);
+      if (!allowInternalOnly) {
+        return 'block';
+      }
     }
-    if (
-      lowerRule.includes('block sms') &&
-      slugs.some(s => s.toLowerCase().includes('sms'))
-    ) {
+    if (lowerRule.includes('block sms') && slugs.some(s => s.includes('sms'))) {
       return 'block';
     }
   }
@@ -252,7 +343,7 @@ export function checkToolPolicy(
   // 3. Read-only tools and explicitly allowed tools run immediately
   if (
     slugs.every(
-      slug => READ_ONLY_TOOL_NAMES.has(slug) || policy.allowed.includes(slug),
+      slug => NORMALIZED_READ_ONLY_TOOL_NAMES.has(slug) || allowed.has(slug),
     )
   ) {
     return 'allow';
