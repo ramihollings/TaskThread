@@ -201,7 +201,7 @@
     "remoteIndicator": "Remote",
     "serverUrlRequired": "Server URL is required",
     "serverUrlInvalid": "Invalid URL format",
-    "serverUrlHttpWarning": "iOS requires HTTPS for non-local servers. Use https:// or a local network address.",
+    "serverUrlHttpWarning": "HTTPS is required for non-local servers. Use https:// or a local network address (on Android, use https:// or a .local hostname for LAN servers).",
     "addRemoteModel": "Add Remote Model",
     "yourServers": "Your Servers",
     "orConnectNewServer": "or connect new server",

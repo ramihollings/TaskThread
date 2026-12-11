@@ -11,6 +11,7 @@ import {
   BrowserHostHandle,
   getDefaultBrowserRunner,
 } from './WebViewBrowserRunner';
+import {isSecureOrLocalUrl} from '../../utils/network';
 
 /**
  * Hidden host for the browser tools. Mount once near the chat UI root:
@@ -27,10 +28,11 @@ import {
  *
  * Security envelope (deliberately different from the code sandbox — this
  * WebView's job is to load real pages):
- *  - Navigation is pinned to http(s) with no embedded credentials:
- *    `onShouldStartLoadWithRequest` rejects every other scheme
- *    (javascript:, data:, file:, intent:, …) for the initial load,
- *    redirects, and in-page navigations alike.
+ *  - Navigation requires https: for public internet hosts and permits
+ *    http: only for loopback or private LAN addresses, with no embedded
+ *    credentials: `onShouldStartLoadWithRequest` rejects cleartext public
+ *    HTTP and every other scheme (javascript:, data:, file:, intent:, …)
+ *    for the initial load, redirects, and in-page navigations alike.
  *  - `allowFileAccess={false}` and
  *    `allowUniversalAccessFromFileURLs={false}`: pages get no file
  *    system access and no file-URL bridging.
@@ -97,16 +99,7 @@ export const BrowserHost: React.FC = () => {
           if (req.url === 'about:blank' || req.url === '') {
             return true;
           }
-          try {
-            const parsed = new URL(req.url);
-            return (
-              (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
-              !parsed.username &&
-              !parsed.password
-            );
-          } catch {
-            return false;
-          }
+          return isSecureOrLocalUrl(req.url);
         }}
         onMessage={event => runner.handleMessage(event.nativeEvent.data)}
         onLoadEnd={() => runner.notifyLoadEnd()}
