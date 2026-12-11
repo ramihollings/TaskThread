@@ -1,5 +1,5 @@
 import React from 'react';
-import {Linking, Alert} from 'react-native';
+import {Linking, Alert, StyleSheet} from 'react-native';
 
 import {runInAction} from 'mobx';
 
@@ -545,6 +545,16 @@ describe('ModelCard', () => {
 
       await waitFor(() => {
         const serverLink = getByTestId('server-link');
+        const serverLinkStyle = StyleSheet.flatten(serverLink.props.style);
+        expect(serverLinkStyle.minWidth).toBeGreaterThanOrEqual(24);
+        expect(serverLinkStyle.minHeight).toBeGreaterThanOrEqual(24);
+        expect(serverLinkStyle.paddingVertical).toBe(4);
+        expect(serverLink.props.hitSlop).toEqual({
+          top: 6,
+          bottom: 6,
+          left: 4,
+          right: 4,
+        });
         fireEvent.press(serverLink);
       });
 
