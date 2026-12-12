@@ -446,9 +446,17 @@ export const SuprSwitch: React.FC<{
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   label?: string;
+  accessibilityLabel?: string;
   disabled?: boolean;
   testID?: string;
-}> = ({checked, onCheckedChange, label, disabled = false, testID}) => {
+}> = ({
+  checked,
+  onCheckedChange,
+  label,
+  accessibilityLabel,
+  disabled = false,
+  testID,
+}) => {
   const t = useSuprTheme();
   const trackWidth = t.spacing[12]; // 48
   const trackHeight = t.spacing[6]; // 24
@@ -468,7 +476,7 @@ export const SuprSwitch: React.FC<{
     <Pressable
       testID={testID}
       accessibilityRole="switch"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{checked, disabled}}
       disabled={disabled}
       onPress={() => onCheckedChange(!checked)}

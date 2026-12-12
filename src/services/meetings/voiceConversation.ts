@@ -1,5 +1,6 @@
 import {makeAutoObservable, runInAction} from 'mobx';
 import type {CompletionEngine} from '../../utils/completionTypes';
+export const VOICE_TURN_LIMIT = 6;
 export interface VoiceTurn {
   id: string;
   prompt: string;
@@ -49,7 +50,7 @@ export class VoiceConversation {
     if (!text) {
       return Promise.resolve();
     }
-    if (this.turns.length >= 6) {
+    if (this.turns.length >= VOICE_TURN_LIMIT) {
       this.error =
         'Save or clear these six turns to start a fresh voice conversation.';
       return Promise.resolve();

@@ -1,11 +1,12 @@
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import NativeShareInbox from '../../specs/NativeShareInbox';
+import type {DocumentImport} from '../documents/types';
 import {openWorkspaceChat} from '../workspace/openWorkspaceChat';
 import {ROUTES} from '../../utils/navigationConstants';
 
 export interface SharedItem {
   id: string;
-  kind: 'text' | 'document' | 'audio' | 'error';
+  kind: 'text' | 'image' | 'document' | 'audio' | 'error';
   name: string;
   uri: string;
   text: string;
@@ -13,12 +14,17 @@ export interface SharedItem {
   size: number;
   error: string;
 }
+
+type Navigate = (route: string, params?: any) => void;
+const inboxPath = (id: string) =>
+  `${RNFS.CachesDirectoryPath}/thread-shares/${id}/`;
+
 export function validateSharedItem(value: unknown): SharedItem {
   const item = value as SharedItem;
   if (
     !item ||
     !/^[a-f0-9-]{36}$/.test(item.id) ||
-    !['text', 'document', 'audio', 'error'].includes(item.kind) ||
+    !['text', 'image', 'document', 'audio', 'error'].includes(item.kind) ||
     ['name', 'uri', 'text', 'type', 'error'].some(
       key =>
         typeof (item as unknown as Record<string, unknown>)[key] !== 'string',
@@ -31,16 +37,26 @@ export function validateSharedItem(value: unknown): SharedItem {
   ) {
     throw new Error('A shared item is invalid. Share the original again.');
   }
-  if (item.kind === 'document' || item.kind === 'audio') {
-    const expected = `${RNFS.CachesDirectoryPath}/thread-shares/${item.id}/`;
+  if (item.kind !== 'text' && item.kind !== 'error') {
+    const expected = inboxPath(item.id);
+    const filename = item.uri.slice(expected.length);
     if (
       !item.uri.startsWith(expected) ||
-      !/^shared\.[a-z0-9]{1,8}$/.test(item.uri.slice(expected.length))
+      !/^shared\.[a-z0-9]{1,8}$/.test(filename)
     ) {
       throw new Error('The shared file is outside the local inbox.');
     }
-    if (item.kind === 'document' && item.size > 20 * 1024 * 1024) {
-      throw new Error('Shared documents must be no larger than 20 MiB.');
+    if (
+      item.kind === 'image' &&
+      (!/^shared\.(png|jpg|webp)$/.test(filename) ||
+        !/^image\/(png|jpeg|webp)$/.test(item.type))
+    ) {
+      throw new Error('Share a PNG, JPEG or WebP image.');
+    }
+    if (item.kind !== 'audio' && item.size > 20 * 1024 * 1024) {
+      throw new Error(
+        'Shared images and documents must be no larger than 20 MiB.',
+      );
     }
   }
   return item;
@@ -61,31 +77,73 @@ export async function dismissSharedItem(id: string): Promise<void> {
   }
   await NativeShareInbox?.dismissShare(id);
 }
-/** Explicit review action only. Text opens a draft; files enter local stores. */
+
+export async function readSharedImage(item: SharedItem): Promise<string> {
+  if (
+    validateSharedItem(item).kind !== 'image' ||
+    !NativeShareInbox?.readImageText
+  ) {
+    throw new Error('Image reading is unavailable. Enter the text below.');
+  }
+  const text = (await NativeShareInbox.readImageText(item.id)).trim();
+  if (!text)
+    throw new Error(
+      'No text found. Try a clearer image or enter the text below.',
+    );
+  if (text.length > 100_000)
+    throw new Error('Too much text. Crop the image and share it again.');
+  return text;
+}
+
+async function saveDocument(file: DocumentImport, navigate: Navigate) {
+  const {documentStore} =
+    require('../../store/DocumentStore') as typeof import('../../store/DocumentStore');
+  const record = await documentStore.importDocument(file);
+  navigate(ROUTES.DOCUMENTS, {documentId: record.id});
+}
+
+/** Import reviewed text only. The image itself never enters the document library. */
+async function saveText(item: SharedItem, text: string, navigate: Navigate) {
+  const uri = inboxPath(item.id) + 'reviewed.txt';
+  const title =
+    item.kind === 'image'
+      ? item.name.replace(/\.(png|jpe?g|webp)$/i, '')
+      : text.trim().split('\n', 1)[0].replace(/[/\\]/g, ' ').slice(0, 72);
+  try {
+    await RNFS.writeFile(uri, text, 'utf8');
+    await saveDocument(
+      {uri, name: (title || 'Shared text') + '.txt', type: 'text/plain'},
+      navigate,
+    );
+  } finally {
+    // Dismissal also removes the complete item directory after success.
+    await RNFS.unlink(uri).catch(() => undefined);
+  }
+}
+
+/** Explicit review action only. Opening a draft never sends its contents. */
 export async function importSharedItem(
   item: SharedItem,
   editedText: string,
-  navigate: (route: string, params?: any) => void,
+  navigate: Navigate,
+  destination: 'draft' | 'document' = 'draft',
 ): Promise<void> {
   validateSharedItem(item);
   if (item.kind === 'error') {
     throw new Error(item.error || 'This share cannot be imported.');
   }
-  if (item.kind === 'text') {
+  if (item.kind === 'text' || item.kind === 'image') {
     if (!editedText.trim() || editedText.length > 100_000) {
       throw new Error('Shared text must contain 1 to 100,000 characters.');
     }
-    await openWorkspaceChat({prompt: editedText}, navigate);
+    if (destination === 'document') return saveText(item, editedText, navigate);
+    await openWorkspaceChat(
+      {prompt: editedText + '\n\n', promptMode: 'prepend'},
+      navigate,
+    );
   } else if (item.kind === 'document') {
-    const {documentStore} =
-      require('../../store/DocumentStore') as typeof import('../../store/DocumentStore');
-    const record = await documentStore.importDocument({
-      uri: item.uri,
-      name: item.name,
-      type: item.type,
-      size: item.size,
-    });
-    navigate(ROUTES.DOCUMENTS, {documentId: record.id});
+    const {uri, name, type, size} = item;
+    await saveDocument({uri, name, type, size}, navigate);
   } else {
     const {meetingStore} =
       require('../../store/MeetingStore') as typeof import('../../store/MeetingStore');

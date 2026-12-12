@@ -28,6 +28,7 @@ import {
   loadThreadAvatarConfig,
   saveThreadAvatarConfig,
   THREAD_AVATAR_STORAGE_KEY,
+  THREAD_PERSONALITIES,
 } from '../threadKnot';
 import {threadAvatarPreferences} from '../avatarPreferences';
 
@@ -264,4 +265,70 @@ describe('Companion expressions', () => {
     expect(s.glanceRemaining).toBe(0);
     expect(s.gazeX).toBeLessThan(0.1);
   });
+});
+
+describe('avatar personalities', () => {
+  it('preserves the selected tuning and varies the weave and breathing tempo', () => {
+    const speeds = new Set<number>();
+    for (const personality of THREAD_PERSONALITIES) {
+      const config = clampThreadAvatarConfig({personality, motionSpeed: 0.75});
+      expect(config.personality).toBe(personality);
+      const target = getThreadMotionTarget(config, 'IDLE');
+      speeds.add(target.speed);
+      expect(target.breathSpeed).toBeGreaterThan(0);
+      expect(
+        getThreadMotionTarget({...config, motionSpeed: 0}, 'IDLE'),
+      ).toMatchObject({speed: 0, flowSpeed: 0, breathSpeed: 0});
+    }
+    expect(speeds.size).toBe(6);
+    expect(
+      clampThreadAvatarConfig({personality: 'constructor' as never})
+        .personality,
+    ).toBe('CURIOUS');
+  });
+  it('keeps Focused centered, while Dreamy drifts then settles into listening', () => {
+    let dreamy = INITIAL_THREAD_SOUL;
+    let focused = INITIAL_THREAD_SOUL;
+    let left = 0;
+    let right = 0;
+    let maxFocused = 0;
+    for (let i = 0; i < 700; i++) {
+      focused = advanceThreadSoul(focused, 1 / 60, 'IDLE', 1, 0, 'FOCUSED');
+      dreamy = advanceThreadSoul(dreamy, 1 / 60, 'IDLE', 1, 0, 'DREAMY');
+      maxFocused = Math.max(maxFocused, Math.abs(focused.driftX));
+      left = Math.min(left, dreamy.driftX);
+      right = Math.max(right, dreamy.driftX);
+    }
+    expect(maxFocused).toBeLessThan(0.2);
+    expect(left).toBeLessThan(-1);
+    expect(right).toBeGreaterThan(1);
+    for (let i = 0; i < 120; i++)
+      dreamy = advanceThreadSoul(dreamy, 1 / 60, 'LISTENING', 1, 0, 'DREAMY');
+    expect(Math.abs(dreamy.gazeX)).toBeLessThan(0.1);
+    expect(Math.abs(dreamy.gazeY)).toBeLessThan(0.11);
+  });
+  it.each([30, 60, 120])(
+    'finishes one complete spin at %i fps and keeps glances separate',
+    fps => {
+      let s = advanceThreadSoul(
+        INITIAL_THREAD_SOUL,
+        0,
+        'IDLE',
+        1,
+        1,
+        'PLAYFUL',
+        1,
+      );
+      let peak = 0;
+      for (let i = 0; i < fps * 2; i++) {
+        s = advanceThreadSoul(s, 1 / fps, 'IDLE', 1, 0, 'PLAYFUL');
+        peak = Math.max(peak, s.emoteSpin);
+      }
+      expect(peak).toBeGreaterThan(359);
+      expect(s).toMatchObject({spinVelocity: 0, emoteSpin: 0});
+      const glance = advanceThreadSoul(s, 1 / fps, 'IDLE', 1, 1, 'PLAYFUL', 3);
+      expect(glance.spinVelocity).toBe(0);
+      expect(glance.glanceRemaining).toBeGreaterThan(0);
+    },
+  );
 });

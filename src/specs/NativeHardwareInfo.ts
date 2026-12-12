@@ -43,6 +43,7 @@ export interface Spec extends TurboModule {
    * @returns Promise<number> Available memory in bytes
    */
   getAvailableMemory(): Promise<number>;
+  isThermallyConstrained(): Promise<boolean>;
   /**
    * Collect memory metrics and write a snapshot entry to disk.
    * Appends to Documents/memory-snapshots.json (iOS) or externalFilesDir/memory-snapshots.json (Android).

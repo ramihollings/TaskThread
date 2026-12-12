@@ -51,6 +51,7 @@ import {
   ThreadCustomizationSheet,
   useThreadAvatarConfig,
 } from '../../components/ThreadAvatar';
+import {DevicePerformance} from './DevicePerformance';
 import {SettingsGroup} from './SettingsGroup';
 
 import {createStyles} from './styles';
@@ -414,7 +415,17 @@ export const SettingsScreen: React.FC = observer(() => {
             onToggle={handleOutsidePress}
             query={query}
             title="On-device workspace"
-            keywords="privacy offline local only readiness downloads">
+            keywords="privacy offline local only readiness downloads battery performance speed crash diagnostics daily briefings morning evening">
+            <LabeledSwitchRow
+              label="Daily briefings on this phone"
+              description="See your priorities from 8 am and a recap from 6 pm on Home. Works offline."
+              value={uiStore.localBriefings}
+              onValueChange={value => uiStore.setLocalBriefings(value)}
+              style={styles.switchContainer}
+              labelStyle={styles.textLabel}
+              descriptionStyle={styles.textDescription}
+            />
+            <DevicePerformance />
             <OfflineReadinessPanel
               onOpenModels={() => navigation.navigate(ROUTES.MODELS)}
               onOpenVoice={() => navigation.navigate(ROUTES.CAPTURE)}
@@ -425,7 +436,7 @@ export const SettingsScreen: React.FC = observer(() => {
             onToggle={handleOutsidePress}
             query={query}
             title="Assistant memory"
-            keywords="memories memory consolidation privacy">
+            keywords="memories memory consolidation privacy MiniLM offline related search">
             <MemorySection embedded />
           </SettingsGroup>
 

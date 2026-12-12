@@ -215,6 +215,12 @@ class HardwareInfoModule(reactContext: ReactApplicationContext) :
     }
   }
 
+  override fun isThermallyConstrained(promise: Promise) {
+    val power = reactApplicationContext.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+    promise.resolve(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+      power.currentThermalStatus >= android.os.PowerManager.THERMAL_STATUS_MODERATE)
+  }
+
   override fun getAvailableMemory(promise: Promise) {
     try {
       val activityManager = reactApplicationContext

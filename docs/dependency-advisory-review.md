@@ -1,4 +1,14 @@
-# Dependency advisory review — 16 November 2026
+# Dependency advisory review
+
+## 12 December 2026
+
+On the same Yarn registry, the app audit moved from 8 critical, 223 high, 120 moderate and 4 low findings to **0 critical, 0 high, 43 moderate and 0 low**. The changes replace `expr-eval` with `expr-eval-fork@3.0.3`, disable calculator assignments and function definitions, refresh compatible transitive dependencies and move Metro from 0.83.3 to 0.83.8. The Metro update removes the dependency on the affected image-size version.
+
+The remaining Yarn advisories involve Babel runtime, css-what, glob, minimatch, prismjs and uuid. Some are pinned by upstream packages or require a major upgrade. Review those upgrades with their direct consumers. Separate npm audits of the installed Firebase dependency trees found 9 moderate findings for Functions and none for the rules tests. The Firebase installations use version ranges, so fresh installs may differ.
+
+Counts include dependency paths. They do not establish exploitability or cover native SDKs, Maven, CocoaPods, or the separate GitHub Dependabot inventory. Recheck before release with `yarn audit --json` and npm audits against the versions intended for deployment.
+
+## Previous review on 16 November 2026
 
 This is a bounded triage note, not security clearance. Application source: `c0dbbda54424958b9e456272e010ab09483919e9`. The `yarn.lock` file is unchanged from the prior main commit `80e2a8d3711075b364c217ffe2659e73fc655a1f`; this workspace release does not remediate the existing JavaScript dependency tree.
 

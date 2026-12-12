@@ -31,6 +31,19 @@ export class UIStore {
 
   // This is a flag to auto-navigate to the chat page after loading a model
   autoNavigatetoChat = true;
+  localBriefings = false;
+  homeDismissals = {day: '', keys: [] as string[]};
+
+  setLocalBriefings(value: boolean) {
+    this.localBriefings = value;
+  }
+
+  dismissHome(day: string, key: string) {
+    const keys =
+      this.homeDismissals.day === day ? this.homeDismissals.keys : [];
+    // Only opaque IDs and dates are stored, never task or meeting text.
+    this.homeDismissals = {day, keys: [...keys.slice(-63), key]};
+  }
 
   // Default to the Luminous Obsidian ('dark') aesthetic across the app;
   // users can still toggle the warm-toned light mode in Settings.
@@ -112,6 +125,8 @@ export class UIStore {
       name: 'UIStore',
       properties: [
         'pageStates',
+        'localBriefings',
+        'homeDismissals',
         'colorScheme',
         'autoNavigatetoChat',
         'displayMemUsage',

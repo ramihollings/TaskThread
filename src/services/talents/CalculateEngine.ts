@@ -1,16 +1,15 @@
-import {Parser} from 'expr-eval';
+import {Parser} from 'expr-eval-fork';
 
 import {TalentEngine, TalentResult, ToolDefinition} from './types';
 
 export class CalculateEngine implements TalentEngine {
   readonly name = 'calculate';
-  // allowMemberAccess: false blocks the `(0).constructor.constructor("…")()`
-  // sandbox-escape on RN runtimes where Hermes is disabled and a JIT lives
-  // behind the Function constructor. Math operators and the standard
-  // library still resolve through expr-eval's evaluator without member
-  // access, so this only removes a privilege the model never legitimately
-  // needs.
-  private parser = new Parser({allowMemberAccess: false});
+  // The calculator only needs math. Keep property access, definitions and
+  // assignment off even when the underlying parser supports them.
+  private parser = new Parser({
+    allowMemberAccess: false,
+    operators: {assignment: false, fndef: false},
+  });
 
   async execute(args: Record<string, any>): Promise<TalentResult> {
     const expression =

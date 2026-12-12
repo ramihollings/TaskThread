@@ -1,5 +1,5 @@
 /**
- * `capture_dot` & `search_dots` Talents (Muse / Dots / Tag Agent Competitor)
+ * `capture_dot` & `search_dots` Talents
  *
  * Lets any Thread capture quick `#tagged` thoughts, `@mentions`, and commitments
  * onto the user's spatial Canvas & connected Dot graph, or query connected Dots
@@ -44,7 +44,8 @@ export class CaptureDotEngine implements TalentEngine {
       return {
         type: 'error',
         summary: 'capture_dot: missing or empty "text" argument.',
-        errorMessage: 'Provide the thought, note, or #tagged commitment to save.',
+        errorMessage:
+          'Provide the thought, note, or #tagged commitment to save.',
       };
     }
 

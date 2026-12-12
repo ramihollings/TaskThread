@@ -65,6 +65,7 @@ export const LibraryHomeScreen: React.FC = observer(() => {
   const [smsCode, setSmsCode] = useState('');
 
   const cloudVisible = isCloudUiVisible();
+  const scheduleUid = threadHubStore.user.uid;
 
   useEffect(() => {
     if (cloudVisible && isContentNetworkAllowed()) {
@@ -79,6 +80,11 @@ export const LibraryHomeScreen: React.FC = observer(() => {
       void threadHubStore.load();
     }
   }, [cloudVisible]);
+
+  useEffect(() => {
+    if (activeDeckTab === 'assistant' && cloudVisible)
+      void threadHubStore.syncWakes?.();
+  }, [activeDeckTab, cloudVisible, scheduleUid]);
 
   const installHubItem = async (item: HubItem) => {
     setHubNotice(null);
@@ -345,6 +351,13 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                   onFeedback={setHubNotice}
                 />
               ))}
+              {threadHubStore.wakeNotice ? (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={{color: supr.colors.textMuted}}>
+                  {threadHubStore.wakeNotice}
+                </Text>
+              ) : null}
               {threadHubStore.wakes.map(wake => (
                 <SuprCard
                   key={wake.id}
@@ -373,18 +386,47 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                           fontSize: supr.typography.sizes.xs.fontSize,
                           lineHeight: supr.typography.sizes.xs.lineHeight,
                         }}>
-                        {wake.schedule}
+                        {wake.prompt}
+                        {wake.enabled && wake.nextRunAt
+                          ? '\nNext · ' +
+                            new Date(wake.nextRunAt).toLocaleString() +
+                            ' (device time)'
+                          : ''}
                       </Text>
                     </View>
                     <SuprSwitch
+                      accessibilityLabel={wake.title}
                       checked={wake.enabled}
-                      onCheckedChange={() => {
-                        void threadHubStore.toggleWake(wake.id);
+                      disabled={threadHubStore.syncingWakes}
+                      onCheckedChange={enabled => {
+                        void threadHubStore.toggleWake(wake.id, enabled);
                       }}
                     />
                   </View>
                 </SuprCard>
               ))}
+              {threadHubStore.overnightReview ? (
+                <SuprCard style={{padding: supr.spacing[3]}}>
+                  <Text selectable style={{color: supr.colors.text}}>
+                    {threadHubStore.overnightReview}
+                  </Text>
+                </SuprCard>
+              ) : null}
+              <Text style={{color: supr.colors.textMuted}}>
+                Schedules use your time zone when enabled. They keep running in
+                Firebase until switched off. Updates appear in the app.
+              </Text>
+              <SuprButton
+                size="sm"
+                variant="outline"
+                disabled={threadHubStore.syncingWakes}
+                onPress={() => {
+                  void threadHubStore.syncWakes();
+                }}>
+                {threadHubStore.syncingWakes
+                  ? 'Checking schedules…'
+                  : 'Refresh schedules'}
+              </SuprButton>
 
               <View style={styles.chipRow}>
                 <SuprButton

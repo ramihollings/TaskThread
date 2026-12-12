@@ -68,12 +68,12 @@ function useOptionalThreadAvatarConfig() {
 }
 
 /**
- * Meta Muse × OpenAI Dots Orbital Cue Stage (`MuseDotsOrbitalStage`)
+ * Home avatar (`AvatarStage`)
  * Wraps `ThreadAvatar` with 4 kinetic state-reactive signal dots and
  * orbital/synaptic SVG rings. Used
  * on the Home screen.
  */
-export const MuseDotsOrbitalStage: React.FC<{
+export const AvatarStage: React.FC<{
   avatarSize: number;
   audioAmplitude?: number;
   aiState: ThreadAiState;
@@ -166,7 +166,7 @@ export const MuseDotsOrbitalStage: React.FC<{
         style={[StyleSheet.absoluteFill, orbitStyle]}>
         <Svg width={stageSize} height={stageSize} viewBox="0 0 120 120">
           <Defs>
-            <RadialGradient id="museStageHalo" cx="50%" cy="50%" r="50%">
+            <RadialGradient id="stageHalo" cx="50%" cy="50%" r="50%">
               <Stop
                 offset="0%"
                 stopColor={cueColor}
@@ -175,7 +175,7 @@ export const MuseDotsOrbitalStage: React.FC<{
               <Stop offset="100%" stopColor={cueColor} stopOpacity={0} />
             </RadialGradient>
           </Defs>
-          <Circle cx="60" cy="60" r="56" fill="url(#museStageHalo)" />
+          <Circle cx="60" cy="60" r="56" fill="url(#stageHalo)" />
           <Circle
             cx="60"
             cy="60"
@@ -231,10 +231,10 @@ export const MuseDotsOrbitalStage: React.FC<{
 };
 
 /**
- * OpenAI-Dots 4-Dot Live Rhythm Pill (`MuseSignalDots`)
+ * State indicator (`ThreadSignalDots`)
  * Compact visual cue bar that pairs motion/shape with state labels.
  */
-export const MuseSignalDots: React.FC<{
+export const ThreadSignalDots: React.FC<{
   aiState: ThreadAiState;
   hasAttention?: boolean;
 }> = ({aiState, hasAttention = false}) => {
@@ -286,7 +286,7 @@ export const MuseSignalDots: React.FC<{
 /**
  * Interactive Spatial Constellation Canvas (`DotsConstellationCanvas`)
  * Visualizes `#tag` clusters and connected `ThoughtDot` nodes as a playable,
- * tappable Meta-Muse / Dots constellation map.
+ * tappable constellation map.
  */
 export const DotsConstellationCanvas: React.FC<{
   dots: ThoughtDot[];

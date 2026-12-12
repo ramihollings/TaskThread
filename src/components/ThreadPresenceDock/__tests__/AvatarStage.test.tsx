@@ -7,9 +7,9 @@ import * as Reanimated from 'react-native-reanimated';
 
 import {modelStore} from '../../../store';
 import {meetingStore} from '../../../store/MeetingStore';
-import {MuseDotsOrbitalStage} from '../index';
+import {AvatarStage} from '../index';
 
-describe('MuseDotsOrbitalStage animation gating', () => {
+describe('AvatarStage animation gating', () => {
   let appStateListener: ((state: AppStateStatus) => void) | undefined;
   let motionListener: ((enabled: boolean) => void) | undefined;
   let cancelSpy: jest.SpyInstance;
@@ -61,7 +61,7 @@ describe('MuseDotsOrbitalStage animation gating', () => {
 
     const {unmount} = render(
       <NavigationContext.Provider value={navigation}>
-        <MuseDotsOrbitalStage avatarSize={48} aiState="IDLE" />
+        <AvatarStage avatarSize={48} aiState="IDLE" />
       </NavigationContext.Provider>,
     );
 
@@ -130,7 +130,7 @@ describe('MuseDotsOrbitalStage animation gating', () => {
   });
 
   it('does not boost orbital or pulse speed during THINKING', async () => {
-    render(<MuseDotsOrbitalStage avatarSize={48} aiState="THINKING" />);
+    render(<AvatarStage avatarSize={48} aiState="THINKING" />);
     await act(async () => {});
     act(() => appStateListener?.('active'));
 

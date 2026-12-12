@@ -1575,8 +1575,8 @@
         "echo": {
           "body": "Echo es un compañero versátil para juegos de roles: se mantiene en el personaje, describe escenas y te sigue allá donde tu historia te lleve."
         },
-        "muse": {
-          "body": "Muse te ayuda a escribir. Sugiere frases, encuentra el ritmo y mantiene intacto tu tono."
+        "writer": {
+          "body": "Writer te ayuda a escribir. Sugiere frases, encuentra el ritmo y mantiene intacto tu tono."
         }
       }
     }

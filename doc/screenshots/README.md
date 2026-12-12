@@ -1,6 +1,6 @@
-# Muse visuals
+# Task Thread visuals
 
-The [README walkthrough](../../README.md#walkthrough) uses [three screen illustrations](muse/walkthrough.png) with example data. The [banner](muse/task-thread.png) and [eight-second animation](muse/expressions.gif) use the SVG layers from [ThreadAvatar](../../src/components/ThreadAvatar/ThreadAvatar.tsx). The animation samples the motion functions for idle, listening, thinking and speaking with simulated audio levels. Actual device timing depends on motion preferences and inference load.
+The [README walkthrough](../../README.md#walkthrough) uses [three screen illustrations](task-thread/walkthrough.png) with example data. The [banner](task-thread/task-thread.png) and [eight-second animation](task-thread/expressions.gif) use the SVG layers from [ThreadAvatar](../../src/components/ThreadAvatar/ThreadAvatar.tsx). The animation samples the motion functions for idle, listening, thinking and speaking with simulated audio levels. Actual device timing depends on motion preferences and inference load.
 
 ## Earlier screenshots and artwork reference
 

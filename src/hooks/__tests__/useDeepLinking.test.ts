@@ -1,17 +1,4 @@
-/**
- * useDeepLinking — cold-launch routing tests
- *
- * Covers the SHOULD rows from the Test Requirements table for the
- * `__E2E__`-gated `useEffect` that reads
- * `Linking.getInitialURL()` and routes to `BenchmarkRunner` when the
- * launching intent matches `taskthread://e2e/benchmark`.
- *
- * Notes:
- * - We do NOT cover the existing iOS-only chat-deep-link path here; the
- *   only behavioral delta in this story is the cold-launch effect.
- * - We render via `renderHook` so the hook can subscribe to
- *   `useNavigation()` without a full screen tree.
- */
+/** Cold and warm delivery for Android links and iOS shortcut dispatch. */
 
 import {Alert, Linking} from 'react-native';
 import {renderHook} from '@testing-library/react-native';
@@ -19,7 +6,7 @@ import {renderHook} from '@testing-library/react-native';
 import {useDeepLinking} from '../useDeepLinking';
 import {ROUTES} from '../../utils/navigationConstants';
 import {deepLinkService} from '../../services/DeepLinkService';
-import {chatSessionStore, palStore} from '../../store';
+import {chatSessionStore, palStore, uiStore} from '../../store';
 
 // Stable navigate spy that we re-assert across the file. The hook reads
 // `useNavigation()` once per render, so capturing the function from a
@@ -57,8 +44,6 @@ describe('useDeepLinking — cold-launch routing', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     getInitialURLSpy = jest.spyOn(Linking, 'getInitialURL');
-    // The prod hub/run Linking effect surfaces an Alert on invalid links.
-    // Benchmark URLs are invalid hub links, so silence the Alert here.
     alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     // Default: __E2E__ is true via jest/setup.ts; individual tests flip
     // it to false to assert the gate.
@@ -70,39 +55,78 @@ describe('useDeepLinking — cold-launch routing', () => {
     alertSpy.mockRestore();
   });
 
-  it('navigates to BenchmarkRunner with autostart:false for the bare bench URL on cold launch', async () => {
-    getInitialURLSpy.mockResolvedValue('taskthread://e2e/benchmark');
+  it.each([
+    ['home', ROUTES.THREAD],
+    ['voice', ROUTES.CAPTURE],
+    ['chat', ROUTES.CHAT],
+    ['task', ROUTES.PROJECTS],
+  ])(
+    'opens the %s widget destination on cold launch',
+    async (action, screen) => {
+      (global as any).__E2E__ = false;
+      getInitialURLSpy.mockResolvedValue('taskthread://widget/' + action);
+      renderHook(() => useDeepLinking());
+      await Promise.resolve();
+      const params =
+        action === 'task' ? [{createTask: true, projectId: null}] : [];
+      expect(mockNavigate.mock.calls).toEqual([[screen, ...params]]);
+    },
+  );
 
-    renderHook(() => useDeepLinking());
+  it.each(['voice?start=1', 'task?title=test', 'unknown', 'chat/extra'])(
+    'ignores unexpected widget payload %s',
+    async path => {
+      getInitialURLSpy.mockResolvedValue('taskthread://widget/' + path);
+      renderHook(() => useDeepLinking());
+      await Promise.resolve();
+      expect(mockNavigate).not.toHaveBeenCalled();
+    },
+  );
 
-    // Flush the microtask queue so the .then() in the effect fires.
-    await Promise.resolve();
-    await Promise.resolve();
-
-    // Both the __E2E__ benchmark effect and the always-on prod hub/run effect
-    // read getInitialURL on cold launch.
-    expect(getInitialURLSpy).toHaveBeenCalledTimes(2);
-    // Bare URL still routes; autostart resolves false so the screen stays
-    // idle and waits for a tap — current behaviour preserved.
-    expect(mockNavigate).toHaveBeenCalledWith(ROUTES.BENCHMARK_RUNNER, {
-      autostart: false,
-    });
+  it('preserves first-run onboarding for widget taps', async () => {
+    const previous = uiStore.hasCompletedOnboarding;
+    uiStore.hasCompletedOnboarding = false;
+    try {
+      getInitialURLSpy.mockResolvedValue('taskthread://widget/voice');
+      renderHook(() => useDeepLinking());
+      await Promise.resolve();
+      expect(mockNavigate).not.toHaveBeenCalled();
+    } finally {
+      uiStore.hasCompletedOnboarding = previous;
+    }
   });
 
-  it('navigates with autostart:true for the autostart bench URL on cold launch', async () => {
-    getInitialURLSpy.mockResolvedValue('taskthread://e2e/benchmark?autostart=1');
-
-    renderHook(() => useDeepLinking());
-
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(mockNavigate).toHaveBeenCalledWith(ROUTES.BENCHMARK_RUNNER, {
-      autostart: true,
-    });
+  it('handles a warm widget tap once even if the launch URL arrives late', async () => {
+    (global as any).__E2E__ = false;
+    getInitialURLSpy.mockResolvedValue('taskthread://widget/task');
+    const add = jest.spyOn(Linking, 'addEventListener');
+    try {
+      renderHook(() => useDeepLinking());
+      add.mock.calls[0][1]({url: 'taskthread://widget/voice'});
+      await Promise.resolve();
+      expect(mockNavigate.mock.calls).toEqual([[ROUTES.CAPTURE]]);
+    } finally {
+      add.mockRestore();
+    }
   });
 
-  it('does NOT navigate when __E2E__=false (cold-launch effect short-circuits)', async () => {
+  it.each([
+    ['', false],
+    ['?autostart=1', true],
+  ])(
+    'routes cold benchmark URLs with suffix "%s"',
+    async (suffix, autostart) => {
+      getInitialURLSpy.mockResolvedValue('taskthread://e2e/benchmark' + suffix);
+      renderHook(() => useDeepLinking());
+      await Promise.resolve();
+      expect(getInitialURLSpy).toHaveBeenCalledTimes(1);
+      expect(mockNavigate.mock.calls).toEqual([
+        [ROUTES.BENCHMARK_RUNNER, {autostart}],
+      ]);
+    },
+  );
+
+  it('does NOT navigate when __E2E__=false (benchmark navigation disabled)', async () => {
     (global as any).__E2E__ = false;
     getInitialURLSpy.mockResolvedValue('taskthread://e2e/benchmark');
 
@@ -111,9 +135,6 @@ describe('useDeepLinking — cold-launch routing', () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    // The benchmark effect's `if (!__E2E__) return;` guard keeps it from
-    // navigating. The prod hub/run effect still reads getInitialURL, but a
-    // benchmark URL is not a valid hub link, so it never navigates.
     expect(getInitialURLSpy).toHaveBeenCalledTimes(1);
     expect(mockNavigate).not.toHaveBeenCalled();
   });
@@ -126,8 +147,7 @@ describe('useDeepLinking — cold-launch routing', () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    // Both the benchmark and prod hub/run effects read getInitialURL.
-    expect(getInitialURLSpy).toHaveBeenCalledTimes(2);
+    expect(getInitialURLSpy).toHaveBeenCalledTimes(1);
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
@@ -153,94 +173,29 @@ describe('useDeepLinking — cold-launch routing', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it('navigates on warm-state url events (WDIO deepLink path)', async () => {
-    // Cold launch returns null — this app start was a regular launch.
-    getInitialURLSpy.mockResolvedValue(null);
-
-    // Both the benchmark and prod hub/run effects register a 'url' listener;
-    // capture all of them and fire each so the benchmark handler is exercised.
-    const handlers: Array<(evt: {url: string}) => void> = [];
-    const removeSpy = jest.fn();
-    const addEventListenerSpy = jest
-      .spyOn(Linking, 'addEventListener')
-      .mockImplementation((event: string, cb: any) => {
-        if (event === 'url') {
-          handlers.push(cb);
-        }
-        return {remove: removeSpy} as any;
-      });
-
-    renderHook(() => useDeepLinking());
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(addEventListenerSpy).toHaveBeenCalledWith(
-      'url',
-      expect.any(Function),
-    );
-    expect(mockNavigate).not.toHaveBeenCalled(); // no cold-launch URL
-
-    // Simulate WDIO firing `mobile: deepLink` after the app started.
-    expect(handlers.length).toBeGreaterThan(0);
-    handlers.forEach(h => h({url: 'taskthread://e2e/benchmark'}));
-    expect(mockNavigate).toHaveBeenCalledWith(ROUTES.BENCHMARK_RUNNER, {
-      autostart: false,
-    });
-
-    addEventListenerSpy.mockRestore();
-  });
-
-  it('navigates with autostart:true on a warm-state autostart url event', async () => {
-    getInitialURLSpy.mockResolvedValue(null);
-
-    const handlers: Array<(evt: {url: string}) => void> = [];
-    const addEventListenerSpy = jest
-      .spyOn(Linking, 'addEventListener')
-      .mockImplementation((event: string, cb: any) => {
-        if (event === 'url') {
-          handlers.push(cb);
-        }
-        return {remove: jest.fn()} as any;
-      });
-
-    renderHook(() => useDeepLinking());
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(handlers.length).toBeGreaterThan(0);
-    handlers.forEach(h => h({url: 'taskthread://e2e/benchmark?autostart=1'}));
-    expect(mockNavigate).toHaveBeenCalledWith(ROUTES.BENCHMARK_RUNNER, {
-      autostart: true,
-    });
-
-    addEventListenerSpy.mockRestore();
-  });
-
-  it('navigates with autostart:false for autostart=0 on a warm-state url event', async () => {
-    getInitialURLSpy.mockResolvedValue(null);
-
-    const handlers: Array<(evt: {url: string}) => void> = [];
-    const addEventListenerSpy = jest
-      .spyOn(Linking, 'addEventListener')
-      .mockImplementation((event: string, cb: any) => {
-        if (event === 'url') {
-          handlers.push(cb);
-        }
-        return {remove: jest.fn()} as any;
-      });
-
-    renderHook(() => useDeepLinking());
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(handlers.length).toBeGreaterThan(0);
-    handlers.forEach(h => h({url: 'taskthread://e2e/benchmark?autostart=0'}));
-    expect(mockNavigate).toHaveBeenCalledWith(ROUTES.BENCHMARK_RUNNER, {
-      autostart: false,
-    });
-
-    addEventListenerSpy.mockRestore();
-  });
+  it.each([
+    ['', false],
+    ['?autostart=1', true],
+    ['?autostart=0', false],
+  ])(
+    'routes warm benchmark URLs with suffix "%s"',
+    async (suffix, autostart) => {
+      getInitialURLSpy.mockResolvedValue(null);
+      const add = jest.spyOn(Linking, 'addEventListener');
+      try {
+        renderHook(() => useDeepLinking());
+        await Promise.resolve();
+        expect(add).toHaveBeenCalledWith('url', expect.any(Function));
+        expect(mockNavigate).not.toHaveBeenCalled();
+        add.mock.calls[0][1]({url: 'taskthread://e2e/benchmark' + suffix});
+        expect(mockNavigate.mock.calls).toEqual([
+          [ROUTES.BENCHMARK_RUNNER, {autostart}],
+        ]);
+      } finally {
+        add.mockRestore();
+      }
+    },
+  );
 
   it('removes the warm-state url listener on unmount', async () => {
     getInitialURLSpy.mockResolvedValue(null);
@@ -253,8 +208,7 @@ describe('useDeepLinking — cold-launch routing', () => {
     await Promise.resolve();
     unmount();
 
-    // Both the benchmark and prod hub/run 'url' listeners are removed.
-    expect(removeSpy).toHaveBeenCalledTimes(2);
+    expect(removeSpy).toHaveBeenCalledTimes(1);
     addEventListenerSpy.mockRestore();
   });
 
@@ -268,8 +222,6 @@ describe('useDeepLinking — cold-launch routing', () => {
     renderHook(() => useDeepLinking());
     await Promise.resolve();
 
-    // The benchmark listener is gated off, but the prod hub/run effect is
-    // always on, so a 'url' listener is still registered.
     expect(addEventListenerSpy).toHaveBeenCalledWith(
       'url',
       expect.any(Function),

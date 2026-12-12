@@ -137,6 +137,48 @@ describe('ThreadCustomizationSheet', () => {
     expect(queryByTestId('thread-eye-spacing-slider')).toBeNull();
   });
 
+  it('previews motion profiles independently from custom appearance and sliders', async () => {
+    const onChange = jest.fn();
+    const config = {
+      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      personality: 'FOCUSED' as const,
+      accentColor: '#F3D291',
+      motionSpeed: 1.23,
+      attentiveness: 0.77,
+    };
+    const {getByRole, getByText} = renderSheet(onChange, jest.fn(), config);
+    expect(
+      getByRole('button', {name: 'Focused'}).props.accessibilityState.selected,
+    ).toBe(true);
+    expect(getByText(/holds eye contact/i)).toBeTruthy();
+    const dreamy = getByRole('button', {name: 'Dreamy'});
+    expect(dreamy.props.accessibilityHint).toMatch(/orbit/);
+    fireEvent.press(dreamy);
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...config,
+      personality: 'DREAMY',
+    });
+    await act(async () => threadAvatarPreferences.flush());
+    expect(
+      JSON.parse((await AsyncStorage.getItem(THREAD_AVATAR_STORAGE_KEY))!),
+    ).toMatchObject({personality: 'DREAMY'});
+  });
+  it('keeps a stopped avatar still through a preset and shuffle', () => {
+    const onChange = jest.fn();
+    const {getByText, getByTestId} = renderSheet(onChange, jest.fn(), {
+      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      motionSpeed: 0,
+    });
+    expect(getByText(/Motion is paused/)).toBeTruthy();
+    fireEvent.press(getByTestId('thread-style-aurora'));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({motionSpeed: 0, personality: 'PLAYFUL'}),
+    );
+    fireEvent.press(getByTestId('thread-randomize-button'));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({motionSpeed: 0}),
+    );
+  });
   it('applies curated appearances to the shared source and supplied controlled callback', () => {
     const onChange = jest.fn();
     const {getByTestId} = renderSheet(onChange);

@@ -5,13 +5,7 @@ import {LlamaContext} from 'llama.rn';
 
 import {submitBenchmark} from '../../../api/benchmark';
 
-import {
-  act,
-  fireEvent,
-  render,
-  waitFor,
-  waitForElementToBeRemoved,
-} from '../../../../jest/test-utils';
+import {act, fireEvent, render, waitFor} from '../../../../jest/test-utils';
 import {
   mockResult,
   mockSubmittedResult,
@@ -299,13 +293,6 @@ describe('BenchmarkScreen', () => {
         expect(submitBenchmark).toHaveBeenCalled();
       });
 
-      await waitForElementToBeRemoved(
-        () => getByTestId('share-benchmark-dialog'),
-        {
-          timeout: 5000,
-        },
-      );
-
       // wait for the dialog to be closed
       await waitFor(
         () => {
@@ -365,8 +352,8 @@ describe('BenchmarkScreen', () => {
       });
 
       // wait for the dialog to be closed
-      await waitForElementToBeRemoved(
-        () => queryByTestId('share-benchmark-dialog'),
+      await waitFor(
+        () => expect(queryByTestId('share-benchmark-dialog')).toBeNull(),
         {timeout: 4000},
       );
 

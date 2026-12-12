@@ -7,6 +7,13 @@ describe('CalculateEngine', () => {
     expect(engine.name).toBe('calculate');
   });
 
+  it.each(['value=5', 'f(x)=x+2'])(
+    'rejects calculator definitions %s',
+    async expression => {
+      expect((await engine.execute({expression})).type).toBe('error');
+    },
+  );
+
   it('evaluates basic arithmetic', async () => {
     const result = await engine.execute({expression: '2 + 3'});
     expect(result.type).toBe('text');
@@ -151,11 +158,7 @@ describe('CalculateEngine', () => {
     expect(result.summary).toMatch(/log\(E\) = 1/);
   });
 
-  // SEC-2: expr-eval defaults `allowMemberAccess: true`, which exposes
-  // `(0).constructor.constructor("…")()` as a sandbox escape on any RN
-  // runtime where Hermes is disabled and Function() can be invoked. The
-  // engine pins the parser to `{allowMemberAccess: false}` so member
-  // access expressions are rejected at parse time.
+  // Keep the parser limited to calculator operations across JS runtimes.
   it('rejects member-access expressions (sandbox-escape lockdown)', async () => {
     const result = await engine.execute({
       expression: '(0).constructor.constructor("return 1")()',

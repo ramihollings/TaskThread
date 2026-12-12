@@ -47,6 +47,8 @@ function createMockNativeSpec(
         currentUser: null,
       }),
     ),
+    hasCrashReports: jest.fn(async () => true),
+    handleCrashReports: jest.fn(async () => true),
     setTelemetryEnabled: jest.fn(async (enabled: boolean) => enabled),
     signInAnonymously: jest.fn(async () =>
       JSON.stringify({
@@ -142,6 +144,131 @@ describe('Native Firebase Bridge + Gemini 4 Hybrid Router', () => {
 
   afterEach(() => {
     applyContentPolicy({hydrated: true, localOnly: true});
+  });
+
+  it('requires content permission to send a saved report, allows deletion locally and never enables analytics', async () => {
+    const spec = createMockNativeSpec();
+    const bridge = new FirebaseNativeBridgeClient(spec);
+    expect(await bridge.hasCrashReports()).toBe(true);
+    applyContentPolicy({hydrated: true, localOnly: true});
+    await expect(bridge.handleCrashReports(true)).rejects.toBeInstanceOf(
+      ContentNetworkBlockedError,
+    );
+    await bridge.handleCrashReports(false);
+    expect(spec.handleCrashReports).toHaveBeenCalledTimes(1);
+    expect(spec.handleCrashReports).toHaveBeenCalledWith(false);
+    expect(spec.setTelemetryEnabled).not.toHaveBeenCalled();
+  });
+
+  it('sends only schedule metadata, pulls execution markers, and clears them on sign out', async () => {
+    const records = new Map<string, any>();
+    const spec = createMockNativeSpec({
+      getStatusJson: async () =>
+        JSON.stringify({
+          initialized: true,
+          currentUser: {uid: 'person', provider: 'password'},
+        }),
+      firestoreSetDoc: jest.fn(async (path, id, value) => {
+        records.set(id, JSON.parse(value));
+        return true;
+      }),
+      firestoreGetDoc: jest.fn(async (path, id) =>
+        records.has(id) ? JSON.stringify(records.get(id)) : null,
+      ),
+    });
+    const bridge = new FirebaseNativeBridgeClient(spec);
+    const store = new ThreadHubStore(
+      createMemoryStorage(),
+      undefined,
+      new FirebaseAuthService(bridge),
+      undefined,
+      bridge,
+    );
+    await store.load();
+    store.user = {...store.user, uid: 'person', provider: 'password'};
+    expect(store.wakes.some(w => w.enabled)).toBe(false);
+    const id = 'wake_morning_brief';
+    await store.toggleWake(id);
+    expect(spec.firestoreSetDoc).toHaveBeenCalledWith(
+      'users/person/wakes',
+      id,
+      expect.any(String),
+    );
+    expect(Object.keys(records.get(id)).sort()).toEqual([
+      'enabled',
+      'id',
+      'nextRunAt',
+      'timeZone',
+      'updatedAt',
+      'version',
+    ]);
+    expect(records.get(id).nextRunAt).toBeGreaterThan(Date.now());
+    expect(new Date(records.get(id).nextRunAt).getHours()).toBe(8);
+    records.get(id).lastRunAt = 123;
+    await store.syncWakes();
+    expect(store.wakes[0].lastRunAt).toBe(123);
+    await store.signOutAccount();
+    expect(store.wakes[0].enabled).toBe(false);
+  });
+
+  it('does not report success for a pending schedule update and reconciles on refresh', async () => {
+    const id = 'wake_morning_brief';
+    const spec = createMockNativeSpec({
+      getStatusJson: async () =>
+        JSON.stringify({
+          initialized: true,
+          currentUser: {uid: 'owner', provider: 'password'},
+        }),
+      firestoreSetDoc: jest.fn().mockRejectedValue(new Error('offline')),
+      firestoreGetDoc: async (_, key) =>
+        key === id
+          ? JSON.stringify({
+              id,
+              enabled: true,
+              version: 2,
+              nextRunAt: Date.now() + 1000,
+            })
+          : null,
+    });
+    const store = new ThreadHubStore(
+      createMemoryStorage(),
+      undefined,
+      undefined,
+      undefined,
+      new FirebaseNativeBridgeClient(spec),
+    );
+    await store.load();
+    store.user = {...store.user, uid: 'owner', provider: 'password'};
+    await store.toggleWake(id);
+    expect(store.wakeNotice).toMatch(/unconfirmed/);
+    expect(store.wakes[0].enabled).toBe(false);
+    await store.syncWakes();
+    expect(store.wakeNotice).toBe('');
+    expect(store.wakes[0].enabled).toBe(true);
+  });
+
+  it('does not silently enable old demo schedules, send mismatched account data or bypass local-only mode', async () => {
+    const spec = createMockNativeSpec();
+    const bridge = new FirebaseNativeBridgeClient(spec);
+    const storage = createMemoryStorage();
+    storage.getItem = async () =>
+      JSON.stringify({
+        user: {provider: 'password', uid: 'old-user'},
+        wakes: [{id: 'wake_morning_brief', enabled: true}],
+      });
+    const store = new ThreadHubStore(
+      storage,
+      undefined,
+      undefined,
+      undefined,
+      bridge,
+    );
+    await store.toggleWake('wake_morning_brief');
+    expect(store.wakes[0].enabled).toBe(false);
+    applyContentPolicy({hydrated: true, localOnly: true});
+    await store.toggleWake('wake_morning_brief');
+    expect(spec.getStatusJson).toHaveBeenCalledTimes(1);
+    expect(spec.firestoreSetDoc).not.toHaveBeenCalled();
   });
 
   it('upgrades deprecated Gemini 1.5 / 2.0 / 2.5 model IDs to Gemini 4 / 3.5 defaults', () => {

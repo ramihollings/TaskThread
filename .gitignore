@@ -118,3 +118,7 @@ android/android-build.log
 # Built Android binary packages (>100MB; attach to GitHub Releases instead)
 *.apk
 *.aab
+
+# Firebase emulator logs
+firestore-debug.log
+firebase-debug.log

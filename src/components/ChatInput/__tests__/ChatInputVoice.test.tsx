@@ -110,6 +110,22 @@ describe('ChatInput voice input', () => {
     }
   });
 
+  it('ignores a transcript from another screen while chat stays mounted', async () => {
+    const {getByPlaceholderText, onSendPress} = await renderChatInput();
+    runInAction(() => {
+      sttStore.lastTranscript = 'Private voice conversation';
+      sttStore.transcriptNonce++;
+    });
+    await waitFor(() =>
+      expect(
+        getByPlaceholderText(l10n.en.components.chatInput.inputPlaceholder)
+          .props.value,
+      ).toBe(''),
+    );
+    expect(sttStore.lastTranscript).toBe('Private voice conversation');
+    expect(onSendPress).not.toHaveBeenCalled();
+  });
+
   it('shows a mic button', async () => {
     const {getByTestId} = await renderChatInput();
     const mic = getByTestId('voice-input-mic');

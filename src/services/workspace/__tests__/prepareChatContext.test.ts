@@ -91,6 +91,21 @@ const content = (result: Awaited<ReturnType<typeof prepareWorkspaceContext>>) =>
   result.systemMessages.map(item => item.content).join('\n');
 
 describe('workspace context integration', () => {
+  it('never reuses private memory when a fitting pass switches to a remote chat', async () => {
+    const memo = {};
+    const saved = await mockMemories.addMemory({
+      kind: 'fact',
+      title: 'Tastes',
+      content: 'I prefer tea',
+      pinnedToIndex: true,
+    });
+    const input = {query: 'tea', projectId: null, documentIds: [], memo};
+    const local = await prepareWorkspaceContext({...input, isRemote: false});
+    expect(local.snapshot.memories.map(m => m.id)).toContain(saved.id);
+    const remote = await prepareWorkspaceContext({...input, isRemote: true});
+    expect(remote.snapshot.memories).toEqual([]);
+  });
+
   it('never broadens a saved memory scope when its project or source-chat link is removed', async () => {
     const project = await mockWorkspace.createProject({
       name: 'Private research',

@@ -47,9 +47,11 @@ export const VideoPalScreen = observer(({activePal}: VideoPalScreenProps) => {
     }
   }, [activeVideoPal]);
 
+  const recoveryReady = modelStore.recoveryReady;
   // Initialize the model with the projection model if needed
   useEffect(() => {
     if (
+      recoveryReady !== false &&
       activeVideoPal &&
       !modelStore.activeModel &&
       activeVideoPal.defaultModel
@@ -58,7 +60,10 @@ export const VideoPalScreen = observer(({activePal}: VideoPalScreenProps) => {
         m => m.id === activeVideoPal.defaultModel?.id,
       );
 
-      if (palDefaultModel) {
+      if (
+        palDefaultModel &&
+        palDefaultModel.id !== modelStore.interruptedModelId
+      ) {
         console.log('Initializing Video Pal model with projection model');
 
         // Check if this model supports multimodal and has a default projection model
@@ -85,28 +90,32 @@ export const VideoPalScreen = observer(({activePal}: VideoPalScreenProps) => {
                   projectionModelPath,
                 );
                 // Initialize with both the main model and projection model
-                modelStore.initContext(palDefaultModel, projectionModelPath);
+                void modelStore
+                  .initContext(palDefaultModel, projectionModelPath)
+                  .catch(() => undefined);
               })
               .catch(error => {
                 console.error('Failed to get projection model path:', error);
                 // Fall back to initializing without projection model
-                modelStore.initContext(palDefaultModel);
+                void modelStore
+                  .initContext(palDefaultModel)
+                  .catch(() => undefined);
               });
           } else {
             console.warn(
               'Default projection model not found, initializing without it',
             );
-            modelStore.initContext(palDefaultModel);
+            void modelStore.initContext(palDefaultModel).catch(() => undefined);
           }
         } else {
           console.log(
             'Model does not support multimodal or has no default projection model',
           );
-          modelStore.initContext(palDefaultModel);
+          void modelStore.initContext(palDefaultModel).catch(() => undefined);
         }
       }
     }
-  }, [activeVideoPal]);
+  }, [activeVideoPal, recoveryReady]);
 
   // Handle starting the camera
   const handleStartCamera = useCallback(async () => {
@@ -250,7 +259,8 @@ export const VideoPalScreen = observer(({activePal}: VideoPalScreenProps) => {
   // Render the chat view with embedded camera when active
   return (
     <UserContext.Provider value={user}>
-      <View style={[styles.container, {backgroundColor: theme.colors.background}]}>
+      <View
+        style={[styles.container, {backgroundColor: theme.colors.background}]}>
         {isCameraActive ? (
           // Full-screen camera view with response overlay
           <View style={styles.fullScreenContainer}>

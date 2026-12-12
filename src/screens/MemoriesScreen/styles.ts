@@ -7,14 +7,6 @@ export const createMemoriesStyles = (theme: Theme) =>
       flex: 1,
       backgroundColor: theme.colors.background,
     },
-    container: {
-      flex: 1,
-    },
-    intro: {
-      paddingHorizontal: 16,
-      paddingTop: 12,
-      opacity: 0.8,
-    },
     listContent: {
       paddingHorizontal: 20,
       paddingBottom: 32,
@@ -39,7 +31,9 @@ export const createMemoriesStyles = (theme: Theme) =>
     content: {
       marginTop: 4,
     },
-    links: {
+    connections: {paddingHorizontal: 20, paddingBottom: 36, gap: 12},
+    connectionsButton: {alignSelf: 'flex-start'},
+    hint: {
       marginTop: 4,
       color: theme.colors.textSecondary,
     },
@@ -63,11 +57,6 @@ export const createMemoriesStyles = (theme: Theme) =>
       color: theme.colors.textSecondary,
       textAlign: 'center',
       marginTop: 8,
-    },
-    fabAdd: {
-      position: 'absolute',
-      right: 16,
-      bottom: 88,
     },
     loading: {
       flex: 1,

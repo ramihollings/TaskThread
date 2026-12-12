@@ -42,16 +42,25 @@ that no longer exists on `WhisperContext`):
 - No pod install run here (no macOS toolchain in this environment);
   run `npx pod-install` before the next iOS build.
 
-## Model files (downloaded on demand, never bundled)
+## Speech packs
 
-- `ggml-tiny.en.bin` (~75 MB) from
-  `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin`
-  into the app documents dir under `stt/`, via RNFS `downloadFile`
-  with progress (`src/services/stt/whisperEngine.ts`, same pattern as
-  the TTS neural engines). First mic tap triggers the download when
-  the model is missing; progress uses the existing
-  `DownloadProgressCard`.
-- No VAD model is downloaded (VAD is not used).
+Task Thread downloads the selected pack on demand. All six packs run locally.
+New installations default to Fast English (`tiny.en`). Existing selections and
+verified downloads stay in place. Precision packs require an explicit choice.
+
+| Tier | English | Multilingual | Download per pack | Best for |
+|---|---|---|---|---|
+| Fast | `tiny.en` | `tiny` | 78 MB | Quick dictation |
+| Detail | `base.en` | `base` | 148 MB | Everyday notes and meetings |
+| Precision | `small.en-q5_1` | `small-q5_1` | 190 MB | Detailed conversations on devices with more memory |
+
+Precision uses quantized Whisper Small (Q5_1). It can use more memory and take
+longer to transcribe. Try a short sample first to check speed and accuracy.
+
+[`speechPacks.ts`](speechPacks.ts) pins all six files to one revision of
+`ggerganov/whisper.cpp` and lists the exact byte counts and SHA-256 digests.
+The engine checks both before installing each file under `stt/` in the app's
+documents directory. No weights ship in the app. No VAD model is required.
 
 ## What the final Gradle APK build must still prove (not verifiable here)
 
@@ -62,12 +71,9 @@ that no longer exists on `WhisperContext`):
 - Cloud fallback end-to-end against a real provider
   (`POST {server}/audio/transcriptions`, `whisper-1`).
 
-## Premium workspace update (2026-11-16)
+## Shared speech settings
 
-`speechPacks.ts` now owns four verified immutable pack identities (tiny/base,
-English/multilingual). Existing tiny.en downloads and preferences migrate without
-redownloading. STTStore persists pack and language; the shared engine prevents
-reconfiguration while capture/transcription/download owns it. Detailed file
-transcription returns native timestamps while `transcribeFile` retains its string
-API. Meeting review and the local voice screen are documented in
-`../meetings/README.md`. No new speech native dependency was required.
+`STTStore` saves the pack and language. The shared engine blocks changes during
+recording, transcription and downloads. Detailed file transcription returns
+native timestamps. `transcribeFile` retains its string API. See the
+[meeting capture guide](../meetings/README.md) for review and playback.

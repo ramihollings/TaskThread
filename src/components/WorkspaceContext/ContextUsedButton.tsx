@@ -85,7 +85,9 @@ export function ContextUsedButton({context}: {context: ChatContextSnapshot}) {
                 <Text>
                   {source.reason === 'pinned'
                     ? 'Pinned within this scope'
-                    : 'Matched this question'}
+                    : source.reason === 'related'
+                      ? 'Related meaning · on this device'
+                      : 'Matched this question'}
                 </Text>
                 <Text selectable>{source.text}</Text>
                 <Button

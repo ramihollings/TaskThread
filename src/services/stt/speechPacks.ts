@@ -22,11 +22,20 @@ export const SPEECH_PACKS: readonly SpeechPack[] = [
   {
     id: 'base.en',
     name: 'English detail',
-    description:
-      'Larger English model; accuracy and speed depend on your recording and device.',
+    description: 'A larger English model for everyday notes and meetings.',
     filename: 'ggml-base.en.bin',
     bytes: 147964211,
     sha256: 'a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002',
+    multilingual: false,
+  },
+  {
+    id: 'small.en-q5_1',
+    name: 'English precision',
+    description:
+      'Whisper Small Q5 for detailed English conversations. Try it on a short recording first.',
+    filename: 'ggml-small.en-q5_1.bin',
+    bytes: 190098681,
+    sha256: 'bfdff4894dcb76bbf647d56263ea2a96645423f1669176f4844a1bf8e478ad30',
     multilingual: false,
   },
   {
@@ -46,6 +55,16 @@ export const SPEECH_PACKS: readonly SpeechPack[] = [
     filename: 'ggml-base.bin',
     bytes: 147951465,
     sha256: '60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe',
+    multilingual: true,
+  },
+  {
+    id: 'small-q5_1',
+    name: 'Multilingual precision',
+    description:
+      'Whisper Small Q5 for detailed multilingual recordings. Choose the spoken language if detection struggles.',
+    filename: 'ggml-small-q5_1.bin',
+    bytes: 190085487,
+    sha256: 'ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb',
     multilingual: true,
   },
 ];

@@ -58,7 +58,7 @@ const palEntry = (input: PalEntryInput): OnboardingPalModelEntry => ({
   params: input.params,
 });
 
-export type OnboardingPalKey = 'pip' | 'codie' | 'mentor' | 'echo' | 'muse';
+export type OnboardingPalKey = 'pip' | 'codie' | 'mentor' | 'echo' | 'writer';
 
 export interface OnboardingPalGreeting {
   text: string;
@@ -279,16 +279,16 @@ const PAL_ECHO: OnboardingPalDef = {
   ],
 };
 
-const PAL_MUSE: OnboardingPalDef = {
-  key: 'muse',
-  name: 'Muse',
+const PAL_WRITER: OnboardingPalDef = {
+  key: 'writer',
+  name: 'Writer',
   description:
     'A creative writing partner for drafting, polishing, and finding the right words.',
   systemPrompt:
-    "You are Muse, a creative writing thread. Draft, continue, and polish prose and poetry. Match the user's tone, voice, and genre. Show, don't tell; vary rhythm; cut filler. For feedback: say what works, then give 2-3 concrete improvements. Offer options, not lectures.",
+    "You are Writer, a creative writing thread. Draft, continue, and polish prose and poetry. Match the user's tone, voice, and genre. Show, don't tell; vary rhythm; cut filler. For feedback: say what works, then give 2-3 concrete improvements. Offer options, not lectures.",
   color: ['#5E0E3D', '#E0A0C9'],
   greeting: {
-    text: "I'm Muse. Bring me a sentence, a stanza, or a blank page — we'll make it sing.",
+    text: "I'm Writer. Bring me a sentence, a stanza, or a blank page — we'll make it sing.",
     suggestedPrompts: [
       'Help me write an opening line for a short story',
       "Make this sentence more vivid: 'the sunset was beautiful'",
@@ -335,7 +335,7 @@ export const ONBOARDING_PALS: readonly OnboardingPalDef[] = [
   PAL_CODIE,
   PAL_MENTOR,
   PAL_ECHO,
-  PAL_MUSE,
+  PAL_WRITER,
 ];
 
 export const TOPIC_TO_PAL: Record<TopicKey, OnboardingPalDef> = {
@@ -343,7 +343,7 @@ export const TOPIC_TO_PAL: Record<TopicKey, OnboardingPalDef> = {
   coding: PAL_CODIE,
   education: PAL_MENTOR,
   roleplay: PAL_ECHO,
-  creative_writing: PAL_MUSE,
+  creative_writing: PAL_WRITER,
   else: PAL_PIP,
 };
 

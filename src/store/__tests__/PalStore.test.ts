@@ -4,6 +4,7 @@ import {palRepository} from '../../repositories/PalRepository';
 import type {Pal} from '../../types/pal';
 import * as imageUtils from '../../utils/imageUtils';
 import {LOOKIE_DEFAULT_MODEL} from '../builtinPalModels';
+import {entryId, resolvePalForTopic} from '../onboarding/onboardingPals';
 
 // Mock dependencies
 jest.mock('../../repositories/PalRepository', () => ({
@@ -140,6 +141,88 @@ describe('PalStore', () => {
         palRepository.createPal as jest.Mock
       ).mock.calls.find(call => call[0]?.name === 'Lookie');
       expect(lookieCreate).toBeUndefined();
+    });
+  });
+
+  describe('creative writing onboarding profile', () => {
+    const writer = resolvePalForTopic('creative_writing');
+    const legacy: Pal = {
+      ...mockPal,
+      name: 'Muse',
+      description: writer.description,
+      systemPrompt: writer.systemPrompt.replace(writer.name, 'Muse'),
+      originalSystemPrompt: undefined,
+      color: writer.color,
+      capabilities: {},
+      defaultModel: {...LOOKIE_DEFAULT_MODEL, id: entryId(writer.models[0])},
+      greeting: {
+        text: writer.greeting!.text.replace(writer.name, 'Muse'),
+        suggestedPrompts: [...writer.greeting!.suggestedPrompts],
+      },
+    };
+
+    const load = async (...profiles: Pal[]) => {
+      (palRepository.getAllPals as jest.Mock).mockResolvedValueOnce([
+        ...profiles,
+        {...mockPal, id: 'pip', name: 'Pip'},
+        {...mockPal, id: 'lookie', name: 'Lookie', capabilities: {video: true}},
+      ]);
+      await palStore.initialize();
+    };
+
+    it('updates only the original name, prompt and greeting, once', async () => {
+      const changes = {
+        name: writer.name,
+        systemPrompt: writer.systemPrompt,
+        greeting: writer.greeting,
+      };
+      const saved = {...legacy, ...changes};
+      (palRepository.updatePal as jest.Mock).mockResolvedValueOnce(saved);
+      await load(legacy);
+      expect(palRepository.updatePal).toHaveBeenCalledWith(legacy.id, changes);
+      expect(palStore.getPalById(legacy.id)).toEqual(saved);
+      await load(palStore.getPalById(legacy.id)!);
+      expect(palRepository.updatePal).toHaveBeenCalledTimes(1);
+    });
+
+    it.each<Partial<Pal>>([
+      {source: 'novahub'},
+      {updated_at: '2024-01-01T00:00:00Z'},
+      {originalSystemPrompt: ''},
+      {systemPrompt: legacy.systemPrompt + ' Write in French.'},
+      {greeting: {...legacy.greeting!, suggestedPrompts: ['My prompt']}},
+      {color: ['#000000', '#FFFFFF']},
+      {parameters: {genre: 'poetry'}},
+      {tags: ['personal']},
+      {defaultModel: LOOKIE_DEFAULT_MODEL},
+    ])('leaves a customized profile alone (case %#)', async overrides => {
+      const edited = {...legacy, ...overrides};
+      await load(edited);
+      expect(palRepository.updatePal).not.toHaveBeenCalled();
+      expect(palStore.getPalById(edited.id)).toEqual(edited);
+    });
+
+    it('skips ambiguous names and existing Writer profiles', async () => {
+      await load(legacy, {...legacy, id: 'copy'});
+      await load(legacy, {...mockPal, id: 'existing', name: writer.name});
+      expect(palRepository.updatePal).not.toHaveBeenCalled();
+      expect(palStore.getPalById(legacy.id)).toEqual(legacy);
+    });
+
+    it('keeps the profile available if the database update fails', async () => {
+      const profile = {
+        ...legacy,
+        tags: [],
+        categories: [],
+        defaultModel: {...LOOKIE_DEFAULT_MODEL, isRulePreset: true},
+      };
+      const log = jest.spyOn(console, 'error').mockImplementation();
+      (palRepository.updatePal as jest.Mock).mockResolvedValueOnce(null);
+      await load(profile);
+      log.mockRestore();
+      expect(palRepository.updatePal).toHaveBeenCalledTimes(1);
+      expect(palStore.getPalById(profile.id)).toEqual(profile);
+      expect(palStore.migrationComplete).toBe(true);
     });
   });
 

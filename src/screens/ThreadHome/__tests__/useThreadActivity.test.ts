@@ -1,5 +1,5 @@
 import {renderHook, waitFor} from '@testing-library/react-native';
-import {useMuseActivity} from '../useMuseActivity';
+import {useThreadActivity} from '../useThreadActivity';
 import {meetingRepository} from '../../../services/meetings/meetingFiles';
 import {meetingStore} from '../../../store/MeetingStore';
 import {workspaceStore} from '../../../store/WorkspaceStore';
@@ -34,7 +34,7 @@ jest.mock('../../../services/meetings/meetingFiles', () => ({
 }));
 
 it('orders open tasks and recent recordings without selecting, recovering or rewriting records', async () => {
-  const {result} = renderHook(useMuseActivity);
+  const {result} = renderHook(useThreadActivity);
   await waitFor(() =>
     expect(result.current.meetings.map(item => item.id)).toEqual([
       'new',
@@ -59,7 +59,7 @@ it('keeps tasks available when the recording index cannot be read', async () => 
   jest
     .mocked(meetingRepository.list)
     .mockRejectedValueOnce(new Error('Unavailable'));
-  const {result} = renderHook(useMuseActivity);
+  const {result} = renderHook(useThreadActivity);
   await waitFor(() =>
     expect(result.current.error).toMatch(/could not be loaded/),
   );

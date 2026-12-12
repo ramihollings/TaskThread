@@ -268,6 +268,28 @@ describe('chat', () => {
       );
     });
 
+    it('does not auto-load the interrupted model on launch', () => {
+      runInAction(() => {
+        modelStore.interruptedModelId = mockPal.defaultModel.id;
+      });
+      try {
+        render(
+          <ChatView
+            messages={[]}
+            onSendPress={jest.fn()}
+            user={user}
+            activePal={mockPal}
+          />,
+          {withNavigation: true, withBottomSheetProvider: true},
+        );
+        expect(modelStore.selectModel).not.toHaveBeenCalled();
+      } finally {
+        runInAction(() => {
+          modelStore.interruptedModelId = null;
+        });
+      }
+    });
+
     it('does NOT call modelStore.selectModel when benchmarkActive=true', () => {
       runInAction(() => {
         modelStore.benchmarkActive = true;

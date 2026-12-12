@@ -94,6 +94,64 @@ describe('Firebase Storage rules: /hub/{itemId}/{fileName}', () => {
     });
   });
 
+  it('keeps a single private draft and rejects stale writes, including after clearing', async () => {
+    const path = `users/${CREATOR_UID}/handoff/draft`;
+    const owner = testEnv.authenticatedContext(CREATOR_UID).firestore();
+    const other = testEnv.authenticatedContext(OTHER_UID).firestore();
+    const anon = testEnv.authenticatedContext(ANON_UID, {
+      firebase: {sign_in_provider: 'anonymous'},
+    }).firestore();
+    const ref = doc(owner, path);
+    const data = {text: 'Draft', revision: 1, updatedAt: Date.now()};
+    await assertFails(setDoc(doc(other, path), data));
+    await assertFails(setDoc(doc(anon, `users/${ANON_UID}/handoff/draft`), data));
+    await assertFails(setDoc(doc(owner, path + '2'), data));
+    await assertFails(setDoc(ref, {...data, text: 'x'.repeat(4001)}));
+    await assertFails(setDoc(ref, {...data, messages: []}));
+    await assertFails(setDoc(ref, {...data, revision: 2}));
+    await assertSucceeds(setDoc(ref, data));
+    await assertSucceeds(getDoc(ref));
+    await assertFails(getDoc(doc(other, path)));
+    await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), path)));
+    await assertFails(setDoc(ref, {...data, text: 'stale'}));
+    await assertSucceeds(setDoc(ref, {...data, revision: 2, text: ''}));
+    await assertFails(setDoc(ref, {...data, revision: 2}));
+    await assertSucceeds(setDoc(ref, {...data, revision: 3}));
+  });
+
+  it('limits schedule changes to the signed-in owner and the three supported check-ins', async () => {
+    const owner = testEnv.authenticatedContext(CREATOR_UID).firestore();
+    const other = testEnv.authenticatedContext(OTHER_UID).firestore();
+    const id = 'wake_morning_brief';
+    const path = `users/${CREATOR_UID}/wakes/${id}`;
+    const prefs = {version: 2, id, enabled: true, timeZone: 'America/New_York',
+      updatedAt: Date.now(), nextRunAt: Date.now() + 3600000};
+    await assertFails(setDoc(doc(other,path),prefs));
+    await assertFails(setDoc(doc(owner,path),{...prefs,leaseUntil:100}));
+    await assertFails(setDoc(doc(owner,path),{...prefs,id:'other'}));
+    await assertFails(setDoc(doc(owner,path),{...prefs,nextRunAt:0}));
+    const evening='wake_evening_brief';
+    await assertSucceeds(setDoc(doc(owner,`users/${CREATOR_UID}/wakes/${evening}`),{...prefs,id:evening}));
+    await assertSucceeds(setDoc(doc(owner,path),prefs));
+    await assertFails(getDoc(doc(other,path)));
+    await assertFails(setDoc(doc(owner,path),{lastRunAt:100},{merge:true}));
+    await assertFails(setDoc(doc(owner,path),{prompt:'unexpected'},{merge:true}));
+    await testEnv.withSecurityRulesDisabled(context =>
+      setDoc(doc(context.firestore(),path),{lastRunAt:Date.now()},{merge:true}));
+    await assertSucceeds(setDoc(doc(owner,path),{enabled:false},{merge:true}));
+  });
+
+  it('keeps check-in results private and server-written', async () => {
+    const path=`users/${CREATOR_UID}/wakeResults/wake_3am_dream`;
+    const owner = testEnv.authenticatedContext(CREATOR_UID).firestore();
+    const other = testEnv.authenticatedContext(OTHER_UID).firestore();
+    await assertFails(setDoc(doc(owner,path), {text:'forged'}));
+    await testEnv.withSecurityRulesDisabled(context =>
+      setDoc(doc(context.firestore(),path), {text:'private'}));
+    await assertFails(getDoc(doc(other,path)));
+    await assertSucceeds(getDoc(doc(owner,path)));
+  });
+
   it('restricts project snapshots to owners and explicitly listed members', async () => {
     const path = 'projects/private';
     await testEnv.withSecurityRulesDisabled(context =>

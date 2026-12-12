@@ -1,3 +1,4 @@
+import {observable, runInAction} from 'mobx';
 import {l10n, supportedLanguages} from '../../src/locales';
 
 export class UIStore {
@@ -10,6 +11,14 @@ export class UIStore {
 export const mockUiStore = {
   colorScheme: 'light',
   autoNavigatetoChat: false,
+  localBriefings: false,
+  homeDismissals: observable({day: '', keys: [] as string[]}),
+  dismissHome(day: string, key: string) {
+    runInAction(() => {
+      this.homeDismissals.day = day;
+      this.homeDismissals.keys.push(key);
+    });
+  },
   benchmarkShareDialog: {
     shouldShow: true,
   },

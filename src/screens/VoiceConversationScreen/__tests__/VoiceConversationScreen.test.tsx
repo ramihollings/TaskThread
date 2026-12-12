@@ -1,9 +1,9 @@
 import React from 'react';
-import {AppState} from 'react-native';
+import {Alert, AppState} from 'react-native';
 import {act, fireEvent, render, waitFor} from '../../../../jest/test-utils';
 import {VoiceConversationScreen} from '../VoiceConversationScreen';
 import {sttStore} from '../../../store/STTStore';
-import {ttsStore} from '../../../store';
+import {modelStore, ttsStore} from '../../../store';
 let mockFocused = true;
 let lastAvatarProps: {aiState?: string; audioAmplitude?: number} = {};
 jest.mock('@react-navigation/native', () => ({
@@ -155,4 +155,156 @@ it('maps sttStore.error to ERROR and wires live audioAmplitude for LISTENING and
   expect(lastAvatarProps.audioAmplitude).toBe(0.72);
 
   stop.mockRestore();
+});
+
+describe('foreground hands-free turns', () => {
+  const completion = jest.fn(async () => ({text: 'My answer'}));
+  beforeEach(() => {
+    jest.useFakeTimers();
+    Object.assign(modelStore, {
+      activeModelId: modelStore.models[0].id,
+      engine: {completion},
+    });
+    Object.assign(ttsStore, {
+      userTTSOverride: true,
+      currentVoice: {engine: 'kitten', name: 'Test voice'},
+    });
+    Object.assign(sttStore, {
+      modelState: 'ready',
+      transcriptNonce: 0,
+      lastTranscript: null,
+    });
+    jest.spyOn(Alert, 'alert').mockImplementation();
+    (sttStore.startListening as jest.Mock).mockImplementation(async () => {
+      Object.assign(sttStore, {
+        state: 'listening',
+        isListening: true,
+        isBusy: true,
+        audioAmplitude: 0.2,
+      });
+    });
+    (sttStore.stopListening as jest.Mock).mockImplementation(async () => {
+      Object.assign(sttStore, {
+        state: 'idle',
+        isListening: false,
+        isBusy: false,
+        transcriptNonce: sttStore.transcriptNonce + 1,
+        lastTranscript: 'My turn',
+      });
+    });
+    (sttStore.clearTranscript as jest.Mock).mockImplementation(() => {
+      sttStore.lastTranscript = null;
+    });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+  const start = async () => {
+    const screen = render(<VoiceConversationScreen />);
+    fireEvent.press(screen.getByTestId('voice-hands-free'));
+    expect(sttStore.startListening).not.toHaveBeenCalled();
+    await act(async () => {
+      (Alert.alert as jest.Mock).mock.calls[0][2][1].onPress();
+    });
+    expect(sttStore.startListening).toHaveBeenCalledWith(
+      expect.anything(),
+      undefined,
+      {localOnly: true},
+    );
+    return screen;
+  };
+  const pause = async () => {
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(500);
+    });
+    sttStore.audioAmplitude = 0;
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1500);
+    });
+  };
+  it('requires consent and waits for playback before opening the mic again', async () => {
+    let finish!: () => void;
+    (ttsStore.play as jest.Mock).mockImplementationOnce(
+      () =>
+        new Promise<void>(resolve => {
+          finish = resolve;
+        }),
+    );
+    const screen = await start();
+    await pause();
+    expect(completion).toHaveBeenCalledTimes(1);
+    expect(ttsStore.play).toHaveBeenCalledWith(
+      expect.stringMatching(/^voice-/),
+      'My answer',
+    );
+    expect(sttStore.startListening).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      finish();
+    });
+    expect(sttStore.startListening).toHaveBeenCalledTimes(2);
+    fireEvent.press(screen.getByTestId('voice-stop-hands-free'));
+    await pause();
+    expect(sttStore.cancelListening).toHaveBeenCalledTimes(1);
+    expect(completion).toHaveBeenCalledTimes(1);
+  });
+  it('does not listen again after losing focus during playback', async () => {
+    let finish!: () => void;
+    (ttsStore.play as jest.Mock).mockImplementationOnce(
+      () =>
+        new Promise<void>(resolve => {
+          finish = resolve;
+        }),
+    );
+    const screen = await start();
+    await pause();
+    mockFocused = false;
+    screen.rerender(
+      React.createElement(VoiceConversationScreen, {update: 3} as any),
+    );
+    await act(async () => {
+      finish();
+    });
+    expect(sttStore.startListening).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('voice-stop-hands-free')).toBeNull();
+  });
+  it('times out silently without transcribing or sending a turn', async () => {
+    const screen = await start();
+    sttStore.audioAmplitude = 0;
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(12000);
+    });
+    expect(sttStore.cancelListening).toHaveBeenCalled();
+    expect(sttStore.stopListening).not.toHaveBeenCalled();
+    expect(completion).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('voice-stop-hands-free')).toBeNull();
+  });
+  it('stops after six turns and preserves the conversation for export', async () => {
+    const screen = await start();
+    for (let i = 0; i < 6; i++) await pause();
+    expect(sttStore.startListening).toHaveBeenCalledTimes(6);
+    expect(ttsStore.play).toHaveBeenCalledTimes(6);
+    expect(screen.queryByTestId('voice-stop-hands-free')).toBeNull();
+    expect(screen.getByText('Export conversation')).toBeTruthy();
+  });
+  it('cancels the active microphone immediately in the background', async () => {
+    const screen = await start();
+    const change = (AppState.addEventListener as jest.Mock).mock.calls.find(
+      ([name]) => name === 'change',
+    )[1];
+    await act(async () => {
+      change('background');
+    });
+    expect(sttStore.cancelListening).toHaveBeenCalledTimes(1);
+    await pause();
+    expect(completion).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('voice-stop-hands-free')).toBeNull();
+  });
+  it('requires a downloaded neural voice to opt in', () => {
+    Object.assign(ttsStore, {currentVoice: {engine: 'system'}});
+    const screen = render(<VoiceConversationScreen />);
+    expect(
+      screen.getByTestId('voice-hands-free').props.accessibilityState.disabled,
+    ).toBe(true);
+  });
 });

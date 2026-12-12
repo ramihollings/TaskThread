@@ -806,7 +806,7 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
 
   const motion = useSharedValue({...INITIAL_THREAD_MOTION});
   const soul = useSharedValue({...INITIAL_THREAD_SOUL});
-  const pokeImpulse = useSharedValue(0);
+  const animate = !paused && shouldAnimate && config.motionSpeed > 0;
   const emoteCodeShared = useSharedValue<number>(0);
   const aiStateShared = useSharedValue<ThreadAiState>(aiState);
   const speedShared = useSharedValue(config.motionSpeed);
@@ -835,43 +835,37 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
     personalityShared,
   ]);
 
-  React.useEffect(() => {
-    if (emoteSignal && emoteSignal.id > 0 && emoteSignal.code > 0) {
-      pokeImpulse.value = 1;
-      emoteCodeShared.value = emoteSignal.code;
+  const play = React.useCallback(
+    (code: ThreadEmoteCode) => {
+      if (!animate || !code) return;
+      emoteCodeShared.value = code;
       try {
         ReactNativeHapticFeedback?.trigger?.('impactLight', {
           enableVibrateFallback: false,
           ignoreAndroidSystemSettings: false,
         });
       } catch {
-        // Haptics unavailable in test/unsupported environments
+        // Haptics are optional.
       }
-    }
-  }, [emoteSignal, pokeImpulse, emoteCodeShared]);
+    },
+    [animate, emoteCodeShared],
+  );
 
-  const triggerPoke = React.useCallback(() => {
-    pokeImpulse.value = 1;
-    emoteCodeShared.value = 1;
-    try {
-      ReactNativeHapticFeedback?.trigger?.('impactLight', {
-        enableVibrateFallback: false,
-        ignoreAndroidSystemSettings: false,
-      });
-    } catch {
-      // Haptics unavailable in test/unsupported environments
-    }
-  }, [pokeImpulse, emoteCodeShared]);
+  const lastEmote = React.useRef(0);
+  React.useEffect(() => {
+    if (!emoteSignal || emoteSignal.id === lastEmote.current) return;
+    // Don't replay a missed gesture when reduced motion or inference ends.
+    lastEmote.current = emoteSignal.id;
+    play(emoteSignal.code);
+  }, [emoteSignal, play]);
+
+  const triggerPoke = React.useCallback(() => play(1), [play]);
 
   const onFrame = React.useCallback(
     (info: FrameInfo) => {
       'worklet';
       const dt = (info.timeSincePreviousFrame ?? 0) / 1000;
-      const impulse = pokeImpulse.value;
       const emote = emoteCodeShared.value;
-      if (impulse > 0) {
-        pokeImpulse.value = 0;
-      }
       if (emote > 0) {
         emoteCodeShared.value = 0;
       }
@@ -881,7 +875,7 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
         dt,
         aiStateShared.value,
         speedShared.value,
-        impulse,
+        emote ? 1 : 0,
         personalityShared.value,
         emote,
         attentivenessShared.value,
@@ -890,7 +884,6 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
     [
       motion,
       soul,
-      pokeImpulse,
       emoteCodeShared,
       target,
       aiStateShared,
@@ -901,7 +894,6 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
   );
 
   const frame = useFrameCallback(onFrame, false);
-  const animate = !paused && shouldAnimate && config.motionSpeed > 0;
 
   React.useEffect(() => {
     frame.setActive(animate);
@@ -909,11 +901,10 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
     if (!animate) {
       soul.value = {...INITIAL_THREAD_SOUL};
       motion.value = {...INITIAL_THREAD_MOTION};
-      pokeImpulse.value = 0;
       emoteCodeShared.value = 0;
     }
     return () => frame.setActive(false);
-  }, [animate, frame, soul, motion, pokeImpulse, emoteCodeShared]);
+  }, [animate, frame, soul, motion, emoteCodeShared]);
 
   // Plane 0: Subtle grounded ambient light reflection beneath the sphere
   const floorAnimatedStyle = useAnimatedStyle(() => {
@@ -952,7 +943,7 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
     const m = motion.value;
     const pulseBoost =
       1 +
-      Math.sin(m.breathPhase * 1.3) * 0.024 +
+      Math.sin(m.breathPhase + 0.32) * 0.024 +
       s.curiosity * 0.04 +
       s.pokePulse * 0.08;
     return {
@@ -1117,8 +1108,8 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
       pointerEvents="none"
       testID={`thread-eye-${side}`}
       style={[
+        styles.faceDetail,
         {
-          position: 'absolute',
           left: side === 'left' ? leftEyeLeft : rightEyeLeft,
           top: eyeTop,
           width: eyeWidth,
@@ -1287,8 +1278,8 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
             {renderTwinEye('right')}
             <Reanimated.View
               style={[
+                styles.faceDetail,
                 {
-                  position: 'absolute',
                   left: size * 0.42,
                   top: size * 0.55,
                   width: size * 0.16,
@@ -1485,6 +1476,7 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
 };
 
 const styles = StyleSheet.create({
+  faceDetail: {position: 'absolute'},
   interactive: {
     minWidth: 48,
     minHeight: 48,

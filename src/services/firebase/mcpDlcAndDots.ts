@@ -1,26 +1,4 @@
-/**
- * Firebase MCP DLC Plugin Catalog + Muse / Dots / Tag Agent Competitor Engine
- *
- * Powers four capabilities that differentiate Task Thread against Muse, Dots,
- * and Tag-based personal agents while staying 100% Google Play compliant:
- *
- * 1. **MCP Plugin Packs ("DLC" Store on Firestore `mcp_catalog/{packId}`)**:
- *    - Pure data packs (server URLs, auth metadata, companion `/skills` `SKILL.md`,
- *      and ready-made Space templates) unlocked after purchasing `taskthread_mcp_addon`
- *      and synced across devices via Firestore `users/{uid}/settings/entitlements`.
- * 2. **Smart Tagging & Auto-Dots ("Dots / Tag Agent" competitor)**:
- *    - Automatically extracts `#tags`, `@mentions`, dates, and action commitments
- *      from quick thoughts, connecting related notes, tasks, and memories into
- *      linked **Dots** (`ThoughtDot`).
- * 3. **Spatial Canvas ("Muse" competitor)**:
- *    - Organizes linked Dots, documents, and tasks onto named 2D spatial boards
- *      (`CanvasCard` with `x`, `y`, `cluster`, `tags`, and connections) that can
- *      be rendered or converted into a live Space.
- * 4. **Instant Today Pulse ("Morning / Daily Briefing")**:
- *    - Synthesizes open project tasks, recent Dots, active MCP plugins, and
- *      pending approvals into an instant, zero-latency briefing on `ThreadHomeScreen`.
- */
-
+/** Optional Firebase packs, on-device tagging and spatial links between notes. */
 import type {McpAuthKind} from '../mcp/types';
 import type {SpaceDataRow, SpaceKind} from '../spaces/types';
 
@@ -146,7 +124,7 @@ export const OFFICIAL_MCP_DLC_PACKS: readonly McpPluginPack[] = [
 ];
 
 // ===============================================================
-// Dots & Smart Tag Engine (Competitor to Dots / Tag Agent / Muse)
+// Dots & Smart Tag Engine
 // ===============================================================
 
 export type DotIntent = 'idea' | 'commitment' | 'question' | 'reference';
@@ -236,7 +214,7 @@ export function extractSmartTagsAndMentions(text: string): {
 
 /**
  * Connect a new Dot to existing Dots that share `#tags` or `@mentions`
- * ("connecting the dots" automatically) and assign a deterministic 2D Muse-style
+ * ("connecting the dots" automatically) and assign a deterministic 2D
  * spatial canvas coordinate grouped by primary tag cluster.
  */
 export function buildConnectedThoughtDot(

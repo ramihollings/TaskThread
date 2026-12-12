@@ -23,6 +23,10 @@ import {L10nContext} from '../../utils';
 // Direct import (not via the store index) — same module-cycle lesson as
 // providerAuthStore: stores pulled in during the index's own evaluation
 // can resolve to undefined through the index re-export.
+import {
+  checkMemoryPack,
+  setMemoryPackInstalled,
+} from '../../services/memory/semanticPack';
 import {memoryStore} from '../../store/MemoryStore';
 import {ROUTES} from '../../utils/navigationConstants';
 
@@ -33,6 +37,33 @@ export const MemorySection: React.FC<{embedded?: boolean}> = observer(
     const styles = createStyles(theme);
     const navigation = useNavigation<any>();
     const [running, setRunning] = useState(false);
+
+    const [installed, setInstalled] = useState<boolean>();
+    const [changing, setChanging] = useState(false);
+    const [notice, setNotice] = useState('');
+    React.useEffect(() => {
+      void checkMemoryPack().then(status => {
+        setInstalled(status === 'ready');
+        if (status === 'damaged')
+          setNotice(
+            'Memory search files failed verification. Download them again to repair search.',
+          );
+      });
+    }, []);
+    const changePack = async () => {
+      setChanging(true);
+      setNotice('');
+      try {
+        await setMemoryPackInstalled(!installed);
+      } catch {
+        setNotice(
+          'Could not update memory search. Keyword search still works. Try again shortly.',
+        );
+      } finally {
+        setInstalled((await checkMemoryPack()) === 'ready');
+        setChanging(false);
+      }
+    };
 
     const runNow = async () => {
       setRunning(true);
@@ -52,6 +83,25 @@ export const MemorySection: React.FC<{embedded?: boolean}> = observer(
           <Text variant="bodyMedium" style={styles.textDescription}>
             {l10n.settings.memoryDescription}
           </Text>
+          <View style={styles.settingItemContainer}>
+            <Text style={styles.textLabel}>Find related memories</Text>
+            <Text style={styles.textDescription}>
+              Recognize different wording in recent English notes. MiniLM runs
+              on this device for local chats. Your notes stay here.
+            </Text>
+            <Button
+              mode="outlined"
+              loading={changing}
+              disabled={changing || installed === undefined}
+              onPress={changePack}>
+              {installed ? 'Remove memory search' : 'Download MiniLM · 23 MB'}
+            </Button>
+            {notice ? (
+              <Text accessibilityRole="alert" style={styles.textDescription}>
+                {notice}
+              </Text>
+            ) : null}
+          </View>
           <View style={styles.settingItemContainer}>
             <LabeledSwitchRow
               testID="memory-cloud-chat-switch"

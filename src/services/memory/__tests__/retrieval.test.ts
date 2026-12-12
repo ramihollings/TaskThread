@@ -213,3 +213,27 @@ describe('query-relevant memory', () => {
     expect(weakMapFallback).toEqual(cold);
   });
 });
+
+it('combines scoped lexical and semantic matches with a confidence floor and a cap', () => {
+  const notes = [
+    memory('p', 'pinned', {pinnedToIndex: true}),
+    memory('rent', 'exact'),
+    ...['housing', 'bill', 'fees', 'food', 'other'].map(id => memory(id, id)),
+  ];
+  const result = retrieveMemoryContext(notes, 'rent', {
+    eligibleIds: ['p', 'rent', 'housing', 'bill', 'fees', 'food'],
+    similarities: new Map([
+      ['housing', 0.81],
+      ['other', 0.99],
+      ['bill', 0.7],
+      ['fees', 0.45],
+      ['food', 0.12],
+    ]),
+  });
+  expect(result.sources.map(s => [s.id, s.reason])).toEqual([
+    ['p', 'pinned'],
+    ['rent', 'matched'],
+    ['housing', 'related'],
+    ['bill', 'related'],
+  ]);
+});

@@ -52,7 +52,10 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     category: 'Workspace',
     title: 'Projects: keep the idea and its next steps together',
     body: [
-      'Open Workspace → Projects & tasks to create a project, write a short brief and organize tasks as To do, Doing or Done. Unassigned tasks stay in your Inbox. Dates organize your list; they do not schedule notifications.',
+      'Open Projects to organize tasks as To do, Doing or Done. Unassigned tasks stay in your Inbox. On Home, try “Call Sam tomorrow at 3 pm” and tap Review reminder. Check the title and local time before saving. Automatic date detection understands English and skips recurring requests.',
+      'For a notification on Android, use Save and open Calendar, set an alert and save the event. The task and event are separate. Editing one leaves the other unchanged.',
+      'In Settings → On-device workspace, enable Daily briefings on this phone. Home can suggest a first task at 8 am and show completed work and tomorrow’s deadlines at 6 pm. Dismiss a suggestion for the day with ×.',
+      'In Memories, type [[ at the end of a note to link another memory. Open Connections to see linked notes and related topics from the same project or global collection.',
       'Use the project picker in chat, Documents, Capture, Memories and Spaces to connect your work. A project conversation can use its open tasks and matching document excerpts. Moving a conversation does not remove text already in its history.',
       'Review meeting action proposals before saving tasks. A source link takes you back to the original meeting or conversation. Removing a project keeps the original content and moves its tasks to Inbox. Saved project memories retain their restricted scope until you explicitly change it.',
     ].join('\n\n'),
@@ -62,7 +65,7 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     category: 'Library',
     title: 'Documents: ask a question and check its sources',
     body: [
-      'Open Library → Documents to import PDF, TXT or DOCX files. Text extraction and search run locally. PDFs retain page numbers; TXT and DOCX use a text section. Scanned PDFs without selectable text need OCR, which is not included yet.',
+      'Open Library → Documents to import PDF, TXT or DOCX files. Text extraction and search run locally. PDFs retain page numbers; TXT and DOCX use a text section. For a scanned page without selectable text, share a screenshot on Android and choose Read text on device.',
       'Ask a specific question about a selected document, or request a partial overview of sampled excerpts. Search uses text matching, not semantic embeddings. No match means there is no supporting excerpt. Open Context used beneath a reply to inspect exactly what was supplied and return to its source page; a citation does not guarantee a correct answer.',
       'The library allows 100 documents, 20 MiB per file, 500 MiB of originals, 500 PDF pages and one million extracted characters per document. The loaded model has a separate context limit, so it receives only selected excerpts. Removing a source does not erase excerpts already saved in conversation history.',
     ].join('\n\n'),
@@ -91,8 +94,10 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     category: 'Capture',
     title: 'Talk to your Thread and share into your workspace',
     body: [
-      'Open Talk to your Thread from Capture for a short local voice conversation. Record, review the words, ask your downloaded model and listen with a downloaded neural voice. Up to six turns stay in this screen; export them or open an editable chat draft to keep them. Leaving the screen stops its active audio/model work.',
-      'On Android, Share text, PDF, DOCX or audio to Task Thread from another app. A temporary local copy is made while access is granted. Review it before opening an unsent draft, adding a document, or saving audio in Capture. Shared audio is not automatically transcribed. The temporary inbox holds five items and a 512 MiB copied-file budget; copies are cleaned after handoff/dismissal, and expired items are removed when checked after 24 hours.',
+      'Open Capture → Talk to Thread for a local voice conversation. Review each turn, or choose Start hands-free with a loaded local model, a speech pack and a neural voice. Pause to get a reply. Listening resumes after playback. Stop at any time or leave the screen. Export up to six turns or open an editable chat draft to keep them.',
+      'Add the Android Quick capture widget to open Home, Task, Voice or Chat. You can also share text, images, documents or audio into Task Thread. For a PNG, JPEG or WebP screenshot, choose Read text on device. Correct the words before opening a draft, creating a task or saving a TXT document.',
+      'Shared files go to a temporary inbox that holds five items and up to 512 MiB of files. Copies are removed after use or dismissal. The inbox clears expired items on the next check after 24 hours. You choose when to transcribe shared audio.',
+      'To continue on another Android phone, sign in with the same Firebase account and tap Draft on other devices on Home. Save up to 4,000 characters. Load the text on another phone and append it to any existing Home draft. If a newer copy is available, reload it before saving again.',
     ].join('\n\n'),
   },
   {
@@ -115,17 +120,17 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     body: [
       'Task Thread is a pocket AI workspace for turning ideas into useful work. Write, learn, plan, and explore with Threads, models, and tools you choose.',
       'To start, pick a Thread (or choose No Thread) and choose a model. For on-device chat, download a compatible model and load it before sending your first message. The recommended model is a starting point; speed, quality, and memory use depend on your phone and the model you choose.',
-      'A Thread is a personality with a job: Pip for everyday questions, Codie for code, Mentor for learning, Echo for roleplay, and Muse for writing. Each chat remembers its own Thread, so you can have a coding chat with Codie and a writing chat with Muse at the same time.',
+      'A Thread is a personality with a job: Pip for everyday questions, Codie for code, Mentor for learning, Echo for roleplay, and Writer for writing. Each chat remembers its own Thread, so you can have a coding chat with Codie and a writing chat with Writer at the same time.',
       'You can also ask Task Thread to do things, not just answer questions: run one of the 100 Patterns (ready-made prompts for common jobs), record a Routine that repeats taps for you, or describe a tracker and get a pinned Space. Those are covered in their own articles below.',
     ].join('\n\n'),
   },
   {
     id: 'threads',
     category: 'Threads',
-    title: 'Threads: Pip, Codie, Mentor, Echo, and Muse',
+    title: 'Threads: Pip, Codie, Mentor, Echo, and Writer',
     body: [
       'A Thread is the personality answering in a chat. The five built-in Threads are:',
-      'Pip — everyday. A friendly Thread for questions, planning, and finding a place to start.\nCodie — coding. A coding partner for writing, debugging, and explaining code.\nMentor — learning. A patient tutor for exploring ideas and learning step by step.\nEcho — roleplay. A creative companion for characters, scenes, and stories.\nMuse — writing. A writing partner for drafting, polishing, and finding the right words.',
+      'Pip — everyday. A friendly Thread for questions, planning, and finding a place to start.\nCodie — coding. A coding partner for writing, debugging, and explaining code.\nMentor — learning. A patient tutor for exploring ideas and learning step by step.\nEcho — roleplay. A creative companion for characters, scenes, and stories.\nWriter — writing. A writing partner for drafting, polishing, and finding the right words.',
       'No Thread means the chat has no personality attached — just the model, answering plainly. Pick it from the same place you pick a Thread: tap the Thread name in the chat header and choose "No Thread".',
       'Switching is per chat, not global. Tap the Thread name in the chat header to change the Thread for that chat only; your other chats keep theirs. The Thread you pick also decides which model the chat starts with, but you can change the model separately from the same menu.',
       'You can make your own Threads too. On the Threads screen, tap the + button to create one with your own name, description, and instructions. Custom Threads work the same way as the built-in five.',

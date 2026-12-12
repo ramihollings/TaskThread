@@ -89,16 +89,18 @@ object ShareInbox {
           }
           displayName = displayName.replace(Regex("[\\p{Cntrl}/\\\\]"), " ").trim().ifEmpty {"Shared file"}
           val lower = displayName.lowercase()
+          val image = mime in setOf("image/png", "image/jpeg", "image/webp")
           val extension = when {
+            image -> if (mime == "image/jpeg") "jpg" else mime.substringAfter('/')
             mime == "application/pdf" || lower.endsWith(".pdf") -> "pdf"
             mime == "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || lower.endsWith(".docx") -> "docx"
             mime == "text/plain" || lower.endsWith(".txt") -> "txt"
             mime.startsWith("audio/") -> lower.substringAfterLast('.', "audio").takeIf {Regex("[a-z0-9]{1,8}").matches(it)} ?: "audio"
-            else -> throw IllegalArgumentException("Share PDF, TXT, DOCX, an audio file, or plain text.")
+            else -> throw IllegalArgumentException("Share a PNG, JPEG, WebP, PDF, TXT, DOCX, audio file or plain text.")
           }
           val audio = mime.startsWith("audio/") && extension !in listOf("pdf", "docx", "txt")
           val limit = if (audio) 256L * 1024 * 1024 else 20L * 1024 * 1024
-          require(declaredSize <= limit) {"This shared file is too large. Documents allow 20 MiB; audio allows 256 MiB."}
+          require(declaredSize <= limit) {"This shared file is too large. Images and documents allow 20 MiB. Audio allows 256 MiB."}
           val alreadyCached = root(app).walkTopDown().filter {it.isFile}.sumOf {it.length()}
           require(alreadyCached + maxOf(0, declaredSize) <= 512L * 1024 * 1024) {"The share inbox is full. Review or dismiss pending shares first."}
           val file = File(directory, "shared.$extension")
@@ -114,8 +116,10 @@ object ShareInbox {
             }
           } ?: throw IllegalArgumentException("The source app did not grant access to this file. Share it again.")
           require(total > 0) {"The shared file is empty."}
-          val title = if (displayName.lowercase().endsWith(".$extension")) displayName else "$displayName.$extension"
-          metadata.put("kind", if (audio) "audio" else "document").put("name", title).put("uri", file.absolutePath).put("type", mime).put("size", total)
+          if (image) SharedImage.decodeOptions(file)
+          val title = if (displayName.lowercase().endsWith(".$extension") || image) displayName else "$displayName.$extension"
+          val kind = when { image -> "image"; audio -> "audio"; else -> "document" }
+          metadata.put("kind", kind).put("name", title).put("uri", file.absolutePath).put("type", mime).put("size", total)
         }
       } catch (error: Exception) {
         directory.listFiles()?.forEach {it.delete()}
@@ -140,12 +144,13 @@ object ShareInbox {
   }
   fun pending(context: Context): List<JSONObject> {
     cleanup(context)
-    return root(context).listFiles()?.filter {it.isDirectory}?.sortedBy {it.lastModified()}?.take(5)?.mapNotNull {directory ->
+    // Creating a temporary reviewed TXT must not move the current item behind a later share.
+    return root(context).listFiles()?.filter {it.isDirectory}?.sortedBy {File(it, "metadata.json").lastModified()}?.take(5)?.mapNotNull {directory ->
       try {
         val file = File(directory, "metadata.json")
         if (file.length() > 800_000) return@mapNotNull errorItem(directory.name, "This pending share is damaged. Dismiss it and share the original again.")
         val value = JSONObject(file.readText())
-        if (value.getString("id") != directory.name || value.optString("kind") !in listOf("text", "document", "audio", "error") || value.optString("name").length > 200 || value.optString("text").length > 100_000) return@mapNotNull errorItem(directory.name, "This pending share is damaged. Dismiss it and share the original again.")
+        if (value.getString("id") != directory.name || value.optString("kind") !in listOf("text", "image", "document", "audio", "error") || value.optString("name").length > 200 || value.optString("text").length > 100_000) return@mapNotNull errorItem(directory.name, "This pending share is damaged. Dismiss it and share the original again.")
         val uri = value.optString("uri")
         if (uri.isNotEmpty() && (!File(uri).canonicalPath.startsWith(directory.canonicalPath + File.separator) || !File(uri).isFile)) {
           value.put("kind", "error").put("uri", "").put("error", "The temporary shared file is no longer available. Share it again.")

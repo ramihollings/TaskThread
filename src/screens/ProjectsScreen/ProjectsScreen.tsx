@@ -1,13 +1,5 @@
-import React, {useContext, useEffect, useMemo, useRef, useState} from 'react';
-import {
-  Alert,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React, {useContext, useEffect, useMemo, useState} from 'react';
+import {Alert, Pressable, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
 import {observer} from 'mobx-react-lite';
@@ -28,10 +20,13 @@ import {ProjectPicker} from '../../components/ProjectPicker';
 import {workspaceStore, type WorkspaceStore} from '../../store/WorkspaceStore';
 import {threadHubStore} from '../../store/ThreadHubStore';
 import {isCloudUiVisible} from '../../services/privacy/cloudVisibility';
+import {formatTaskDeadline} from '../../services/workspace/parseReminder';
 import {
-  formatTaskDueDate,
-  parseTaskDueDate,
-} from '../../services/workspace/taskDates';
+  TaskEditor,
+  WorkspaceEditor,
+  useWorkspaceOperation,
+  type TaskDraft,
+} from './TaskEditor';
 import {openWorkspaceChat} from '../../services/workspace/openWorkspaceChat';
 import {
   RESOURCE_LABELS,
@@ -45,94 +40,20 @@ import {
 
 export interface ProjectsScreenProps {
   route?: {
-    params?: {projectId?: string | null; taskId?: string; all?: boolean};
+    params?: {
+      projectId?: string | null;
+      taskId?: string;
+      all?: boolean;
+      createTask?: boolean;
+      taskTitle?: string;
+    };
   };
   onOpenResource?: (resource: WorkspaceResource) => void | Promise<void>;
   store?: WorkspaceStore;
 }
 
 type TaskFilter = 'open' | 'all' | TaskStatus;
-type TaskDraft = {
-  id?: string;
-  title: string;
-  due: string;
-  projectId: string | null;
-  status: TaskStatus;
-};
 type ProjectDraft = {id?: string; name: string; description: string};
-
-const WorkspaceEditor: React.FC<{
-  title: string;
-  busy: boolean;
-  error: string | null;
-  onClose: () => void;
-  children: React.ReactNode;
-}> = ({title, busy, error, onClose, children}) => {
-  const supr = useSuprTheme();
-  return (
-    <Modal
-      visible
-      animationType="slide"
-      onRequestClose={() => {
-        if (!busy) {
-          onClose();
-        }
-      }}>
-      <SafeAreaView
-        style={[styles.root, {backgroundColor: supr.colors.background}]}>
-        <View
-          style={[
-            styles.editorHeader,
-            {borderBottomColor: supr.colors.border},
-          ]}>
-          <Text
-            accessibilityRole="header"
-            style={[
-              styles.taskTitle,
-              {
-                color: supr.colors.text,
-                fontSize: supr.typography.sizes.xl.fontSize,
-                lineHeight: supr.typography.sizes.xl.lineHeight,
-                fontWeight: supr.typography.weights.bold,
-              },
-            ]}>
-            {title}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close editor"
-            disabled={busy}
-            onPress={onClose}
-            style={[
-              styles.iconCircle,
-              {
-                backgroundColor: supr.colors.surfaceRaised,
-                borderColor: supr.colors.border,
-              },
-            ]}>
-            <Icon name="close" size={18} color={supr.colors.text} />
-          </Pressable>
-        </View>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.editorContent}>
-          {error ? (
-            <Text
-              accessibilityRole="alert"
-              style={{
-                color: supr.colors.danger,
-                fontSize: supr.typography.sizes.sm.fontSize,
-                lineHeight: supr.typography.sizes.sm.lineHeight,
-              }}>
-              {error}
-            </Text>
-          ) : null}
-          {children}
-        </ScrollView>
-      </SafeAreaView>
-    </Modal>
-  );
-};
 
 /** Local projects connect existing sources; the underlying records keep their own homes. */
 export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
@@ -153,9 +74,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
     const [taskDraft, setTaskDraft] = useState<TaskDraft | null>(null);
     const [projectDraft, setProjectDraft] = useState<ProjectDraft | null>(null);
     const [manageSheetVisible, setManageSheetVisible] = useState(false);
-    const [busy, setBusy] = useState(false);
-    const busyRef = useRef(false);
-    const [error, setError] = useState<string | null>(null);
+    const {busy, error, setError, perform} = useWorkspaceOperation();
     const [collaboratorUid, setCollaboratorUid] = useState('');
     const cloudVisible = isCloudUiVisible();
     useEffect(() => {
@@ -178,20 +97,19 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
       }
     }, [route?.params]);
     useEffect(() => {
-      if (!store.loaded || !route?.params?.taskId) {
+      if (!store.loaded || !route?.params) return;
+      if (route.params.createTask) {
+        // A second launcher tap must not replace unfinished text.
+        const {taskTitle = '', projectId = null} = route.params;
+        setTaskDraft(previous => previous ?? {title: taskTitle, projectId});
         return;
       }
+      if (!route.params.taskId) return;
       const task = store.tasks.find(item => item.id === route.params?.taskId);
       if (task) {
         setSelection(task.projectId);
         setShowAll(false);
-        setTaskDraft({
-          id: task.id,
-          title: task.title,
-          due: formatTaskDueDate(task.dueAt),
-          projectId: task.projectId,
-          status: task.status,
-        });
+        setTaskDraft(previous => previous ?? task);
       }
     }, [route?.params, store, store.loaded]);
     useEffect(() => {
@@ -242,63 +160,11 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
       .filter(item => showAll || item.projectId === selection)
       .slice(0, 12);
 
-    const perform = async (operation: () => Promise<unknown>) => {
-      if (busyRef.current) {
-        return;
-      }
-      busyRef.current = true;
-      setBusy(true);
-      setError(null);
-      try {
-        await operation();
-      } catch (failure) {
-        setError(
-          failure instanceof Error
-            ? failure.message
-            : 'That change could not be saved. Please try again.',
-        );
-      } finally {
-        busyRef.current = false;
-        setBusy(false);
-      }
-    };
     const selectProject = (id: string | null) => {
       setSelection(id);
       setShowAll(false);
       setQuery('');
     };
-    const editTask = (task: WorkspaceTask) => {
-      setTaskDraft({
-        id: task.id,
-        title: task.title,
-        projectId: task.projectId,
-        due: formatTaskDueDate(task.dueAt),
-        status: task.status,
-      });
-      setProjectDraft(null);
-    };
-    const saveTask = () =>
-      perform(async () => {
-        if (!taskDraft) {
-          return;
-        }
-        const dueAt = parseTaskDueDate(taskDraft.due);
-        if (taskDraft.id) {
-          await store.updateTask(taskDraft.id, {
-            title: taskDraft.title,
-            projectId: taskDraft.projectId,
-            dueAt,
-            status: taskDraft.status,
-          });
-        } else {
-          await store.addTask({
-            title: taskDraft.title,
-            projectId: taskDraft.projectId,
-            dueAt,
-          });
-        }
-        setTaskDraft(null);
-      });
     const saveProject = () =>
       perform(async () => {
         if (!projectDraft) {
@@ -549,8 +415,6 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                     setTaskDraft({
                       title: '',
                       projectId: showAll ? null : selection,
-                      due: '',
-                      status: 'todo',
                     });
                     setProjectDraft(null);
                   }}>
@@ -685,7 +549,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                           {TASK_STATUS_LABELS[task.status]} ·{' '}
                           {project?.name ?? 'Inbox'}
                           {task.dueAt !== null
-                            ? ` · ${overdue ? 'Overdue ' : 'Due '}${formatTaskDueDate(task.dueAt)}`
+                            ? ` · ${overdue ? 'Overdue ' : 'Due '}${formatTaskDeadline(task.dueAt)}`
                             : ''}
                         </Text>
                       </View>
@@ -713,7 +577,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                         size="sm"
                         disabled={busy}
                         accessibilityLabel={`Edit task ${task.title}`}
-                        onPress={() => editTask(task)}>
+                        onPress={() => setTaskDraft(task)}>
                         Edit
                       </SuprButton>
                       <SuprButton
@@ -1140,80 +1004,14 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
           </WorkspaceEditor>
         ) : null}
 
-        {taskDraft ? (
-          <WorkspaceEditor
-            title={taskDraft.id ? 'Edit task' : 'Add task'}
-            busy={busy}
-            error={error}
-            onClose={() => {
-              setTaskDraft(null);
-              setError(null);
-            }}>
-            <ThreadSection
-              title={
-                taskDraft.id ? 'Shape the next step' : 'One clear next step'
-              }
-              description="Give it a useful title and, if it helps, an explicit due date.">
-              <SuprInput
-                label="Task title"
-                accessibilityLabel="Task title"
-                value={taskDraft.title}
-                maxLength={WORKSPACE_LIMITS.taskTitle}
-                onChangeText={title => setTaskDraft({...taskDraft, title})}
-              />
-              <ProjectPicker
-                store={store}
-                value={taskDraft.projectId}
-                disabled={busy}
-                onChange={projectId => setTaskDraft({...taskDraft, projectId})}
-              />
-              <SuprInput
-                label="Due date (YYYY-MM-DD)"
-                accessibilityLabel="Due date (YYYY-MM-DD)"
-                placeholder="Optional"
-                autoCapitalize="none"
-                value={taskDraft.due}
-                maxLength={10}
-                onChangeText={due => setTaskDraft({...taskDraft, due})}
-              />
-              {taskDraft.id ? (
-                <View style={styles.row}>
-                  {(Object.keys(TASK_STATUS_LABELS) as TaskStatus[]).map(
-                    status => (
-                      <SuprChip
-                        key={status}
-                        selected={taskDraft.status === status}
-                        onPress={() => {
-                          if (!busy) {
-                            setTaskDraft({...taskDraft, status});
-                          }
-                        }}>
-                        {TASK_STATUS_LABELS[status]}
-                      </SuprChip>
-                    ),
-                  )}
-                </View>
-              ) : null}
-              <View style={styles.row}>
-                <SuprButton
-                  variant="primary"
-                  size="md"
-                  disabled={busy || !taskDraft.title.trim()}
-                  onPress={() => {
-                    void saveTask();
-                  }}>
-                  Save task
-                </SuprButton>
-                <SuprButton
-                  variant="ghost"
-                  size="md"
-                  disabled={busy}
-                  onPress={() => setTaskDraft(null)}>
-                  Cancel
-                </SuprButton>
-              </View>
-            </ThreadSection>
-          </WorkspaceEditor>
+        {taskDraft && !projectDraft ? (
+          <TaskEditor
+            key={taskDraft.id ?? 'new'}
+            initial={taskDraft}
+            store={store}
+            onClose={() => setTaskDraft(null)}
+            onSaved={() => setTaskDraft(null)}
+          />
         ) : null}
       </SafeAreaView>
     );
@@ -1222,23 +1020,6 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
 
 const styles = StyleSheet.create({
   root: {flex: 1},
-  editorHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    gap: 12,
-  },
-  iconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  editorContent: {padding: 20, gap: 16, paddingBottom: 40},
   row: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8},
   taskCard: {borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, gap: 8},
   taskHeading: {flexDirection: 'row', alignItems: 'flex-start', gap: 10},

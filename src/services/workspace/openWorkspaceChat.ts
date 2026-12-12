@@ -4,7 +4,12 @@ import {ROUTES} from '../../utils/navigationConstants';
 
 /** Prepare an editable prompt. Opening a document never sends its contents. */
 export async function openWorkspaceChat(
-  input: {documentIds?: string[]; projectId?: string | null; prompt?: string},
+  input: {
+    documentIds?: string[];
+    projectId?: string | null;
+    prompt?: string;
+    promptMode?: 'replace' | 'prepend';
+  },
   navigate: (route: string, params?: any) => void,
 ): Promise<void> {
   // Runtime imports keep store initialization acyclic.
@@ -38,7 +43,7 @@ export async function openWorkspaceChat(
       chatSessionStore.sessionNavigationRevision,
       input.documentIds ?? [],
     );
-    deepLinkStore.setPendingMessage(input.prompt ?? null);
+    deepLinkStore.setPendingMessage(input.prompt ?? null, input.promptMode);
     navigate(ROUTES.CHAT);
   } finally {
     lease.release(() => chatSessionStore.setIsPreparing(false));
