@@ -40,11 +40,25 @@ import {ModelOrigin} from '../../utils/types';
 import {ROUTES} from '../../utils/navigationConstants';
 import {describeReadiness, recentConversations, taskTiming} from './homeState';
 
+// Isolate high-frequency microphone and playback updates from the page and draft.
+const HomeAvatar = observer(
+  ({compact, hasAttention}: {compact: boolean; hasAttention: boolean}) => {
+    const {aiState, audioAmplitude} = useThreadAvatarState();
+    return (
+      <MuseDotsOrbitalStage
+        avatarSize={compact ? 84 : 128}
+        aiState={aiState}
+        audioAmplitude={audioAmplitude}
+        hasAttention={hasAttention}
+      />
+    );
+  },
+);
+
 export const ThreadHomeScreen: React.FC = observer(() => {
   const supr = useSuprTheme();
   const navigation = useNavigation<any>();
   const {config, updateConfig} = useThreadAvatarConfig();
-  const {aiState} = useThreadAvatarState();
   const [customizing, setCustomizing] = useState(false);
   const [dotsSheetVisible, setDotsSheetVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -231,11 +245,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
           accessibilityLabel="Personalize your Thread avatar"
           testID="home-presence-customize"
           onPress={() => setCustomizing(true)}>
-          <MuseDotsOrbitalStage
-            avatarSize={compact ? 72 : 108}
-            aiState={aiState}
-            hasAttention={pendingApprovals > 0}
-          />
+          <HomeAvatar compact={compact} hasAttention={pendingApprovals > 0} />
         </Pressable>
         <Text
           accessibilityRole="header"

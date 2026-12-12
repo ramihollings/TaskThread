@@ -278,8 +278,22 @@ describe('ThreadAvatar', () => {
     expect(getByTestId('thread-optical-sphere')).toBeTruthy();
   });
 
-  it('sandwiches the 3D optical glass sphere between back and front hemisphere weave layers', () => {
-    const {getByTestId} = render(
+  it.each(['IDLE', 'LISTENING', 'THINKING', 'SPEAKING', 'ERROR'] as const)(
+    'shows the %s expression even with motion disabled',
+    state => {
+      const {getByTestId, rerender} = render(
+        <ThreadAvatar size={32} config={config} aiState={state} />,
+      );
+      expect(getByTestId('thread-expression-' + state)).toBeTruthy();
+      rerender(
+        <ThreadAvatar paused size={128} config={config} aiState={state} />,
+      );
+      expect(getByTestId('thread-expression-' + state)).toBeTruthy();
+    },
+  );
+
+  it('keeps both weave layers behind the face', () => {
+    const {getByTestId, getAllByTestId} = render(
       <ThreadAvatar
         size={160}
         config={{
@@ -291,6 +305,16 @@ describe('ThreadAvatar', () => {
         }}
       />,
     );
+    expect(
+      getAllByTestId(
+        /^(thread-avatar-(back-)?motion|thread-optical-sphere|thread-soul-core)$/,
+      ).map(layer => layer.props.testID),
+    ).toEqual([
+      'thread-avatar-back-motion',
+      'thread-avatar-motion',
+      'thread-optical-sphere',
+      'thread-soul-core',
+    ]);
     expect(getByTestId('thread-avatar-back-motion')).toBeTruthy();
     expect(getByTestId('thread-optical-sphere')).toBeTruthy();
     expect(getByTestId('thread-soul-core')).toBeTruthy();

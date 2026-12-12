@@ -478,10 +478,12 @@ export interface ThreadMotion {
   breathPhase: number;
   speed: number;
   flowSpeed: number;
+  voice: number;
   energy: number;
   expansion: number;
 }
 export interface ThreadMotionTarget {
+  voice?: number;
   speed: number;
   flowSpeed: number;
   energy: number;
@@ -493,6 +495,7 @@ export const INITIAL_THREAD_MOTION: ThreadMotion = {
   breathPhase: 0,
   speed: 0,
   flowSpeed: 0,
+  voice: 0,
   energy: 0,
   expansion: 1,
 };
@@ -513,6 +516,7 @@ export function getThreadMotionTarget(
     speed: state.rotationSpeed * cfg.motionSpeed * 7,
     flowSpeed: state.dashSpeed * cfg.motionSpeed * 18,
     expansion: state.radiusScale,
+    voice: aiState === 'SPEAKING' || aiState === 'LISTENING' ? voice : 0,
     energy: Math.min(
       1,
       cfg.motionChaos + voice * 0.45 + (aiState === 'LISTENING' ? 0.15 : 0),
@@ -542,6 +546,12 @@ export function advanceThreadMotion(
     breathPhase: (current.breathPhase + dt * 1.25) % (Math.PI * 2),
     speed,
     flowSpeed,
+    // Keep consonants crisp and let the jaw settle more slowly between syllables.
+    voice:
+      current.voice +
+      ((target.voice ?? 0) - current.voice) *
+        (1 -
+          Math.exp(-dt / ((target.voice ?? 0) > current.voice ? 0.055 : 0.14))),
     energy: current.energy + (target.energy - current.energy) * ease,
     expansion:
       current.expansion + (target.expansion - current.expansion) * ease,
@@ -557,6 +567,7 @@ export interface ThreadSoulState {
   curiosity: number;
   cometPhase: number;
   irisPhase: number;
+  glanceRemaining: number;
   pokePulse: number;
   /** Eyelid openness: 1 = open, 0.06 = closed blink */
   blinkOpen: number;
@@ -579,6 +590,7 @@ export const INITIAL_THREAD_SOUL: ThreadSoulState = {
   curiosity: 0,
   cometPhase: 0,
   irisPhase: 0,
+  glanceRemaining: 0,
   pokePulse: 0,
   blinkOpen: 1,
   happySquint: 0,
@@ -618,6 +630,7 @@ export function advanceThreadSoul(
           1,
           Math.max(current.pokePulse, validImpulse, emoteCode > 0 ? 0.95 : 0),
         ),
+        glanceRemaining: emoteCode === 3 ? 0.82 : current.glanceRemaining,
         spinVelocity: emoteCode === 2 ? 520 : current.spinVelocity,
       };
     }
@@ -732,7 +745,9 @@ export function advanceThreadSoul(
   const impulseBoost = Math.max(validImpulse, emoteCode > 0 ? 1 : 0);
   const pokePulse = Math.min(1, Math.max(decayedPoke, impulseBoost));
 
-  if (emoteCode === 3) {
+  const glanceRemaining =
+    emoteCode === 3 ? 0.82 : Math.max(0, current.glanceRemaining - dt);
+  if (glanceRemaining > 0) {
     targetTilt = 13.5;
     targetGazeX = 0.22;
     targetGazeY = -0.14;
@@ -769,7 +784,7 @@ export function advanceThreadSoul(
   const targetSquint = Math.min(
     1,
     Math.max(
-      pokePulse * 0.94,
+      glanceRemaining > 0 ? 0 : pokePulse * 0.94,
       playfulJoyWave,
       aiState === 'SPEAKING' ? 0.18 : 0,
     ),
@@ -801,6 +816,7 @@ export function advanceThreadSoul(
     curiosity,
     cometPhase: (current.cometPhase + cometSpeed * dt) % 336,
     irisPhase: (((current.irisPhase + irisSpeed * dt) % 360) + 360) % 360,
+    glanceRemaining,
     pokePulse,
     blinkOpen: current.blinkOpen + (targetBlink - current.blinkOpen) * easeFast,
     happySquint:
@@ -975,7 +991,7 @@ export function buildThreadGeometry(input: ThreadAvatarConfig): ThreadGeometry {
       const t = (step / THREAD_KNOT_STEPS) * Math.PI * 2;
       const theta = cfg.geometryPreset.p * t + spread * 0.08;
       const phi = cfg.geometryPreset.q * t + spread * 0.06;
-      const tube = 0.36 + cfg.depth * 0.14 + spread * 0.24;
+      const tube = 0.225 + cfg.depth * 0.075 + spread * 0.22;
       const r = 1 + tube * Math.cos(phi);
       const x3 = r * Math.cos(theta);
       const y3 = r * Math.sin(theta);

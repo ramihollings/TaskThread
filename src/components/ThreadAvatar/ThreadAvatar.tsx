@@ -1,20 +1,5 @@
-/**
- * Unified Optical Presence Sphere (`src/components/ThreadAvatar/ThreadAvatar.tsx`)
- *
- * One cohesive, lifelike, trustworthy companion anatomy across every screen:
- * 1. Back-hemisphere 3D Catmull-Rom torus filaments (`depth < 0.46`) receding behind the core.
- * 2. Translucent 3D obsidian-tinted Optical Glass Sphere (`coreDepth`) with dichroic rim
- *    refraction and physical upper-left glass dome specular reflection.
- * 3. Lifelike, calm, steady-contact ocular core (`advanceThreadSoul` dwell-gated gaze):
- *    layered iris bowl gradient, velvet dilating pupil, upper-lid contour, anchored
- *    window catchlights, natural synchronized blinks, and warm greet crescents.
- * 4. Front-hemisphere torus filaments (`depth >= 0.46`) cradling the optical sphere in
- *    true 3D depth occlusion, with physical surface finishes (Liquid Glass, Spun Silk,
- *    Stardust, Brushed Alloy, Bio-Plasma).
- *
- * Zero per-frame SVG path (`d`) regeneration — every frame mutates only transforms,
- * opacities, and dash offsets on the Reanimated UI thread.
- */
+// The weave moves behind an unobstructed face. Small chat icons use the same
+// artwork in a single SVG without installing frame callbacks.
 import * as React from 'react';
 import {StyleSheet, TouchableOpacity, View} from 'react-native';
 import Svg, {
@@ -25,7 +10,6 @@ import Svg, {
   LinearGradient,
   Path,
   RadialGradient,
-  Rect,
   Stop,
 } from 'react-native-svg';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
@@ -70,6 +54,14 @@ import {
   useThreadAvatarConfig,
 } from './avatarPreferences';
 import {useAnimationGate} from './useAnimationGate';
+
+import {
+  CompanionShell,
+  CompanionEye,
+  Expression,
+  eyeLayout,
+  signalColor,
+} from './CompanionFace';
 
 const AnimatedPath = Reanimated.createAnimatedComponent(Path);
 
@@ -587,82 +579,15 @@ const StaticThreadAvatar: React.FC<
     0.08,
     config.accentColor,
   );
-  const counterRim = iridescentThreadStop(
-    config.baseColor,
-    0.92,
-    0.1,
-    0.48,
-    config.accentColor,
-  );
-  const coreAccent =
-    aiState === 'LISTENING'
-      ? '#34D399'
-      : aiState === 'ERROR'
-        ? '#F59E0B'
-        : primaryHighlight;
-
-  const sphereCoreOpacity = 0.28 + config.coreDepth * 0.6;
-  const sphereMidOpacity = 0.2 + config.coreDepth * 0.5;
-  const domeHighlightOpacity = 0.14 + config.coreDepth * 0.3;
-
-  const vbEyeW = THREAD_VIEWBOX_SIZE * 0.114 * config.eyeSize;
-  const vbEyeH = THREAD_VIEWBOX_SIZE * 0.154 * config.eyeSize;
-  const vbHalfGap = THREAD_VIEWBOX_SIZE * 0.072 * config.eyeSpacing;
-  const vbEyeTop = THREAD_VIEWBOX_SIZE * 0.5 - vbEyeH * 0.52;
-  const vbLeftEyeX = THREAD_VIEWBOX_SIZE * 0.5 - vbHalfGap - vbEyeW * 0.5;
-  const vbRightEyeX = THREAD_VIEWBOX_SIZE * 0.5 + vbHalfGap - vbEyeW * 0.5;
-  const eyeScaleX = vbEyeW / 40;
-  const eyeScaleY = vbEyeH / 54;
+  const coreAccent = signalColor(aiState, config.accentColor);
+  const {gap, width, height, top} = eyeLayout(config);
 
   const renderStaticTwinEye = (side: 'left' | 'right') => (
     <G
       key={side}
       testID={`thread-eye-${side}`}
-      transform={`translate(${side === 'left' ? vbLeftEyeX : vbRightEyeX}, ${vbEyeTop}) scale(${eyeScaleX}, ${eyeScaleY})`}>
-      <Rect
-        x={2}
-        y={2}
-        width={36}
-        height={50}
-        rx={18}
-        fill={coreAccent}
-        fillOpacity={0.22}
-      />
-      <Rect
-        x={5}
-        y={4}
-        width={30}
-        height={46}
-        rx={15}
-        fill={`url(#${gradientId}-iris)`}
-      />
-      <Path
-        d="M 11,38 Q 20,46 29,38"
-        fill="none"
-        stroke="#FFFFFF"
-        strokeWidth={2.4}
-        strokeOpacity={0.42}
-        strokeLinecap="round"
-      />
-      <Rect
-        x={13.5}
-        y={15.5}
-        width={13}
-        height={22}
-        rx={6.5}
-        fill="#040711"
-        fillOpacity={0.82}
-      />
-      <Path
-        d="M 7.5,13.5 Q 20,6.5 32.5,13.5"
-        fill="none"
-        stroke="#040711"
-        strokeWidth={2.1}
-        strokeOpacity={0.25}
-        strokeLinecap="round"
-      />
-      <Circle cx={14.5} cy={16} r={4.1} fill="#FFFFFF" fillOpacity={0.98} />
-      <Circle cx={25.2} cy={34} r={1.8} fill="#FFFFFF" fillOpacity={0.78} />
+      transform={`translate(${100 + (side === 'left' ? -gap : gap) - width / 2},${top}) scale(${width / 40}, ${height / 54})`}>
+      <CompanionEye id={gradientId + '-eye-' + side} signal={coreAccent} />
     </G>
   );
 
@@ -679,75 +604,6 @@ const StaticThreadAvatar: React.FC<
             config,
             gradientId,
           )}
-          <RadialGradient
-            id={`${gradientId}-optical-body`}
-            cx="46%"
-            cy="42%"
-            r="56%">
-            <Stop
-              offset="0"
-              stopColor="#040711"
-              stopOpacity={sphereCoreOpacity}
-            />
-            <Stop
-              offset="0.64"
-              stopColor={shadeThreadColor(config.baseColor, 0.18)}
-              stopOpacity={sphereMidOpacity}
-            />
-            <Stop
-              offset="0.9"
-              stopColor={shadeThreadColor(config.baseColor, 0.55)}
-              stopOpacity={0.22 + config.coreDepth * 0.24}
-            />
-            <Stop
-              offset="1"
-              stopColor={primaryHighlight}
-              stopOpacity={0.14 + config.glow * 0.16}
-            />
-          </RadialGradient>
-          <LinearGradient
-            id={`${gradientId}-optical-rim`}
-            x1="0.15"
-            y1="0.1"
-            x2="0.85"
-            y2="0.9">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
-            <Stop
-              offset="0.45"
-              stopColor={primaryHighlight}
-              stopOpacity={0.35}
-            />
-            <Stop offset="1" stopColor={counterRim} stopOpacity={0.28} />
-          </LinearGradient>
-          <RadialGradient id={`${gradientId}-inner-aura`}>
-            <Stop
-              offset="0"
-              stopColor={coreAccent}
-              stopOpacity={0.24 + config.glow * 0.2}
-            />
-            <Stop
-              offset="0.7"
-              stopColor={config.baseColor}
-              stopOpacity={0.08}
-            />
-            <Stop offset="1" stopColor={config.baseColor} stopOpacity={0} />
-          </RadialGradient>
-          {config.eyeStyle === 'EXPRESSIVE_PAIR' ? (
-            <LinearGradient
-              id={`${gradientId}-iris`}
-              x1="0.5"
-              y1="0"
-              x2="0.5"
-              y2="1">
-              <Stop offset="0" stopColor={irisUpperTone} stopOpacity={0.96} />
-              <Stop
-                offset="0.52"
-                stopColor={primaryHighlight}
-                stopOpacity={0.98}
-              />
-              <Stop offset="1" stopColor={coreAccent} stopOpacity={1} />
-            </LinearGradient>
-          ) : null}
           {config.eyeStyle === 'SOUL_IRIS' ? (
             <RadialGradient id={`${gradientId}-mono-iris`}>
               <Stop offset="0.25" stopColor={irisUpperTone} />
@@ -757,50 +613,41 @@ const StaticThreadAvatar: React.FC<
           ) : null}
         </Defs>
 
-        {/* Back-hemisphere weave */}
-        {config.glow > 0 ? (
-          <Path
-            testID="thread-halo"
-            d={geometry.glowD}
-            stroke={coreAccent}
-            strokeWidth={6 + config.glow * 3.6}
-            strokeOpacity={config.glow * 0.065}
-            fill="none"
-            strokeLinecap="round"
-          />
-        ) : null}
-        {backLayers.map(({layer, index}) => (
-          <StaticDepthLayer
-            key={index}
-            layer={layer}
-            index={index}
-            config={config}
-            gradientId={gradientId}
-          />
-        ))}
+        <G transform="translate(100 100) scale(1.23) translate(-100 -100)">
+          {config.glow > 0 ? (
+            <Path
+              testID="thread-halo"
+              d={geometry.glowD}
+              stroke={coreAccent}
+              strokeWidth={6 + config.glow * 3.6}
+              strokeOpacity={config.glow * 0.065}
+              fill="none"
+              strokeLinecap="round"
+            />
+          ) : null}
+          {backLayers.map(({layer, index}) => (
+            <StaticDepthLayer
+              key={index}
+              layer={layer}
+              index={index}
+              config={config}
+              gradientId={gradientId}
+            />
+          ))}
 
-        {/* Optical glass sphere */}
+          {/* Front-hemisphere weave */}
+          {frontLayers.map(({layer, index}) => (
+            <StaticDepthLayer
+              key={index}
+              layer={layer}
+              index={index}
+              config={config}
+              gradientId={gradientId}
+            />
+          ))}
+        </G>
         <G testID="thread-optical-sphere">
-          <Circle
-            cx={100}
-            cy={100}
-            r={47}
-            fill={`url(#${gradientId}-optical-body)`}
-          />
-          <Circle
-            cx={100}
-            cy={102}
-            r={38}
-            fill={`url(#${gradientId}-inner-aura)`}
-          />
-          <Circle
-            cx={100}
-            cy={100}
-            r={46.5}
-            fill="none"
-            stroke={`url(#${gradientId}-optical-rim)`}
-            strokeWidth={1.15}
-          />
+          <CompanionShell id={gradientId} config={config} signal={coreAccent} />
         </G>
 
         {/* Eye core */}
@@ -808,6 +655,9 @@ const StaticThreadAvatar: React.FC<
           <G testID="thread-twin-eyes">
             {renderStaticTwinEye('left')}
             {renderStaticTwinEye('right')}
+            <G transform="translate(100 119)">
+              <Expression state={aiState} signal={coreAccent} />
+            </G>
           </G>
         ) : null}
 
@@ -882,35 +732,6 @@ const StaticThreadAvatar: React.FC<
             <Circle cx={100} cy={100} r={3.4} fill="#FFFFFF" />
           </G>
         ) : null}
-
-        {/* Front-hemisphere weave */}
-        {frontLayers.map(({layer, index}) => (
-          <StaticDepthLayer
-            key={index}
-            layer={layer}
-            index={index}
-            config={config}
-            gradientId={gradientId}
-          />
-        ))}
-
-        {/* Glass dome highlight */}
-        <Path
-          d="M 67,79 A 40,40 0 0 1 124,65"
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth={1.8}
-          strokeOpacity={domeHighlightOpacity}
-          strokeLinecap="round"
-        />
-        <Path
-          d="M 78,134 A 40,40 0 0 0 129,127"
-          fill="none"
-          stroke={counterRim}
-          strokeWidth={1.1}
-          strokeOpacity={domeHighlightOpacity * 0.55}
-          strokeLinecap="round"
-        />
       </Svg>
     </View>
   );
@@ -1084,8 +905,15 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
 
   React.useEffect(() => {
     frame.setActive(animate);
+    // Avoid freezing a wink or an open mouth when inference or reduced motion pauses us.
+    if (!animate) {
+      soul.value = {...INITIAL_THREAD_SOUL};
+      motion.value = {...INITIAL_THREAD_MOTION};
+      pokeImpulse.value = 0;
+      emoteCodeShared.value = 0;
+    }
     return () => frame.setActive(false);
-  }, [animate, frame]);
+  }, [animate, frame, soul, motion, pokeImpulse, emoteCodeShared]);
 
   // Plane 0: Subtle grounded ambient light reflection beneath the sphere
   const floorAnimatedStyle = useAnimatedStyle(() => {
@@ -1105,7 +933,10 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
     const s = soul.value;
     const m = motion.value;
     const breathScale =
-      1 + Math.sin(m.breathPhase) * 0.016 + s.pokePulse * 0.045;
+      1 +
+      Math.sin(m.breathPhase) * 0.016 +
+      s.pokePulse * 0.045 +
+      m.voice * 0.038;
     return {
       transform: [
         {translateX: s.driftX * size * 0.022 + s.gazeX * size * 0.012},
@@ -1171,11 +1002,14 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
   });
 
   const openIrisFadeStyle = useAnimatedStyle(() => ({
-    opacity: Math.max(0, 1 - soul.value.happySquint * 1.15),
+    opacity: Math.max(
+      0,
+      Math.min(1, 1 - (soul.value.happySquint - 0.32) * 3.4),
+    ),
   }));
 
   const happyCrescentStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(1, soul.value.happySquint * 1.25),
+    opacity: Math.max(0, Math.min(1, (soul.value.happySquint - 0.32) * 3.4)),
     transform: [{translateY: -soul.value.happySquint * 1.2}],
   }));
 
@@ -1197,7 +1031,10 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
     const pokeBounce =
       1 + Math.sin(s.pokePulse * Math.PI * 3.2) * 0.065 * s.pokePulse;
     const baseScale =
-      current.expansion * (1 + wave * 0.018 + s.curiosity * 0.016) * pokeBounce;
+      1.23 *
+      current.expansion *
+      (1 + wave * 0.018 + s.curiosity * 0.016) *
+      pokeBounce;
     const tiltSquashX = 1 - Math.abs(s.gazeX) * 0.028;
     const tiltSquashY = 1 - Math.abs(s.gazeY) * 0.028;
     const organicAngle =
@@ -1248,30 +1085,32 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
     0.08,
     config.accentColor,
   );
-  const counterRim = iridescentThreadStop(
-    config.baseColor,
-    0.92,
-    0.1,
-    0.48,
-    config.accentColor,
-  );
-  const coreAccent =
-    aiState === 'LISTENING'
-      ? '#34D399'
-      : aiState === 'ERROR'
-        ? '#F59E0B'
-        : primaryHighlight;
+  const coreAccent = signalColor(aiState, config.accentColor);
+  const layout = eyeLayout(config);
+  const eyeWidth = (size * layout.width) / 200;
+  const eyeHeight = (size * layout.height) / 200;
+  const eyeTop = (size * layout.top) / 200;
+  const leftEyeLeft = (size * (100 - layout.gap)) / 200 - eyeWidth / 2;
+  const rightEyeLeft = (size * (100 + layout.gap)) / 200 - eyeWidth / 2;
 
-  const eyeWidth = size * 0.114 * config.eyeSize;
-  const eyeHeight = size * 0.154 * config.eyeSize;
-  const halfEyeGap = size * 0.072 * config.eyeSpacing;
-  const eyeTop = size * 0.5 - eyeHeight * 0.52;
-  const leftEyeLeft = size * 0.5 - halfEyeGap - eyeWidth * 0.5;
-  const rightEyeLeft = size * 0.5 + halfEyeGap - eyeWidth * 0.5;
-
-  const sphereCoreOpacity = 0.28 + config.coreDepth * 0.6;
-  const sphereMidOpacity = 0.2 + config.coreDepth * 0.5;
-  const domeHighlightOpacity = 0.14 + config.coreDepth * 0.3;
+  const expressionStyle = useAnimatedStyle(() => {
+    const level = motion.value.voice;
+    const speaking = aiStateShared.value === 'SPEAKING';
+    return {
+      transform: [
+        {
+          scaleY: speaking
+            ? 0.34 + level * 1.36
+            : 1 + soul.value.happySquint * 0.4,
+        },
+        {
+          scaleX: speaking
+            ? 1.18 - level * 0.36
+            : 1 + soul.value.happySquint * 0.25,
+        },
+      ],
+    };
+  });
 
   const renderTwinEye = (side: 'left' | 'right') => (
     <Reanimated.View
@@ -1290,72 +1129,7 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
       {/* Lifelike Multi-Layer Optical Eye (Iris Bowl + Velvet Pupil + Window Catchlight) */}
       <Reanimated.View style={[StyleSheet.absoluteFill, openIrisFadeStyle]}>
         <Svg width={eyeWidth} height={eyeHeight} viewBox="0 0 40 54">
-          <Defs>
-            <LinearGradient
-              id={`${gradientId}-iris-${side}`}
-              x1="0.5"
-              y1="0"
-              x2="0.5"
-              y2="1">
-              <Stop offset="0" stopColor={irisUpperTone} stopOpacity={0.96} />
-              <Stop
-                offset="0.52"
-                stopColor={primaryHighlight}
-                stopOpacity={0.98}
-              />
-              <Stop offset="1" stopColor={coreAccent} stopOpacity={1} />
-            </LinearGradient>
-          </Defs>
-          {/* Subsurface ocular glow */}
-          <Rect
-            x={2}
-            y={2}
-            width={36}
-            height={50}
-            rx={18}
-            fill={coreAccent}
-            fillOpacity={0.22}
-          />
-          {/* Sculpted optical iris body */}
-          <Rect
-            x={5}
-            y={4}
-            width={30}
-            height={46}
-            rx={15}
-            fill={`url(#${gradientId}-iris-${side})`}
-          />
-          {/* Lower iris caustic bowl reflection */}
-          <Path
-            d="M 11,38 Q 20,46 29,38"
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth={2.4}
-            strokeOpacity={0.42}
-            strokeLinecap="round"
-          />
-          {/* Velvet dilating pupil center for calm, trustworthy focal depth */}
-          <Rect
-            x={13.5}
-            y={15.5}
-            width={13}
-            height={22}
-            rx={6.5}
-            fill="#040711"
-            fillOpacity={0.82}
-          />
-          {/* Upper eyelid socket contour */}
-          <Path
-            d="M 7.5,13.5 Q 20,6.5 32.5,13.5"
-            fill="none"
-            stroke="#040711"
-            strokeWidth={2.1}
-            strokeOpacity={0.25}
-            strokeLinecap="round"
-          />
-          {/* Anchored upper-left window catchlight + subtle lower-right bounce */}
-          <Circle cx={14.5} cy={16} r={4.1} fill="#FFFFFF" fillOpacity={0.98} />
-          <Circle cx={25.2} cy={34} r={1.8} fill="#FFFFFF" fillOpacity={0.78} />
+          <CompanionEye id={gradientId + '-eye-' + side} signal={coreAccent} />
         </Svg>
       </Reanimated.View>
 
@@ -1456,91 +1230,46 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
         </Svg>
       </Reanimated.View>
 
-      {/* Plane 2: Unified 3D Translucent Optical Glass Sphere */}
+      {/* Near strands and light stream */}
+      <Reanimated.View
+        testID={`${testID}-motion`}
+        style={[StyleSheet.absoluteFill, animatedStyle]}>
+        <Svg
+          testID={`${testID}-svg`}
+          width={size}
+          height={size}
+          viewBox={`0 0 ${THREAD_VIEWBOX_SIZE} ${THREAD_VIEWBOX_SIZE}`}>
+          <Defs>
+            {renderWeaveGradientDefs(frontLayers, config, gradientId)}
+          </Defs>
+          {frontLayers.map(({layer, index}) => (
+            <DepthLayer
+              key={index}
+              layer={layer}
+              index={index}
+              config={config}
+              gradientId={gradientId}
+              motion={motion}
+            />
+          ))}
+          {isHero && config.glow > 0.12 ? (
+            <CausticLightStream
+              glowD={geometry.glowD}
+              baseColor={config.baseColor}
+              accentColor={config.accentColor}
+              glow={config.glow}
+              soul={soul}
+            />
+          ) : null}
+        </Svg>
+      </Reanimated.View>
+
       <Reanimated.View
         pointerEvents="none"
         testID="thread-optical-sphere"
         style={[StyleSheet.absoluteFill, opticalSphereStyle]}>
         <Svg width={size} height={size} viewBox="0 0 200 200">
-          <Defs>
-            <RadialGradient
-              id={`${gradientId}-optical-body`}
-              cx="46%"
-              cy="42%"
-              r="56%">
-              <Stop
-                offset="0"
-                stopColor="#040711"
-                stopOpacity={sphereCoreOpacity}
-              />
-              <Stop
-                offset="0.64"
-                stopColor={shadeThreadColor(config.baseColor, 0.18)}
-                stopOpacity={sphereMidOpacity}
-              />
-              <Stop
-                offset="0.9"
-                stopColor={shadeThreadColor(config.baseColor, 0.55)}
-                stopOpacity={0.22 + config.coreDepth * 0.24}
-              />
-              <Stop
-                offset="1"
-                stopColor={primaryHighlight}
-                stopOpacity={0.14 + config.glow * 0.16}
-              />
-            </RadialGradient>
-            <LinearGradient
-              id={`${gradientId}-optical-rim`}
-              x1="0.15"
-              y1="0.1"
-              x2="0.85"
-              y2="0.9">
-              <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
-              <Stop
-                offset="0.45"
-                stopColor={primaryHighlight}
-                stopOpacity={0.35}
-              />
-              <Stop offset="1" stopColor={counterRim} stopOpacity={0.28} />
-            </LinearGradient>
-            <RadialGradient id={`${gradientId}-inner-aura`}>
-              <Stop
-                offset="0"
-                stopColor={coreAccent}
-                stopOpacity={0.24 + config.glow * 0.2}
-              />
-              <Stop
-                offset="0.7"
-                stopColor={config.baseColor}
-                stopOpacity={0.08}
-              />
-              <Stop offset="1" stopColor={config.baseColor} stopOpacity={0} />
-            </RadialGradient>
-          </Defs>
-
-          {/* Translucent dark glass sphere occluding rear filaments */}
-          <Circle
-            cx={100}
-            cy={100}
-            r={47}
-            fill={`url(#${gradientId}-optical-body)`}
-          />
-          {/* Soft internal bioluminescent depth pool */}
-          <Circle
-            cx={100}
-            cy={102}
-            r={38}
-            fill={`url(#${gradientId}-inner-aura)`}
-          />
-          {/* Dichroic optical glass rim refraction */}
-          <Circle
-            cx={100}
-            cy={100}
-            r={46.5}
-            fill="none"
-            stroke={`url(#${gradientId}-optical-rim)`}
-            strokeWidth={1.15}
-          />
+          <CompanionShell id={gradientId} config={config} signal={coreAccent} />
         </Svg>
       </Reanimated.View>
 
@@ -1556,6 +1285,24 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
             style={StyleSheet.absoluteFill}>
             {renderTwinEye('left')}
             {renderTwinEye('right')}
+            <Reanimated.View
+              style={[
+                {
+                  position: 'absolute',
+                  left: size * 0.42,
+                  top: size * 0.55,
+                  width: size * 0.16,
+                  height: size * 0.09,
+                },
+                expressionStyle,
+              ]}>
+              <Svg
+                width={size * 0.16}
+                height={size * 0.09}
+                viewBox="-16 -9 32 18">
+                <Expression state={aiState} signal={coreAccent} />
+              </Svg>
+            </Reanimated.View>
           </View>
         ) : null}
 
@@ -1647,64 +1394,6 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
             </Svg>
           </Reanimated.View>
         ) : null}
-      </Reanimated.View>
-
-      {/* Plane 4: Front-Hemisphere Torus Weave + Subtle Specular Glass Dome */}
-      <Reanimated.View
-        testID={`${testID}-motion`}
-        style={[StyleSheet.absoluteFill, animatedStyle]}>
-        <Svg
-          testID={`${testID}-svg`}
-          width={size}
-          height={size}
-          viewBox={`0 0 ${THREAD_VIEWBOX_SIZE} ${THREAD_VIEWBOX_SIZE}`}>
-          <Defs>
-            {renderWeaveGradientDefs(frontLayers, config, gradientId)}
-          </Defs>
-          {frontLayers.map(({layer, index}) => (
-            <DepthLayer
-              key={index}
-              layer={layer}
-              index={index}
-              config={config}
-              gradientId={gradientId}
-              motion={motion}
-            />
-          ))}
-          {isHero && config.glow > 0.12 ? (
-            <CausticLightStream
-              glowD={geometry.glowD}
-              baseColor={config.baseColor}
-              accentColor={config.accentColor}
-              glow={config.glow}
-              soul={soul}
-            />
-          ) : null}
-        </Svg>
-      </Reanimated.View>
-
-      {/* Plane 5: Stationary Curved Glass Dome Highlight + Clean Greeting Ripple */}
-      <Reanimated.View
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, opticalSphereStyle]}>
-        <Svg width={size} height={size} viewBox="0 0 200 200">
-          <Path
-            d="M 67,79 A 40,40 0 0 1 124,65"
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth={1.8}
-            strokeOpacity={domeHighlightOpacity}
-            strokeLinecap="round"
-          />
-          <Path
-            d="M 78,134 A 40,40 0 0 0 129,127"
-            fill="none"
-            stroke={counterRim}
-            strokeWidth={1.1}
-            strokeOpacity={domeHighlightOpacity * 0.55}
-            strokeLinecap="round"
-          />
-        </Svg>
       </Reanimated.View>
 
       {isHero ? (

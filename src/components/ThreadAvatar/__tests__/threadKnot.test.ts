@@ -13,6 +13,8 @@ jest.mock('@react-native-async-storage/async-storage', () => {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   advanceThreadSoul,
+  advanceThreadMotion,
+  INITIAL_THREAD_MOTION,
   clampThreadAvatarConfig,
   DEFAULT_THREAD_AVATAR_CONFIG,
   GEOMETRY_PRESETS,
@@ -221,5 +223,45 @@ describe('weave and motion controls', () => {
     const idleDelta = (360 - idleSoul.irisPhase) % 360;
     const thinkingDelta = (360 - thinkingSoul.irisPhase) % 360;
     expect(thinkingDelta).toBeLessThanOrEqual(idleDelta + 0.05);
+  });
+});
+
+describe('Companion expressions', () => {
+  it('eases voice levels in and out, and ignores stale audio when idle', () => {
+    const loud = getThreadMotionTarget(
+      DEFAULT_THREAD_AVATAR_CONFIG,
+      'SPEAKING',
+      1.8,
+    );
+    const quiet = getThreadMotionTarget(
+      DEFAULT_THREAD_AVATAR_CONFIG,
+      'IDLE',
+      0.8,
+    );
+    expect(loud.voice).toBe(1);
+    expect(quiet.voice).toBe(0);
+    const voiced = advanceThreadMotion(INITIAL_THREAD_MOTION, 0.05, loud);
+    expect(voiced.voice).toBeGreaterThan(0.5);
+    expect(voiced.voice).toBeLessThan(1);
+    const resting = advanceThreadMotion(voiced, 0.05, quiet);
+    expect(resting.voice).toBeGreaterThan(0);
+    expect(resting.voice).toBeLessThan(voiced.voice);
+  });
+  it('holds a glance long enough to see and returns to eye contact', () => {
+    let s = advanceThreadSoul(
+      INITIAL_THREAD_SOUL,
+      0,
+      'IDLE',
+      1,
+      1,
+      'CURIOUS',
+      3,
+    );
+    for (let i = 0; i < 24; i++) s = advanceThreadSoul(s, 1 / 60, 'IDLE', 1, 0);
+    expect(s.headTilt).toBeGreaterThan(10);
+    expect(s.gazeX).toBeGreaterThan(0.15);
+    for (let i = 0; i < 80; i++) s = advanceThreadSoul(s, 1 / 60, 'IDLE', 1, 0);
+    expect(s.glanceRemaining).toBe(0);
+    expect(s.gazeX).toBeLessThan(0.1);
   });
 });

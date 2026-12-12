@@ -75,6 +75,7 @@ function useOptionalThreadAvatarConfig() {
  */
 export const MuseDotsOrbitalStage: React.FC<{
   avatarSize: number;
+  audioAmplitude?: number;
   aiState: ThreadAiState;
   hasAttention?: boolean;
   emoteSignal?: ThreadEmoteTrigger;
@@ -83,6 +84,7 @@ export const MuseDotsOrbitalStage: React.FC<{
   testID?: string;
 }> = ({
   avatarSize,
+  audioAmplitude,
   aiState,
   hasAttention = false,
   emoteSignal,
@@ -98,7 +100,7 @@ export const MuseDotsOrbitalStage: React.FC<{
 
   const spin = useSharedValue(0);
   const pulse = useSharedValue(1);
-  const shouldAnimate = useAnimationGate();
+  const shouldAnimate = useAnimationGate() && config?.motionSpeed !== 0;
 
   useEffect(() => {
     if (!shouldAnimate) {
@@ -217,6 +219,7 @@ export const MuseDotsOrbitalStage: React.FC<{
       </Animated.View>
       <ThreadAvatar
         size={avatarSize}
+        audioAmplitude={audioAmplitude}
         config={config}
         aiState={aiState}
         emoteSignal={emoteSignal}
