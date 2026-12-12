@@ -68,8 +68,7 @@ export const PalsScreen: React.FC = observer(() => {
   return (
     <ThreadPage
       title="Assistant modes"
-      eyebrow="Your library"
-      description="Give your Thread a different focus for each kind of work."
+      description="Choose instructions for this conversation."
       action={<PalHeaderRight />}
       scroll={false}
       style={styles.container}>
@@ -154,9 +153,7 @@ export const PalsScreen: React.FC = observer(() => {
               {filteredData.length}{' '}
               {filteredData.length === 1 ? 'mode' : 'modes'}
             </Text>
-            {hubNotice ? (
-              <Text variant="bodySmall">{hubNotice}</Text>
-            ) : null}
+            {hubNotice ? <Text variant="bodySmall">{hubNotice}</Text> : null}
           </View>
         }
         ListEmptyComponent={

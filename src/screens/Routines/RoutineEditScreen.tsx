@@ -433,8 +433,8 @@ export const RoutineEditScreen: React.FC = () => {
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
       <ThreadPage
         title={routineId ? 'Edit routine' : 'New routine'}
-        eyebrow="Workspace / Routines"
-        description="Every action is yours. Name the task, order its steps, then save your sequence.">
+        eyebrow="Projects / Routines"
+        description="Name the routine and arrange its steps.">
         <ThreadSection title="The task">
           <TextInput
             label="Routine name"

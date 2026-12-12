@@ -16,7 +16,7 @@ exports[`MessageContent — snapshot matrix baseline (variant x size x {default,
       [
         {
           "alignSelf": "flex-start",
-          "backgroundColor": "rgba(102, 80, 44, 0.02)",
+          "backgroundColor": "rgba(20, 86, 240, 0.02)",
           "borderRadius": 16,
           "maxWidth": "85%",
           "paddingHorizontal": 16,
@@ -60,7 +60,7 @@ exports[`MessageContent — snapshot matrix baseline (variant x size x {default,
       [
         {
           "alignSelf": "flex-start",
-          "backgroundColor": "rgba(102, 80, 44, 0.02)",
+          "backgroundColor": "rgba(20, 86, 240, 0.02)",
           "borderRadius": 16,
           "maxWidth": "85%",
           "paddingHorizontal": 16,
@@ -104,7 +104,7 @@ exports[`MessageContent — snapshot matrix baseline (variant x size x {default,
       [
         {
           "alignSelf": "center",
-          "backgroundColor": "rgba(102, 80, 44, 0.01)",
+          "backgroundColor": "rgba(20, 86, 240, 0.01)",
           "borderRadius": 16,
           "maxWidth": "85%",
           "paddingHorizontal": 16,
@@ -148,7 +148,7 @@ exports[`MessageContent — snapshot matrix baseline (variant x size x {default,
       [
         {
           "alignSelf": "center",
-          "backgroundColor": "rgba(102, 80, 44, 0.01)",
+          "backgroundColor": "rgba(20, 86, 240, 0.01)",
           "borderRadius": 16,
           "maxWidth": "85%",
           "paddingHorizontal": 16,
@@ -192,7 +192,7 @@ exports[`MessageContent — snapshot matrix baseline (variant x size x {default,
       [
         {
           "alignSelf": "flex-end",
-          "backgroundColor": "#F0E4CE",
+          "backgroundColor": "#E8EEFE",
           "borderRadius": 16,
           "maxWidth": "85%",
           "paddingHorizontal": 16,
@@ -236,7 +236,7 @@ exports[`MessageContent — snapshot matrix baseline (variant x size x {default,
       [
         {
           "alignSelf": "flex-end",
-          "backgroundColor": "#F0E4CE",
+          "backgroundColor": "#E8EEFE",
           "borderRadius": 16,
           "maxWidth": "85%",
           "paddingHorizontal": 16,
@@ -280,7 +280,7 @@ exports[`MessageContent — snapshot matrix non-Latin font-fallback canary (cana
       [
         {
           "alignSelf": "flex-end",
-          "backgroundColor": "#F0E4CE",
+          "backgroundColor": "#E8EEFE",
           "borderRadius": 16,
           "maxWidth": "85%",
           "paddingHorizontal": 16,

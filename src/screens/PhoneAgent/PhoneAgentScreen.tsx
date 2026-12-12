@@ -72,7 +72,7 @@ const PhoneAgentDisabledStub: React.FC = () => {
   const styles = createStyles(theme, insets);
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ThreadPage title="Phone agent" eyebrow="Workspace / Sideload edition">
+      <ThreadPage title="Phone agent" eyebrow="Sideload edition">
         <ThreadSection title="Phone agent not available">
           <View style={styles.stubBox}>
             <ThreadAvatar size={96} paused />
@@ -195,7 +195,7 @@ const PhoneAgentActiveScreen: React.FC = () => {
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <ThreadPage
         title="Phone agent"
-        eyebrow="Workspace / Sideload edition"
+        eyebrow="Sideload edition"
         description="Give your Thread a goal on this device. Review its requests and stop the run at any time.">
         <ThreadSection
           title={running ? 'Your Thread is working' : 'What needs doing?'}>

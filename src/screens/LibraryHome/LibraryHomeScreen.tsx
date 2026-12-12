@@ -133,21 +133,16 @@ export const LibraryHomeScreen: React.FC = observer(() => {
   const pendingCount = threadHubStore.activePendingActions.length;
 
   return (
-    <ThreadPage
-      testID="library-home"
-      eyebrow="Library"
-      title={cloudVisible ? 'Tools & Hub' : 'Tools'}
-      description={
-        cloudVisible
-          ? 'Local models, /skills, assistants, and cloud extensions in one calm deck.'
-          : 'On-device models, /skills, assistants, and private workspace tools.'
-      }>
-      {/* Consolidated 2-Column Bento Tool Grid */}
+    <ThreadPage testID="library-home" title="Library">
       <View style={styles.grid}>
         <WorkspaceLink
           title="Models"
           icon="cube-outline"
-          description="On-device GGUF engines and connected providers."
+          description={
+            cloudVisible
+              ? 'Choose a local model or a provider.'
+              : 'Choose an on-device model.'
+          }
           meta={`${modelStore.availableModels.length} ready`}
           testID={`library-link-${ROUTES.MODELS}`}
           onPress={() => navigation.navigate(ROUTES.MODELS)}
@@ -155,7 +150,7 @@ export const LibraryHomeScreen: React.FC = observer(() => {
         <WorkspaceLink
           title="Assistants"
           icon="creation"
-          description="Personal Threads with custom instructions & talents."
+          description="Choose how your assistant responds."
           meta={`${palStore.pals.length} saved`}
           testID={`library-link-${ROUTES.PALS}`}
           onPress={() => navigation.navigate(ROUTES.PALS)}
@@ -163,14 +158,14 @@ export const LibraryHomeScreen: React.FC = observer(() => {
         <WorkspaceLink
           title="Skills"
           icon="slash-forward"
-          description="Reusable /commands for instant structured briefs."
+          description="Insert saved instructions with a /command."
           testID={`library-link-${ROUTES.SKILLS}`}
           onPress={() => navigation.navigate(ROUTES.SKILLS)}
         />
         <WorkspaceLink
           title="Documents"
           icon="file-document-outline"
-          description="Private local PDFs and notes for grounded answers."
+          description="Ask questions about your files."
           testID={`library-link-${ROUTES.DOCUMENTS}`}
           onPress={() => navigation.navigate(ROUTES.DOCUMENTS)}
         />
@@ -194,8 +189,8 @@ export const LibraryHomeScreen: React.FC = observer(() => {
         /* Consolidated Tabbed Cloud, Hub & Always-On Assistant Deck */
         <ThreadSection
           index={1}
-          title="Cloud & Assistant Deck"
-          description="Browse Thread Hub, manage proactive wakes, or link your account.">
+          title="Connected services"
+          description="Browse shared tools, schedule check-ins or manage your account.">
           <SuprTabs
             value={activeDeckTab}
             onValueChange={val =>
@@ -862,7 +857,7 @@ export const LibraryHomeScreen: React.FC = observer(() => {
 });
 
 const styles = StyleSheet.create({
-  grid: {flexDirection: 'row', flexWrap: 'wrap', gap: 10},
+  grid: {gap: 0},
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

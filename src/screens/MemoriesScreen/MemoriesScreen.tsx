@@ -320,7 +320,6 @@ export const MemoriesScreen: React.FC<{
       <SafeAreaView style={styles.safeArea} edges={['bottom']}>
         <ThreadPage
           title="Memories"
-          eyebrow="Workspace"
           description="Loading the context you've saved…"
           scroll={false}>
           <ActivityIndicator
@@ -350,8 +349,7 @@ export const MemoriesScreen: React.FC<{
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
       <ThreadPage
         title="Memories"
-        eyebrow="Workspace"
-        description="The context that makes this Thread yours. Keep, correct, or remove anything the assistant remembers."
+        description="Review, edit or delete what your assistant remembers."
         scroll={false}
         action={
           !adding && editingId === null ? (

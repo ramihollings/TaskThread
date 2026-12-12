@@ -28,6 +28,7 @@ import {l10n, initLocale} from './src/locales';
 import {L10nContext} from './src/utils';
 import {ROUTES} from './src/utils/navigationConstants';
 import {AppNavigationShell} from './src/navigation/AppNavigationShell';
+import {ActivityScreen} from './src/screens/ThreadHome/ActivityScreen';
 import {ThreadHomeScreen} from './src/screens/ThreadHome';
 import {WorkspaceHomeScreen} from './src/screens/WorkspaceHome';
 import {LibraryHomeScreen} from './src/screens/LibraryHome';
@@ -259,6 +260,11 @@ const App = observer(() => {
                           <Drawer.Screen
                             name={ROUTES.THREAD}
                             component={ThreadHomeScreen}
+                            options={{headerShown: false}}
+                          />
+                          <Drawer.Screen
+                            name={ROUTES.ACTIVITY}
+                            component={ActivityScreen}
                             options={{headerShown: false}}
                           />
                           <Drawer.Screen

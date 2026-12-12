@@ -1,22 +1,22 @@
-import React, {useEffect, useState} from 'react';
+import React, {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {observer} from 'mobx-react';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import Animated from 'react-native-reanimated';
+import {WorkspaceLink} from '../../navigation/WorkspaceLink';
 
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {
   SuprButton,
   SuprCard,
   SuprChip,
-  SuprThemeToggle,
+  SuprInput,
   useSuprTheme,
 } from '../../components/SuprSurface';
 import {Sheet} from '../../components/Sheet';
 import {
   DotsConstellationCanvas,
-  MuseSignalDots,
+  MuseDotsOrbitalStage,
 } from '../../components/ThreadPresenceDock';
 import {
   ThreadCustomizationSheet,
@@ -26,7 +26,9 @@ import {
 import {chatSessionStore, modelStore} from '../../store';
 import {threadHubStore} from '../../store/ThreadHubStore';
 import {workspaceStore} from '../../store/WorkspaceStore';
-import {suprGentleLayout, suprSectionEntering} from '../../theme/transitions';
+import {deepLinkStore} from '../../store/DeepLinkStore';
+import {useMuseActivity} from './useMuseActivity';
+import {formatTaskDueDate} from '../../services/workspace/taskDates';
 import {ModelOrigin} from '../../utils/types';
 import {ROUTES} from '../../utils/navigationConstants';
 import {describeReadiness, recentConversations} from './homeState';
@@ -44,18 +46,9 @@ export const ThreadHomeScreen: React.FC = observer(() => {
   const [showAllDots, setShowAllDots] = useState(false);
   const [dotNotice, setDotNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    chatSessionStore
-      .loadSessionList()
-      .catch(() =>
-        setError(
-          'Conversation history could not be loaded. Try opening History again.',
-        ),
-      );
-    void threadHubStore.load();
-    void workspaceStore.load();
-  }, []);
-
+  const [draft, setDraft] = useState('');
+  const [dismissed, setDismissed] = useState<string[]>([]);
+  const {meetings, tasks, error: activityError} = useMuseActivity();
   const status = describeReadiness({
     loading: modelStore.isContextLoading,
     ready: !!modelStore.engine,
@@ -71,6 +64,10 @@ export const ThreadHomeScreen: React.FC = observer(() => {
       return;
     }
     chatSessionStore.resetActiveSession();
+    if (draft.trim()) {
+      deepLinkStore.setPendingMessage(draft.trim() + '\n\n', 'prepend');
+      setDraft('');
+    }
     navigation.navigate(ROUTES.CHAT);
   };
 
@@ -91,24 +88,34 @@ export const ThreadHomeScreen: React.FC = observer(() => {
     }
   };
 
+  const [saving, setSaving] = useState(false);
   const handleCaptureDot = async () => {
     const trimmed = dotDraft.trim();
-    if (!trimmed) {
+    if (!trimmed || saving) {
       return;
     }
-    const dot = await threadHubStore.captureThoughtDot(trimmed);
-    setDotDraft('');
-    if (dot.intent === 'commitment') {
-      await workspaceStore.addTask({
-        title: dot.text.slice(0, 200),
-      });
+    setSaving(true);
+    try {
+      const dot = await threadHubStore.captureThoughtDot(trimmed);
+      setDotDraft('');
+      if (dot.intent === 'commitment') {
+        await workspaceStore.addTask({
+          title: dot.text.slice(0, 200),
+        });
+        setDotNotice(
+          `Pinned commitment to Inbox · ${dot.tags.map(t => `#${t}`).join(' ')}`,
+        );
+      } else {
+        setDotNotice(
+          `Connected to ${dot.canvasPosition.cluster} (${dot.linkedDotIds.length} links)`,
+        );
+      }
+    } catch {
       setDotNotice(
-        `Pinned commitment to Inbox · ${dot.tags.map(t => `#${t}`).join(' ')}`,
+        'Could not finish saving. Check Dots and Inbox before retrying.',
       );
-    } else {
-      setDotNotice(
-        `Connected to ${dot.canvasPosition.cluster} (${dot.linkedDotIds.length} links)`,
-      );
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -116,137 +123,179 @@ export const ThreadHomeScreen: React.FC = observer(() => {
   const visibleDots = matchingDots.slice(0, showAllDots ? 10 : 3);
   const totalDots = threadHubStore.dots.length;
 
+  const next = tasks.find(task => task.dueAt !== null);
+  const recording = meetings.find(
+    m => !m.transcriptPath && (m.audioPaths.length || m.originalPath),
+  );
+  const suggestion = [
+    pendingApprovals
+      ? {
+          key: 'approval-' + threadHubStore.activePendingActions[0].id,
+          icon: 'shield-check-outline',
+          title: 'Review a request',
+          description: 'An action is waiting for your approval.',
+          onPress: () => navigation.navigate(ROUTES.ACTIVITY),
+        }
+      : null,
+    next
+      ? {
+          key: 'task-' + next.id + '-' + next.dueAt,
+          icon: 'calendar-outline',
+          title: next.title,
+          description:
+            'Due ' + formatTaskDueDate(next.dueAt) + ' · Review task',
+          onPress: () =>
+            navigation.navigate(ROUTES.PROJECTS, {taskId: next.id}),
+        }
+      : null,
+    recording
+      ? {
+          key: 'audio-' + recording.id,
+          icon: 'waveform',
+          title: recording.title,
+          description: 'Audio saved · Open to transcribe',
+          onPress: () =>
+            navigation.navigate(ROUTES.CAPTURE, {meetingId: recording.id}),
+        }
+      : null,
+    !modelStore.engine && !modelStore.isContextLoading
+      ? {
+          key: 'setup',
+          icon: 'cellphone',
+          title: 'Set up chat',
+          description: 'Choose a model to start getting replies.',
+          onPress: () => navigation.navigate(ROUTES.MODELS),
+        }
+      : null,
+  ].find(item => item && !dismissed.includes(item.key));
+
   return (
     <ThreadPage
       testID="thread-home"
-      eyebrow="Task Thread"
-      title="Your Thread"
+      title="Task Thread"
       action={
-        <View style={[styles.row, {gap: supr.spacing[2]}]}>
-          <SuprThemeToggle />
-          <SuprButton
-            testID="home-history"
-            variant="secondary"
-            size="sm"
-            shape="pill"
-            onPress={() => navigation.openDrawer()}
-            icon={<Icon name="history" size={15} color={supr.colors.brand} />}>
-            History
-          </SuprButton>
-        </View>
-      }>
-      {/* Compact Primary Launch Bar */}
-      <Animated.View
-        entering={suprSectionEntering(0)}
-        layout={suprGentleLayout}
-        style={[
-          styles.launchBar,
-          {
-            backgroundColor: supr.colors.surface,
-            borderColor: supr.colors.border,
-            borderRadius: supr.radii.extraRounded,
-            borderWidth: supr.borderWidth.thin,
-            padding: supr.spacing[3],
-            gap: supr.spacing[3],
-          },
-        ]}>
-        <View style={styles.presenceRow}>
+        <View style={styles.row}>
           <Pressable
-            testID="home-presence-customize"
+            testID="home-history"
             accessibilityRole="button"
-            accessibilityLabel="Personalize your Thread avatar"
-            onPress={() => setCustomizing(true)}
-            style={({pressed}) => [
-              styles.presencePill,
-              {
-                borderColor: pressed ? supr.colors.brand : supr.colors.border,
-                backgroundColor: supr.colors.surfaceRaised,
-                borderRadius: supr.radii.circular,
-                borderWidth: supr.borderWidth.thin,
-                paddingHorizontal: supr.spacing[3],
-                paddingVertical: supr.spacing[1],
-                gap: supr.spacing[2],
-              },
-            ]}>
-            <MuseSignalDots
-              aiState={aiState}
-              hasAttention={pendingApprovals > 0}
+            accessibilityLabel="History"
+            style={styles.iconButton}
+            onPress={() => navigation.openDrawer()}>
+            <Icon name="history" size={23} color={supr.colors.text} />
+          </Pressable>
+          <Pressable
+            testID="home-settings"
+            accessibilityRole="button"
+            accessibilityLabel="Settings"
+            style={styles.iconButton}
+            onPress={() => navigation.navigate(ROUTES.SETTINGS)}>
+            <Icon
+              name="account-circle-outline"
+              size={25}
+              color={supr.colors.text}
             />
-            <View
-              style={[
-                styles.statusDot,
-                {
-                  backgroundColor: modelStore.engine
-                    ? supr.colors.success
-                    : supr.colors.brand,
-                },
-              ]}
-            />
-            <Text
-              numberOfLines={1}
-              style={{
-                flexShrink: 1,
-                color: supr.colors.text,
-                fontSize: supr.typography.sizes.xs.fontSize,
-                lineHeight: supr.typography.sizes.xs.lineHeight,
-                fontWeight: supr.typography.weights.semibold,
-              }}>
-              {status.title}
-            </Text>
-            <Icon name="tune-variant" size={13} color={supr.colors.brand} />
           </Pressable>
         </View>
-
-        <View style={[styles.actionsRow, {gap: supr.spacing[2]}]}>
-          <SuprButton
-            testID="home-new-chat"
-            variant="primary"
-            size="sm"
-            shape="pill"
-            disabled={isPreparing}
-            onPress={openChat}
-            icon={
-              <Icon
-                name="plus"
-                size={16}
-                color={supr.colors.brandForeground}
-              />
-            }>
-            New chat
-          </SuprButton>
-          <SuprButton
+      }>
+      <View style={styles.hero}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Personalize your Thread avatar"
+          testID="home-presence-customize"
+          onPress={() => setCustomizing(true)}>
+          <MuseDotsOrbitalStage
+            avatarSize={108}
+            aiState={aiState}
+            hasAttention={pendingApprovals > 0}
+          />
+        </Pressable>
+        <Text
+          accessibilityRole="header"
+          style={{
+            color: supr.colors.text,
+            fontSize: supr.typography.sizes['2xl'].fontSize,
+            fontWeight: supr.typography.weights.semibold,
+            textAlign: 'center',
+          }}>
+          What’s on your mind?
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint="Choose a model"
+          style={styles.readiness}
+          onPress={() => navigation.navigate(ROUTES.MODELS)}>
+          <Text style={{color: supr.colors.textMuted, textAlign: 'center'}}>
+            {status.title}
+            {modelStore.engine &&
+            !modelStore.isContextLoading &&
+            modelStore.activeModel?.name
+              ? ' · ' + modelStore.activeModel.name
+              : ''}
+          </Text>
+        </Pressable>
+      </View>
+      <SuprCard style={{gap: supr.spacing[2]}}>
+        <SuprInput
+          testID="home-draft"
+          value={draft}
+          onChangeText={setDraft}
+          multiline
+          accessibilityLabel="Chat draft"
+          placeholder="Ask a question or start an idea…"
+          inputStyle={styles.input}
+        />
+        <View style={styles.actionsRow}>
+          <Pressable
             testID="home-capture"
-            variant="secondary"
-            size="sm"
-            shape="pill"
+            accessibilityLabel="Voice capture"
+            accessibilityRole="button"
             onPress={() => navigation.navigate(ROUTES.CAPTURE)}
-            icon={
-              <Icon
-                name="microphone-outline"
-                size={16}
-                color={supr.colors.brand}
-              />
-            }>
-            Voice
-          </SuprButton>
+            style={styles.iconButton}>
+            <Icon
+              name="microphone-outline"
+              size={23}
+              color={supr.colors.text}
+            />
+          </Pressable>
           <SuprButton
             testID="home-connected-dots"
-            variant="outline"
+            variant="ghost"
             size="sm"
-            shape="pill"
-            onPress={() => setDotsSheetVisible(true)}
-            icon={
-              <Icon
-                name="hubspot"
-                size={15}
-                color={supr.colors.brand}
-              />
-            }>
-            {totalDots > 0 ? `Connected Dots (${totalDots})` : 'Connected Dots'}
+            onPress={() => setDotsSheetVisible(true)}>
+            {totalDots ? 'Dots (' + totalDots + ')' : 'Dots'}
+          </SuprButton>
+          <View style={styles.spacer} />
+          <SuprButton
+            testID="home-new-chat"
+            disabled={isPreparing}
+            onPress={openChat}>
+            {draft.trim() ? 'Continue in chat' : 'New chat'}
           </SuprButton>
         </View>
-      </Animated.View>
-
+      </SuprCard>
+      {suggestion ? (
+        <View style={styles.row}>
+          <View style={styles.spacer}>
+            <WorkspaceLink
+              testID="home-suggestion"
+              title={suggestion.title}
+              description={suggestion.description}
+              icon={suggestion.icon}
+              onPress={suggestion.onPress}
+            />
+          </View>
+          <Pressable
+            testID="dismiss-suggestion"
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss suggestion"
+            onPress={() =>
+              setDismissed(previous => [...previous, suggestion.key])
+            }
+            style={styles.iconButton}>
+            <Icon name="close" size={18} color={supr.colors.textMuted} />
+          </Pressable>
+        </View>
+      ) : null}
       {isPreparing ? (
         <Text
           testID="home-chat-preparing"
@@ -261,7 +310,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
         </Text>
       ) : null}
 
-      {error ? (
+      {error || activityError ? (
         <Text
           accessibilityRole="alert"
           style={{
@@ -269,95 +318,27 @@ export const ThreadHomeScreen: React.FC = observer(() => {
             fontSize: supr.typography.sizes.sm.fontSize,
             lineHeight: supr.typography.sizes.sm.lineHeight,
           }}>
-          {error}
+          {error || activityError}
         </Text>
       ) : null}
 
-      {/* Primary Content: Recent Conversations Directly Below Launch Bar */}
-      <ThreadSection
-        index={1}
-        title="Recent threads"
-        trailing={
-          <SuprButton
-            variant="ghost"
-            size="sm"
-            onPress={() => navigation.openDrawer()}>
-            All history
-          </SuprButton>
-        }>
-        {recent.length ? (
-          <View style={{gap: supr.spacing[1]}}>
-            {recent.map(session => (
-              <Pressable
-                key={session.id}
-                testID={`home-conversation-${session.id}`}
-                accessibilityRole="button"
-                accessibilityLabel={`Continue ${session.title}`}
-                disabled={isPreparing}
-                accessibilityState={{disabled: isPreparing, busy: isPreparing}}
-                onPress={() => {
-                  void openConversation(session.id);
-                }}
-                style={({pressed}) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: supr.spacing[3],
-                  paddingVertical: supr.spacing[2],
-                  paddingHorizontal: supr.spacing[2],
-                  borderRadius: supr.radii.rounded,
-                  backgroundColor: pressed
-                    ? supr.colors.surfaceRaised
-                    : 'transparent',
-                  opacity: isPreparing ? 0.5 : 1,
-                })}>
-                <View
-                  style={{
-                    width: supr.spacing[8],
-                    height: supr.spacing[8],
-                    borderRadius: supr.radii.rounded,
-                    backgroundColor: supr.colors.surfaceRaised,
-                    borderColor: supr.colors.border,
-                    borderWidth: supr.borderWidth.thin,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}>
-                  <Icon
-                    name={session.pinned ? 'pin-outline' : 'chat-outline'}
-                    size={16}
-                    color={supr.colors.brand}
-                  />
-                </View>
-                <Text
-                  numberOfLines={1}
-                  style={{
-                    flex: 1,
-                    color: supr.colors.text,
-                    fontSize: supr.typography.sizes.sm.fontSize,
-                    lineHeight: supr.typography.sizes.sm.lineHeight,
-                    fontWeight: supr.typography.weights.medium,
-                  }}>
-                  {session.title}
-                </Text>
-                <Icon
-                  name="chevron-right"
-                  size={16}
-                  color={supr.colors.textMuted}
-                />
-              </Pressable>
-            ))}
-          </View>
-        ) : (
-          <Text
-            style={{
-              color: supr.colors.textMuted,
-              fontSize: supr.typography.sizes.sm.fontSize,
-              lineHeight: supr.typography.sizes.sm.lineHeight,
-            }}>
-            Your next conversation will be waiting here when you return.
-          </Text>
-        )}
-      </ThreadSection>
-
+      {recent.length ? (
+        <ThreadSection title="Continue">
+          {recent.map(session => (
+            <WorkspaceLink
+              key={session.id}
+              testID={'home-conversation-' + session.id}
+              title={session.title}
+              icon={session.pinned ? 'pin-outline' : 'chat-outline'}
+              disabled={isPreparing}
+              description={new Date(session.date).toLocaleDateString()}
+              onPress={() => {
+                void openConversation(session.id);
+              }}
+            />
+          ))}
+        </ThreadSection>
+      ) : null}
       {/* Connected Dots Bottom Sheet */}
       <Sheet
         isVisible={dotsSheetVisible}
@@ -378,8 +359,8 @@ export const ThreadHomeScreen: React.FC = observer(() => {
                   fontSize: supr.typography.sizes.sm.fontSize,
                   lineHeight: supr.typography.sizes.sm.lineHeight,
                 }}>
-                Drop a quick thought, #tag, or @person task — auto-linked on
-                your constellation.
+                Use a #tag to group thoughts. Commitments also become tasks in
+                your Inbox.
               </Text>
               {activeTagFilter ? (
                 <SuprChip selected onPress={() => setActiveTagFilter('')}>
@@ -405,6 +386,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
                 accessibilityLabel="Drop a thought, #tag, or @task"
                 placeholder="Drop a thought, #tag, or @task…"
                 placeholderTextColor={supr.colors.textMuted}
+                editable={!saving}
                 value={dotDraft}
                 onChangeText={setDotDraft}
                 onSubmitEditing={() => {
@@ -412,7 +394,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
                 }}
                 style={{
                   flex: 1,
-                  height: supr.spacing[10],
+                  minHeight: 44,
                   paddingHorizontal: supr.spacing[3],
                   borderRadius: supr.radii.rounded,
                   borderWidth: supr.borderWidth.thin,
@@ -426,7 +408,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
                 testID="home-dot-capture"
                 variant="primary"
                 size="md"
-                disabled={!dotDraft.trim()}
+                disabled={saving || !dotDraft.trim()}
                 onPress={() => {
                   void handleCaptureDot();
                 }}>
@@ -523,22 +505,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  launchBar: {
-    overflow: 'hidden',
+  hero: {alignItems: 'center', gap: 4},
+  readiness: {minHeight: 44, justifyContent: 'center'},
+  input: {
+    borderWidth: 0,
+    backgroundColor: 'transparent',
+    paddingHorizontal: 0,
+    minHeight: 60,
+    maxHeight: 160,
+    textAlignVertical: 'top',
   },
-  presenceRow: {
-    flexDirection: 'row',
+  spacer: {flex: 1},
+  iconButton: {
+    minHeight: 48,
+    minWidth: 48,
     alignItems: 'center',
-  },
-  presencePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    maxWidth: '100%',
-  },
-  statusDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 9999,
+    justifyContent: 'center',
   },
   actionsRow: {
     flexDirection: 'row',

@@ -39,6 +39,7 @@ const EXPECTED_SECTIONS = [
   'downloadBanner',
   'patternsScreen',
   'proPaywall',
+  'accessibility',
 ];
 
 const ALL_LANGUAGES: AvailableLanguage[] = [

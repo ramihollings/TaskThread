@@ -4,7 +4,7 @@ import type {StyleProp, ViewStyle} from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import {useTheme} from '../../hooks';
-import {SuprLightSweepSvg, useSuprTheme} from '../SuprSurface';
+import {useSuprTheme} from '../SuprSurface';
 import {
   suprGentleLayout,
   suprPageLightEntering,
@@ -22,14 +22,6 @@ type ThreadPageProps = {
   testID?: string;
 };
 
-/**
- * Task Thread Workspace Page (`ThreadPage`)
- *
- * Uses canonical Task Thread tokens (`src/theme/tokens/colors.ts` via `useSuprTheme()`):
- * - Obsidian `#0A0C10` + champagne `#FFE5B4` in dark mode
- * - Warm neutral `#FAF8F4` + bronze `#66502C` in light mode
- * - Preserves 4pt spacing grid, hairline borders, and light-bloom entrance physics.
- */
 export const ThreadPage: React.FC<ThreadPageProps> = ({
   title,
   eyebrow,
@@ -46,12 +38,7 @@ export const ThreadPage: React.FC<ThreadPageProps> = ({
   const heading = (
     <Animated.View
       entering={suprPageLightEntering}
-      style={[
-        styles.heading,
-        !scroll && styles.listHeading,
-        {borderBottomColor: supr.colors.border},
-      ]}>
-      <SuprLightSweepSvg height={88} triggerKey={`${title}-${supr.mode}`} />
+      style={[styles.heading, !scroll && styles.listHeading]}>
       <View style={styles.headingCopy}>
         {eyebrow ? (
           <View style={styles.eyebrowRow}>
@@ -80,7 +67,6 @@ export const ThreadPage: React.FC<ThreadPageProps> = ({
         </Text>
         {description ? (
           <Text
-            numberOfLines={2}
             style={{
               color: supr.colors.textMuted,
               fontSize: supr.typography.sizes.sm.fontSize,
@@ -151,16 +137,7 @@ export const ThreadSection: React.FC<{
     <Animated.View
       entering={suprSectionEntering(index)}
       layout={suprGentleLayout}
-      style={[
-        styles.section,
-        {
-          backgroundColor: supr.colors.surface,
-          borderColor: supr.colors.border,
-          borderRadius: supr.radii.extraRounded, // 16px Supr UI Card radius
-          borderWidth: supr.borderWidth.thin, // 1px hairline
-        },
-        style,
-      ]}>
+      style={[styles.section, style]}>
       {title || description || trailing ? (
         <View style={styles.sectionHeading}>
           <View style={styles.sectionHeadingCopy}>
@@ -200,11 +177,11 @@ const styles = StyleSheet.create({
   scrollContent: {flexGrow: 1, paddingBottom: 32},
   inner: {
     width: '100%',
-    maxWidth: 1120,
+    maxWidth: 880,
     alignSelf: 'center',
     paddingHorizontal: 16,
   },
-  listInner: {flex: 1, width: '100%', maxWidth: 1120, alignSelf: 'center'},
+  listInner: {flex: 1, width: '100%', maxWidth: 880, alignSelf: 'center'},
   listHeadingViewport: {flexGrow: 0, flexShrink: 1, maxHeight: '42%'},
   listHeadingContent: {flexGrow: 1},
   listBody: {flex: 1, minHeight: 48},
@@ -215,8 +192,8 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 14,
     paddingHorizontal: 4,
-    marginBottom: 12,
-    borderBottomWidth: 1,
+    marginBottom: 4,
+
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
@@ -226,9 +203,10 @@ const styles = StyleSheet.create({
   headingAction: {flexShrink: 1},
   eyebrowRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
   filament: {width: 16, height: 2, borderRadius: 9999},
-  content: {gap: 12},
+  content: {gap: 16},
   section: {
-    padding: 16,
+    paddingHorizontal: 4,
+    paddingVertical: 8,
     gap: 12,
   },
   sectionHeading: {

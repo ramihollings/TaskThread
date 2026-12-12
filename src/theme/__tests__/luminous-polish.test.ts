@@ -79,7 +79,7 @@ describe('warm light tokens', () => {
   it('pins the coordinated light palette', () => {
     expect(lightColors.background).toBe('#FAF8F4');
     expect(lightColors.surface).toBe('#FFFDFA');
-    expect(lightColors.primary).toBe('#66502C');
+    expect(lightColors.primary).toBe('#1456F0');
     expect(lightColors.onBackground).toBe('#1B2028');
     expect(lightColors.onSurface).toBe('#262B33');
     expect(lightColors.text).toBe('#1B2028');

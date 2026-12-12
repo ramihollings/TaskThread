@@ -73,6 +73,7 @@ export const ChatWorkspaceControls = observer(() => {
           disabled={busy}
           onPress={() => setPanel('context')}>
           {project?.name ?? 'Context'}
+          {ids.length ? ' · ' + ids.length : ''}
         </Button>
         <Button
           compact
@@ -95,8 +96,8 @@ export const ChatWorkspaceControls = observer(() => {
           <ScrollView contentContainerStyle={styles.content}>
             <Text variant="headlineMedium">
               {panel === 'skills'
-                ? 'A little help to begin'
-                : 'Give this thread context'}
+                ? 'Start with a skill'
+                : 'Conversation context'}
             </Text>
             {error ? (
               <Text style={{color: theme.colors.error}}>{error}</Text>
@@ -182,6 +183,9 @@ export const ChatWorkspaceControls = observer(() => {
                     Create a reusable brief for writing, planning or reviewing.
                   </Text>
                 ) : null}
+                <Button onPress={() => navigate(ROUTES.PATTERNS)}>
+                  Browse patterns
+                </Button>
                 <Button onPress={() => navigate(ROUTES.SKILLS)}>
                   Create or import skills
                 </Button>

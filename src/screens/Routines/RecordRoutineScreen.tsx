@@ -163,7 +163,7 @@ export const RecordRoutineScreen: React.FC = () => {
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
       <ThreadPage
         title="Record a routine"
-        eyebrow="Workspace / Routines"
+        eyebrow="Projects / Routines"
         description={
           phase === 'idle'
             ? 'Show your Thread a task, then review every captured action.'

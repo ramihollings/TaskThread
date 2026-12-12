@@ -24,8 +24,8 @@ import {withOpacity, stateLayerOpacity} from '../../utils/colorUtils';
 
 import {TokenColors} from './types';
 
-// Light uses warm neutral surfaces and bronze accents for readable contrast.
-const LIGHT_PRIMARY = '#66502C';
+// Light uses warm neutral surfaces and cobalt accents for readable contrast.
+const LIGHT_PRIMARY = '#1456F0';
 const LIGHT_SECONDARY = '#74592C';
 const LIGHT_TERTIARY = '#7880FF';
 const LIGHT_ERROR = '#C93312';
@@ -39,7 +39,7 @@ export const lightColors: TokenColors = {
   // MD3 base palette (light)
   primary: LIGHT_PRIMARY,
   onPrimary: '#FFFFFF',
-  primaryContainer: '#F0E4CE',
+  primaryContainer: '#E8EEFE',
   onPrimaryContainer: '#2D2F33',
   secondary: LIGHT_SECONDARY,
   onSecondary: '#FFFFFF',
@@ -137,9 +137,9 @@ export const lightColors: TokenColors = {
   bgStatusIdle: '#7C8490',
 
   // Buttons
-  btnPrimaryBg: '#F2EBDD',
-  btnPrimaryBorder: '#D1C1A4',
-  btnPrimaryText: '#594321',
+  btnPrimaryBg: '#E8EEFE',
+  btnPrimaryBorder: '#A1BBF9',
+  btnPrimaryText: '#1045C0',
   btnReadyBg: '#ecfdf5',
   btnReadyBorder: '#bbf7d0',
   btnReadyText: '#047857',
@@ -175,7 +175,7 @@ export const lightColors: TokenColors = {
 // translucent dark from the spec, primary text is soft alabaster and
 // secondary text muted slate, and hairline borders use the spec's white
 // 10% value. Light bindings below are untouched.
-const DARK_PRIMARY = '#FFE5B4';
+const DARK_PRIMARY = '#A1BBF9';
 const DARK_SECONDARY = '#DBC49E';
 const DARK_TERTIARY = '#80E6E4';
 const DARK_ERROR = '#FF653F';
@@ -186,11 +186,11 @@ const DARK_ON_SURFACE = '#F4F4F6';
 const DARK_INVERSE_ON_SURFACE = '#333333';
 
 export const darkColors: TokenColors = {
-  // MD3 bindings share the Thread champagne/obsidian hierarchy.
+  // MD3 bindings share the Thread cobalt/obsidian hierarchy.
   primary: DARK_PRIMARY,
-  onPrimary: '#33291B',
-  primaryContainer: '#3A3023',
-  onPrimaryContainer: '#FFECCD',
+  onPrimary: '#041130',
+  primaryContainer: '#082260',
+  onPrimaryContainer: '#E8EEFE',
   secondary: DARK_SECONDARY,
   onSecondary: '#30281B',
   secondaryContainer: '#424242',
@@ -288,9 +288,9 @@ export const darkColors: TokenColors = {
   bgStatusIdle: '#717B8A',
 
   // Buttons
-  btnPrimaryBg: '#29251F',
-  btnPrimaryBorder: '#65553B',
-  btnPrimaryText: '#FFE5B4',
+  btnPrimaryBg: '#041130',
+  btnPrimaryBorder: '#4378F3',
+  btnPrimaryText: '#729AF6',
   btnReadyBg: '#052e16',
   btnReadyBorder: '#166534',
   btnReadyText: '#6ee7b7',

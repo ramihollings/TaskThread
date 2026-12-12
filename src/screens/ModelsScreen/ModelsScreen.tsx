@@ -395,8 +395,7 @@ export const ModelsScreen: React.FC = observer(() => {
   return (
     <ThreadPage
       title="Models"
-      eyebrow="Your library"
-      description="Choose what powers your Thread. Keep local models ready, or connect your own provider."
+      description="Choose a model for chat."
       action={<ModelsHeaderRight />}
       scroll={false}
       style={styles.container}

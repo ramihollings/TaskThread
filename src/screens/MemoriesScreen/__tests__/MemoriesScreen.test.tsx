@@ -41,7 +41,9 @@ describe('MemoriesScreen', () => {
     await waitFor(() => {
       expect(getByText('No memories yet')).toBeTruthy();
     });
-    expect(getByText(/Keep, correct, or remove anything/i)).toBeTruthy();
+    expect(
+      getByText(/Review, edit or delete what your assistant remembers/i),
+    ).toBeTruthy();
   });
 
   it('adds a memory from the add form and shows it in the list', async () => {

@@ -1,11 +1,6 @@
 import React from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated';
 import {useSuprTheme} from '../components/SuprSurface';
 
 export const WorkspaceLink: React.FC<{
@@ -16,108 +11,58 @@ export const WorkspaceLink: React.FC<{
   label?: string;
   meta?: string;
   testID?: string;
-}> = ({title, description, icon, onPress, meta, testID}) => {
-  const supr = useSuprTheme();
-  const scale = useSharedValue(1);
-
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [{scale: scale.value}],
-  }));
-
+  disabled?: boolean;
+}> = ({title, description, icon, onPress, meta, testID, disabled = false}) => {
+  const {colors, typography, spacing} = useSuprTheme();
   return (
-    <Animated.View style={[styles.host, animStyle]}>
-      <Pressable
-        testID={testID}
-        accessibilityRole="button"
-        accessibilityLabel={title}
-        accessibilityHint={description}
-        onPressIn={() => {
-          scale.value = withSpring(0.98, supr.motion.springSnappy);
-        }}
-        onPressOut={() => {
-          scale.value = withSpring(1, supr.motion.springSnappy);
-        }}
-        onPress={onPress}
-        style={({pressed}) => ({
-          padding: supr.spacing[3],
-          gap: supr.spacing[2],
-          backgroundColor: pressed
-            ? supr.colors.surfaceRaised
-            : supr.colors.surface,
-          borderColor: pressed ? supr.colors.brand : supr.colors.border,
-          borderWidth: supr.borderWidth.thin,
-          borderRadius: supr.radii.extraRounded,
-        })}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: supr.spacing[2],
-          }}>
-          <View
-            style={{
-              width: supr.spacing[8],
-              height: supr.spacing[8],
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: supr.colors.surfaceRaised,
-              borderColor: supr.colors.border,
-              borderWidth: supr.borderWidth.thin,
-              borderRadius: supr.radii.rounded,
-            }}>
-            <Icon name={icon} size={18} color={supr.colors.brand} />
-          </View>
-          {meta ? (
-            <Text
-              numberOfLines={1}
-              style={{
-                flex: 1,
-                color: supr.colors.textMuted,
-                fontSize: supr.typography.sizes.xs.fontSize,
-                lineHeight: supr.typography.sizes.xs.lineHeight,
-                textAlign: 'right',
-              }}>
-              {meta}
-            </Text>
-          ) : (
-            <Icon
-              name="chevron-right"
-              size={16}
-              color={supr.colors.textMuted}
-            />
-          )}
-        </View>
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityHint={[description, meta].filter(Boolean).join('. ')}
+      accessibilityState={{disabled}}
+      disabled={disabled}
+      onPress={onPress}
+      style={({pressed}) => [
+        styles.row,
+        {
+          backgroundColor: pressed ? colors.surfaceRaised : 'transparent',
+          opacity: disabled ? 0.5 : 1,
+          borderBottomColor: colors.border,
+          gap: spacing[3],
+          paddingVertical: spacing[3],
+        },
+      ]}>
+      <Icon name={icon} size={21} color={colors.brand} />
+      <View style={styles.copy}>
         <Text
-          accessibilityRole="header"
-          numberOfLines={1}
+          numberOfLines={2}
           style={{
-            color: supr.colors.text,
-            fontSize: supr.typography.sizes.base.fontSize,
-            lineHeight: supr.typography.sizes.base.lineHeight,
-            fontWeight: supr.typography.weights.semibold,
+            color: colors.text,
+            fontSize: typography.sizes.base.fontSize,
+            fontWeight: typography.weights.semibold,
           }}>
           {title}
         </Text>
         <Text
-          numberOfLines={2}
           style={{
-            color: supr.colors.textMuted,
-            fontSize: supr.typography.sizes.xs.fontSize,
-            lineHeight: supr.typography.sizes.xs.lineHeight,
+            color: colors.textMuted,
+            fontSize: typography.sizes.sm.fontSize,
           }}>
-          {description}
+          {[description, meta].filter(Boolean).join(' · ')}
         </Text>
-      </Pressable>
-    </Animated.View>
+      </View>
+      <Icon name="chevron-right" size={18} color={colors.textMuted} />
+    </Pressable>
   );
 };
-
 const styles = StyleSheet.create({
-  host: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 156,
-    minWidth: 148,
+  row: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 56,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  copy: {flex: 1, gap: 3},
 });

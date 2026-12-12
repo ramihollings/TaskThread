@@ -6,18 +6,18 @@ import {
 describe('workspace navigation', () => {
   it.each([
     ['Chat', 'Thread'],
-    ['Capture', 'Capture'],
+    ['Capture', 'Activity'],
     ['RoutineEdit', 'Workspace'],
     ['RecordRoutine', 'Workspace'],
     ['AutomationDisclosure', 'Workspace'],
     ['PhoneAgent', 'Workspace'],
     ['Memories', 'Workspace'],
-    ['Pals (experimental)', 'Library'],
-    ['Models', 'Library'],
-    ['Benchmark', 'Library'],
-    ['Knowledge Base', 'Settings'],
-    ['App Info', 'Settings'],
-    ['Dev Tools', 'Settings'],
+    ['Pals (experimental)', 'Thread'],
+    ['Models', 'Thread'],
+    ['Benchmark', 'Thread'],
+    ['Knowledge Base', 'Thread'],
+    ['App Info', 'Thread'],
+    ['Dev Tools', 'Thread'],
   ])('keeps %s inside the %s destination', (route, expected) => {
     expect(getDestinationForRoute(route)).toBe(expected);
   });

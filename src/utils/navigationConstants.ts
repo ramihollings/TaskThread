@@ -2,6 +2,7 @@
 export const ROUTES = {
   // Personal workspace destinations; existing feature routes remain stable.
   THREAD: 'Thread',
+  ACTIVITY: 'Activity',
   CAPTURE: 'Capture',
   WORKSPACE: 'Workspace',
   LIBRARY: 'Library',

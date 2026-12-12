@@ -43,7 +43,9 @@ import {
 } from '../../services/workspace/types';
 
 export interface ProjectsScreenProps {
-  route?: {params?: {projectId?: string | null; taskId?: string}};
+  route?: {
+    params?: {projectId?: string | null; taskId?: string; all?: boolean};
+  };
   onOpenResource?: (resource: WorkspaceResource) => void | Promise<void>;
   store?: WorkspaceStore;
 }
@@ -160,11 +162,16 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
       threadHubStore.load().catch(() => {});
     }, [store]);
     useEffect(() => {
-      if (route?.params?.projectId !== undefined) {
+      if (route?.params?.all) {
+        setShowAll(true);
+        setSelection(null);
+        setFilter('open');
+        setQuery('');
+      } else if (route?.params?.projectId !== undefined) {
         setSelection(route.params.projectId);
         setShowAll(false);
       }
-    }, [route?.params?.projectId]);
+    }, [route?.params]);
     useEffect(() => {
       if (!store.loaded || !route?.params?.taskId) {
         return;
@@ -181,7 +188,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
           status: task.status,
         });
       }
-    }, [route?.params?.taskId, store, store.loaded]);
+    }, [route?.params, store, store.loaded]);
     useEffect(() => {
       setTaskLimit(40);
     }, [selection, showAll, filter, query]);
@@ -349,8 +356,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
           style={[styles.root, {backgroundColor: supr.colors.background}]}>
           <ThreadPage
             title="Projects"
-            eyebrow="WORKSPACE"
-            description="A place for ideas to become finished work.">
+            description="Organize tasks and related conversations.">
             {store.error ? (
               <ThreadSection title="Projects need attention">
                 <Text
@@ -395,8 +401,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
             selected?.name ??
             (showAll ? 'Projects' : selection ? 'Project unavailable' : 'Inbox')
           }
-          eyebrow="WORKSPACE"
-          description={selected ? undefined : undefined}
+
           action={
             selected ? (
               <View style={styles.row}>

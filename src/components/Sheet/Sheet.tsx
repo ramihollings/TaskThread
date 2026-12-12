@@ -14,7 +14,7 @@ import {styles} from './styles';
 import BottomSheetKeyboardAwareScrollView from './BottomSheetAwareScrollview';
 import {CustomBackdrop} from './CustomBackdrop';
 import {Actions} from './Actions';
-import {ThreadAvatar} from '../ThreadAvatar';
+
 import {SheetHandle} from './SheetHandle';
 
 export interface SheetProps extends Partial<BottomSheetModalProps> {
@@ -96,7 +96,7 @@ export const Sheet = forwardRef(
         backgroundStyle={[
           styles.background,
           {
-            backgroundColor: supr.colors.surface,
+            backgroundColor: supr.colors.background,
             borderColor: supr.colors.border,
           },
         ]}
@@ -109,7 +109,6 @@ export const Sheet = forwardRef(
         <View style={styles.header}>
           {title ? (
             <View style={styles.identity}>
-              <ThreadAvatar size={28} paused />
               <Text
                 accessibilityRole="header"
                 style={[
@@ -131,8 +130,6 @@ export const Sheet = forwardRef(
                 styles.closeBtn,
                 {
                   backgroundColor: supr.colors.surfaceRaised,
-                  borderWidth: supr.borderWidth.thin,
-                  borderColor: supr.colors.border,
                 },
               ]}
               onPress={onDismiss}

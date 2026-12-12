@@ -1,11 +1,9 @@
 import {ROUTES} from '../utils/navigationConstants';
 
 export const PRIMARY_DESTINATIONS = [
-  {route: ROUTES.THREAD, label: 'Thread', icon: 'creation'},
-  {route: ROUTES.CAPTURE, label: 'Capture', icon: 'microphone-outline'},
-  {route: ROUTES.WORKSPACE, label: 'Workspace', icon: 'view-dashboard-outline'},
-  {route: ROUTES.LIBRARY, label: 'Library', icon: 'bookshelf'},
-  {route: ROUTES.SETTINGS, label: 'Settings', icon: 'tune-variant'},
+  {route: ROUTES.THREAD, label: 'Home', icon: 'home-outline'},
+  {route: ROUTES.ACTIVITY, label: 'Activity', icon: 'history'},
+  {route: ROUTES.WORKSPACE, label: 'Projects', icon: 'folder-outline'},
 ] as const;
 
 export type PrimaryDestination = (typeof PRIMARY_DESTINATIONS)[number]['route'];
@@ -19,9 +17,10 @@ export type WorkspaceDestination = {
 
 export function getDestinationForRoute(route: string): PrimaryDestination {
   switch (route) {
+    case ROUTES.ACTIVITY:
     case ROUTES.CAPTURE:
     case ROUTES.VOICE_CONVERSATION:
-      return ROUTES.CAPTURE;
+      return ROUTES.ACTIVITY;
     case ROUTES.WORKSPACE:
     case ROUTES.PROJECTS:
     case ROUTES.PATTERNS:
@@ -40,12 +39,12 @@ export function getDestinationForRoute(route: string): PrimaryDestination {
     case ROUTES.PALS:
     case ROUTES.BENCHMARK:
     case ROUTES.BENCHMARK_RUNNER:
-      return ROUTES.LIBRARY;
+      return ROUTES.THREAD;
     case ROUTES.SETTINGS:
     case ROUTES.APP_INFO:
     case ROUTES.KNOWLEDGE_BASE:
     case ROUTES.DEV_TOOLS:
-      return ROUTES.SETTINGS;
+      return ROUTES.THREAD;
     default:
       return ROUTES.THREAD;
   }

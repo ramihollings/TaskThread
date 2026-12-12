@@ -35,8 +35,8 @@ describe('persistent workspace navigation', () => {
     expect(
       view.getByTestId('destination-Thread').props.accessibilityState.selected,
     ).toBe(false);
-    fireEvent.press(view.getByTestId('destination-Capture'));
-    expect(navigate).toHaveBeenCalledWith('Capture');
+    fireEvent.press(view.getByTestId('destination-Activity'));
+    expect(navigate).toHaveBeenCalledWith('Activity');
   });
 
   it('dismisses the keyboard when changing destinations', () => {
@@ -47,9 +47,9 @@ describe('persistent workspace navigation', () => {
         <Text>Chat</Text>
       </AppNavigationShell>,
     );
-    fireEvent.press(view.getByTestId('destination-Library'));
+    fireEvent.press(view.getByTestId('destination-Workspace'));
     expect(dismiss).toHaveBeenCalled();
-    expect(navigate).toHaveBeenCalledWith('Library');
+    expect(navigate).toHaveBeenCalledWith('Workspace');
   });
   it('uses a rail on a wide screen and returns to tabs on a narrow screen', () => {
     act(() =>
@@ -85,7 +85,7 @@ describe('persistent workspace navigation', () => {
       </AppNavigationShell>,
     );
     expect(view.getByTestId('workspace-navigation-bar')).toBeTruthy();
-    expect(view.getAllByRole('tab')).toHaveLength(5);
+    expect(view.getAllByRole('tab')).toHaveLength(3);
   });
 
   it('gives the keyboard the phone navigation space while retaining the active screen', () => {
@@ -143,5 +143,19 @@ describe('persistent workspace navigation', () => {
     expect(view.getByTestId('navigation-rail-mode').props.children).toBe(
       'Local + Cloud',
     );
+  });
+  it('keeps Library and Settings available from quick actions', () => {
+    const mockNavigate = jest.fn();
+    const view = render(
+      <AppNavigationShell routeName="Thread" onNavigate={mockNavigate}>
+        <></>
+      </AppNavigationShell>,
+    );
+    fireEvent.press(view.getByTestId('thread-presence-dock'));
+    fireEvent.press(view.getByText('Library'));
+    expect(mockNavigate).toHaveBeenCalledWith('Library');
+    fireEvent.press(view.getByTestId('thread-presence-dock'));
+    fireEvent.press(view.getByText('Settings'));
+    expect(mockNavigate).toHaveBeenCalledWith('Settings');
   });
 });

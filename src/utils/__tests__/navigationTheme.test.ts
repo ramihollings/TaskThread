@@ -7,14 +7,14 @@ import {buildNavigationTheme} from '../navigationTheme';
 import {buildTheme} from '../theme';
 
 describe('buildNavigationTheme', () => {
-  it('dark mode: obsidian background/card, champagne primary', () => {
+  it('dark mode: obsidian background/card, cobalt primary', () => {
     const theme = buildTheme({mode: 'dark', language: 'en'});
     const nav = buildNavigationTheme(theme);
     expect(nav.dark).toBe(true);
     expect(nav.colors.background).toBe('#0A0C10');
     expect(nav.colors.card).toBe('#0A0C10');
-    expect(nav.colors.primary).toBe('#FFE5B4');
-    expect(nav.colors.notification).toBe('#FFE5B4');
+    expect(nav.colors.primary).toBe('#A1BBF9');
+    expect(nav.colors.notification).toBe('#A1BBF9');
     expect(nav.colors.text).toBe('#F4F4F6');
     expect(nav.colors.border).toBe('rgba(255, 255, 255, 0.42)');
   });
@@ -25,7 +25,7 @@ describe('buildNavigationTheme', () => {
     expect(nav.dark).toBe(false);
     expect(nav.colors.background).toBe('#FAF8F4');
     expect(nav.colors.card).toBe('#FAF8F4');
-    expect(nav.colors.primary).toBe('#66502C');
-    expect(nav.colors.notification).toBe('#66502C');
+    expect(nav.colors.primary).toBe('#1456F0');
+    expect(nav.colors.notification).toBe('#1456F0');
   });
 });

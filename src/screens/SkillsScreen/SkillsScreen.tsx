@@ -146,7 +146,6 @@ export const SkillsScreen = observer(
                   : 'Create a skill'
               : 'Personal skills'
           }
-          eyebrow="Workspace / Your way"
           description={
             draft
               ? 'A reusable way to ask Thread for help. Read and edit the full instructions before saving.'

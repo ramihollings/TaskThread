@@ -8,8 +8,8 @@ export const createStyles = ({theme}: {theme: Theme}) =>
       justifyContent: 'center',
       alignItems: 'center',
       paddingHorizontal: 32,
-      paddingTop: 24,
-      gap: 24,
+      paddingTop: 12,
+      gap: 12,
     },
     content: {
       width: '100%',
@@ -20,8 +20,8 @@ export const createStyles = ({theme}: {theme: Theme}) =>
       textAlign: 'center',
       marginBottom: 12,
       ...theme.typography.headlineH1,
-      fontSize: 28,
-      lineHeight: 36,
+      fontSize: 24,
+      lineHeight: 32,
     },
     description: {
       color: theme.colors.onSurfaceVariant,

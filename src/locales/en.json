@@ -631,8 +631,8 @@
       "loading": "Loading…",
       "gettingReadyTitle": "{{name}} is getting ready",
       "gettingReadyDescription": "Your model is downloading. Tap the banner above to see its progress.",
-      "readyTitle": "What shall we make?",
-      "readyDescription": "Ask a question, untangle a thought, or start something new."
+      "readyTitle": "How can I help?",
+      "readyDescription": "Type a message or use the microphone."
     },
     "chatInput": {
       "inputPlaceholder": "Message",
@@ -1562,7 +1562,7 @@
     },
     "screen2": {
       "title": "Your ideas.\nWithin reach.",
-      "body": "Chat in Thread. Record or import audio in Capture.\nTurn ideas into something useful in Workspace.",
+      "body": "Start on Home. Use Capture to record or import audio.\nReview Activity and organize tasks in Projects.",
       "highlight": "Capture",
       "cta": "Next",
       "eyebrow": "A place for every idea",
@@ -1645,15 +1645,15 @@
       "steps": {
         "first-message": {
           "title": "Say hello",
-          "body": "Thread is your home for a new conversation or a recent chat. Choose a model in Library, then type or dictate a message. Tap your avatar to open its studio and make the knot your own."
+          "body": "Start on Home. Tap the line below your avatar to choose a model. Write a draft and continue in chat to review it before sending."
         },
         "threads": {
           "title": "One Thread, many ways to think",
-          "body": "Your personal avatar follows you through the app. Use Library to create assistant modes for writing, coding or learning, and the name at the top of a chat to switch modes. Each chat keeps its own choice."
+          "body": "Open Quick actions and choose Library to create an assistant. Tap the name at the top of a chat to switch assistants."
         },
         "patterns": {
           "title": "Move an idea forward",
-          "body": "Workspace brings Patterns, saved memories, generated Spaces and Routines together. Pick a Pattern, add your content and run it into a new chat. 15 Patterns are free; Pro unlocks all 100."
+          "body": "Find Patterns, Memories, Spaces and Routines in Projects. Pick a Pattern, add your content and run it into a new chat. 15 Patterns are free; Pro unlocks all 100."
         },
         "indicator": {
           "title": "On-device or cloud?",

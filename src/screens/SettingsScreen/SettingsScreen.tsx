@@ -375,35 +375,7 @@ export const SettingsScreen: React.FC = observer(() => {
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
       <TouchableWithoutFeedback onPress={handleOutsidePress} accessible={false}>
-        <ThreadPage
-          title="Settings"
-          eyebrow="Your Thread"
-          description="Make this workspace feel like you. Manage connections, preferences, and the details behind your models.">
-          <ThreadSection>
-            <View style={styles.personalSummary}>
-              <ThreadAvatar size={88} paused />
-              <View style={styles.personalCopy}>
-                <Text accessibilityRole="header" variant="titleLarge">
-                  Your personal Thread
-                </Text>
-                <Text style={styles.textDescription}>
-                  {patternStore.isPro ? 'Task Thread Pro' : 'Task Thread'} ·
-                  preferences saved on this device
-                </Text>
-              </View>
-              <Button
-                testID="settings-avatar-studio"
-                mode="contained-tonal"
-                onPress={() => setShowAvatarStudio(true)}>
-                Personalize avatar
-              </Button>
-            </View>
-            {avatar.error ? (
-              <Text accessibilityRole="alert" style={styles.errorText}>
-                {avatar.error}
-              </Text>
-            ) : null}
-          </ThreadSection>
+        <ThreadPage title="Settings">
           <TextInput
             testID="settings-search"
             value={query}
@@ -411,6 +383,79 @@ export const SettingsScreen: React.FC = observer(() => {
             placeholder="Search settings, models, connections…"
             accessibilityLabel="Search settings"
           />
+          {!query.trim() ? (
+            <ThreadSection>
+              <View style={styles.personalSummary}>
+                <ThreadAvatar size={48} paused />
+                <View style={styles.personalCopy}>
+                  <Text accessibilityRole="header" variant="titleLarge">
+                    Your assistant
+                  </Text>
+                  <Text style={styles.textDescription}>
+                    {patternStore.isPro ? 'Task Thread Pro' : 'Task Thread'} ·
+                    preferences saved on this device
+                  </Text>
+                </View>
+                <Button
+                  testID="settings-avatar-studio"
+                  mode="contained-tonal"
+                  onPress={() => setShowAvatarStudio(true)}>
+                  Personalize avatar
+                </Button>
+              </View>
+              {avatar.error ? (
+                <Text accessibilityRole="alert" style={styles.errorText}>
+                  {avatar.error}
+                </Text>
+              ) : null}
+            </ThreadSection>
+          ) : null}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title="On-device workspace"
+            keywords="privacy offline local only readiness downloads">
+            <OfflineReadinessPanel
+              onOpenModels={() => navigation.navigate(ROUTES.MODELS)}
+              onOpenVoice={() => navigation.navigate(ROUTES.CAPTURE)}
+            />
+          </SettingsGroup>
+          {/* Memory: durable notes, on-device consolidation */}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title="Assistant memory"
+            keywords="memories memory consolidation privacy">
+            <MemorySection embedded />
+          </SettingsGroup>
+
+          {/* Connected accounts (Provider Connect) */}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title="Connected accounts"
+            keywords="connections cloud providers openai anthropic gemini grok chatgpt api keys">
+            <ConnectedAccountsSection embedded />
+          </SettingsGroup>
+
+          {/* Composio: connect other apps (BYOK) */}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title="Connected apps"
+            keywords="connections composio tools apps oauth key">
+            <ComposioSection embedded />
+          </SettingsGroup>
+
+          {/* MCP servers (one-time add-on, not Pro-gated) */}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title="MCP servers"
+            keywords="connections mcp tools addon">
+            <McpSection embedded />
+          </SettingsGroup>
+
           {/* Task Thread Pro subscription */}
           <SettingsGroup
             onToggle={handleOutsidePress}
@@ -451,78 +496,33 @@ export const SettingsScreen: React.FC = observer(() => {
             </View>
           </SettingsGroup>
 
-          {/* Help & knowledge base (in-app, searchable, no internet) */}
-          <ThreadSection>
-            <TouchableOpacity
-              testID="help-knowledge-base-row"
-              onPress={() =>
-                navigation.navigate(ROUTES.KNOWLEDGE_BASE as never)
-              }
-              accessibilityRole="button">
-              <View style={styles.switchContainer}>
-                <View style={styles.textContainer}>
-                  <Text variant="titleMedium" style={styles.textLabel}>
-                    Help & knowledge base
-                  </Text>
-                  <Text variant="labelSmall" style={styles.textDescription}>
-                    How Threads, models, Pro, and fixing problems work.
-                  </Text>
+          {!query.trim() ||
+          'help knowledge base'.includes(query.trim().toLowerCase()) ? (
+            <ThreadSection>
+              <TouchableOpacity
+                testID="help-knowledge-base-row"
+                onPress={() =>
+                  navigation.navigate(ROUTES.KNOWLEDGE_BASE as never)
+                }
+                accessibilityRole="button">
+                <View style={styles.switchContainer}>
+                  <View style={styles.textContainer}>
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      Help & knowledge base
+                    </Text>
+                    <Text variant="labelSmall" style={styles.textDescription}>
+                      How Threads, models, Pro, and fixing problems work.
+                    </Text>
+                  </View>
+                  <ChevronRightIcon
+                    width={20}
+                    height={20}
+                    stroke={theme.colors.onSurface}
+                  />
                 </View>
-                <ChevronRightIcon
-                  width={20}
-                  height={20}
-                  stroke={theme.colors.onSurface}
-                />
-              </View>
-            </TouchableOpacity>
-          </ThreadSection>
-
-          {/* Connected accounts (Provider Connect) */}
-          <SettingsGroup
-            onToggle={handleOutsidePress}
-            query={query}
-            title="Connected accounts"
-            keywords="connections cloud providers openai anthropic gemini grok chatgpt api keys">
-            <ConnectedAccountsSection embedded />
-          </SettingsGroup>
-
-          {/* Composio: connect other apps (BYOK) */}
-          <SettingsGroup
-            onToggle={handleOutsidePress}
-            query={query}
-            title="Connected apps"
-            keywords="connections composio tools apps oauth key">
-            <ComposioSection embedded />
-          </SettingsGroup>
-
-          {/* MCP servers (one-time add-on, not Pro-gated) */}
-          <SettingsGroup
-            onToggle={handleOutsidePress}
-            query={query}
-            title="MCP servers"
-            keywords="connections mcp tools addon">
-            <McpSection embedded />
-          </SettingsGroup>
-
-          <SettingsGroup
-            onToggle={handleOutsidePress}
-            query={query}
-            title="On-device workspace"
-            keywords="privacy offline local only readiness downloads">
-            <OfflineReadinessPanel
-              onOpenModels={() => navigation.navigate(ROUTES.MODELS)}
-              onOpenVoice={() => navigation.navigate(ROUTES.CAPTURE)}
-            />
-          </SettingsGroup>
-          {/* Memory: durable notes, on-device consolidation */}
-          <SettingsGroup
-            onToggle={handleOutsidePress}
-            query={query}
-            title="Assistant memory"
-            keywords="memories memory consolidation privacy">
-            <MemorySection embedded />
-          </SettingsGroup>
-
+              </TouchableOpacity>
+            </ThreadSection>
+          ) : null}
           {/* Model Initialization Settings */}
           <SettingsGroup
             onToggle={handleOutsidePress}

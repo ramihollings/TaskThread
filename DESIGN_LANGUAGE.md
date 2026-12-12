@@ -1,10 +1,17 @@
 # Task Thread Design Language
 
 Task Thread is a personal AI workspace built around one living filament avatar.
-Every reachable screen belongs to this design: Thread, Capture, Workspace,
-Library and Settings share a navigation shell, spacious compositions and a
-consistent hierarchy of actions. The owner's full redesign supersedes the
-older screen-by-screen reskin restrictions.
+Home, Activity and Projects share a single navigation bar or tablet rail.
+Home leads with an editable thought, one dismissible suggestion and recent chats.
+Activity brings together requests for approval, open tasks, conversations and
+captures. Projects puts real work above tools. Keep existing route identifiers
+stable when changing labels.
+
+Use the quick actions sheet for capture, notes, chat, Patterns, Library and
+Settings. Keep primary screens free of duplicate toolbars and decorative cards.
+Suggestions come from local records and open the matching review screen.
+A suggestion never sends text, starts recording or approves a tool. Always
+show the request summary and preserve the argument hash when resolving it.
 
 The avatar is the identity across chats, assistant modes, capture, libraries and
 controls. Legacy Pal thumbnails remain preserved as user data for compatibility,
@@ -29,8 +36,8 @@ screen, sentence case. Body text does the explaining — titles stay
 short.
 
 **Color** (`colors.ts`): shared light + dark MD3 bindings. Dark uses obsidian
-`#0A0C10`, charcoal surfaces, champagne `#FFE5B4`, and alabaster text.
-Light uses warm neutral `#FAF8F4` backgrounds and bronze `#66502C` primary
+`#0A0C10`, charcoal surfaces, pale cobalt `#A1BBF9`, and alabaster text.
+Light uses warm neutral `#FAF8F4` backgrounds and cobalt `#1456F0` primary
 accents so controls remain readable. Use theme colors in every screen,
 including menus, sheets, connections, and purchases; preserve semantic
 error/success/warning and model-type colors. Brand artwork uses the same
@@ -45,7 +52,7 @@ doing the separation, matching the Settings cards.
 The chat model-setup and Video Thread welcome screens use shared, locale-aware
 heading and body typography in `components/ChatEmptyPlaceholder/styles.ts` and
 `components/VideoPalEmptyPlaceholder/styles.ts`. Their larger Thread visuals,
-warm light surfaces and charcoal/champagne dark surfaces belong to the same
+warm light surfaces and charcoal/cobalt dark surfaces belong to the same
 identity as onboarding and App Info. Model selection and video controls keep
 their existing behavior.
 
@@ -125,7 +132,7 @@ shared sheets/dialogs. Existing stores, data, edition boundaries and accessible
 controls stay available behind these redesigned presentations.
 
 Features may be grouped or combined to make them easier to find. In particular,
-Workspace exposes memory, user-authored routines and the sideload Phone Agent;
+Projects exposes memory, user-authored routines and the sideload Phone Agent;
 Library groups models and assistant modes; Capture owns dictation and meetings.
 The shared scaffold and reviewed migrations are recorded in the token-consumer
 invariant so intentional use does not remove protection against unrelated drift.
@@ -133,7 +140,7 @@ invariant so intentional use does not remove protection against unrelated drift.
 
 The document library and Capture speech-pack picker deliberately use the shared
 Thread typography tokens for section labels and source/pack status. They follow
-the existing charcoal/champagne surfaces and ThreadScaffold spacing. Projects,
+the existing charcoal/cobalt surfaces and ThreadScaffold spacing. Projects,
 skills, document sources and voice keep the same personal avatar and navigation
 structure; new controls expose source provenance and review actions without
 introducing a separate visual identity. Long document text is windowed and the

@@ -211,7 +211,6 @@ export const VoiceConversationScreen = observer(() => {
       : undefined;
   return (
     <ThreadPage
-      eyebrow="A MOMENT WITH YOUR THREAD"
       title="Talk to Thread"
       description="Speak, review your words, then ask your on-device model. Keep this screen open for up to six turns. Export or open the text in chat before leaving.">
       <View style={styles.avatarSection}>

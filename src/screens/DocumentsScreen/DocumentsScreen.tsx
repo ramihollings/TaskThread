@@ -188,9 +188,8 @@ export const DocumentsScreen = observer(
     const color = {color: theme.colors.textSecondary};
     return (
       <ThreadPage
-        title="Your knowledge, woven in"
-        eyebrow="DOCUMENTS"
-        description="Keep useful files close. Search their words, ask Thread a question, and return to the source."
+        title="Documents"
+        description="Search your files or ask a question about them."
         scroll={false}
         action={
           <Button
@@ -213,7 +212,7 @@ export const DocumentsScreen = observer(
             <View style={styles.sections}>
               {store.isImporting ? (
                 <ThreadSection
-                  title="Weaving in your document"
+                  title="Importing document"
                   description="Extracting and indexing text on this device.">
                   <ActivityIndicator />
                   <Button onPress={store.cancelImport}>Cancel import</Button>

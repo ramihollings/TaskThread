@@ -134,16 +134,32 @@ export const CaptureScreen = observer(
       );
     };
 
+    // A navigation request may arrive while Capture is recovering audio.
+    // Consume it once, even when the user chooses to keep editing.
+    const routeParams = route?.params;
+    const handledRequest = React.useRef<typeof routeParams>(undefined);
     useEffect(() => {
-      const requested = route?.params?.meetingId;
-      if (store.loaded && requested && requested !== store.selectedId) {
+      const requested = routeParams?.meetingId;
+      if (!requested) {
+        handledRequest.current = undefined;
+        return;
+      }
+      if (
+        !isFocused ||
+        !store.loaded ||
+        store.isBusy ||
+        handledRequest.current === routeParams
+      ) {
+        return;
+      }
+      handledRequest.current = routeParams;
+      if (requested !== store.selectedId) {
         preserveDraft(() => {
           void store.select(requested);
         });
       }
-      // Route changes intentionally request a selection; ordinary edits do not.
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [route?.params?.meetingId, store.loaded]);
+    }, [routeParams, isFocused, store.loaded, store.isBusy]);
 
     const importAudio = async () => {
       setPickerError(null);
@@ -235,7 +251,6 @@ export const CaptureScreen = observer(
     return (
       <ThreadPage
         testID="capture-screen"
-        eyebrow="YOUR PERSONAL THREAD"
         title="Capture"
         action={
           <Pressable
@@ -253,7 +268,7 @@ export const CaptureScreen = observer(
                 borderRadius: supr.radii.circular,
                 borderWidth: supr.borderWidth.thin,
                 paddingHorizontal: supr.spacing[3],
-                height: supr.spacing[8],
+                minHeight: 44,
                 gap: supr.spacing[2],
               },
             ]}>
@@ -301,7 +316,6 @@ export const CaptureScreen = observer(
                 {status}
               </Text>
               <Text
-                numberOfLines={2}
                 style={{
                   color: supr.colors.textMuted,
                   fontSize: supr.typography.sizes.xs.fontSize,
@@ -531,10 +545,7 @@ export const CaptureScreen = observer(
               </SuprButton>
             </View>
             <View
-              style={[
-                styles.summaryIntro,
-                {borderColor: supr.colors.border},
-              ]}>
+              style={[styles.summaryIntro, {borderColor: supr.colors.border}]}>
               <Text
                 style={{
                   color: supr.colors.text,
@@ -542,7 +553,7 @@ export const CaptureScreen = observer(
                   lineHeight: supr.typography.sizes.base.lineHeight,
                   fontWeight: supr.typography.weights.semibold,
                 }}>
-                Find the useful parts
+                Summarize and find next steps
               </Text>
               <Text
                 style={{
@@ -715,7 +726,7 @@ export const CaptureScreen = observer(
 
         <ThreadSection
           index={3}
-          title="Just a quick thought?"
+          title="Voice chat"
           description="Dictate into a chat, edit the words, then send when you are ready.">
           <View style={styles.actions}>
             <SuprButton

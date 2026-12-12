@@ -12,12 +12,9 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {observer} from 'mobx-react-lite';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Animated, {
-  Easing,
   useAnimatedStyle,
   useSharedValue,
-  withSequence,
   withSpring,
-  withTiming,
 } from 'react-native-reanimated';
 
 import {ROUTES} from '../utils/navigationConstants';
@@ -77,8 +74,6 @@ const NavTabItem: React.FC<{
               : pressed
                 ? supr.colors.surface
                 : 'transparent',
-            borderWidth: active ? supr.borderWidth.thin : 0,
-            borderColor: active ? supr.colors.borderStrong : 'transparent',
           },
         ]}>
         <Animated.View
@@ -123,44 +118,6 @@ export const AppNavigationShell: React.FC<{
   const rail = width >= 840;
   const [keyboardVisible, setKeyboardVisible] = useState(false);
 
-  // Light-veil transition pulse whenever the route or Dark/Light theme changes
-  const veilOpacity = useSharedValue(0);
-  const sceneOpacity = useSharedValue(1);
-
-  useEffect(() => {
-    veilOpacity.value = withSequence(
-      withTiming(0.22, {
-        duration: supr.motion.durationFast,
-        easing: Easing.bezier(0.22, 1, 0.36, 1),
-      }),
-      withTiming(0, {
-        duration: supr.motion.durationSlow,
-        easing: Easing.bezier(0.22, 1, 0.36, 1),
-      }),
-    );
-    sceneOpacity.value = 0.92;
-    sceneOpacity.value = withTiming(1, {
-      duration: supr.motion.durationBase,
-      easing: Easing.bezier(0.22, 1, 0.36, 1),
-    });
-  }, [
-    routeName,
-    supr.mode,
-    supr.motion.durationBase,
-    supr.motion.durationFast,
-    supr.motion.durationSlow,
-    sceneOpacity,
-    veilOpacity,
-  ]);
-
-  const veilStyle = useAnimatedStyle(() => ({
-    opacity: veilOpacity.value,
-  }));
-
-  const sceneAnimStyle = useAnimatedStyle(() => ({
-    opacity: sceneOpacity.value,
-  }));
-
   useEffect(() => {
     const show = Keyboard.addListener(
       Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
@@ -179,11 +136,13 @@ export const AppNavigationShell: React.FC<{
   const selected = getDestinationForRoute(routeName);
   const pageOwnsHeader = [
     ROUTES.THREAD,
+    ROUTES.ACTIVITY,
     ROUTES.CAPTURE,
     ROUTES.WORKSPACE,
     ROUTES.LIBRARY,
   ].some(route => route === routeName);
 
+  const [trayOpen, setTrayOpen] = useState(false);
   const navigation = (
     <View
       testID={rail ? 'workspace-navigation-rail' : 'workspace-navigation-bar'}
@@ -225,6 +184,12 @@ export const AppNavigationShell: React.FC<{
           }}
         />
       ))}
+      <ThreadPresenceDock
+        expanded={trayOpen}
+        setExpanded={setTrayOpen}
+        routeName={routeName}
+        onNavigate={onNavigate}
+      />
       {rail ? (
         <Text
           testID="navigation-rail-mode"
@@ -244,29 +209,13 @@ export const AppNavigationShell: React.FC<{
       ]}>
       {rail ? navigation : null}
       <View style={styles.contentColumn}>
-        <Animated.View
-          style={[
-            styles.scene,
-            pageOwnsHeader && {paddingTop: insets.top},
-            sceneAnimStyle,
-          ]}>
+        <View
+          style={[styles.scene, pageOwnsHeader && {paddingTop: insets.top}]}>
           {children}
-          {/* Luminous Cobalt Light-Transition Veil on route & theme changes */}
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.lightTransitionVeil,
-              {backgroundColor: supr.colors.cobaltGlowSoft},
-              veilStyle,
-            ]}
-          />
-        </Animated.View>
-        {!keyboardVisible ? (
-          <ThreadPresenceDock routeName={routeName} onNavigate={onNavigate} />
-        ) : null}
+        </View>
         <DownloadOverlay />
       </View>
-      {!rail && !keyboardVisible ? navigation : null}
+      {!rail && (!keyboardVisible || trayOpen) ? navigation : null}
     </View>
   );
 });
@@ -276,9 +225,7 @@ const styles = StyleSheet.create({
   rootRail: {flexDirection: 'row'},
   contentColumn: {flex: 1, minWidth: 0},
   scene: {flex: 1, minWidth: 0, overflow: 'hidden'},
-  lightTransitionVeil: {
-    ...StyleSheet.absoluteFillObject,
-  },
+
   navigation: {gap: 4},
   bar: {
     flexDirection: 'row',

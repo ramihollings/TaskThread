@@ -355,6 +355,7 @@ SelectAllRow.displayName = 'SelectAllRow';
 
 export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
   props => {
+    const [showTools, setShowTools] = useState(false);
     const [menuVisible, setMenuVisible] = useState<string | null>(null);
     const [menuPosition, setMenuPosition] = useState({x: 0, y: 0});
     const [sessionToRename, setSessionToRename] =
@@ -665,7 +666,7 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
                 Your conversations
               </Text>
               <Text style={styles.identityCaption}>
-                A thread worth picking up.
+                Resume a chat or start a new one.
               </Text>
             </View>
             <TouchableOpacity
@@ -702,25 +703,35 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
             </Text>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel="Open your workspace"
+              accessibilityLabel="Open projects"
               onPress={() => props.navigation.navigate(ROUTES.WORKSPACE)}>
-              <Text style={styles.workspaceLink}>Workspace →</Text>
+              <Text style={styles.workspaceLink}>Projects →</Text>
             </TouchableOpacity>
           </View>
           <View style={styles.toolsGrid}>
-            {links.map(link => (
-              <TouchableOpacity
-                key={link.id}
-                testID={`drawer-item-${link.id}`}
-                accessibilityRole="button"
-                accessibilityLabel={link.label}
-                style={styles.toolLink}
-                onPress={() => props.navigation.navigate(link.route)}>
-                {link.icon}
-                <Text style={styles.toolLabel}>{link.label}</Text>
-              </TouchableOpacity>
-            ))}
+            {links
+              .filter(
+                link =>
+                  showTools || link.id === 'models' || link.id === 'settings',
+              )
+              .map(link => (
+                <TouchableOpacity
+                  key={link.id}
+                  testID={`drawer-item-${link.id}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={link.label}
+                  style={styles.toolLink}
+                  onPress={() => props.navigation.navigate(link.route)}>
+                  {link.icon}
+                  <Text style={styles.toolLabel}>{link.label}</Text>
+                </TouchableOpacity>
+              ))}
           </View>
+          <Button
+            accessibilityState={{expanded: showTools}}
+            onPress={() => setShowTools(value => !value)}>
+            {showTools ? 'Fewer tools' : 'More tools'}
+          </Button>
           <View style={styles.historyHeading}>
             <Text accessibilityRole="header" style={styles.historyTitle}>
               Conversation history
@@ -731,7 +742,7 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
           </View>
         </View>
       );
-    }, [l10n, theme, styles, props.navigation, isPreparing]);
+    }, [l10n, theme, styles, props.navigation, isPreparing, showTools]);
 
     return (
       <GestureHandlerRootView style={styles.sidebarContainer}>

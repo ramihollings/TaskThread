@@ -1,25 +1,21 @@
-import {DefaultTheme, type Theme as NavigationTheme} from '@react-navigation/native';
+import {
+  DefaultTheme,
+  type Theme as NavigationTheme,
+} from '@react-navigation/native';
 
 import type {Theme} from './types';
 
-/**
- * Luminous refresh: the navigator must not paint React Navigation's
- * default white card background behind the app's translucent dark
- * surfaces. Build the navigation theme from the same tokens every
- * screen uses — obsidian background/card in dark mode, champagne as
- * the navigation primary in dark mode. Light mode keeps the token
- * primary and the token (white) background.
- */
+/** Use the same opaque canvas and accent as the active screen. */
 export const buildNavigationTheme = (theme: Theme): NavigationTheme => ({
   ...DefaultTheme,
   dark: theme.dark,
   colors: {
     ...DefaultTheme.colors,
-    primary: theme.dark ? theme.colors.champagne : theme.colors.primary,
+    primary: theme.colors.primary,
     background: theme.colors.background,
     card: theme.colors.background,
     text: theme.colors.text,
     border: theme.colors.border,
-    notification: theme.dark ? theme.colors.champagne : theme.colors.primary,
+    notification: theme.colors.primary,
   },
 });

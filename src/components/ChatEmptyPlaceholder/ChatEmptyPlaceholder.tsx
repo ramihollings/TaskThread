@@ -115,7 +115,7 @@ export const ChatEmptyPlaceholder = observer(
             empty state appears or gives way to chat. */}
         <Animated.View entering={fadeInEntering} layout={springLayout}>
           <ThreadAvatar
-            size={height < 700 ? 144 : 200}
+            size={height < 700 ? 72 : 112}
             config={avatarConfig}
             aiState={aiState}
             audioAmplitude={audioAmplitude}

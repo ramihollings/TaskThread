@@ -200,8 +200,7 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
         <SafeAreaView style={styles.safeArea} edges={['bottom']}>
           <ThreadPage
             title="Spaces"
-            eyebrow="Workspace"
-            description="Useful screens shaped around your life.">
+            description="Build a tracker, planner or board in chat.">
             <ThreadSection title="A home for ongoing work">
               <Animated.View entering={fadeInEntering} style={styles.empty}>
                 <ThreadAvatar size={104} aiState="IDLE" paused />
@@ -246,7 +245,6 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
         <SafeAreaView style={styles.safeArea} edges={['bottom']}>
           <ThreadPage
             title="Spaces"
-            eyebrow="Workspace"
             description="Loading your trackers, planners, and boards…"
             scroll={false}>
             <View style={styles.loading}>
@@ -271,7 +269,7 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
         <SafeAreaView style={styles.safeArea} edges={['bottom']}>
           <ThreadPage
             title={selected.name}
-            eyebrow={`Workspace / ${KIND_LABELS[selected.kind]}`}>
+            eyebrow={`Projects / ${KIND_LABELS[selected.kind]}`}>
             {/* Compact Detail Bar */}
             <View style={styles.detailBar}>
               <SuprButton
@@ -800,7 +798,6 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
       <SafeAreaView style={styles.safeArea} edges={['bottom']}>
         <ThreadPage
           title="Spaces"
-          eyebrow="Workspace"
           description="Trackers, planners, and boards you build in conversation. Refreshes run only while the app is open."
           scroll={false}
           action={

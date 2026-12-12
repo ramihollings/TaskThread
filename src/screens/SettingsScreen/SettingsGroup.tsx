@@ -14,29 +14,37 @@ export const SettingsGroup: React.FC<{
   children: React.ReactNode;
 }> = ({title, keywords, query, testID, onToggle, children}) => {
   const [expanded, setExpanded] = useState(false);
+  const [collapsedSearch, setCollapsedSearch] = useState<string | null>(null);
   const [hasOpened, setHasOpened] = useState(false);
   const theme = useTheme();
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches = terms.every(term =>
     `${title} ${keywords}`.toLowerCase().includes(term),
   );
-  const open = matches && (expanded || terms.length > 0);
+  const open = matches && (terms.length ? collapsedSearch !== query : expanded);
   const groupId = title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   useEffect(() => {
     if (open) {
       setHasOpened(true);
     }
   }, [open]);
+  useEffect(() => {
+    setCollapsedSearch(null);
+  }, [query]);
   const handleToggle = () => {
     onToggle?.();
-    setExpanded(!expanded);
+    if (terms.length) {
+      setCollapsedSearch(open ? query : null);
+    } else {
+      setExpanded(!expanded);
+    }
   };
   return (
     <View
       style={!matches && styles.hidden}
       accessibilityElementsHidden={!matches}
       importantForAccessibility={matches ? 'auto' : 'no-hide-descendants'}>
-      <ThreadSection>
+      <ThreadSection style={styles.section}>
         <View testID={testID}>
           <View style={styles.heading}>
             <Pressable
@@ -46,11 +54,6 @@ export const SettingsGroup: React.FC<{
               <Text accessibilityRole="header" variant="titleMedium">
                 {title}
               </Text>
-              {!open ? (
-                <Text style={{color: theme.colors.textSecondary}}>
-                  Tap to configure
-                </Text>
-              ) : null}
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -61,9 +64,9 @@ export const SettingsGroup: React.FC<{
               style={styles.toggle}
               onPress={handleToggle}>
               <Icon
-                source={open ? 'minus' : 'plus'}
+                source={open ? 'chevron-up' : 'chevron-down'}
                 size={20}
-                color={theme.colors.champagne}
+                color={theme.colors.textSecondary}
               />
             </Pressable>
           </View>
@@ -82,6 +85,7 @@ export const SettingsGroup: React.FC<{
   );
 };
 const styles = StyleSheet.create({
+  section: {paddingVertical: 0},
   heading: {flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 44},
   copy: {flex: 1, gap: 4},
   toggle: {

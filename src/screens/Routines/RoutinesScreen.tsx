@@ -279,8 +279,7 @@ export const RoutinesScreen: React.FC = observer(() => {
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
       <ThreadPage
         title="Routines"
-        eyebrow="Workspace"
-        description="Turn a repeat task into a sequence you control. Record your own actions or compose every step."
+        description="Record a task or build it step by step."
         scroll={false}>
         <FlatList
           data={routines}

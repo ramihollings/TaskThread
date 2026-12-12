@@ -64,8 +64,7 @@ export const PatternsScreen: React.FC = observer(() => {
   return (
     <ThreadPage
       title="Patterns"
-      eyebrow="Your workspace"
-      description="A useful starting point for the work in front of you."
+      description="Choose a template and add your text."
       scroll={false}
       style={styles.container}>
       <FlatList

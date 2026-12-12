@@ -71,7 +71,7 @@ const CANONICAL_DARK_COLORS: SuprSemanticColors = {
   text: darkColors.text,
   textMuted: darkColors.textSecondary,
   brand: darkColors.primary,
-  brandHover: darkColors.secondary,
+  brandHover: darkColors.btnPrimaryText,
   brandForeground: darkColors.onPrimary,
   danger: darkColors.error,
   dangerHover: darkColors.errorContainer,
@@ -388,7 +388,8 @@ export const SuprButton: React.FC<{
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            height,
+            minHeight: Math.max(44, height),
+            paddingVertical: t.spacing[2],
             paddingHorizontal: t.spacing[4],
             gap: t.spacing[2],
             borderRadius: shape === 'pill' ? t.radii.circular : t.radii.rounded,
@@ -402,6 +403,8 @@ export const SuprButton: React.FC<{
         {typeof children === 'string' ? (
           <Text
             style={{
+              flexShrink: 1,
+              textAlign: 'center',
               color: textColor,
               fontSize: typeSize.fontSize,
               lineHeight: typeSize.lineHeight,
@@ -429,8 +432,6 @@ export const SuprCard: React.FC<{
         {
           backgroundColor: raised ? t.colors.surfaceRaised : t.colors.surface,
           borderRadius: t.radii.extraRounded,
-          borderWidth: t.borderWidth.thin,
-          borderColor: t.colors.border,
           padding: t.spacing[4],
           gap: t.spacing[3],
         },
@@ -679,9 +680,9 @@ export const SuprInput: React.FC<{
         style={[
           {
             minHeight: multiline ? 120 : t.spacing[10],
-            height: multiline ? undefined : t.spacing[10],
+            paddingTop: multiline ? t.spacing[3] : t.spacing[2],
             paddingHorizontal: t.spacing[3],
-            paddingVertical: multiline ? t.spacing[3] : 0,
+            paddingBottom: multiline ? t.spacing[3] : t.spacing[2],
             textAlignVertical: multiline ? 'top' : 'center',
             borderRadius: t.radii.rounded,
             borderWidth: t.borderWidth.thin,

@@ -1,20 +1,4 @@
-/**
- * ThreadPresenceDock & MuseDotsOrbitalStage (`src/components/ThreadPresenceDock/`)
- *
- * Gives the user's `ThreadAvatar` a dedicated, living presence stage that:
- * 1. Follows the user across screens inside `AppNavigationShell` with smooth
- *    spring transitions (`supr.motion.springGentle`).
- * 2. Surrounds `ThreadAvatar` with expressive Meta-Muse & OpenAI-Dots visual
- *    cues (`IDLE`, `LISTENING`, `THINKING`, `SPEAKING`, `APPROVAL`) combining
- *    kinetic orbital dots, synaptic filaments, and accessible text badges
- *    (honoring Supr UI Principles 5 & 6: color/motion are never the only signal).
- * 3. Expands on tap into a featherlight Quick Companion Tray for dropping a
- *    `#tag` Dot from any screen, launching Voice/Chat, approving pending
- *    Assistant actions, toggling Dark/Light theme, or customizing the avatar.
- * 4. Exports `DotsConstellationCanvas` — an interactive visual node-graph for
- *    browsing and filtering `#tag` ThoughtDot clusters.
- */
-
+/** The Home avatar and the global quick actions sheet share live assistant state. */
 import React, {useEffect, useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import Svg, {Circle, Defs, Line, RadialGradient, Stop} from 'react-native-svg';
@@ -27,7 +11,6 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withSequence,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 
@@ -39,29 +22,17 @@ import {
   type ThreadEmoteTrigger,
 } from '../ThreadAvatar';
 import {useAnimationGate} from '../ThreadAvatar/useAnimationGate';
-import {
-  SuprButton,
-  SuprInput,
-  SuprThemeToggle,
-  useSuprTheme,
-} from '../SuprSurface';
+import {SuprButton, SuprThemeToggle, useSuprTheme} from '../SuprSurface';
+import {Sheet} from '../Sheet';
 import {chatSessionStore, ttsStore} from '../../store';
 import {sttStore} from '../../store/STTStore';
 import {meetingStore} from '../../store/MeetingStore';
 import {threadHubStore} from '../../store/ThreadHubStore';
 import {workspaceStore} from '../../store/WorkspaceStore';
-import {suprGentleLayout} from '../../theme/transitions';
 import {ROUTES} from '../../utils/navigationConstants';
 import type {ThoughtDot} from '../../services/firebase';
 
-export interface CompanionCueSnapshot {
-  aiState: ThreadAiState;
-  cueLabel: string;
-  cueSubtle: string;
-  pendingCount: number;
-}
-
-function readCompanionCue(): CompanionCueSnapshot {
+function readCompanionCue() {
   const pendingCount = threadHubStore?.activePendingActions?.length ?? 0;
   const listening =
     Boolean(sttStore?.isListening) || meetingStore?.state === 'recording';
@@ -75,56 +46,16 @@ function readCompanionCue(): CompanionCueSnapshot {
     );
   const errored = meetingStore?.state === 'error';
 
-  if (listening) {
-    return {
-      aiState: 'LISTENING',
-      cueLabel: 'Listening',
-      cueSubtle: 'Voice mic active · speak naturally',
-      pendingCount,
-    };
-  }
-  if (speaking) {
-    return {
-      aiState: 'SPEAKING',
-      cueLabel: 'Speaking',
-      cueSubtle: 'Playing voice response',
-      pendingCount,
-    };
-  }
-  if (thinking) {
-    return {
-      aiState: 'THINKING',
-      cueLabel: 'Connecting dots…',
-      cueSubtle: 'Synthesizing context & tools',
-      pendingCount,
-    };
-  }
-  if (errored) {
-    return {
-      aiState: 'ERROR',
-      cueLabel: 'Needs attention',
-      cueSubtle: 'Tap to inspect capture status',
-      pendingCount,
-    };
-  }
-  if (pendingCount > 0) {
-    return {
-      aiState: 'IDLE',
-      cueLabel: `${pendingCount} approval${pendingCount === 1 ? '' : 's'} waiting`,
-      cueSubtle: 'Tap companion to review & confirm',
-      pendingCount,
-    };
-  }
-  const dotCount = threadHubStore?.dots?.length ?? 0;
-  return {
-    aiState: 'IDLE',
-    cueLabel: 'Companion ready',
-    cueSubtle:
-      dotCount > 0
-        ? `${dotCount} connected #dot${dotCount === 1 ? '' : 's'} · tap for quick actions`
-        : 'Tap to drop a #dot, talk, or personalize',
-    pendingCount: 0,
-  };
+  const cueLabel = listening
+    ? 'Listening'
+    : speaking
+      ? 'Speaking'
+      : thinking
+        ? 'Working…'
+        : errored
+          ? 'Check your last capture'
+          : null;
+  return {cueLabel, pendingCount};
 }
 
 const fallbackAvatarConfigHook = () => undefined;
@@ -139,8 +70,8 @@ function useOptionalThreadAvatarConfig() {
 /**
  * Meta Muse × OpenAI Dots Orbital Cue Stage (`MuseDotsOrbitalStage`)
  * Wraps `ThreadAvatar` with 4 kinetic state-reactive signal dots and
- * orbital/synaptic SVG rings. Used both in the Hero Stage (`size=164`) and
- * in the persistent `ThreadPresenceDock` (`size=64`).
+ * orbital/synaptic SVG rings. Used
+ * on the Home screen.
  */
 export const MuseDotsOrbitalStage: React.FC<{
   avatarSize: number;
@@ -519,340 +450,268 @@ export const DotsConstellationCanvas: React.FC<{
   );
 };
 
-/**
- * Persistent Companion Presence Stage (`ThreadPresenceDock`)
- * Follows the user across screens inside `AppNavigationShell` so the avatar
- * is always visible in a dedicated zone with live visual cues and 1-tap tools.
- */
+export const PendingApproval = observer(
+  ({onFeedback}: {onFeedback: (message: string) => void}) => {
+    const supr = useSuprTheme();
+    const pendingFirst = threadHubStore.activePendingActions[0];
+    const [busy, setBusy] = useState(false);
+    if (!pendingFirst) return null;
+    const {id, tool, summary, argsHash} = pendingFirst;
+    const resolve = async (decision: 'approved' | 'declined') => {
+      if (busy) return;
+      setBusy(true);
+      try {
+        await threadHubStore.resolvePendingAction(id, decision, argsHash);
+        onFeedback(tool + ' ' + decision + '.');
+      } catch {
+        onFeedback(
+          'Could not resolve the request. Check its status and try again.',
+        );
+      } finally {
+        setBusy(false);
+      }
+    };
+    return (
+      <View
+        key={id}
+        style={{
+          backgroundColor: supr.colors.surfaceRaised,
+          borderRadius: supr.radii.rounded,
+          padding: supr.spacing[4],
+          gap: supr.spacing[3],
+        }}>
+        <Text
+          style={{
+            color: supr.colors.text,
+            fontSize: supr.typography.sizes.xs.fontSize,
+            lineHeight: supr.typography.sizes.xs.lineHeight,
+            fontWeight: supr.typography.weights.semibold,
+          }}>
+          Review {tool}
+        </Text>
+        <Text
+          style={{
+            color: supr.colors.textMuted,
+            fontSize: supr.typography.sizes.xs.fontSize,
+            lineHeight: supr.typography.sizes.xs.lineHeight,
+          }}>
+          {summary}
+        </Text>
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: supr.spacing[2],
+          }}>
+          <SuprButton
+            disabled={busy}
+            variant="outline"
+            onPress={() => {
+              void resolve('declined');
+            }}>
+            Decline
+          </SuprButton>
+          <SuprButton
+            disabled={busy}
+            onPress={() => {
+              void resolve('approved');
+            }}>
+            Approve
+          </SuprButton>
+        </View>
+      </View>
+    );
+  },
+);
 export const ThreadPresenceDock: React.FC<{
   routeName: string;
   onNavigate: (route: string) => void;
-}> = observer(({routeName, onNavigate}) => {
+  expanded: boolean;
+  setExpanded: (open: boolean) => void;
+}> = observer(({routeName, onNavigate, expanded, setExpanded}) => {
   const supr = useSuprTheme();
   const avatarPrefs = useOptionalThreadAvatarConfig();
   const config = avatarPrefs?.config;
   const updateConfig = avatarPrefs?.updateConfig ?? (() => undefined);
-  const [expanded, setExpanded] = useState(false);
+
   const [customizing, setCustomizing] = useState(false);
   const [quickDot, setQuickDot] = useState('');
   const [quickFeedback, setQuickFeedback] = useState<string | null>(null);
-  const [moodIndex, setMoodIndex] = useState(0);
+  useEffect(() => setExpanded(false), [routeName, setExpanded]);
+  const cue = readCompanionCue();
 
-  const dockReveal = useSharedValue(1);
-
-  useEffect(() => {
-    setExpanded(false);
-    dockReveal.value = 0.94;
-    dockReveal.value = withSpring(1, supr.motion.springGentle);
-  }, [routeName, dockReveal, supr.motion.springGentle]);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setMoodIndex(prev => (prev + 1) % 4);
-    }, 11000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const dockAnimStyle = useAnimatedStyle(() => ({
-    transform: [{scale: dockReveal.value}],
-  }));
-
-  // Screens that already render a full-size hero ThreadAvatar front-and-center
-  const screenHasHeroStage =
-    routeName === ROUTES.THREAD ||
-    routeName === ROUTES.CAPTURE ||
-    routeName === ROUTES.VOICE_CONVERSATION;
-
-  if (screenHasHeroStage) {
-    return null;
-  }
-
-  const baseCue = readCompanionCue();
-  const dotTotal = threadHubStore?.dots?.length ?? 0;
-  const idleWhispers = [
-    baseCue.cueSubtle,
-    dotTotal > 0
-      ? `Drifting · watching ${dotTotal} connected #dot${dotTotal === 1 ? '' : 's'}`
-      : 'Drifting · tap to capture a thought or #dot',
-    'Observing quietly · long-press avatar to sculpt',
-    'Ready · tap for quick voice, chat, or #dot pin',
-  ];
-  const cue =
-    baseCue.aiState === 'IDLE' && baseCue.pendingCount === 0
-      ? {...baseCue, cueSubtle: idleWhispers[moodIndex % idleWhispers.length]}
-      : baseCue;
-  const pendingFirst = threadHubStore?.activePendingActions?.[0];
-
+  const [saving, setSaving] = useState(false);
   const handleQuickCapture = async () => {
     const trimmed = quickDot.trim();
-    if (!trimmed) {
+    if (!trimmed || saving) {
       return;
     }
-    const dot = await threadHubStore.captureThoughtDot(trimmed);
-    setQuickDot('');
-    if (dot.intent === 'commitment') {
-      await workspaceStore.addTask({title: dot.text.slice(0, 200)});
-      setQuickFeedback('Saved commitment to Inbox & connected #dot.');
-    } else {
+    setSaving(true);
+    try {
+      const dot = await threadHubStore.captureThoughtDot(trimmed);
+      setQuickDot('');
+      if (dot.intent === 'commitment') {
+        await workspaceStore.addTask({title: dot.text.slice(0, 200)});
+        setQuickFeedback('Saved as a task in Inbox.');
+      } else {
+        setQuickFeedback(
+          `Connected #dot to ${dot.canvasPosition.cluster} (${dot.linkedDotIds.length} links).`,
+        );
+      }
+    } catch {
       setQuickFeedback(
-        `Connected #dot to ${dot.canvasPosition.cluster} (${dot.linkedDotIds.length} links).`,
+        'Could not finish saving. Check Dots and Inbox before retrying.',
       );
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
-    <Animated.View
-      testID="thread-presence-dock"
-      layout={suprGentleLayout}
-      style={[
-        dockAnimStyle,
-        {
-          marginHorizontal: supr.spacing[3],
-          marginTop: supr.spacing[2],
-          marginBottom: supr.spacing[1],
-          borderRadius: supr.radii.extraRounded,
-          borderWidth: supr.borderWidth.thin,
-          borderColor:
-            cue.pendingCount > 0 ? supr.colors.warning : supr.colors.border,
-          backgroundColor: supr.colors.surface,
-          paddingHorizontal: supr.spacing[3],
-          paddingVertical: supr.spacing[2],
-          gap: supr.spacing[3],
-        },
-      ]}>
-      <View
-        style={{
-          flexDirection: 'row',
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={
+          cue.pendingCount
+            ? cue.pendingCount + ' waiting. Open assistant actions'
+            : 'Open assistant actions'
+        }
+        testID="thread-presence-dock"
+        onPress={() => setExpanded(true)}
+        style={({pressed}) => ({
+          minWidth: 48,
+          minHeight: 48,
+          alignSelf: 'center',
           alignItems: 'center',
-          gap: supr.spacing[3],
-        }}>
-        <MuseDotsOrbitalStage
-          testID="presence-dock-avatar"
-          avatarSize={68}
-          aiState={cue.aiState}
-          hasAttention={cue.pendingCount > 0}
-          onPress={() => setExpanded(prev => !prev)}
-          onLongPress={() => setCustomizing(true)}
+          justifyContent: 'center',
+          borderRadius: supr.radii.circular,
+          backgroundColor: pressed
+            ? supr.colors.surfaceRaised
+            : supr.colors.background,
+        })}>
+        <Icon
+          name={cue.pendingCount ? 'bell-alert-outline' : 'plus'}
+          size={24}
+          color={cue.pendingCount ? supr.colors.warning : supr.colors.brand}
         />
-
-        <Pressable
-          testID="presence-dock-toggle"
-          accessibilityRole="button"
-          accessibilityLabel={`${cue.cueLabel}. ${cue.cueSubtle}`}
-          onPress={() => setExpanded(prev => !prev)}
-          style={{flex: 1, gap: 2}}>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: supr.spacing[2],
+        {cue.pendingCount ? (
+          <Text style={{color: supr.colors.text}}>{cue.pendingCount}</Text>
+        ) : null}
+      </Pressable>
+      <Sheet
+        isVisible={expanded}
+        title="Quick actions"
+        onClose={() => setExpanded(false)}
+        snapPoints={['65%', '92%']}>
+        {expanded ? (
+          <Sheet.ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              padding: supr.spacing[4],
+              gap: supr.spacing[3],
             }}>
-            <MuseSignalDots
-              aiState={cue.aiState}
-              hasAttention={cue.pendingCount > 0}
-            />
-            <Text
-              numberOfLines={1}
-              style={{
-                color: supr.colors.text,
-                fontSize: supr.typography.sizes.sm.fontSize,
-                lineHeight: supr.typography.sizes.sm.lineHeight,
-                fontWeight: supr.typography.weights.semibold,
-              }}>
-              {cue.cueLabel}
-            </Text>
-          </View>
-          <Text
-            numberOfLines={1}
-            style={{
-              color: supr.colors.textMuted,
-              fontSize: supr.typography.sizes.xs.fontSize,
-              lineHeight: supr.typography.sizes.xs.lineHeight,
-            }}>
-            {cue.cueSubtle}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            expanded ? 'Collapse companion tray' : 'Expand companion tray'
-          }
-          onPress={() => setExpanded(prev => !prev)}
-          style={{
-            width: supr.spacing[8],
-            height: supr.spacing[8],
-            borderRadius: supr.radii.circular,
-            borderWidth: supr.borderWidth.thin,
-            borderColor: supr.colors.border,
-            backgroundColor: supr.colors.surfaceRaised,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-          <Icon
-            name={expanded ? 'chevron-up' : 'dots-horizontal'}
-            size={18}
-            color={supr.colors.text}
-          />
-        </Pressable>
-      </View>
-
-      {expanded ? (
-        <View
-          testID="presence-dock-tray"
-          style={{
-            borderTopWidth: supr.borderWidth.thin,
-            borderTopColor: supr.colors.border,
-            paddingTop: supr.spacing[3],
-            gap: supr.spacing[3],
-          }}>
-          {pendingFirst ? (
+            {cue.cueLabel ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{color: supr.colors.text}}>
+                {cue.cueLabel}
+              </Text>
+            ) : null}
+            <PendingApproval onFeedback={setQuickFeedback} />
             <View
               style={{
-                backgroundColor: supr.colors.surfaceRaised,
-                borderRadius: supr.radii.rounded,
-                borderWidth: supr.borderWidth.thin,
-                borderColor: supr.colors.warning,
-                padding: supr.spacing[3],
+                flexDirection: 'row',
+                alignItems: 'center',
                 gap: supr.spacing[2],
               }}>
-              <Text
-                style={{
-                  color: supr.colors.text,
-                  fontSize: supr.typography.sizes.xs.fontSize,
-                  lineHeight: supr.typography.sizes.xs.lineHeight,
-                  fontWeight: supr.typography.weights.semibold,
-                }}>
-                Confirm tool: {pendingFirst.tool}
-              </Text>
-              <Text
-                style={{
-                  color: supr.colors.textMuted,
-                  fontSize: supr.typography.sizes.xs.fontSize,
-                  lineHeight: supr.typography.sizes.xs.lineHeight,
-                }}>
-                {pendingFirst.summary}
-              </Text>
-              <View style={{flexDirection: 'row', gap: supr.spacing[2]}}>
-                <SuprButton
-                  size="sm"
-                  variant="primary"
-                  onPress={() => {
-                    void threadHubStore
-                      .resolvePendingAction(
-                        pendingFirst.id,
-                        'approved',
-                        pendingFirst.argsHash,
-                      )
-                      .then(() => setQuickFeedback('Action approved.'));
-                  }}>
-                  Approve
-                </SuprButton>
-                <SuprButton
-                  size="sm"
-                  variant="outline"
-                  onPress={() => {
-                    void threadHubStore
-                      .resolvePendingAction(
-                        pendingFirst.id,
-                        'declined',
-                        pendingFirst.argsHash,
-                      )
-                      .then(() => setQuickFeedback('Action declined.'));
-                  }}>
-                  Decline
-                </SuprButton>
-              </View>
-            </View>
-          ) : null}
-
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: supr.spacing[2],
-            }}>
-            <SuprInput
-              style={{flex: 1}}
-              placeholder="Drop a quick #dot or @task from here…"
-              value={quickDot}
-              onChangeText={setQuickDot}
-              onSubmitEditing={() => {
-                void handleQuickCapture();
-              }}
-            />
-            <SuprButton
-              size="md"
-              variant="primary"
-              disabled={!quickDot.trim()}
-              onPress={() => {
-                void handleQuickCapture();
-              }}>
-              Pin
-            </SuprButton>
-          </View>
-
-          {quickFeedback ? (
-            <Text
-              style={{
-                color: supr.colors.brand,
-                fontSize: supr.typography.sizes.xs.fontSize,
-                lineHeight: supr.typography.sizes.xs.lineHeight,
-              }}>
-              {quickFeedback}
-            </Text>
-          ) : null}
-
-          <View
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: supr.spacing[2],
-            }}>
-            {routeName !== ROUTES.CHAT ? (
+              <Sheet.TextInput
+                accessibilityLabel="Quick thought"
+                placeholderTextColor={supr.colors.textMuted}
+                style={{flex: 1, minHeight: 48, color: supr.colors.text}}
+                placeholder="Save a thought, #tag or @task"
+                editable={!saving}
+                value={quickDot}
+                onChangeText={setQuickDot}
+                onSubmitEditing={() => {
+                  void handleQuickCapture();
+                }}
+              />
               <SuprButton
-                size="sm"
-                variant="secondary"
-                icon={
-                  <Icon
-                    name="chat-processing-outline"
-                    size={15}
-                    color={supr.colors.brand}
-                  />
-                }
+                size="md"
+                variant="primary"
+                disabled={saving || !quickDot.trim()}
+                onPress={() => {
+                  void handleQuickCapture();
+                }}>
+                Save
+              </SuprButton>
+            </View>
+
+            {quickFeedback ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{
+                  color: supr.colors.brand,
+                  fontSize: supr.typography.sizes.xs.fontSize,
+                  lineHeight: supr.typography.sizes.xs.lineHeight,
+                }}>
+                {quickFeedback}
+              </Text>
+            ) : null}
+
+            <View>
+              {[
+                [ROUTES.CAPTURE, 'Capture', 'microphone-outline'],
+                [ROUTES.CHAT, 'Chat', 'chat-outline'],
+                [ROUTES.PATTERNS, 'Patterns', 'creation'],
+                [ROUTES.LIBRARY, 'Library', 'bookshelf'],
+                [ROUTES.SETTINGS, 'Settings', 'tune-variant'],
+              ]
+                .filter(([route]) => route !== routeName)
+                .map(([route, label, icon]) => (
+                  <Pressable
+                    key={route}
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    onPress={() => {
+                      setExpanded(false);
+                      onNavigate(route);
+                    }}
+                    style={({pressed}) => [
+                      quickStyles.action,
+                      {
+                        backgroundColor: pressed
+                          ? supr.colors.surfaceRaised
+                          : 'transparent',
+                      },
+                    ]}>
+                    <Icon name={icon} size={21} color={supr.colors.brand} />
+                    <Text
+                      style={[quickStyles.label, {color: supr.colors.text}]}>
+                      {label}
+                    </Text>
+                    <Icon
+                      name="chevron-right"
+                      size={18}
+                      color={supr.colors.textMuted}
+                    />
+                  </Pressable>
+                ))}
+            </View>
+            <View style={quickStyles.action}>
+              <SuprButton
+                variant="ghost"
                 onPress={() => {
                   setExpanded(false);
-                  onNavigate(ROUTES.CHAT);
+                  setCustomizing(true);
                 }}>
-                Chat
+                Personalize avatar
               </SuprButton>
-            ) : null}
-            <SuprButton
-              size="sm"
-              variant="secondary"
-              icon={
-                <Icon name="waveform" size={15} color={supr.colors.brand} />
-              }
-              onPress={() => {
-                setExpanded(false);
-                onNavigate(ROUTES.CAPTURE);
-              }}>
-              Voice Capture
-            </SuprButton>
-            <SuprButton
-              size="sm"
-              variant="outline"
-              icon={
-                <Icon name="tune-variant" size={15} color={supr.colors.text} />
-              }
-              onPress={() => setCustomizing(true)}>
-              Style Avatar
-            </SuprButton>
-            <SuprThemeToggle />
-          </View>
-        </View>
-      ) : null}
+              <SuprThemeToggle />
+            </View>
+          </Sheet.ScrollView>
+        ) : null}
+      </Sheet>
 
       {typeof ThreadCustomizationSheet === 'function' && config ? (
         <ThreadCustomizationSheet
@@ -862,6 +721,18 @@ export const ThreadPresenceDock: React.FC<{
           onClose={() => setCustomizing(false)}
         />
       ) : null}
-    </Animated.View>
+    </>
   );
+});
+
+const quickStyles = StyleSheet.create({
+  action: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  label: {fontSize: 16, flex: 1},
 });

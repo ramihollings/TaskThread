@@ -17,7 +17,7 @@ const Probe: React.FC<{mode?: 'dark' | 'light'}> = ({mode}) => {
   );
 };
 
-describe('canonical obsidian/champagne and warm neutral/bronze theme mapping', () => {
+describe('canonical obsidian/cobalt and warm neutral/cobalt theme mapping', () => {
   const originalScheme = uiStore.colorScheme;
 
   afterEach(() => {
@@ -26,22 +26,22 @@ describe('canonical obsidian/champagne and warm neutral/bronze theme mapping', (
     });
   });
 
-  it('maps useSuprTheme dark mode to obsidian background and champagne accent', () => {
+  it('maps useSuprTheme dark mode to obsidian background and cobalt accent', () => {
     const view = render(<Probe mode="dark" />);
     expect(view.getByTestId('theme-probe').props.children).toBe(
       `dark|${darkColors.background}|${darkColors.primary}|${darkColors.text}`,
     );
     expect(darkColors.background).toBe('#0A0C10');
-    expect(darkColors.primary).toBe('#FFE5B4');
+    expect(darkColors.primary).toBe('#A1BBF9');
   });
 
-  it('maps useSuprTheme light mode to warm neutral background and bronze accent', () => {
+  it('maps useSuprTheme light mode to warm neutral background and cobalt accent', () => {
     const view = render(<Probe mode="light" />);
     expect(view.getByTestId('theme-probe').props.children).toBe(
       `light|${lightColors.background}|${lightColors.primary}|${lightColors.text}`,
     );
     expect(lightColors.background).toBe('#FAF8F4');
-    expect(lightColors.primary).toBe('#66502C');
+    expect(lightColors.primary).toBe('#1456F0');
   });
 
   it('renders ThreadPage with obsidian in dark mode and warm neutral in light mode', () => {
