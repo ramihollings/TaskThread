@@ -1,6 +1,6 @@
 # Build Task Thread on your machine
 
-Use the current `package.json` marketing version. Android application IDs remain `com.taskthread.app` (prod) and `com.taskthread.app.sideload` (sideload). Keep the existing checkout; cloud tasks are already isolated.
+Android uses one distribution package, `com.taskthread.app`. The E2E test harness has an isolated package for automation.
 
 ## Tools
 
@@ -25,9 +25,9 @@ yarn start
 yarn android
 ```
 
-A debug APK uses Metro and is not a Google Play release. See `docs/testing-handoff.md` for the owner's hands-on checklist and the limits of the automated checks.
+Use Metro with development builds. For a standalone test install use [Build Android test APK](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml) with a blank release tag. See the [testing guide](docs/testing-handoff.md).
 
-## Production and sideload builds
+## Production builds
 
 Release tasks deliberately fail without complete build-only signing inputs and an explicit next Android version code. They never fall back to the public development key. Do not put `APP_RELEASE_*` variables in app `.env`, paste secrets into commands/chat, or replace an existing upload key blindly.
 
@@ -36,10 +36,9 @@ Follow [Android release validation](docs/android-release-validation.md) for secu
 ```sh
 yarn build:android:release   # Google Play AAB: bundleProdRelease
 yarn build:android:apk       # Standard APK: assembleProdRelease
-yarn build:android:sideload  # Separate sideload APK: assembleSideloadRelease
 ```
 
-Outputs are under `android/app/build/outputs/bundle/prodRelease/` and `android/app/build/outputs/apk/{prod,sideload}/release/`. Bundle flags derive from each variant and are tracked; leave `PHONE_AGENT_BUILD` unset for combined builds. No manual cross-flavor cache purge is required. Both payload and release-artifact verification must pass before treating outputs as release candidates.
+Outputs are under `android/app/build/outputs/bundle/prodRelease/` and `android/app/build/outputs/apk/prod/release/`. Leave `PHONE_AGENT_BUILD` unset. Check the payload and release signatures before distribution.
 
 Metro keeps compression and dead-code elimination but disables Terser's costly identifier-renaming pass. Hermes still compiles release bytecode. The first release graph can take time; use modest parallelism on smaller machines.
 

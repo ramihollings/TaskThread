@@ -1,4 +1,8 @@
-# Earlier screenshots and artwork reference
+# Muse visuals
+
+The [README walkthrough](../../README.md#walkthrough) uses [three screen illustrations](muse/walkthrough.png) with example data. The [banner](muse/task-thread.png) and [eight-second animation](muse/expressions.gif) use the SVG layers from [ThreadAvatar](../../src/components/ThreadAvatar/ThreadAvatar.tsx). The animation samples the motion functions for idle, listening, thinking and speaking with simulated audio levels. Actual device timing depends on motion preferences and inference load.
+
+## Earlier screenshots and artwork reference
 
 The existing Android screenshots are preserved as **legacy references from before the current Thread visual polish**. Their exact APK versions and capture dates are not recorded. They illustrate earlier features and layouts; they are not current release screenshots. Privacy wording or branding visible in them may be outdated.
 
