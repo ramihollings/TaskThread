@@ -94,6 +94,37 @@ describe('Firebase Storage rules: /hub/{itemId}/{fileName}', () => {
     });
   });
 
+  it('limits schedule changes to the signed-in owner and the two supported check-ins', async () => {
+    const owner = testEnv.authenticatedContext(CREATOR_UID).firestore();
+    const other = testEnv.authenticatedContext(OTHER_UID).firestore();
+    const id = 'wake_morning_brief';
+    const path = `users/${CREATOR_UID}/wakes/${id}`;
+    const prefs = {version: 2, id, enabled: true, timeZone: 'America/New_York',
+      updatedAt: Date.now(), nextRunAt: Date.now() + 3600000};
+    await assertFails(setDoc(doc(other,path),prefs));
+    await assertFails(setDoc(doc(owner,path),{...prefs,leaseUntil:100}));
+    await assertFails(setDoc(doc(owner,path),{...prefs,id:'other'}));
+    await assertFails(setDoc(doc(owner,path),{...prefs,nextRunAt:0}));
+    await assertSucceeds(setDoc(doc(owner,path),prefs));
+    await assertFails(getDoc(doc(other,path)));
+    await assertFails(setDoc(doc(owner,path),{lastRunAt:100},{merge:true}));
+    await assertFails(setDoc(doc(owner,path),{prompt:'unexpected'},{merge:true}));
+    await testEnv.withSecurityRulesDisabled(context =>
+      setDoc(doc(context.firestore(),path),{lastRunAt:Date.now()},{merge:true}));
+    await assertSucceeds(setDoc(doc(owner,path),{enabled:false},{merge:true}));
+  });
+
+  it('keeps check-in results private and server-written', async () => {
+    const path=`users/${CREATOR_UID}/wakeResults/wake_3am_dream`;
+    const owner = testEnv.authenticatedContext(CREATOR_UID).firestore();
+    const other = testEnv.authenticatedContext(OTHER_UID).firestore();
+    await assertFails(setDoc(doc(owner,path), {text:'forged'}));
+    await testEnv.withSecurityRulesDisabled(context =>
+      setDoc(doc(context.firestore(),path), {text:'private'}));
+    await assertFails(getDoc(doc(other,path)));
+    await assertSucceeds(getDoc(doc(owner,path)));
+  });
+
   it('restricts project snapshots to owners and explicitly listed members', async () => {
     const path = 'projects/private';
     await testEnv.withSecurityRulesDisabled(context =>

@@ -188,6 +188,19 @@ export class FirebaseNativeBridgeClient {
     }
   }
 
+  async hasCrashReports(): Promise<boolean> {
+    try {
+      return (await this.mod?.hasCrashReports()) === true;
+    } catch {
+      return false;
+    }
+  }
+
+  async handleCrashReports(send: boolean): Promise<boolean> {
+    if (send) assertContentNetworkAllowed('Sharing crash reports');
+    return (await this.mod?.handleCrashReports(send)) === true;
+  }
+
   async setTelemetryEnabled(enabled: boolean): Promise<boolean> {
     const mod = this.mod;
     const effective = Boolean(enabled && isContentNetworkAllowed());

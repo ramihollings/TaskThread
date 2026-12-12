@@ -12,6 +12,8 @@
  * Respects `privacyStore.localOnly` ("Stay on this device") via `firebaseCloudClient`.
  */
 
+import {isContentNetworkAllowed} from '../services/privacy/contentPolicy';
+import {wakePreference} from '../services/firebase/alwaysOnAssistant';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {makeAutoObservable, runInAction} from 'mobx';
 import 'react-native-get-random-values';
@@ -234,6 +236,9 @@ export class ThreadHubStore {
   };
   pendingActions: PendingActionRecord[] = [];
   auditLog: AuditLogEntry[] = [];
+  syncingWakes = false;
+  wakeNotice = '';
+  overnightReview = '';
   wakes: ProactiveWakeSchedule[] = DEFAULT_PROACTIVE_WAKES.map(w => ({...w}));
   mcpCatalog: McpPluginPack[] = OFFICIAL_MCP_DLC_PACKS.map(p => ({...p}));
   installedMcpPackIds: string[] = [];
@@ -339,8 +344,21 @@ export class ThreadHubStore {
           if (Array.isArray(parsed.auditLog)) {
             this.auditLog = parsed.auditLog;
           }
-          if (Array.isArray(parsed.wakes) && parsed.wakes.length > 0) {
-            this.wakes = parsed.wakes;
+          // Previous builds shipped enabled demo entries. These were never consent.
+          if (Array.isArray(parsed.wakes)) {
+            this.wakes = DEFAULT_PROACTIVE_WAKES.map(base => {
+              const saved = parsed.wakes?.find(
+                w => w.id === base.id && w.version === 2,
+              );
+              return saved
+                ? {
+                    ...saved,
+                    title: base.title,
+                    prompt: base.prompt,
+                    schedule: base.schedule,
+                  }
+                : {...base};
+            });
           }
           if (Array.isArray(parsed.installedMcpPackIds)) {
             this.installedMcpPackIds = parsed.installedMcpPackIds;
@@ -417,6 +435,7 @@ export class ThreadHubStore {
       .replace(/^\.|\.$/g, '')}`;
 
     runInAction(() => {
+      this.resetWakes();
       this.user = {
         uid:
           provider === 'anonymous'
@@ -459,6 +478,7 @@ export class ThreadHubStore {
     };
 
     runInAction(() => {
+      this.resetWakes();
       this.user = profile;
       this.pendingPhoneVerificationId = null;
       this.pendingPhoneNumber = null;
@@ -479,6 +499,8 @@ export class ThreadHubStore {
       })
       .catch(() => undefined);
 
+    // Pull settings from an existing account even when Home stayed mounted.
+    if (isContentNetworkAllowed()) void this.syncWakes();
     return profile;
   }
 
@@ -543,6 +565,7 @@ export class ThreadHubStore {
     await this.load();
     await this.authService.signOut();
     runInAction(() => {
+      this.resetWakes();
       this.user = defaultUser();
       this.pendingPhoneVerificationId = null;
       this.pendingPhoneNumber = null;
@@ -992,20 +1015,129 @@ export class ThreadHubStore {
     return target;
   }
 
-  async toggleWake(wakeId: string, enabled?: boolean): Promise<void> {
+  private resetWakes() {
+    this.wakes = DEFAULT_PROACTIVE_WAKES.map(w => ({...w}));
+    this.overnightReview = '';
+    this.wakeNotice = '';
+  }
+
+  async toggleWake(wakeId: string, enabled?: boolean) {
     await this.load();
+    const wake = this.wakes.find(w => w.id === wakeId);
+    if (!wake) return;
+    await this.syncWakes({id: wake.id, enabled: enabled ?? !wake.enabled});
+  }
+
+  async syncWakes(change?: {id: string; enabled: boolean}) {
+    await this.load();
+    if (this.syncingWakes) return;
+    if (!isContentNetworkAllowed() || this.user.provider === 'anonymous') {
+      runInAction(() => {
+        this.wakeNotice = 'Sign in and allow cloud access to sync schedules.';
+      });
+      return;
+    }
+    const uid = this.user.uid;
+    const path = 'users/' + uid + '/wakes';
+    const current = () => this.user.uid === uid && isContentNetworkAllowed();
     runInAction(() => {
-      this.wakes = this.wakes.map(w =>
-        w.id === wakeId
-          ? {
-              ...w,
-              enabled: enabled !== undefined ? enabled : !w.enabled,
-              updatedAt: Date.now(),
-            }
-          : w,
-      );
+      this.syncingWakes = true;
+      this.wakeNotice = '';
     });
-    await this.persist();
+    try {
+      const status = await this.nativeBridge.getStatus();
+      if (!current()) return;
+      if (
+        !status.initialized ||
+        status.currentUser?.uid !== uid ||
+        uid.includes('/')
+      ) {
+        runInAction(() => {
+          this.wakeNotice =
+            'Sign in to Firebase on this device to manage schedules.';
+        });
+        return;
+      }
+      if (change) {
+        if (!DEFAULT_PROACTIVE_WAKES.some(w => w.id === change.id)) return;
+        const preference = wakePreference(change.id, change.enabled);
+        if (
+          !(await this.nativeBridge.firestoreSetDoc(
+            path,
+            change.id,
+            preference,
+          ))
+        )
+          throw new Error();
+        if (!current()) return;
+        runInAction(() => {
+          this.wakes = this.wakes.map(w =>
+            w.id === change.id ? {...w, ...preference, lastRunAt: null} : w,
+          );
+          if (!change.enabled && change.id === 'wake_3am_dream')
+            this.overnightReview = '';
+        });
+        await this.persist();
+      }
+      if (!current()) return;
+      const rows = await Promise.all(
+        DEFAULT_PROACTIVE_WAKES.map(async base => {
+          const doc =
+            await this.nativeBridge.firestoreGetDoc<ProactiveWakeSchedule>(
+              path,
+              base.id,
+            );
+          if (
+            doc?.version !== 2 ||
+            doc.id !== base.id ||
+            !Number.isFinite(doc.nextRunAt)
+          )
+            return {...base};
+          return {
+            ...base,
+            version: 2,
+            enabled: doc.enabled === true,
+            timeZone: doc.timeZone,
+            nextRunAt: doc.nextRunAt,
+            lastRunAt: doc.lastRunAt ?? null,
+            updatedAt: doc.updatedAt,
+          };
+        }),
+      );
+      if (!current()) return;
+      const night = rows.find(w => w.id === 'wake_3am_dream');
+      const result =
+        night?.enabled && night.lastRunAt
+          ? await this.nativeBridge.firestoreGetDoc<{
+              createdAt: number;
+              status: string;
+              text?: string;
+            }>('users/' + uid + '/wakeResults', night.id)
+          : null;
+      if (!current()) return;
+      runInAction(() => {
+        this.wakes = rows;
+        this.overnightReview =
+          result && result.createdAt === night?.lastRunAt
+            ? result.status === 'ready'
+              ? (result.text ?? '')
+              : result.status === 'no-notes'
+                ? 'No cloud notes to review.'
+                : 'Overnight review needs a configured Gemini service.'
+            : '';
+      });
+      await this.persist();
+    } catch {
+      if (current())
+        runInAction(() => {
+          this.wakeNotice =
+            'Schedule changes are unconfirmed. Reconnect and refresh to check.';
+        });
+    } finally {
+      runInAction(() => {
+        this.syncingWakes = false;
+      });
+    }
   }
 
   // ===============================================================

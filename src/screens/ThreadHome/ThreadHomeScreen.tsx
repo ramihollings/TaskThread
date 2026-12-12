@@ -38,7 +38,12 @@ import {useMuseActivity} from './useMuseActivity';
 import {formatTaskDueDate} from '../../services/workspace/taskDates';
 import {ModelOrigin} from '../../utils/types';
 import {ROUTES} from '../../utils/navigationConstants';
-import {describeReadiness, recentConversations, taskTiming} from './homeState';
+import {
+  describeReadiness,
+  morningBrief,
+  recentConversations,
+  taskTiming,
+} from './homeState';
 
 // Isolate high-frequency microphone and playback updates from the page and draft.
 const HomeAvatar = observer(
@@ -178,6 +183,12 @@ export const ThreadHomeScreen: React.FC = observer(() => {
         onPress: () => navigation.navigate(ROUTES.PROJECTS, {taskId: next.id}),
       }
     : null;
+  const brief = activityError
+    ? null
+    : morningBrief(
+        threadHubStore.wakes?.find(w => w.id === 'wake_morning_brief'),
+        tasks,
+      );
   const suggestion = [
     pendingApprovals
       ? {
@@ -186,6 +197,17 @@ export const ThreadHomeScreen: React.FC = observer(() => {
           title: 'Review a request',
           description: 'An action is waiting for your approval.',
           onPress: () => navigation.navigate(ROUTES.ACTIVITY),
+        }
+      : null,
+    brief
+      ? {
+          ...brief,
+          icon: 'weather-sunset-up',
+          onPress: () =>
+            navigation.navigate(
+              ROUTES.PROJECTS,
+              brief.taskId ? {taskId: brief.taskId} : undefined,
+            ),
         }
       : null,
     timing !== 'Upcoming' ? taskSuggestion : null,

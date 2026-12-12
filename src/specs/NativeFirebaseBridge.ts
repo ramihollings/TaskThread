@@ -11,6 +11,8 @@ import {TurboModuleRegistry} from 'react-native';
  */
 export interface Spec extends TurboModule {
   getStatusJson(): Promise<string>;
+  hasCrashReports(): Promise<boolean>;
+  handleCrashReports(send: boolean): Promise<boolean>;
   setTelemetryEnabled(enabled: boolean): Promise<boolean>;
   signInAnonymously(): Promise<string>;
   signUpWithEmail(

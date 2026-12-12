@@ -40,6 +40,15 @@
         {"fieldPath": "enabled", "order": "ASCENDING"},
         {"fieldPath": "nextRunAt", "order": "ASCENDING"}
       ]
+    },
+    {
+      "collectionGroup": "wakes",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {"fieldPath": "id", "order": "ASCENDING"},
+        {"fieldPath": "enabled", "order": "ASCENDING"},
+        {"fieldPath": "nextRunAt", "order": "ASCENDING"}
+      ]
     }
   ],
   "fieldOverrides": []

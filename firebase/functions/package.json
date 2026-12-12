@@ -7,6 +7,7 @@
   "scripts": {
     "build": "tsc",
     "test": "npm run build && node --test test/*.test.js test/*.test.cjs test/*.test.mjs",
+    "test:wakes": "npm run build && firebase emulators:exec --only firestore --project demo-taskthread --config ../../firebase.json \"node test/wakes.emulator.cjs\"",
     "serve": "npm run build && firebase emulators:start --only functions,firestore,hosting",
     "deploy": "firebase deploy --only functions"
   },

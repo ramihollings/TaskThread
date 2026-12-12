@@ -118,7 +118,9 @@ export interface ProactiveWakeSchedule {
   id: string;
   title: string;
   prompt: string;
-  schedule: string; // e.g., 'daily 08:00' | 'every 30m'
+  schedule: string;
+  timeZone?: string;
+  version?: number;
   nextRunAt: number;
   lastRunAt: number | null;
   leaseUntil: number | null;
@@ -129,29 +131,48 @@ export interface ProactiveWakeSchedule {
 export const DEFAULT_PROACTIVE_WAKES: ProactiveWakeSchedule[] = [
   {
     id: 'wake_morning_brief',
-    title: 'Morning Briefing (8:00 AM)',
-    prompt:
-      'Digest my core memory, open project tasks, and today’s calendar into a concise 3-bullet morning briefing.',
+    title: 'Morning briefing',
+    prompt: 'See your priorities on Home at 8 am. Tasks stay on this device.',
     schedule: 'daily 08:00',
-    nextRunAt: 1731052800000,
+    nextRunAt: 0,
     lastRunAt: null,
     leaseUntil: null,
-    enabled: true,
-    updatedAt: 1731000000000,
+    enabled: false,
+    updatedAt: 0,
   },
   {
     id: 'wake_3am_dream',
-    title: '3:00 AM OpenClaw Dream Consolidation',
+    title: 'Overnight review',
     prompt:
-      'Read yesterday’s dailyNotes raw log and consolidate durable facts into MEMORY.md.',
+      'At 3 am, let Gemini summarize the last full UTC day of Firebase notes for review here. Saved memories stay unchanged.',
     schedule: 'daily 03:00',
-    nextRunAt: 1731034800000,
+    nextRunAt: 0,
     lastRunAt: null,
     leaseUntil: null,
-    enabled: true,
-    updatedAt: 1731000000000,
+    enabled: false,
+    updatedAt: 0,
   },
 ];
+
+export function wakePreference(id: string, enabled: boolean, now = Date.now()) {
+  const hour = id === 'wake_morning_brief' ? 8 : 3;
+  const next = new Date(now);
+  next.setHours(hour, 0, 0, 0);
+  if (next.getTime() <= now) {
+    next.setDate(next.getDate() + 1);
+    next.setHours(hour, 0, 0, 0);
+  }
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (!timeZone) throw new Error('Time zone unavailable');
+  return {
+    id,
+    version: 2,
+    enabled,
+    timeZone,
+    nextRunAt: next.getTime(),
+    updatedAt: now,
+  };
+}
 
 /**
  * Deterministic argument hash (FNV-1a 64-bit hex representation) so parked

@@ -1,3 +1,8 @@
+import {AppState} from 'react-native';
+import {
+  isContentNetworkAllowed,
+  subscribeContentPolicy,
+} from '../../services/privacy/contentPolicy';
 import {useEffect, useState} from 'react';
 import {
   meetingRepository,
@@ -21,7 +26,32 @@ export function useMuseActivity() {
         );
     };
     void chatSessionStore.loadSessionList().catch(failed);
-    void threadHubStore.load().catch(failed);
+    const refresh = () => {
+      if (
+        active &&
+        isContentNetworkAllowed() &&
+        threadHubStore.user?.provider !== 'anonymous'
+      ) {
+        void threadHubStore.syncWakes?.().catch(failed);
+      }
+    };
+    void threadHubStore.load().then(refresh).catch(failed);
+    const foreground = AppState.addEventListener('change', state => {
+      if (state === 'active') refresh();
+    });
+    const dispose = subscribeContentPolicy(refresh);
+    const timer = setInterval(
+      () => {
+        if (
+          AppState.currentState === 'active' &&
+          threadHubStore.wakes?.some(
+            w => w.enabled && w.nextRunAt <= Date.now(),
+          )
+        )
+          refresh();
+      },
+      5 * 60 * 1000,
+    );
     void workspaceStore.load().catch(failed);
     if (!meetingStore.loaded)
       void meetingRepository.list().then(items => {
@@ -29,6 +59,9 @@ export function useMuseActivity() {
       }, failed);
     return () => {
       active = false;
+      clearInterval(timer);
+      foreground?.remove();
+      dispose();
     };
   }, []);
   const meetings = [

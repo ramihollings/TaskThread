@@ -1,4 +1,9 @@
-import {describeReadiness, recentConversations, taskTiming} from '../homeState';
+import {
+  morningBrief,
+  describeReadiness,
+  recentConversations,
+  taskTiming,
+} from '../homeState';
 
 describe('personal Thread home state', () => {
   it('distinguishes loading, cloud, local and model setup honestly', () => {
@@ -53,4 +58,20 @@ it('labels due dates by local calendar day across a year boundary', () => {
     'Due tomorrow',
   );
   expect(taskTiming(new Date(2027, 0, 2).getTime(), now)).toBe('Upcoming');
+});
+
+it('shows an actionable local brief only for an enabled run today', () => {
+  const now = new Date(2026, 3, 3, 9);
+  const wake = {enabled: true, lastRunAt: new Date(2026, 3, 3, 8).getTime()};
+  const tasks = [
+    {id: 'a', title: 'Call Sam', dueAt: new Date(2026, 3, 2).getTime()},
+    {id: 'b', title: 'Return books', dueAt: new Date(2026, 3, 3).getTime()},
+  ];
+  expect(morningBrief(wake, tasks, now)).toMatchObject({
+    title: 'Today · 1 due · 1 overdue',
+    taskId: 'a',
+    description: 'Start with Call Sam',
+  });
+  expect(morningBrief({...wake, enabled: false}, tasks, now)).toBeNull();
+  expect(morningBrief(wake, tasks, new Date(2026, 3, 4))).toBeNull();
 });

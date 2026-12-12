@@ -119,6 +119,21 @@ class FirebaseBridgeModule(reactContext: ReactApplicationContext) :
     }
   }
 
+  // One-time user action. Collection stays disabled, including on the next boot.
+  override fun hasCrashReports(promise: Promise) {
+    if (!requireInitialized(promise)) return
+    FirebaseCrashlytics.getInstance().checkForUnsentReports()
+      .addOnSuccessListener { pending -> promise.resolve(pending) }
+      .addOnFailureListener { error -> promise.reject("E_CRASH_CHECK", error) }
+  }
+
+  override fun handleCrashReports(send: Boolean, promise: Promise) {
+    if (!requireInitialized(promise)) return
+    val crashlytics = FirebaseCrashlytics.getInstance()
+    if (send) crashlytics.sendUnsentReports() else crashlytics.deleteUnsentReports()
+    promise.resolve(true)
+  }
+
   override fun setTelemetryEnabled(enabled: Boolean, promise: Promise) {
     io.execute {
       telemetryEnabled = enabled
@@ -331,6 +346,12 @@ class FirebaseBridgeModule(reactContext: ReactApplicationContext) :
           20,
           TimeUnit.SECONDS
         )
+        // A cache hit cannot confirm that a background schedule was disabled.
+        if ((collectionPath.endsWith("/wakes") || collectionPath.endsWith("/wakeResults")) &&
+            (snap.metadata.isFromCache || snap.metadata.hasPendingWrites())) {
+          promise.reject("E_SCHEDULE_PENDING", "Reconnect to confirm the schedule.")
+          return@execute
+        }
         if (!snap.exists() || snap.data == null) {
           promise.resolve(null)
           return@execute

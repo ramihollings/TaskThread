@@ -12,7 +12,7 @@ rules_version = '2';
 //     * users/{uid}/dailyNotes/{date}: raw daily turn logs for the 3am dream job
 //     * users/{uid}/memories/{id}: consolidated atomic facts + vector embeddings
 //     * users/{uid}/pendingActions/{id}: parked tool calls awaiting approval (argsHash, expiresAt)
-//     * users/{uid}/wakes/{id}: scheduled proactive wakes (prompt, schedule, nextRunAt, leaseUntil)
+//     * users/{uid}/wakes/{id}: opt-in local-time check-ins with server-owned execution fields
 //     * users/{uid}/events/{id}: incoming Composio/device trigger events
 //     * users/{uid}/audit/{id}: immutable log of executed writes (backend write-only)
 //   - Subcollections directly writable by the App (with strict schema validation):
@@ -88,16 +88,19 @@ service cloud.firestore {
         && data.updatedAt is int;
     }
 
-    function isValidWakeDoc() {
+    function wakeFields() {
+      return ['version','id','enabled','timeZone','nextRunAt','updatedAt'];
+    }
+
+    function isValidWakeDoc(wakeId) {
       let data = request.resource.data;
-      return hasRequiredFields(['id', 'title', 'prompt', 'schedule', 'nextRunAt', 'enabled', 'updatedAt'])
-        && validString(data.id, 1, 128)
-        && validString(data.title, 1, 160)
-        && validString(data.prompt, 1, 2000)
-        && validString(data.schedule, 1, 120)
-        && data.nextRunAt is int
-        && data.enabled is bool
-        && data.updatedAt is int;
+      return hasRequiredFields(wakeFields())
+        && wakeId in ['wake_morning_brief', 'wake_3am_dream']
+        && data.id == wakeId && data.version == 2
+        && data.enabled is bool && validString(data.timeZone, 1, 80)
+        && data.nextRunAt is int && data.updatedAt is int
+        && (!data.enabled || (data.nextRunAt > request.time.toMillis() - 300000
+          && data.nextRunAt <= request.time.toMillis() + 97200000));
     }
 
     function isValidSpace(spaceId) {
@@ -176,7 +179,10 @@ service cloud.firestore {
 
       // App-configurable: Scheduled proactive wakes (Morning brief, check-ins, reminders)
       match /wakes/{wakeId} {
-        allow create, update: if isOwner(uid) && isValidWakeDoc();
+        allow create: if isOwner(uid) && isValidWakeDoc(wakeId)
+          && request.resource.data.keys().hasOnly(wakeFields());
+        allow update: if isOwner(uid) && isValidWakeDoc(wakeId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(wakeFields());
         allow delete: if isOwner(uid);
       }
 

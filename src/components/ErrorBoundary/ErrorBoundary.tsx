@@ -55,8 +55,8 @@ export class ErrorBoundary extends React.Component<
         require('../../services/firebase/firebaseNativeBridge') as typeof import('../../services/firebase/firebaseNativeBridge');
       firebaseNativeBridge?.recordNonFatalError?.(
         priorStage,
-        error?.message || 'Render error',
-        `${error?.stack ?? ''}\n${info?.componentStack ?? ''}`,
+        'Render error',
+        '',
       );
     } catch {
       // Optional Crashlytics bridge must never throw inside ErrorBoundary.

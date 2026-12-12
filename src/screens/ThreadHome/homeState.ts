@@ -56,3 +56,35 @@ export function taskTiming(dueAt: number, now = new Date()) {
   if (dueAt < afterTomorrow.getTime()) return 'Due tomorrow';
   return 'Upcoming';
 }
+
+/** Only the time signal crosses devices. Task details stay in the workspace. */
+export function morningBrief(
+  wake: {enabled: boolean; lastRunAt: number | null} | undefined,
+  tasks: readonly {id: string; title: string; dueAt: number | null}[],
+  now = new Date(),
+) {
+  if (
+    !wake?.enabled ||
+    !wake.lastRunAt ||
+    wake.lastRunAt > now.getTime() ||
+    new Date(wake.lastRunAt).toDateString() !== now.toDateString()
+  )
+    return null;
+  const due = tasks.filter(
+    item => item.dueAt !== null && taskTiming(item.dueAt, now) === 'Due today',
+  );
+  const overdue = tasks.filter(
+    item => item.dueAt !== null && taskTiming(item.dueAt, now) === 'Overdue',
+  );
+  const first = overdue[0] ?? due[0] ?? tasks[0];
+  return {
+    key: 'morning-' + wake.lastRunAt,
+    title: tasks.length
+      ? 'Today · ' + due.length + ' due · ' + overdue.length + ' overdue'
+      : 'Your task list is clear',
+    description: first
+      ? 'Start with ' + first.title
+      : 'Open Projects to plan your day.',
+    taskId: first?.id,
+  };
+}
