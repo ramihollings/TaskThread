@@ -287,10 +287,18 @@ export function getCallerKey(
   return `ip:${crypto.createHash('sha256').update(ip).digest('hex').slice(0, 16)}`;
 }
 
-async function verifyRequestSecurity(
+export function isAppCheckEnforcedByDefault(): boolean {
+  const isEmulator = process.env.FUNCTIONS_EMULATOR === 'true';
+  const optOut = process.env.ENFORCE_APP_CHECK === 'false';
+  return !(isEmulator && optOut);
+}
+
+export async function verifyRequestSecurity(
   req: Request,
-  options: {requireAuth: boolean},
+  options: {requireAuth: boolean; requireAppCheck?: boolean},
 ): Promise<{uid: string | null; appCheckVerified: boolean}> {
+  const shouldEnforceAppCheck =
+    (options.requireAppCheck ?? true) && isAppCheckEnforcedByDefault();
   const appCheckHeader = req.header('X-Firebase-AppCheck')?.trim() ?? '';
   let appCheckVerified = false;
   if (appCheckHeader) {
@@ -300,7 +308,7 @@ async function verifyRequestSecurity(
     } catch {
       throw new SecurityHttpError(401, 'Invalid Firebase App Check token.');
     }
-  } else if (process.env.ENFORCE_APP_CHECK === 'true') {
+  } else if (shouldEnforceAppCheck) {
     throw new SecurityHttpError(401, 'Firebase App Check token required.');
   }
 
@@ -497,7 +505,11 @@ export const submitBenchmark = onRequest(
   async (req, res) => {
     try {
       if (req.method === 'GET') {
-        if (!checkRateLimit('benchmarks_read', getCallerKey(req, null), 30)) {
+        const sec = await verifyRequestSecurity(req, {
+          requireAuth: false,
+          requireAppCheck: false,
+        });
+        if (!checkRateLimit('benchmarks_read', getCallerKey(req, sec.uid), 30)) {
           res.status(429).json({error: 'Rate limit exceeded'});
           return;
         }
@@ -603,7 +615,14 @@ export const hybridAiGenerate = onRequest(
       return;
     }
     try {
-      const sec = await verifyRequestSecurity(req, {requireAuth: false});
+      const requestOrigin =
+        req.header('origin')?.trim().replace(/\/+$/, '') ?? '';
+      const sameOriginPreview =
+        Boolean(requestOrigin) && requestOrigin === getProjectHostingOrigin();
+      const sec = await verifyRequestSecurity(req, {
+        requireAuth: false,
+        requireAppCheck: !sameOriginPreview,
+      });
       if (!checkRateLimit('ai_generate', getCallerKey(req, sec.uid), 15)) {
         res.status(429).json({error: 'Rate limit exceeded. Try again in a minute.'});
         return;
@@ -633,18 +652,12 @@ export const hybridAiGenerate = onRequest(
       const hasGeminiKey = Boolean(
         (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim(),
       );
-      const requestOrigin = req.header('origin')?.trim().replace(/\/+$/, '') ?? '';
-      const sameOriginPreview =
-        Boolean(requestOrigin) && requestOrigin === getProjectHostingOrigin();
 
-      if (hasGeminiKey && !sec.uid && !sec.appCheckVerified) {
-        if (!sameOriginPreview) {
-          res.status(401).json({
-            error:
-              'Firebase Authentication or App Check verification is required for live Gemini 4 generation.',
-          });
-          return;
-        }
+      if (
+        sameOriginPreview &&
+        !sec.appCheckVerified &&
+        isAppCheckEnforcedByDefault()
+      ) {
         // Unauthenticated web portal preview: return zero-cost deterministic preview without calling GoogleGenAI
         const model = sanitizeCloudGeminiModel(
           req.body?.model,
@@ -666,6 +679,14 @@ export const hybridAiGenerate = onRequest(
           model,
           configured: false,
           authenticated: false,
+        });
+        return;
+      }
+
+      if (hasGeminiKey && !sec.uid && !sec.appCheckVerified) {
+        res.status(401).json({
+          error:
+            'Firebase Authentication or App Check verification is required for live Gemini 4 generation.',
         });
         return;
       }
@@ -709,7 +730,10 @@ export const spacesApi = onRequest(
         return;
       }
 
-      const sec = await verifyRequestSecurity(req, {requireAuth: isWrite});
+      const sec = await verifyRequestSecurity(req, {
+        requireAuth: isWrite,
+        requireAppCheck: isWrite,
+      });
       if (!checkRateLimit('spaces', getCallerKey(req, sec.uid), 20)) {
         res.status(429).json({error: 'Rate limit exceeded'});
         return;
@@ -808,7 +832,11 @@ export const hubApi = onRequest(
   async (req, res) => {
     try {
       if (req.method === 'GET') {
-        if (!checkRateLimit('hub_read', getCallerKey(req, null), 40)) {
+        const sec = await verifyRequestSecurity(req, {
+          requireAuth: false,
+          requireAppCheck: false,
+        });
+        if (!checkRateLimit('hub_read', getCallerKey(req, sec.uid), 40)) {
           res.status(429).json({error: 'Rate limit exceeded'});
           return;
         }
@@ -1035,7 +1063,10 @@ export const projectsApi = onRequest(
         return;
       }
 
-      const sec = await verifyRequestSecurity(req, {requireAuth: isWrite});
+      const sec = await verifyRequestSecurity(req, {
+        requireAuth: isWrite,
+        requireAppCheck: isWrite,
+      });
       if (!checkRateLimit('projects', getCallerKey(req, sec.uid), 20)) {
         res.status(429).json({error: 'Rate limit exceeded'});
         return;
@@ -1337,7 +1368,7 @@ async function appendDailyNoteForUser(
 export const agentTurn = onCall(
   {
     maxInstances: 3,
-    enforceAppCheck: process.env.ENFORCE_APP_CHECK === 'true',
+    enforceAppCheck: isAppCheckEnforcedByDefault(),
   },
   async req => {
     const uid = req.auth?.uid;
@@ -1457,7 +1488,7 @@ export const agentTurn = onCall(
 export const resolveAction = onCall(
   {
     maxInstances: 3,
-    enforceAppCheck: process.env.ENFORCE_APP_CHECK === 'true',
+    enforceAppCheck: isAppCheckEnforcedByDefault(),
   },
   async req => {
     const uid = req.auth?.uid;

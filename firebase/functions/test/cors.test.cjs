@@ -301,11 +301,20 @@ test('all seven HTTP handlers approve configured project origins and reject untr
 test('native mobile clients without Origin header remain unaffected when CORS is fail-closed', async () => {
   const originalWarn = logger.warn;
   logger.warn = () => {};
+  let appCheckSvc;
+  let originalVerifyToken;
   try {
     const mod = await loadFunctionsModule();
+    appCheckSvc = admin.appCheck();
+    originalVerifyToken = appCheckSvc.verifyToken;
+    appCheckSvc.verifyToken = async token => {
+      assert.equal(token, 'valid-native-app-check-token');
+      return {appId: '1:123:android:native', token: {sub: 'native-client'}};
+    };
     const res = await sendRequest(mod.evaluateSafety, {
       method: 'POST',
       path: '/v1/moderation/evaluate',
+      headers: {'x-firebase-appcheck': 'valid-native-app-check-token'},
       body: {text: 'Schedule a project review for Monday.'},
     });
     assert.equal(res.statusCode, 200);
@@ -313,6 +322,9 @@ test('native mobile clients without Origin header remain unaffected when CORS is
     const parsed = JSON.parse(res.body);
     assert.equal(parsed.allowed, true);
   } finally {
+    if (appCheckSvc && originalVerifyToken) {
+      appCheckSvc.verifyToken = originalVerifyToken;
+    }
     logger.warn = originalWarn;
   }
 });

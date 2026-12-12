@@ -236,6 +236,9 @@ describe('checkRateLimit bounded store', () => {
 });
 
 describe('evaluateSafety Express integration', () => {
+  // Exercise rate limits in the emulator without a live attestation provider.
+  process.env.FUNCTIONS_EMULATOR = "true";
+  process.env.ENFORCE_APP_CHECK = "false";
   let server;
   let port;
 
