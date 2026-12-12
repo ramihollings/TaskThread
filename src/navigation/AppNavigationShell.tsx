@@ -20,7 +20,10 @@ import Animated, {
 import {ROUTES} from '../utils/navigationConstants';
 import {DownloadOverlay} from '../components/DownloadOverlay';
 import {useSuprTheme} from '../components/SuprSurface';
-import {ThreadPresenceDock} from '../components/ThreadPresenceDock';
+import {
+  CompanionActionSheet,
+  ThreadAttentionPill,
+} from '../components/ThreadPresenceDock';
 import {isCloudUiVisible} from '../services/privacy/cloudVisibility';
 import {getDestinationForRoute, PRIMARY_DESTINATIONS} from './destinations';
 
@@ -31,7 +34,8 @@ const NavTabItem: React.FC<{
   active: boolean;
   rail: boolean;
   onPress: () => void;
-}> = ({route, label, icon, active, rail, onPress}) => {
+  onLongPress?: () => void;
+}> = ({route, label, icon, active, rail, onPress, onLongPress}) => {
   const supr = useSuprTheme();
   const scale = useSharedValue(1);
   const indicatorScale = useSharedValue(active ? 1 : 0);
@@ -64,6 +68,7 @@ const NavTabItem: React.FC<{
           scale.value = withSpring(1, supr.motion.springSnappy);
         }}
         onPress={onPress}
+        onLongPress={onLongPress}
         style={({pressed}) => [
           styles.item,
           rail ? styles.railItem : styles.barItem,
@@ -143,6 +148,10 @@ export const AppNavigationShell: React.FC<{
   ].some(route => route === routeName);
 
   const [trayOpen, setTrayOpen] = useState(false);
+  const openActions = () => {
+    Keyboard.dismiss();
+    setTrayOpen(true);
+  };
   const navigation = (
     <View
       testID={rail ? 'workspace-navigation-rail' : 'workspace-navigation-bar'}
@@ -178,18 +187,29 @@ export const AppNavigationShell: React.FC<{
           icon={item.icon}
           active={selected === item.route}
           rail={rail}
+          onLongPress={item.route === ROUTES.THREAD ? openActions : undefined}
           onPress={() => {
             Keyboard.dismiss();
             onNavigate(item.route);
           }}
         />
       ))}
-      <ThreadPresenceDock
-        expanded={trayOpen}
-        setExpanded={setTrayOpen}
-        routeName={routeName}
-        onNavigate={onNavigate}
-      />
+      <Pressable
+        testID="quick-actions"
+        accessibilityRole="button"
+        accessibilityLabel="Quick actions"
+        onPress={openActions}
+        style={({pressed}) => [
+          styles.quickButton,
+          {
+            backgroundColor: pressed
+              ? supr.colors.surfaceRaised
+              : supr.colors.background,
+            borderRadius: supr.radii.circular,
+          },
+        ]}>
+        <Icon name="plus" size={24} color={supr.colors.brand} />
+      </Pressable>
       {rail ? (
         <Text
           testID="navigation-rail-mode"
@@ -213,9 +233,18 @@ export const AppNavigationShell: React.FC<{
           style={[styles.scene, pageOwnsHeader && {paddingTop: insets.top}]}>
           {children}
         </View>
+        {!keyboardVisible && !trayOpen ? (
+          <ThreadAttentionPill routeName={routeName} onPress={openActions} />
+        ) : null}
         <DownloadOverlay />
       </View>
-      {!rail && (!keyboardVisible || trayOpen) ? navigation : null}
+      {!rail && !keyboardVisible ? navigation : null}
+      <CompanionActionSheet
+        expanded={trayOpen}
+        setExpanded={setTrayOpen}
+        routeName={routeName}
+        onNavigate={onNavigate}
+      />
     </View>
   );
 });
@@ -227,6 +256,13 @@ const styles = StyleSheet.create({
   scene: {flex: 1, minWidth: 0, overflow: 'hidden'},
 
   navigation: {gap: 4},
+  quickButton: {
+    height: 48,
+    width: 48,
+    alignSelf: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   bar: {
     flexDirection: 'row',
     borderTopWidth: 1,

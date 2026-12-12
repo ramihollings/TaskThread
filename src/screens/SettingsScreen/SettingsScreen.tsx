@@ -497,7 +497,9 @@ export const SettingsScreen: React.FC = observer(() => {
           </SettingsGroup>
 
           {!query.trim() ||
-          'help knowledge base'.includes(query.trim().toLowerCase()) ? (
+          'help knowledge base app info version licenses dev tools'.includes(
+            query.trim().toLowerCase(),
+          ) ? (
             <ThreadSection>
               <TouchableOpacity
                 testID="help-knowledge-base-row"
@@ -521,8 +523,59 @@ export const SettingsScreen: React.FC = observer(() => {
                   />
                 </View>
               </TouchableOpacity>
+              <Divider style={styles.divider} />
+              <TouchableOpacity
+                testID="app-info-row"
+                onPress={() => navigation.navigate(ROUTES.APP_INFO as never)}
+                accessibilityRole="button">
+                <View style={styles.switchContainer}>
+                  <View style={styles.textContainer}>
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      {l10n.screenTitles.appInfo}
+                    </Text>
+                    <Text variant="labelSmall" style={styles.textDescription}>
+                      Version, build details, licenses, and community links.
+                    </Text>
+                  </View>
+                  <ChevronRightIcon
+                    width={20}
+                    height={20}
+                    stroke={theme.colors.onSurface}
+                  />
+                </View>
+              </TouchableOpacity>
+              {__DEV__ ? (
+                <>
+                  <Divider style={styles.divider} />
+                  <TouchableOpacity
+                    testID="dev-tools-row"
+                    onPress={() =>
+                      navigation.navigate(ROUTES.DEV_TOOLS as never)
+                    }
+                    accessibilityRole="button">
+                    <View style={styles.switchContainer}>
+                      <View style={styles.textContainer}>
+                        <Text variant="titleMedium" style={styles.textLabel}>
+                          Dev Tools
+                        </Text>
+                        <Text
+                          variant="labelSmall"
+                          style={styles.textDescription}>
+                          Debug diagnostics and developer utilities.
+                        </Text>
+                      </View>
+                      <ChevronRightIcon
+                        width={20}
+                        height={20}
+                        stroke={theme.colors.onSurface}
+                      />
+                    </View>
+                  </TouchableOpacity>
+                </>
+              ) : null}
             </ThreadSection>
           ) : null}
+
           {/* Model Initialization Settings */}
           <SettingsGroup
             onToggle={handleOutsidePress}

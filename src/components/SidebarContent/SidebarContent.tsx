@@ -12,26 +12,11 @@ import {useTheme} from '../../hooks';
 import {createStyles} from './styles';
 import {chatSessionStore, SessionMetaData} from '../../store';
 import {Menu, RenameModal, Checkbox} from '..';
-import {
-  BenchmarkIcon,
-  ChatIcon,
-  EditIcon,
-  GridIcon,
-  ModelIcon,
-  PalIcon,
-  SettingsIcon,
-  ShareIcon,
-  StarIcon,
-  TrashIcon,
-  AppInfoIcon,
-} from '../../assets/icons';
+import {EditIcon, ShareIcon, StarIcon, TrashIcon} from '../../assets/icons';
 import {L10nContext} from '../../utils';
 import {t} from '../../locales';
 import {ROUTES} from '../../utils/navigationConstants';
 import {exportChatSession} from '../../utils/exportUtils';
-
-// Check if app is in debug mode
-const isDebugMode = __DEV__;
 
 // Session item props interface
 interface SessionItemProps {
@@ -355,7 +340,6 @@ SelectAllRow.displayName = 'SelectAllRow';
 
 export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
   props => {
-    const [showTools, setShowTools] = useState(false);
     const [menuVisible, setMenuVisible] = useState<string | null>(null);
     const [menuPosition, setMenuPosition] = useState({x: 0, y: 0});
     const [sessionToRename, setSessionToRename] =
@@ -595,68 +579,8 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
       ],
     );
 
-    // History stays a complete workspace: direct tools above grouped conversations.
+    // Drawer focuses strictly on New chat and grouped conversation history.
     const ListHeaderComponent = React.useMemo(() => {
-      const links = [
-        {
-          route: ROUTES.CHAT,
-          label: l10n.components.sidebarContent.menuItems.chat,
-          id: 'chat',
-          icon: <ChatIcon stroke={theme.colors.primary} />,
-        },
-        {
-          route: ROUTES.PALS,
-          label: l10n.components.sidebarContent.menuItems.pals,
-          id: 'pals',
-          icon: <PalIcon stroke={theme.colors.primary} />,
-        },
-        {
-          route: ROUTES.PATTERNS,
-          label: l10n.components.sidebarContent.menuItems.patterns,
-          id: 'patterns',
-          icon: <GridIcon stroke={theme.colors.primary} />,
-        },
-        {
-          route: ROUTES.SPACES,
-          label: 'Spaces',
-          id: 'spaces',
-          icon: <GridIcon stroke={theme.colors.primary} />,
-        },
-        {
-          route: ROUTES.MODELS,
-          label: l10n.components.sidebarContent.menuItems.models,
-          id: 'models',
-          icon: <ModelIcon stroke={theme.colors.primary} />,
-        },
-        {
-          route: ROUTES.BENCHMARK,
-          label: l10n.components.sidebarContent.menuItems.benchmark,
-          id: 'benchmark',
-          icon: <BenchmarkIcon stroke={theme.colors.primary} />,
-        },
-        {
-          route: ROUTES.SETTINGS,
-          label: l10n.components.sidebarContent.menuItems.settings,
-          id: 'settings',
-          icon: <SettingsIcon stroke={theme.colors.primary} />,
-        },
-        {
-          route: ROUTES.APP_INFO,
-          label: l10n.components.sidebarContent.menuItems.appInfo,
-          id: 'app-info',
-          icon: <AppInfoIcon stroke={theme.colors.primary} />,
-        },
-        ...(isDebugMode
-          ? [
-              {
-                route: ROUTES.DEV_TOOLS,
-                label: 'Dev Tools',
-                id: 'dev-tools',
-                icon: <SettingsIcon stroke={theme.colors.primary} />,
-              },
-            ]
-          : []),
-      ];
       return (
         <View style={styles.listHeader}>
           <View style={styles.identityRow}>
@@ -697,41 +621,6 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
             }}>
             New chat
           </Button>
-          <View style={styles.toolsHeading}>
-            <Text accessibilityRole="header" style={styles.eyebrow}>
-              QUICK ACCESS
-            </Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="Open projects"
-              onPress={() => props.navigation.navigate(ROUTES.WORKSPACE)}>
-              <Text style={styles.workspaceLink}>Projects →</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={styles.toolsGrid}>
-            {links
-              .filter(
-                link =>
-                  showTools || link.id === 'models' || link.id === 'settings',
-              )
-              .map(link => (
-                <TouchableOpacity
-                  key={link.id}
-                  testID={`drawer-item-${link.id}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={link.label}
-                  style={styles.toolLink}
-                  onPress={() => props.navigation.navigate(link.route)}>
-                  {link.icon}
-                  <Text style={styles.toolLabel}>{link.label}</Text>
-                </TouchableOpacity>
-              ))}
-          </View>
-          <Button
-            accessibilityState={{expanded: showTools}}
-            onPress={() => setShowTools(value => !value)}>
-            {showTools ? 'Fewer tools' : 'More tools'}
-          </Button>
           <View style={styles.historyHeading}>
             <Text accessibilityRole="header" style={styles.historyTitle}>
               Conversation history
@@ -742,7 +631,7 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
           </View>
         </View>
       );
-    }, [l10n, theme, styles, props.navigation, isPreparing, showTools]);
+    }, [theme, styles, props.navigation, isPreparing]);
 
     return (
       <GestureHandlerRootView style={styles.sidebarContainer}>

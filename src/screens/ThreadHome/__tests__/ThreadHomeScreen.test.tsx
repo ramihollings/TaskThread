@@ -60,10 +60,12 @@ describe('personal Thread home', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it('opens capture and keeps full history tools within reach', () => {
+  it('keeps the composer microphone and history without duplicating the Projects tab', () => {
     const view = render(<ThreadHomeScreen />);
+    expect(view.getByTestId('home-new-chat')).toBeTruthy();
     fireEvent.press(view.getByTestId('home-capture'));
     expect(mockNavigate).toHaveBeenCalledWith('Capture');
+    expect(view.queryByTestId('home-workspace')).toBeNull();
     fireEvent.press(view.getByTestId('home-history'));
     expect(mockOpenDrawer).toHaveBeenCalled();
   });

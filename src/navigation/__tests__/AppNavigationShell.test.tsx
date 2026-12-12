@@ -1,9 +1,11 @@
 import React from 'react';
-import {Text, Keyboard, Dimensions} from 'react-native';
+import {Text, Keyboard, Dimensions, StyleSheet} from 'react-native';
 import {act, fireEvent, render} from '@testing-library/react-native';
 import {runInAction} from 'mobx';
 import {AppNavigationShell} from '../AppNavigationShell';
 import {privacyStore} from '../../store/PrivacyStore';
+import {threadHubStore} from '../../store/ThreadHubStore';
+import {chatSessionStore} from '../../store';
 
 const originalWindow = Dimensions.get('window');
 
@@ -14,9 +16,19 @@ describe('persistent workspace navigation', () => {
       .mockReturnValue({remove: jest.fn()} as unknown as ReturnType<
         typeof Keyboard.addListener
       >);
+    runInAction(() => {
+      threadHubStore.pendingActions = [];
+      threadHubStore.busy = false;
+      (chatSessionStore as any).isGenerating = false;
+    });
   });
   afterEach(() => {
     jest.restoreAllMocks();
+    runInAction(() => {
+      threadHubStore.pendingActions = [];
+      threadHubStore.busy = false;
+      (chatSessionStore as any).isGenerating = false;
+    });
     act(() => Dimensions.set({window: originalWindow}));
   });
 
@@ -151,11 +163,87 @@ describe('persistent workspace navigation', () => {
         <></>
       </AppNavigationShell>,
     );
-    fireEvent.press(view.getByTestId('thread-presence-dock'));
+    fireEvent.press(view.getByTestId('quick-actions'));
     fireEvent.press(view.getByText('Library'));
     expect(mockNavigate).toHaveBeenCalledWith('Library');
-    fireEvent.press(view.getByTestId('thread-presence-dock'));
+    fireEvent.press(view.getByTestId('quick-actions'));
     fireEvent.press(view.getByText('Settings'));
     expect(mockNavigate).toHaveBeenCalledWith('Settings');
+  });
+  it('omits ThreadPresenceDock and hides the attention pill when idle', () => {
+    const view = render(
+      <AppNavigationShell routeName="Workspace" onNavigate={jest.fn()}>
+        <Text>Workspace</Text>
+      </AppNavigationShell>,
+    );
+    expect(view.queryByTestId('thread-presence-dock')).toBeNull();
+    expect(view.queryByTestId('thread-attention-pill')).toBeNull();
+    expect(view.queryByTestId('companion-action-sheet')).toBeNull();
+    expect(view.getByTestId('workspace-navigation-bar')).toBeTruthy();
+  });
+
+  it('renders a 40dp attention pill when a tool approval is pending and opens the companion sheet on tap', () => {
+    runInAction(() => {
+      threadHubStore.pendingActions = [
+        {
+          id: 'act_1',
+          threadId: 'thread_1',
+          tool: 'send_email',
+          args: {to: 'team@example.com'},
+          argsHash: 'hash_1',
+          summary: 'Send weekly status update',
+          isDeviceTool: false,
+          status: 'pending',
+          createdAt: Date.now(),
+          expiresAt: Date.now() + 60_000,
+        },
+      ];
+    });
+    const view = render(
+      <AppNavigationShell routeName="Workspace" onNavigate={jest.fn()}>
+        <Text>Workspace</Text>
+      </AppNavigationShell>,
+    );
+    const pill = view.getByTestId('thread-attention-pill');
+    expect(view.getByText('1 action needs approval')).toBeTruthy();
+    expect(view.getByText('Review')).toBeTruthy();
+    const resolvedStyle =
+      typeof pill.props.style === 'function'
+        ? StyleSheet.flatten(pill.props.style({pressed: false}))
+        : StyleSheet.flatten(pill.props.style);
+    expect(resolvedStyle.height).toBeLessThanOrEqual(40);
+
+    fireEvent.press(pill);
+    expect(view.getByTestId('companion-action-sheet')).toBeTruthy();
+    expect(view.getByTestId('companion-approve-act_1')).toBeTruthy();
+    expect(view.getByTestId('companion-decline-act_1')).toBeTruthy();
+    expect(view.getByTestId('companion-quick-dot-input')).toBeTruthy();
+    expect(view.getByTestId('companion-style-avatar')).toBeTruthy();
+  });
+
+  it('renders the attention pill when a background agent task is running', () => {
+    runInAction(() => {
+      threadHubStore.busy = true;
+    });
+    const view = render(
+      <AppNavigationShell routeName="Projects" onNavigate={jest.fn()}>
+        <Text>Projects</Text>
+      </AppNavigationShell>,
+    );
+    expect(view.getByTestId('thread-attention-pill')).toBeTruthy();
+    expect(view.getByText('Agent task running')).toBeTruthy();
+  });
+
+  it('opens the companion modal sheet when long-pressing the Thread tab', () => {
+    const view = render(
+      <AppNavigationShell routeName="Workspace" onNavigate={jest.fn()}>
+        <Text>Workspace</Text>
+      </AppNavigationShell>,
+    );
+    expect(view.queryByTestId('companion-action-sheet')).toBeNull();
+    fireEvent(view.getByTestId('destination-Thread'), 'longPress');
+    expect(view.getByTestId('companion-action-sheet')).toBeTruthy();
+    expect(view.getByTestId('companion-quick-dot-input')).toBeTruthy();
+    expect(view.getByTestId('companion-style-avatar')).toBeTruthy();
   });
 });

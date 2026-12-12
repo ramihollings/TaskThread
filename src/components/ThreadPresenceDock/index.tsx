@@ -516,6 +516,7 @@ export const PendingApproval = observer(
             gap: supr.spacing[2],
           }}>
           <SuprButton
+            testID={`companion-decline-${id}`}
             disabled={busy}
             variant="outline"
             onPress={() => {
@@ -524,6 +525,7 @@ export const PendingApproval = observer(
             Decline
           </SuprButton>
           <SuprButton
+            testID={`companion-approve-${id}`}
             disabled={busy}
             onPress={() => {
               void resolve('approved');
@@ -535,7 +537,8 @@ export const PendingApproval = observer(
     );
   },
 );
-export const ThreadPresenceDock: React.FC<{
+export {ThreadAttentionPill} from './ThreadAttentionPill';
+export const CompanionActionSheet: React.FC<{
   routeName: string;
   onNavigate: (route: string) => void;
   expanded: boolean;
@@ -552,7 +555,6 @@ export const ThreadPresenceDock: React.FC<{
   useEffect(() => setExpanded(false), [routeName, setExpanded]);
   const cueLabel = readCompanionCue();
   const approvals = usePendingApprovals();
-  const pendingCount = approvals.length;
 
   const [saving, setSaving] = useState(false);
   const handleQuickCapture = async () => {
@@ -583,35 +585,6 @@ export const ThreadPresenceDock: React.FC<{
 
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={
-          pendingCount
-            ? pendingCount + ' waiting. Open assistant actions'
-            : 'Open assistant actions'
-        }
-        testID="thread-presence-dock"
-        onPress={() => setExpanded(true)}
-        style={({pressed}) => ({
-          minWidth: 48,
-          minHeight: 48,
-          alignSelf: 'center',
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: supr.radii.circular,
-          backgroundColor: pressed
-            ? supr.colors.surfaceRaised
-            : supr.colors.background,
-        })}>
-        <Icon
-          name={pendingCount ? 'bell-alert-outline' : 'plus'}
-          size={24}
-          color={pendingCount ? supr.colors.warning : supr.colors.brand}
-        />
-        {pendingCount ? (
-          <Text style={{color: supr.colors.text}}>{pendingCount}</Text>
-        ) : null}
-      </Pressable>
       <Sheet
         isVisible={expanded}
         title="Quick actions"
@@ -619,6 +592,7 @@ export const ThreadPresenceDock: React.FC<{
         snapPoints={['65%', '92%']}>
         {expanded ? (
           <Sheet.ScrollView
+            testID="companion-action-sheet"
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{
               padding: supr.spacing[4],
@@ -631,13 +605,13 @@ export const ThreadPresenceDock: React.FC<{
                 {cueLabel}
               </Text>
             ) : null}
-            {approvals[0] ? (
+            {approvals.map(action => (
               <PendingApproval
-                key={approvals[0].id}
-                action={approvals[0]}
+                key={action.id}
+                action={action}
                 onFeedback={setQuickFeedback}
               />
-            ) : null}
+            ))}
             <View
               style={{
                 flexDirection: 'row',
@@ -645,6 +619,7 @@ export const ThreadPresenceDock: React.FC<{
                 gap: supr.spacing[2],
               }}>
               <Sheet.TextInput
+                testID="companion-quick-dot-input"
                 accessibilityLabel="Quick thought"
                 placeholderTextColor={supr.colors.textMuted}
                 style={{flex: 1, minHeight: 48, color: supr.colors.text}}
@@ -720,6 +695,7 @@ export const ThreadPresenceDock: React.FC<{
             </View>
             <View style={quickStyles.action}>
               <SuprButton
+                testID="companion-style-avatar"
                 variant="ghost"
                 onPress={() => {
                   setExpanded(false);

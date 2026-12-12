@@ -70,6 +70,16 @@ describe('SettingsScreen', () => {
     expect(screen.getByTestId('context-size-input')).toBeTruthy();
   });
 
+  it('exposes App Info inside Settings', () => {
+    const screen = baseRender(<SettingsScreen />, {
+      withSafeArea: true,
+      withNavigation: true,
+      withBottomSheetProvider: true,
+    });
+    expect(screen.getByTestId('app-info-row')).toBeTruthy();
+    expect(screen.getByText(l10n.en.screenTitles.appInfo)).toBeTruthy();
+  });
+
   it('preserves a connection draft across folding and search while hiding inactive controls', () => {
     const screen = baseRender(<SettingsScreen />, {
       withSafeArea: true,
