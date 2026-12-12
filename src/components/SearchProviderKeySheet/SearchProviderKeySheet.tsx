@@ -1,14 +1,9 @@
 import React, {useState, useContext, useEffect} from 'react';
 import {View} from 'react-native';
-import {
-  Text,
-  Button,
-  Snackbar,
-  TextInput as PaperTextInput,
-} from 'react-native-paper';
+import {Text, Button, TextInput as PaperTextInput} from 'react-native-paper';
 import {observer} from 'mobx-react';
 
-import {Sheet, TextInput} from '..';
+import {AccessibleSnackbar, Sheet, TextInput} from '..';
 import {useTheme} from '../../hooks';
 import {searchProviderStore} from '../../store';
 import {L10nContext} from '../../utils';
@@ -145,17 +140,18 @@ export const SearchProviderKeySheet: React.FC<SearchProviderKeySheetProps> =
           </Sheet.Actions>
           {/* Inside the sheet's modal layer — the gorhom portal paints above
               siblings and paper Portals, which would hide this feedback. */}
-          <Snackbar
+          <AccessibleSnackbar
             visible={showError}
             onDismiss={() => setShowError(false)}
             duration={3000}
+            severity="error"
             style={styles.errorSnackbar}
             action={{
               label: l10n.common.dismiss,
               onPress: () => setShowError(false),
             }}>
             {strings.keyUpdateError}
-          </Snackbar>
+          </AccessibleSnackbar>
         </Sheet>
       </>
     );

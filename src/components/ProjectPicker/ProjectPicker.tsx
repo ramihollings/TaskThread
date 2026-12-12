@@ -1,15 +1,11 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useContext, useEffect, useMemo, useState} from 'react';
 import {FlatList, Modal, Pressable, StyleSheet, View} from 'react-native';
-import {
-  ActivityIndicator,
-  Button,
-  IconButton,
-  Text,
-  TextInput,
-} from 'react-native-paper';
+import {Button, IconButton, Text, TextInput} from 'react-native-paper';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {observer} from 'mobx-react-lite';
 import {useTheme} from '../../hooks';
+import {L10nContext} from '../../utils';
+import {AccessibleActivityIndicator} from '../AccessibleActivityIndicator';
 import {workspaceStore, type WorkspaceStore} from '../../store/WorkspaceStore';
 
 export interface ProjectPickerProps {
@@ -31,6 +27,7 @@ export const ProjectPicker: React.FC<ProjectPickerProps> = observer(
     store = workspaceStore,
   }) => {
     const theme = useTheme();
+    const l10n = useContext(L10nContext);
     const [visible, setVisible] = useState(false);
     const [query, setQuery] = useState('');
     const [saving, setSaving] = useState(false);
@@ -132,7 +129,10 @@ export const ProjectPicker: React.FC<ProjectPickerProps> = observer(
                   Retry loading projects
                 </Button>
               ) : (
-                <ActivityIndicator accessibilityLabel="Loading projects" />
+                <AccessibleActivityIndicator
+                  accessibilityLabel={l10n.accessibility.loadingProjects}
+                  announceOnMount
+                />
               )
             ) : (
               <FlatList

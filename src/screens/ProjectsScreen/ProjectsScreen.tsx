@@ -1,6 +1,5 @@
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Modal,
   Pressable,
@@ -14,6 +13,8 @@ import {useNavigation} from '@react-navigation/native';
 import {observer} from 'mobx-react-lite';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
+import {L10nContext} from '../../utils';
+import {AccessibleActivityIndicator} from '../../components/AccessibleActivityIndicator';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {
   SuprButton,
@@ -137,6 +138,7 @@ const WorkspaceEditor: React.FC<{
 export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
   ({route, onOpenResource, store = workspaceStore}) => {
     const supr = useSuprTheme();
+    const l10n = useContext(L10nContext);
     const navigation = useNavigation<any>();
     const [selection, setSelection] = useState<string | null>(
       route?.params?.projectId ?? null,
@@ -381,9 +383,10 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                 </SuprButton>
               </ThreadSection>
             ) : (
-              <ActivityIndicator
+              <AccessibleActivityIndicator
                 color={supr.colors.brand}
-                accessibilityLabel="Loading projects"
+                accessibilityLabel={l10n.accessibility.loadingProjects}
+                announceOnMount
               />
             )}
           </ThreadPage>

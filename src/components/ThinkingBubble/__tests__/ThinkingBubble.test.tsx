@@ -164,6 +164,30 @@ describe('ThinkingBubble', () => {
     jest.advanceTimersByTime(200);
   });
 
+  it('politely announces reasoning start on mount and completion on auto-collapse', () => {
+    const {AccessibilityInfo} = require('react-native');
+    const announceSpy = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(jest.fn());
+
+    const {rerender} = render(
+      <ThinkingBubble autoCollapse={false}>
+        <Text>Thinking step</Text>
+      </ThinkingBubble>,
+    );
+
+    expect(announceSpy).toHaveBeenCalledWith('Reasoning started');
+
+    rerender(
+      <ThinkingBubble autoCollapse={true}>
+        <Text>Thinking step</Text>
+      </ThinkingBubble>,
+    );
+
+    expect(announceSpy).toHaveBeenCalledWith('Reasoning complete');
+    announceSpy.mockRestore();
+  });
+
   it('exposes button role, label, and expanded accessibilityState across states', () => {
     const {getByRole} = renderThinkingBubble();
 

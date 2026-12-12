@@ -156,4 +156,52 @@ describe('ErrorSnackbar', () => {
     // Check that the error message is displayed
     expect(getByText('Something went wrong')).toBeTruthy();
   });
+
+  it('sets alert role and assertive/polite live region based on severity', () => {
+    const {AccessibilityInfo, Platform} = require('react-native');
+    const originalOS = Platform.OS;
+    Platform.OS = 'android';
+    const announceSpy = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(jest.fn());
+
+    const {getByTestId, rerender} = render(
+      <ErrorSnackbar
+        error={{
+          code: 'network',
+          message: 'Network failure',
+          context: 'download',
+          recoverable: true,
+          severity: 'error',
+        }}
+        onDismiss={mockDismiss}
+      />,
+    );
+
+    expect(getByTestId('error-snackbar').props.accessibilityRole).toBe('alert');
+    expect(getByTestId('error-snackbar').props.accessibilityLiveRegion).toBe(
+      'assertive',
+    );
+    expect(announceSpy).not.toHaveBeenCalled();
+
+    rerender(
+      <ErrorSnackbar
+        error={{
+          code: 'storage',
+          message: 'Low storage warning',
+          context: 'download',
+          recoverable: false,
+          severity: 'warning',
+        }}
+        onDismiss={mockDismiss}
+      />,
+    );
+
+    expect(getByTestId('error-snackbar').props.accessibilityLiveRegion).toBe(
+      'polite',
+    );
+
+    announceSpy.mockRestore();
+    Platform.OS = originalOS;
+  });
 });

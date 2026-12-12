@@ -14,7 +14,6 @@ import {
 import dayjs from 'dayjs';
 import {observer} from 'mobx-react';
 import calendar from 'dayjs/plugin/calendar';
-import {Snackbar} from 'react-native-paper';
 import {IconButton} from '../ui';
 import {useIsFocused} from '@react-navigation/native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -38,6 +37,7 @@ import {
   useMessageActions,
   usePrevious,
   usePalLoadHint,
+  useStatusAnnouncement,
 } from '../../hooks';
 
 import ImageView from './ImageView';
@@ -70,6 +70,7 @@ import {
 import {hasVideoCapability} from '../../utils/pal-capabilities';
 
 import {
+  AccessibleSnackbar,
   Message,
   MessageTopLevelProps,
   CircularActivityIndicator,
@@ -870,6 +871,21 @@ export const ChatView = observer(
       chatSessionStore.agentUiState.pendingTalentNames;
     const isGeneratingToolCall = agentStatus === 'generating_tool_call';
 
+    const {announce: announceStreamingCompletion} = useStatusAnnouncement();
+    const wasAgentActiveRef = React.useRef(isAgentActive);
+    React.useEffect(() => {
+      if (wasAgentActiveRef.current && !isAgentActive) {
+        announceStreamingCompletion(l10n.accessibility.responseComplete, {
+          priority: 'polite',
+        });
+      }
+      wasAgentActiveRef.current = isAgentActive;
+    }, [
+      isAgentActive,
+      announceStreamingCompletion,
+      l10n.accessibility.responseComplete,
+    ]);
+
     // Render individual message
     const renderMessage = React.useCallback(
       ({item: message}: {item: MessageType.DerivedAny; index: number}) => {
@@ -980,7 +996,11 @@ export const ChatView = observer(
         /* istanbul ignore next */
         isNextPageLoading ? (
           <View style={styles.footerLoadingPage}>
-            <CircularActivityIndicator color={theme.colors.primary} size={16} />
+            <CircularActivityIndicator
+              color={theme.colors.primary}
+              size={16}
+              accessibilityLabel={l10n.accessibility.loadingEarlierMessages}
+            />
           </View>
         ) : (
           <View style={styles.footer} />
@@ -990,6 +1010,7 @@ export const ChatView = observer(
         styles.footerLoadingPage,
         styles.footer,
         theme.colors.primary,
+        l10n.accessibility.loadingEarlierMessages,
       ],
     );
 
@@ -1327,7 +1348,7 @@ export const ChatView = observer(
             />
           ) : null}
 
-          <Snackbar
+          <AccessibleSnackbar
             visible={isFocused && reloadSnackbar !== null}
             onDismiss={() => setReloadSnackbar(null)}
             duration={
@@ -1335,14 +1356,20 @@ export const ChatView = observer(
               // reloading snackbar stays until the result replaces it.
               reloadSnackbar?.indefinite ? Number.POSITIVE_INFINITY : 4000
             }
+            severity={
+              reloadSnackbar?.message === l10n.chat.increaseContextFailure
+                ? 'error'
+                : 'info'
+            }
             testID="context-reload-snackbar">
             {reloadSnackbar?.message ?? ''}
-          </Snackbar>
+          </AccessibleSnackbar>
 
-          <Snackbar
+          <AccessibleSnackbar
             visible={isFocused && palLoadHint.hintVisible && !reloadSnackbar}
             onDismiss={palLoadHint.dismiss}
             duration={6000}
+            severity="info"
             action={{
               label: l10n.chat.contextMoreRoom,
               onPress: () => {
@@ -1352,7 +1379,7 @@ export const ChatView = observer(
             }}
             testID="pal-load-hint-snackbar">
             {l10n.chat.palLoadHint}
-          </Snackbar>
+          </AccessibleSnackbar>
         </View>
       </UserContext.Provider>
     );

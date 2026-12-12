@@ -17,9 +17,9 @@
  * accessibility service; the disclosure screen is the mandatory gate before
  * the user is ever sent to system Accessibility settings.
  */
-import React, {useCallback, useRef, useState} from 'react';
+import React, {useCallback, useContext, useRef, useState} from 'react';
 import {View, FlatList, Alert} from 'react-native';
-import {Text, Button, ActivityIndicator, IconButton} from 'react-native-paper';
+import {Text, Button, IconButton} from 'react-native-paper';
 import {observer} from 'mobx-react-lite';
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {SafeAreaView} from 'react-native-safe-area-context';
@@ -27,6 +27,8 @@ import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {ThreadAvatar} from '../../components/ThreadAvatar';
 
 import {useTheme} from '../../hooks';
+import {L10nContext} from '../../utils';
+import {AccessibleActivityIndicator} from '../../components/AccessibleActivityIndicator';
 import Animated from 'react-native-reanimated';
 import {fadeInEntering} from '../../theme/transitions';
 import {patternStore} from '../../store';
@@ -54,6 +56,7 @@ function formatUpdatedAt(ts: number): string {
 
 export const RoutinesScreen: React.FC = observer(() => {
   const theme = useTheme();
+  const l10n = useContext(L10nContext);
   const styles = createRoutinesListStyles(theme);
   const navigation = useNavigation<any>();
 
@@ -244,7 +247,10 @@ export const RoutinesScreen: React.FC = observer(() => {
           </Text>
           {running ? (
             <View style={styles.runningRow}>
-              <ActivityIndicator size="small" />
+              <AccessibleActivityIndicator
+                size="small"
+                accessibilityLabel={l10n.accessibility.loadingRoutines}
+              />
               <Text variant="bodyMedium">
                 {progress
                   ? `Step ${progress.stepIndex + 1} of ${progress.totalSteps}…`
@@ -269,6 +275,7 @@ export const RoutinesScreen: React.FC = observer(() => {
       progress,
       handleRun,
       handleCancelRun,
+      l10n.accessibility.loadingRoutines,
       handleEdit,
       handleDelete,
       styles,
@@ -327,7 +334,10 @@ export const RoutinesScreen: React.FC = observer(() => {
           ListEmptyComponent={
             loading ? (
               <View style={styles.loading}>
-                <ActivityIndicator />
+                <AccessibleActivityIndicator
+                  accessibilityLabel={l10n.accessibility.loadingRoutines}
+                  announceOnMount
+                />
               </View>
             ) : (
               <Animated.View entering={fadeInEntering} style={styles.empty}>

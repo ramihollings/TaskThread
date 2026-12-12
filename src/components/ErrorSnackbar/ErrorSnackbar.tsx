@@ -1,9 +1,10 @@
 import React from 'react';
 import {View} from 'react-native';
-import {Portal, Snackbar, Text} from 'react-native-paper';
+import {Portal, Text} from 'react-native-paper';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 import {useTheme} from '../../hooks';
+import {AccessibleSnackbar} from '../AccessibleSnackbar';
 import {ErrorState} from '../../utils/errors';
 import {createStyles} from './styles';
 
@@ -126,11 +127,13 @@ export const ErrorSnackbar: React.FC<ErrorSnackbarProps> = ({
 
   return (
     <Portal>
-      <Snackbar
+      <AccessibleSnackbar
         testID="error-snackbar"
         visible={true}
         onDismiss={onDismiss}
         duration={getDuration()}
+        severity={error.severity === 'warning' ? 'warning' : 'error'}
+        announcementMessage={error.message}
         style={styles.snackbar}
         wrapperStyle={styles.wrapper} // Ensure it's above everything
         action={getAction()}>
@@ -144,7 +147,7 @@ export const ErrorSnackbar: React.FC<ErrorSnackbarProps> = ({
           />
           <Text style={styles.message}>{error.message}</Text>
         </View>
-      </Snackbar>
+      </AccessibleSnackbar>
     </Portal>
   );
 };

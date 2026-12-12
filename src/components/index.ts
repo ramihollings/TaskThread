@@ -1,3 +1,5 @@
+export * from './AccessibleActivityIndicator';
+export * from './AccessibleSnackbar';
 export * from './AssistantTurnFooter';
 export * from './AttachmentButton';
 export * from './Avatar';

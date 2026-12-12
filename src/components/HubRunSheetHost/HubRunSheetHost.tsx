@@ -8,7 +8,9 @@ import React, {
 import {View} from 'react-native';
 
 import {observer} from 'mobx-react';
-import {Text, Button, ActivityIndicator} from 'react-native-paper';
+import {Text, Button} from 'react-native-paper';
+
+import {AccessibleActivityIndicator} from '../AccessibleActivityIndicator';
 
 import {Sheet} from '../Sheet';
 import {useTheme} from '../../hooks';
@@ -123,7 +125,11 @@ export const HubRunSheetHost: React.FC = observer(() => {
           style={styles.centered}
           testID="hub-run-resolving"
           accessibilityRole="progressbar">
-          <ActivityIndicator size="small" color={theme.colors.primary} />
+          <AccessibleActivityIndicator
+            size="small"
+            color={theme.colors.primary}
+            accessibilityLabel={l10n.models.hubRun.resolving}
+          />
           <Text style={styles.resolvingText}>
             {l10n.models.hubRun.resolving}
           </Text>

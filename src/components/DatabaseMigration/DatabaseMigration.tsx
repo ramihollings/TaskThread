@@ -1,20 +1,41 @@
-import React from 'react';
-import {View, ActivityIndicator, Text, StyleSheet} from 'react-native';
+import React, {useContext, useEffect} from 'react';
+import {View, Text, StyleSheet} from 'react-native';
 import {observer} from 'mobx-react-lite';
 import {chatSessionStore} from '../../store/ChatSessionStore';
-import {useTheme} from '../../hooks';
+import {useStatusAnnouncement, useTheme} from '../../hooks';
+import {L10nContext} from '../../utils';
+import {AccessibleActivityIndicator} from '../AccessibleActivityIndicator';
 
 export const DatabaseMigration = observer(() => {
   const theme = useTheme();
+  const l10n = useContext(L10nContext);
+  const {announce, reset} = useStatusAnnouncement();
+  const isMigrating = chatSessionStore.isMigrating;
+  const migrationLabel = l10n.accessibility.upgradingDatabase;
 
-  if (!chatSessionStore.isMigrating) {
+  useEffect(() => {
+    if (isMigrating) {
+      announce(migrationLabel, {priority: 'assertive', iosOnly: true});
+    } else {
+      reset();
+    }
+  }, [isMigrating, migrationLabel, announce, reset]);
+
+  if (!isMigrating) {
     return null;
   }
 
   return (
     <View
+      testID="database-migration-overlay"
+      accessibilityRole="alert"
+      accessibilityLiveRegion="assertive"
       style={[styles.container, {backgroundColor: theme.colors.background}]}>
-      <ActivityIndicator size="large" color={theme.colors.primary} />
+      <AccessibleActivityIndicator
+        size="large"
+        color={theme.colors.primary}
+        accessibilityLabel={migrationLabel}
+      />
       <Text style={[styles.text, {color: theme.colors.text}]}>
         Upgrading database...
       </Text>

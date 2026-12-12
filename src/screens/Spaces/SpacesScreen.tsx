@@ -20,16 +20,15 @@
  * the convention noted in PatternsScreen / RoutinesScreen (other locales
  * fall back to English).
  */
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {Alert, FlatList, Pressable, StyleSheet, Text, View} from 'react-native';
 import {observer} from 'mobx-react-lite';
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {SafeAreaView} from 'react-native-safe-area-context';
@@ -39,6 +38,8 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 import {ROUTES} from '../../utils/navigationConstants';
 import {ProjectPicker} from '../../components/ProjectPicker';
+import {AccessibleActivityIndicator} from '../../components/AccessibleActivityIndicator';
+import {L10nContext} from '../../utils';
 import {workspaceStore} from '../../store/WorkspaceStore';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {
@@ -76,6 +77,7 @@ import {createSpacesStyles} from './styles';
 export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
   observer(({route}) => {
     const supr = useSuprTheme();
+    const l10n = useContext(L10nContext);
     const navigation = useNavigation<any>();
     const styles = createSpacesStyles(supr);
     const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -248,7 +250,11 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
             description="Loading your trackers, planners, and boards…"
             scroll={false}>
             <View style={styles.loading}>
-              <ActivityIndicator color={supr.colors.brand} />
+              <AccessibleActivityIndicator
+                color={supr.colors.brand}
+                accessibilityLabel={l10n.accessibility.loadingSpaces}
+                announceOnMount
+              />
             </View>
           </ThreadPage>
         </SafeAreaView>
@@ -295,7 +301,11 @@ export const SpacesScreen: React.FC<{route?: {params?: {spaceId?: string}}}> =
                 disabled={refreshingId === selected.id}
                 icon={
                   refreshingId === selected.id ? (
-                    <ActivityIndicator size="small" color={supr.colors.brand} />
+                    <AccessibleActivityIndicator
+                      size="small"
+                      color={supr.colors.brand}
+                      accessibilityLabel={l10n.accessibility.loadingSpaces}
+                    />
                   ) : (
                     <Icon name="refresh" size={15} color={supr.colors.brand} />
                   )

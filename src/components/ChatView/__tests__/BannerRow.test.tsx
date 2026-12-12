@@ -552,4 +552,61 @@ describe('BannerRow', () => {
     expect(queryByTestId('context-full-banner')).toBeNull();
     expect(queryByTestId('banner-percent')).toBeNull();
   });
+
+  it('exposes alert role and polite live region on html-soft-cap and announces on iOS', () => {
+    const {AccessibilityInfo, Platform} = require('react-native');
+    const originalOS = Platform.OS;
+    const announceSpy = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(jest.fn());
+
+    Platform.OS = 'android';
+    const {getByTestId, unmount} = renderBanner({htmlPreviewCount: 25});
+    const softCap = getByTestId('soft-cap-warning');
+    expect(softCap.props.accessibilityRole).toBe('alert');
+    expect(softCap.props.accessibilityLiveRegion).toBe('polite');
+    expect(announceSpy).not.toHaveBeenCalled();
+    unmount();
+
+    Platform.OS = 'ios';
+    renderBanner({htmlPreviewCount: 25});
+    expect(announceSpy).toHaveBeenCalledWith(l10n.en.chat.softCapWarning);
+
+    announceSpy.mockRestore();
+    Platform.OS = originalOS;
+  });
+
+  it('sets assertive live region on context-full banner and announces on iOS', () => {
+    const {AccessibilityInfo, Platform} = require('react-native');
+    const originalOS = Platform.OS;
+    const announceSpy = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(jest.fn());
+
+    runInAction(() => {
+      chatSessionStore.lastCompletionResult = {
+        used: 4096,
+        contextFull: true,
+        isRemote: false,
+      };
+    });
+
+    Platform.OS = 'android';
+    const {getByTestId, unmount} = renderBanner();
+    expect(getByTestId('context-full-banner').props.accessibilityRole).toBe(
+      'alert',
+    );
+    expect(
+      getByTestId('context-full-banner').props.accessibilityLiveRegion,
+    ).toBe('assertive');
+    expect(announceSpy).not.toHaveBeenCalled();
+    unmount();
+
+    Platform.OS = 'ios';
+    renderBanner();
+    expect(announceSpy).toHaveBeenCalledWith(l10n.en.chat.contextFull);
+
+    announceSpy.mockRestore();
+    Platform.OS = originalOS;
+  });
 });

@@ -7,13 +7,13 @@ import {
   IconButton as PaperIconButton,
   Text,
   Tooltip,
-  Snackbar,
   Portal,
   Chip,
   ProgressBar,
 } from 'react-native-paper';
 import {IconButton} from '../../../../../components/ui';
 
+import {AccessibleSnackbar} from '../../../../../components';
 import {useTheme, useMemoryCheck} from '../../../../../hooks';
 import {createStyles} from './styles';
 import {modelStore} from '../../../../../store';
@@ -452,10 +452,12 @@ export const ModelFileCard: FC<ModelFileCardProps> = observer(
           </View>
         </View>
         <Portal>
-          <Snackbar
+          <AccessibleSnackbar
             visible={showWarning}
             onDismiss={handleDismissWarning}
             duration={1000 + 2000 * warnings.length}
+            severity="warning"
+            announcementMessage={warnings.map(w => w.message).join('. ')}
             style={styles.snackbarContainer}
             action={{
               label: l10n.common.dismiss,
@@ -471,7 +473,7 @@ export const ModelFileCard: FC<ModelFileCardProps> = observer(
                 </Text>
               ))}
             </View>
-          </Snackbar>
+          </AccessibleSnackbar>
         </Portal>
 
         {/* Vision Download Options Sheet */}

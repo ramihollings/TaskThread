@@ -2,7 +2,8 @@ import {View, TouchableOpacity, Alert} from 'react-native';
 import React, {useContext, useEffect, useState} from 'react';
 
 import {observer} from 'mobx-react';
-import {Text, ActivityIndicator} from 'react-native-paper';
+import {Text} from 'react-native-paper';
+import {AccessibleActivityIndicator} from '../AccessibleActivityIndicator';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 import {useTheme} from '../../hooks';
@@ -303,9 +304,12 @@ export const ProjectionModelSelector = observer(
                               </View>
                             ) : projModel.progress > 0 ? (
                               <View style={styles.downloadProgress}>
-                                <ActivityIndicator
+                                <AccessibleActivityIndicator
                                   size="small"
                                   color={theme.colors.primary}
+                                  accessibilityLabel={
+                                    l10n.accessibility.downloading
+                                  }
                                 />
                                 <Text style={styles.progressText}>
                                   {Math.round(projModel.progress)}%

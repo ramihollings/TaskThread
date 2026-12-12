@@ -127,4 +127,59 @@ describe('PendingIndicator', () => {
     );
     jest.useRealTimers();
   });
+
+  it('exposes progressbar semantics and announces only coarse phase transitions without per-token flooding', () => {
+    const {AccessibilityInfo} = require('react-native');
+    const announceSpy = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(jest.fn());
+
+    const {getByTestId, rerender} = render(<PendingIndicator />);
+    const container = getByTestId('pending-indicator');
+    expect(container.props.accessibilityRole).toBe('progressbar');
+    expect(container.props.accessibilityLabel).toBe('Thinking');
+    expect(announceSpy).toHaveBeenCalledTimes(1);
+    expect(announceSpy).toHaveBeenLastCalledWith('Thinking');
+
+    // Transition to tool-call generation
+    rerender(
+      <PendingIndicator
+        pendingTalentNames={['render_html']}
+        toolCallTokenCount={10}
+      />,
+    );
+    expect(announceSpy).toHaveBeenCalledTimes(2);
+    expect(announceSpy).toHaveBeenLastCalledWith('Building page');
+
+    // High-frequency token updates must NOT trigger additional announcements
+    rerender(
+      <PendingIndicator
+        pendingTalentNames={['render_html']}
+        toolCallTokenCount={50}
+      />,
+    );
+    rerender(
+      <PendingIndicator
+        pendingTalentNames={['render_html']}
+        toolCallTokenCount={120}
+      />,
+    );
+    expect(announceSpy).toHaveBeenCalledTimes(2);
+    expect(
+      getByTestId('pending-indicator-suffix').props.accessibilityLiveRegion,
+    ).toBeUndefined();
+
+    // Stopping phase announces once
+    rerender(
+      <PendingIndicator
+        pendingTalentNames={['render_html']}
+        toolCallTokenCount={120}
+        isStopping
+      />,
+    );
+    expect(announceSpy).toHaveBeenCalledTimes(3);
+    expect(announceSpy).toHaveBeenLastCalledWith('Stopping…');
+
+    announceSpy.mockRestore();
+  });
 });

@@ -1,6 +1,6 @@
-import React, {useEffect, useState} from 'react';
+import React, {useContext, useEffect, useState} from 'react';
 import {Alert, StyleSheet, View} from 'react-native';
-import {ActivityIndicator, Button, Text, TextInput} from 'react-native-paper';
+import {Button, Text, TextInput} from 'react-native-paper';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {observer} from 'mobx-react';
 import Clipboard from '@react-native-clipboard/clipboard';
@@ -9,7 +9,9 @@ import {openWorkspaceChat} from '../../services/workspace/openWorkspaceChat';
 import {pick, types} from '@react-native-documents/picker';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {ThreadAvatar} from '../../components/ThreadAvatar';
+import {AccessibleActivityIndicator} from '../../components/AccessibleActivityIndicator';
 import {useTheme} from '../../hooks/useTheme';
+import {L10nContext} from '../../utils';
 import {skillStore, type SkillStore} from '../../store/SkillStore';
 import {threadHubStore} from '../../store/ThreadHubStore';
 import {readSkillFile, shareLocalTextFile} from '../../services/skills/files';
@@ -52,6 +54,7 @@ const STARTERS: SkillDraft[] = [
 export const SkillsScreen = observer(
   ({store = skillStore}: {store?: SkillStore}) => {
     const theme = useTheme();
+    const l10n = useContext(L10nContext);
     const navigation = useNavigation<any>();
     const [draft, setDraft] = useState<SkillDraft | null>(null);
     const [editingId, setEditingId] = useState<string | undefined>();
@@ -170,7 +173,10 @@ export const SkillsScreen = observer(
           )}
           {notice && <Text accessibilityLiveRegion="polite">{notice}</Text>}
           {!store.loaded && !store.error ? (
-            <ActivityIndicator />
+            <AccessibleActivityIndicator
+              accessibilityLabel={l10n.accessibility.loadingSkills}
+              announceOnMount
+            />
           ) : draft ? (
             <>
               <ThreadSection

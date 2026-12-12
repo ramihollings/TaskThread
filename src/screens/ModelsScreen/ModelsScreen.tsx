@@ -7,7 +7,7 @@ import 'react-native-get-random-values';
 import {observer} from 'mobx-react-lite';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import {pick, types} from '@react-native-documents/picker';
-import {Portal, Snackbar, Text, Button} from 'react-native-paper';
+import {Portal, Text, Button} from 'react-native-paper';
 
 import {useTheme} from '../../hooks';
 
@@ -24,6 +24,7 @@ import {HFModelSearch} from './HFModelSearch';
 import {ModelAccordion} from './ModelAccordion';
 import {
   DownloadErrorDialog,
+  AccessibleSnackbar,
   ErrorSnackbar,
   ModelSettingsSheet,
   ModelErrorReportSheet,
@@ -558,13 +559,14 @@ export const ModelsScreen: React.FC = observer(() => {
         visible={hfSearchVisible}
         onDismiss={() => setHFSearchVisible(false)}
       />
-      <Snackbar
+      <AccessibleSnackbar
         testID="copy-model-snackbar"
         visible={isCopyingModel}
         onDismiss={() => {}}
-        duration={86400000}>
+        duration={86400000}
+        severity="info">
         {l10n.models.fileManagement.copyingModel}
-      </Snackbar>
+      </AccessibleSnackbar>
       <ModelSettingsSheet
         isVisible={settingsVisible}
         onClose={handleCloseSettings}

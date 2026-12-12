@@ -8,3 +8,4 @@ export * from './useDeepLinking';
 export * from './usePalLoadHint';
 export * from './useVoiceInput';
 export {useModalContainment} from '../contexts/ModalContainmentContext';
+export * from './useStatusAnnouncement';

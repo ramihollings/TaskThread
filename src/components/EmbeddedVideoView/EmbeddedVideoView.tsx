@@ -3,7 +3,6 @@ import {
   View,
   TouchableOpacity,
   Text,
-  ActivityIndicator,
   Platform,
   Alert,
   AppState,
@@ -28,6 +27,7 @@ import {useTheme} from '../../hooks';
 
 import {createStyles} from './styles';
 import {ThreadAvatar} from '../ThreadAvatar';
+import {AccessibleActivityIndicator} from '../AccessibleActivityIndicator';
 
 import {L10nContext} from '../../utils';
 
@@ -234,7 +234,11 @@ export const EmbeddedVideoView = observer(
                 : l10n.video.noDevice}
           </Text>
           {!hasPermission ? (
-            <ActivityIndicator size="large" color={theme.colors.primary} />
+            <AccessibleActivityIndicator
+              size="large"
+              color={theme.colors.primary}
+              accessibilityLabel={l10n.accessibility.loadingVideo}
+            />
           ) : null}
           <TouchableOpacity
             accessibilityRole="button"

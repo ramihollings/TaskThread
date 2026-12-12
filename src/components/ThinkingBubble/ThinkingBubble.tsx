@@ -15,7 +15,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import MaskedView from '@react-native-masked-view/masked-view';
 import {ChevronRightIcon, ChevronDownIcon} from '../../assets/icons';
 
-import {useTheme} from '../../hooks';
+import {useStatusAnnouncement, useTheme} from '../../hooks';
 import {L10nContext} from '../../utils';
 
 import {createStyles} from './styles';
@@ -52,6 +52,8 @@ export const ThinkingBubble: React.FC<ThinkingBubbleProps> = ({
   const theme = useTheme();
   const l10n = useContext(L10nContext);
   const styles = createStyles(theme);
+  const {announce} = useStatusAnnouncement({cooldownMs: 0});
+  const announcedCompleteRef = useRef(false);
 
   const [bubbleState, setBubbleState] = useState<BubbleState>(
     BubbleState.PARTIAL,
@@ -66,6 +68,15 @@ export const ThinkingBubble: React.FC<ThinkingBubbleProps> = ({
   // tokens start arriving — undesired.
   const userToggledRef = useRef(false);
 
+  // Announce reasoning start politely when mounted in active streaming state.
+  useEffect(() => {
+    if (!autoCollapse) {
+      announce(l10n.accessibility.reasoningStarted, {priority: 'polite'});
+    }
+    // Announce once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // React to autoCollapse: rising-edge collapse only, and only if the
   // user hasn't taken control. Default streaming state is PARTIAL so
   // the user can watch the reasoning live; the collapse fires once
@@ -74,6 +85,10 @@ export const ThinkingBubble: React.FC<ThinkingBubbleProps> = ({
     if (autoCollapse && !userToggledRef.current) {
       setBubbleState(BubbleState.COLLAPSED);
       chevronRotation.setValue(0);
+      if (!announcedCompleteRef.current) {
+        announcedCompleteRef.current = true;
+        announce(l10n.accessibility.reasoningComplete, {priority: 'polite'});
+      }
     }
     // chevronRotation is a stable ref, intentionally omitted
     // eslint-disable-next-line react-hooks/exhaustive-deps

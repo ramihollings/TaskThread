@@ -1,7 +1,7 @@
 import React, {useContext, useEffect, useRef, useState} from 'react';
 import {Animated, Text, View} from 'react-native';
 
-import {useTheme} from '../../hooks';
+import {useStatusAnnouncement, useTheme} from '../../hooks';
 import {L10nContext} from '../../utils';
 import {t} from '../../locales';
 
@@ -56,6 +56,8 @@ const Dot: React.FC<DotProps> = ({delay, theme}) => {
 
   return (
     <Animated.View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       style={[
         styles.dot,
         {
@@ -107,10 +109,31 @@ export const PendingIndicator: React.FC<PendingIndicatorProps> = ({
 }) => {
   const theme = useTheme();
   const l10n = useContext(L10nContext);
+  const {announce} = useStatusAnnouncement({cooldownMs: 0});
   const countStyle = createCountStyle(theme).count;
 
   const firstTalent = pendingTalentNames?.[0];
   const inToolCallMode = !!firstTalent;
+
+  const labelKey = firstTalent ? TALENT_LABEL_KEYS[firstTalent] : undefined;
+  const phaseKey = isStopping
+    ? 'stopping'
+    : inToolCallMode
+      ? `tool:${firstTalent}`
+      : 'prefill';
+  const phaseLabel = isStopping
+    ? l10n.components.pendingIndicator.stopping
+    : inToolCallMode
+      ? labelKey
+        ? l10n.components.pendingIndicator[labelKey]
+        : l10n.components.pendingIndicator.preparingTool
+      : l10n.accessibility.thinking;
+
+  // Announce coarse phase transitions only (prefill, tool-call start, stopping).
+  // Per-token and per-second counter updates do not change phaseKey and stay silent.
+  useEffect(() => {
+    announce(phaseLabel, {priority: isStopping ? 'assertive' : 'polite'});
+  }, [phaseKey, phaseLabel, isStopping, announce]);
 
   // Elapsed seconds tracker. Starts when we enter tool-call mode,
   // resets when we leave. Uses a 1-second interval — coarse enough
@@ -138,7 +161,6 @@ export const PendingIndicator: React.FC<PendingIndicatorProps> = ({
   if (isStopping) {
     suffix = l10n.components.pendingIndicator.stopping;
   } else if (inToolCallMode) {
-    const labelKey = firstTalent ? TALENT_LABEL_KEYS[firstTalent] : undefined;
     const label = labelKey
       ? l10n.components.pendingIndicator[labelKey]
       : l10n.components.pendingIndicator.preparingTool;
@@ -157,7 +179,12 @@ export const PendingIndicator: React.FC<PendingIndicatorProps> = ({
   }
 
   return (
-    <View style={styles.container} testID="pending-indicator">
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={phaseLabel}
+      style={styles.container}
+      testID="pending-indicator">
       <Dot delay={0} theme={theme} />
       <Dot delay={200} theme={theme} />
       <Dot delay={400} theme={theme} />
