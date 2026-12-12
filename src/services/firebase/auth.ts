@@ -349,16 +349,12 @@ export class FirebaseAuthService {
    */
   async signOut(): Promise<void> {
     if (this.bridge.isNativeAvailable()) {
-      await this.bridge.signOut().catch(() => false);
-    }
-    const native = tryLoadNativeAuth();
-    if (native) {
-      try {
-        await native.default().signOut();
-      } catch {
-        // Ignore if already signed out
+      if (!(await this.bridge.signOut())) {
+        throw new Error('Firebase could not sign out.');
       }
     }
+    const native = tryLoadNativeAuth();
+    if (native) await native.default().signOut();
     this.pendingPhoneSessions.clear();
   }
 }

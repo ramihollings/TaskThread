@@ -569,7 +569,7 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                       }>
                       Phone OTP
                     </SuprButton>
-                  ) : null}{' '}
+                  ) : null}
                   <SuprButton
                     size="sm"
                     variant="ghost"
@@ -600,7 +600,15 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                       onPress={() => {
                         void threadHubStore
                           .signOutAccount()
-                          .then(() => setHubNotice('Signed out.'));
+                          .then(() => {
+                            setPassword('');
+                            setSmsCode('');
+                            setAuthMode('none');
+                            setHubNotice('Signed out.');
+                          })
+                          .catch(() =>
+                            setHubNotice('Could not sign out. Try again.'),
+                          );
                       }}>
                       Sign out
                     </SuprButton>

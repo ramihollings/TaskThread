@@ -159,6 +159,10 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
       };
       const previous = host.__taskThreadOptionalRequire;
       const auth = {
+        signOut: jest
+          .fn()
+          .mockRejectedValueOnce(new Error('Unavailable'))
+          .mockResolvedValue(undefined),
         createUserWithEmailAndPassword: async (email: string) => ({
           user: {uid: 'email-id', email},
         }),
@@ -203,6 +207,10 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
         await expect(
           store.confirmPhoneAuth('123456', verificationId),
         ).rejects.toThrow(/expired/);
+        await expect(store.signOutAccount()).rejects.toThrow('Unavailable');
+        expect(store.user.uid).toBe('phone-id');
+        await store.signOutAccount();
+        expect(store.user.provider).toBe('anonymous');
       } finally {
         if (previous) host.__taskThreadOptionalRequire = previous;
         else delete host.__taskThreadOptionalRequire;
