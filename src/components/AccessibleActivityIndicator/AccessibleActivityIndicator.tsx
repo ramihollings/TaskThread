@@ -1,7 +1,7 @@
 import React, {useEffect} from 'react';
 import {ActivityIndicator, ActivityIndicatorProps} from 'react-native';
 
-import {useStatusAnnouncement} from '../../hooks';
+import {useStatusAnnouncement} from '../../hooks/useStatusAnnouncement';
 
 export interface AccessibleActivityIndicatorProps extends Omit<
   ActivityIndicatorProps,

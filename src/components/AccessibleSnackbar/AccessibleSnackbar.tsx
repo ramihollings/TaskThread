@@ -1,7 +1,7 @@
 import React, {useEffect} from 'react';
 import {Snackbar} from 'react-native-paper';
 
-import {useStatusAnnouncement} from '../../hooks';
+import {useStatusAnnouncement} from '../../hooks/useStatusAnnouncement';
 
 export type AccessibleSnackbarSeverity =
   'error' | 'warning' | 'info' | 'success';

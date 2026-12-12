@@ -43,12 +43,12 @@ it('renders hydration splash while UIStore is not hydrated', () => {
   __setHydrated(false);
   const result = render(<App />);
   // The splash must mount, AND <PaperProvider> must NOT — i.e. nothing
-  // below the gate is in the tree. The drawer header titles, only
+  // below the gate is in the tree. The Home screen and navigation controls, only
   // present after PaperProvider + NavigationContainer mount, are the
   // proxy: they should be absent.
   expect(result.queryByTestId('hydration-splash')).not.toBeNull();
-  expect(result.queryByText('Models')).toBeNull();
-  expect(result.queryByText('Settings')).toBeNull();
+  expect(result.queryByTestId('thread-home')).toBeNull();
+  expect(result.queryByTestId('quick-actions')).toBeNull();
   // The hold is neutral: it carries no branding text. Re-introducing the
   // old Task Thread/LLM Ventures labels would fail these assertions.
   expect(result.queryByText('LLM Ventures')).toBeNull();
@@ -60,7 +60,7 @@ it('mounts the app once UIStore hydration completes', () => {
   __setHydrated(false);
   const result = render(<App />);
   expect(result.queryByTestId('hydration-splash')).not.toBeNull();
-  expect(result.queryByText('Models')).toBeNull();
+  expect(result.queryByTestId('thread-home')).toBeNull();
 
   // Hydration completes. The observable flag flips inside MobX action;
   // the observer-wrapped gate re-renders and falls through to the app.
@@ -68,7 +68,7 @@ it('mounts the app once UIStore hydration completes', () => {
     __setHydrated(true);
   });
 
-  // Splash gone, post-hydration tree mounted (drawer titles present).
+  // Splash gone, post-hydration tree mounted (Home visible).
   expect(result.queryByTestId('hydration-splash')).toBeNull();
-  expect(result.queryByText('Models')).not.toBeNull();
+  expect(result.queryByTestId('thread-home')).not.toBeNull();
 });
