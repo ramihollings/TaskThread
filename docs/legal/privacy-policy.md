@@ -57,6 +57,10 @@ Personal skills are instruction text invoked through a slash command. Importing 
 
 The external provider's terms, privacy policy, account settings, and agreement with you govern its handling of requests. Those rules may address retention, human review, model improvement or training, security, and processing locations. This policy does not promise that a provider offers zero retention or excludes training. Review the service's policies and controls before sending sensitive information.
 
+**Optional related-memory search.** Downloading MiniLM contacts Hugging Face for a model and vocabulary. Local chat can compare a question with recent eligible memories using vectors held in app memory. This comparison does not send questions, notes or vectors to Hugging Face or Firebase. Remove the model under Assistant memory. The separate cloud-chat memory preference still governs keyword-based memory context for remote chats.
+
+**Opt-in schedules on Firebase.** Signed-in users can save a schedule ID, on/off setting, time zone and timing information in their private Firebase account. The morning briefing uses a timing signal to summarize tasks on the device. Overnight review sends up to 50 existing Firebase daily log entries from the last complete UTC day to Gemini. The latest result is stored in the account for review and does not replace edited memory. Turning off a schedule stops future runs after the change reaches Firebase. It does not erase existing results or recall work already sent. Confirm that schedules are off before signing out, uninstalling or enabling device-only mode if you want cloud processing to stop.
+
 ## 4. Microphone, camera, documents, and speech
 
 The app requests microphone access for voice input and camera access for image or camera features. It reads documents and images you select through the device's file or media interfaces. Imported document text can become part of a prompt; selected or captured images can be supplied to a compatible model. Information included in a remote-model request leaves the device.
@@ -113,6 +117,8 @@ Where the installed edition offers Google Play purchases, Google processes payme
 Google's terms and privacy policy govern its payment processing and store records. Removing app data or uninstalling Task Thread does not cancel a subscription or delete Google's purchase records. Manage subscriptions through Google Play.
 
 ## 9. Diagnostics, feedback, and contact
+
+A local marker records the model identifier during a load to detect interrupted starts. On configured Android builds, Firebase Crashlytics can save pending reports locally. Reports may contain device data, stack traces and error messages. Automatic sharing is off by default. When a pending report is available, On-device workspace offers one-time sending to Firebase or deletion. Device-only mode blocks sending.
 
 The app records local startup stages and timestamps and writes diagnostic messages and errors to device or system logs. Logs can include feature activity, model/download details, and errors. The reporting adapter does not log form content, and download diagnostics exclude authentication tokens and private configuration. Review logs before sharing them and avoid including secrets in report text. Android, a device manufacturer, or Google Play may separately process diagnostics under their own settings and policies.
 

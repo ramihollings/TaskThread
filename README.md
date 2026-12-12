@@ -58,9 +58,16 @@ This preview uses the app’s SVG artwork and motion functions with simulated au
 
 </details>
 
+## Make Muse work on your phone
+
+- **Settings → On-device workspace → Local performance** offers Saver, Balanced and Max. Balanced is the default. It checks battery, heat and available memory when loading a model. If Android or iOS interrupts a load, choose that model again in Models to retry with lower memory use. Your custom settings are preserved.
+- **Settings → Assistant memory → Find related memories** downloads an optional 23 MB English MiniLM model. Try saving “Pay the landlord on the first of each month” and asking a local model “When is the rent due?” Open the context inspector to see which note was used. Keyword search still covers all eligible notes. Meaning-based search considers the 24 most recently updated unpinned notes in scope. You can remove the model from the same screen.
+- **Projects → Library → Assistant** offers two optional schedules on a configured Android Firebase account. The 8 am briefing uses local open tasks on Home. At 3 am, Gemini can summarize the last complete UTC day of existing Firebase notes. Review that summary in Assistant. Neither schedule is enabled by default. They use the time zone saved when enabled and show results inside the app, with no push alerts.
+
 ## Privacy and cloud features
 
 - **+ → Settings → On-device workspace → Stay on this device** pauses content connections. Download local models and speech files before going offline. Cloud chat, connected tools and remote processing use the services you configure.
+- To stop a cloud schedule, turn it off and confirm the change while online before signing out or switching to device-only mode. Previously enabled schedules run on Firebase independently of the phone.
 - Firebase is optional. In cloud mode, **Library → Account → Check configuration** reports SDK and endpoint availability. A configuration check does not confirm a successful sync.
 - To share a project, sign in and open **Manage & Share**. Use the collaborator’s Firebase UID from their Account tab. A display handle or the link alone does not grant access. Only the owner can publish updates through the project API.
 
@@ -89,6 +96,7 @@ yarn verify:fonts
 yarn test --no-coverage --maxWorkers=2
 npm --prefix firebase/functions install --no-package-lock
 npm --prefix firebase/functions test
+npm --prefix firebase/functions run test:wakes
 npm --prefix firebase/rules-tests install --no-package-lock
 npm --prefix firebase/rules-tests run test:emulators
 ```

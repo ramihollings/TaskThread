@@ -38,3 +38,8 @@ projects. Their original `LICENSE` files are retained in this repository.
   neutral placeholder icons were generated for this fork.
 - "Task Thread", the taskthread-green icon, and all new code (Patterns module,
   document ingestion, monetization) are original to this project.
+
+
+## Optional related-memory model
+
+[all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) by the Sentence Transformers team, distributed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The optional download uses the [Xenova ONNX conversion and vocabulary](https://huggingface.co/Xenova/all-MiniLM-L6-v2/tree/751bff37182d3f1213fa05d7196b954e230abad9). The app verifies both downloads against pinned SHA-256 digests and runs inference locally with ONNX Runtime.

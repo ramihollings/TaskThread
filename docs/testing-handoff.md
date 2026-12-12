@@ -10,6 +10,12 @@ After unzipping the artifact, verify it with `sha256sum -c SHA256SUMS.txt`. Use 
 - [ ] Add a dated task, a Dot and a recording. Check the Home suggestion and Activity, then dismiss the suggestion and confirm the original data remains.
 - [ ] Open Quick actions using both + and a long press on Home. Check that Back closes one sheet at a time and background controls cannot receive screen-reader focus.
 
+## On-device checks
+
+- [ ] Load a local model on battery power and again with system power saving on. Check the active settings in On-device workspace. Try Saver and Max after unloading, then confirm the custom values are intact.
+- [ ] End a test process during a model load. After reopening, check that Muse waits for a manual retry and reports the reduced settings. If Android has a pending Crashlytics report, verify that device-only mode allows deletion and blocks sending.
+- [ ] Download MiniLM from Assistant memory. In airplane mode, save a note about paying the landlord, then ask when rent is due. Check the source, edit the note and repeat. Check project boundaries and remove the download. Confirm that keyword search still works.
+
 ## Firebase checks
 
 Local features work without Firebase. For a configured Android build, supply the matching `android/app/google-services.json` from Firebase. Optional `FIREBASE_PROJECT_ID` and `FIREBASE_HOSTING_ORIGIN` in the ignored app `.env` configure web endpoints. The test workflow accepts these as repository secrets along with `GOOGLE_SERVICES_JSON_BASE64`. Web settings alone cannot initialize Android authentication.
@@ -18,6 +24,14 @@ Local features work without Firebase. For a configured Android build, supply the
 - [ ] Open Library → Account in cloud mode. Verify that a failed login or sign-out preserves the previous account state. Confirm that a rejected project write does not produce a new invite.
 - [ ] Share a project with another test account’s Firebase UID. Verify that only its owner and listed members can read the snapshot and only its owner can sync it. A signed-out visitor should see the sign-in prompt. Test an unrelated account too.
 - [ ] Run the [local checks](../README.md#build-from-source). Server writes, live generation and callable functions require App Check by default. An emulator-only opt-out requires both `FUNCTIONS_EMULATOR=true` and `ENFORCE_APP_CHECK=false`. Keep the proxy trust configuration aligned with the actual hosting environment.
+
+### Scheduled check-ins
+
+Use a test project with the updated rules, composite index for `wakes` on `id`, `enabled`, `nextRunAt`, and both scheduled functions. Wait for the index to become ready. The functions check due schedules every five minutes. Overnight review requires Gemini credentials on the server. Keep secrets out of the app.
+
+- [ ] Run `npm --prefix firebase/functions run test:wakes` for the Firestore emulator test. It runs the real scheduled handlers on synthetic accounts, including concurrent claims and a disabled schedule.
+- [ ] Sign in on two test phones. Enable Morning briefing on one, then refresh on the other. Confirm that the timing signal syncs and each phone shows its own open tasks. Switch it off and confirm the change before disconnecting.
+- [ ] Opt in to Overnight review using synthetic cloud notes. Confirm that the latest summary is private, appears in Library → Assistant and leaves handwritten core memory untouched. Repeat with no notes and without a server key.
 
 ## Build and launch prerequisites
 
