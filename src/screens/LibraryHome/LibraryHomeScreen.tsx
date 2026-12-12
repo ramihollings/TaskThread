@@ -549,6 +549,11 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                   }}>
                   {firebaseSummary(threadHubStore.bridgeStatus)}
                 </Text>
+                {threadHubStore.user.provider !== 'anonymous' ? (
+                  <Text selectable style={{color: supr.colors.textMuted}}>
+                    Firebase UID · {threadHubStore.user.uid}
+                  </Text>
+                ) : null}
                 <View style={styles.chipRow}>
                   {methods.email ? (
                     <SuprButton

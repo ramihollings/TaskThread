@@ -298,13 +298,41 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
       expect(result.averageRating).toBe(0);
     });
 
+    it('does not mark a project as synced when Firebase rejects the write', async () => {
+      const client = new FirebaseCloudClient(
+        TEST_FIREBASE_CONFIG,
+        async () => ({ok: false, status: 403, text: async () => ''}),
+      );
+      const store = new ThreadHubStore(createMemoryStorage(), client);
+      await store.linkAccount('google', 'Test');
+      await expect(
+        store.shareProject({
+          project: {
+            id: 'private',
+            name: 'Private',
+            description: '',
+            createdAt: 1,
+            updatedAt: 1,
+          },
+          tasks: [],
+          resources: [],
+        }),
+      ).rejects.toThrow(/owner/);
+      expect(store.getSharedProject('private')).toBeUndefined();
+    });
+
     it('shares a Workspace Project for multiplayer collaboration with invite link', async () => {
       const client = new FirebaseCloudClient(
         TEST_FIREBASE_CONFIG,
-        async () => ({
+        async (_url, init) => ({
           ok: true,
           status: 200,
-          text: async () => JSON.stringify({shared: true}),
+          text: async () =>
+            JSON.stringify({
+              shared: true,
+              projectId: 'proj-q4',
+              record: JSON.parse(String(init?.body)),
+            }),
         }),
       );
       const store = new ThreadHubStore(createMemoryStorage(), client);
@@ -321,13 +349,18 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
         tasks: [],
         resources: [],
         collaboratorHandle: 'alex.dev',
+        collaboratorUid: 'uid_alex_dev',
       });
 
       expect(envelope.inviteUrl).toBe(
         'https://example-taskthread.web.app/p/proj-q4',
       );
-      expect(envelope.memberIds).toContain('@rami');
-      expect(envelope.memberIds).toContain('@alex.dev');
+      expect(envelope.memberIds).toContain(store.user.uid);
+      expect(envelope.memberIds).toContain('uid_alex_dev');
+      expect(envelope.memberIds).not.toContain('@rami');
+      expect(envelope.memberIds).not.toContain('@alex.dev');
+      expect(envelope.memberHandles).toContain('@rami');
+      expect(envelope.memberHandles).toContain('@alex.dev');
       expect(store.getSharedProject('proj-q4')?.inviteUrl).toBe(
         'https://example-taskthread.web.app/p/proj-q4',
       );

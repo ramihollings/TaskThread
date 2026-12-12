@@ -714,6 +714,7 @@ export class ThreadHubStore {
     tasks: WorkspaceTask[];
     resources: WorkspaceResource[];
     collaboratorHandle?: string;
+    collaboratorUid?: string;
   }): Promise<SharedProjectEnvelope> {
     await this.load();
     runInAction(() => {
@@ -721,11 +722,40 @@ export class ThreadHubStore {
       this.error = null;
     });
     try {
-      const existing = this.sharedProjects[input.project.id];
+      if (this.user.provider === 'anonymous') {
+        throw new Error(
+          'Sign in under Library → Account before sharing a project.',
+        );
+      }
+      if (input.collaboratorUid?.trim().startsWith('@')) {
+        throw new Error('Use a Firebase user ID instead of an @handle.');
+      }
+      const existing = this.getSharedProject(input.project.id);
+      const existingUids = (existing?.memberIds ?? []).filter(
+        id =>
+          typeof id === 'string' &&
+          id.trim().length > 0 &&
+          !id.trim().startsWith('@'),
+      );
+      const existingHandles = [
+        ...(existing?.memberHandles ?? []),
+        ...(existing?.memberIds ?? []).filter(
+          id => typeof id === 'string' && id.trim().startsWith('@'),
+        ),
+      ];
       const memberIds = Array.from(
         new Set([
+          this.user.uid,
+          ...existingUids,
+          ...(input.collaboratorUid?.trim()
+            ? [input.collaboratorUid.trim()]
+            : []),
+        ]),
+      );
+      const memberHandles = Array.from(
+        new Set([
           this.user.handle,
-          ...(existing?.memberIds ?? []),
+          ...existingHandles,
           ...(input.collaboratorHandle?.trim()
             ? [
                 input.collaboratorHandle.trim().startsWith('@')
@@ -738,6 +768,7 @@ export class ThreadHubStore {
       const envelope = await this.client.syncSharedProject({
         ownerId: this.user.uid,
         memberIds,
+        memberHandles,
         project: input.project,
         tasks: input.tasks,
         resources: input.resources,
@@ -762,7 +793,8 @@ export class ThreadHubStore {
   }
 
   getSharedProject(projectId: string): SharedProjectEnvelope | undefined {
-    return this.sharedProjects[projectId];
+    const shared = this.sharedProjects[projectId];
+    return shared?.ownerId === this.user.uid ? shared : undefined;
   }
 
   // ===============================================================

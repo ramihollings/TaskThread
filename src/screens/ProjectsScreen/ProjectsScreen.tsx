@@ -154,8 +154,11 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
     const [busy, setBusy] = useState(false);
     const busyRef = useRef(false);
     const [error, setError] = useState<string | null>(null);
-    const [collaboratorHandle, setCollaboratorHandle] = useState('');
+    const [collaboratorUid, setCollaboratorUid] = useState('');
     const cloudVisible = isCloudUiVisible();
+    useEffect(() => {
+      setCollaboratorUid('');
+    }, [selection, manageSheetVisible, cloudVisible]);
 
     useEffect(() => {
       store.load().catch(() => {});
@@ -1007,6 +1010,13 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                       }}>
                       Share & collaborate
                     </Text>
+                    {error ? (
+                      <Text
+                        accessibilityRole="alert"
+                        style={{color: supr.colors.danger}}>
+                        {error}
+                      </Text>
+                    ) : null}
                     <Text
                       style={{
                         color: supr.colors.textMuted,
@@ -1014,17 +1024,17 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                         lineHeight: supr.typography.sizes.sm.lineHeight,
                       }}>
                       {sharedProject
-                        ? `Multiplayer Project on Firebase · Invite link: ${sharedProject.inviteUrl} · Members: ${sharedProject.memberIds.join(', ')}`
-                        : 'Share this project on Firebase Firestore to collaborate on tasks, documents and Threads in real time.'}
+                        ? `Private project · Link: ${sharedProject.inviteUrl} · Members: ${sharedProject.memberIds.length}`
+                        : 'Share a private snapshot of this project, tasks and resources. Enter a collaborator’s Firebase user ID to give them access.'}
                     </Text>
                     <View style={styles.row}>
                       <Sheet.TextInput
                         testID="project-collaborator-input"
-                        accessibilityLabel="Collaborator (@handle)"
-                        placeholder="Collaborator (@handle)"
+                        accessibilityLabel="Collaborator Firebase UID"
+                        placeholder="Collaborator Firebase UID"
                         placeholderTextColor={supr.colors.textMuted}
-                        value={collaboratorHandle}
-                        onChangeText={setCollaboratorHandle}
+                        value={collaboratorUid}
+                        onChangeText={setCollaboratorUid}
                         autoCapitalize="none"
                         style={{
                           flex: 1,
@@ -1059,9 +1069,9 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = observer(
                                 t => t.projectId === selected.id,
                               ),
                               resources: store.getProjectResources(selected.id),
-                              collaboratorHandle,
+                              collaboratorUid,
                             });
-                            setCollaboratorHandle('');
+                            setCollaboratorUid('');
                           });
                         }}>
                         {sharedProject ? 'Sync & invite' : 'Share project'}

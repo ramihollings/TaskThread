@@ -186,7 +186,9 @@ function createMockReq(options: {
   authToken?: string | null;
   ip?: string;
 }) {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = {
+    'x-firebase-appcheck': 'valid-app-check',
+  };
   if (options.authToken !== null) {
     headers.authorization = `Bearer ${options.authToken ?? 'valid-token'}`;
   }

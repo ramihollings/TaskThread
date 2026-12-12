@@ -94,6 +94,22 @@ describe('Firebase Storage rules: /hub/{itemId}/{fileName}', () => {
     });
   });
 
+  it('restricts project snapshots to owners and explicitly listed members', async () => {
+    const path = 'projects/private';
+    await testEnv.withSecurityRulesDisabled(context =>
+      setDoc(doc(context.firestore(), path), {
+        ownerId: CREATOR_UID,
+        memberIds: [OTHER_UID],
+        project: {id: 'private', name: 'Private'},
+      }),
+    );
+    const read = uid => getDoc(doc(testEnv.authenticatedContext(uid).firestore(), path));
+    await assertSucceeds(read(CREATOR_UID));
+    await assertSucceeds(read(OTHER_UID));
+    await assertFails(read(ANON_UID));
+    await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), path)));
+  });
+
   after(async () => {
     if (testEnv) {
       await testEnv.cleanup();

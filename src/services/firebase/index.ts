@@ -65,6 +65,7 @@ export interface SharedProjectEnvelope {
   inviteUrl: string;
   ownerId: string;
   memberIds: string[];
+  memberHandles?: string[];
   project: WorkspaceProject;
   tasks: WorkspaceTask[];
   resources: WorkspaceResource[];
@@ -406,6 +407,7 @@ export class FirebaseCloudClient {
   async syncSharedProject(input: {
     ownerId: string;
     memberIds: string[];
+    memberHandles?: string[];
     project: WorkspaceProject;
     tasks: WorkspaceTask[];
     resources: WorkspaceResource[];
@@ -418,18 +420,20 @@ export class FirebaseCloudClient {
       inviteUrl: `${cfg.hostingOrigin}/p/${encodeURIComponent(input.project.id)}`,
       ownerId: input.ownerId,
       memberIds: input.memberIds,
+      ...(input.memberHandles ? {memberHandles: input.memberHandles} : {}),
       project: input.project,
       tasks: input.tasks,
       resources: input.resources,
       updatedAt: now,
     };
 
-    try {
-      const headers = await this.buildAuthHeaders({
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      });
-      await withContentRequest('Syncing shared project', signal =>
+    const headers = await this.buildAuthHeaders({
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    });
+    const response = await withContentRequest(
+      'Syncing shared project',
+      signal =>
         this.fetcher(
           `${cfg.functionsBaseUrl}/projects/${encodeURIComponent(input.project.id)}`,
           {
@@ -439,11 +443,27 @@ export class FirebaseCloudClient {
             signal,
           },
         ),
-      );
-    } catch {
-      // Keep local collaboration metadata intact if network request fails.
-    }
+    );
 
+    if (!response.ok) {
+      throw new Error(
+        response.status === 403
+          ? 'Only the project owner can sync changes.'
+          : response.status === 401
+            ? 'Firebase could not verify your account or app. Sign in and try again.'
+            : 'The project could not be shared. Try again.',
+      );
+    }
+    const result = JSON.parse(await response.text());
+    if (
+      result?.shared !== true ||
+      result.projectId !== input.project.id ||
+      result.record?.ownerId !== input.ownerId ||
+      !Array.isArray(result.record.memberIds)
+    ) {
+      throw new Error('Firebase did not confirm sharing for this account.');
+    }
+    envelope.memberIds = result.record.memberIds;
     return envelope;
   }
 }

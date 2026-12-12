@@ -44,6 +44,7 @@ function installAdminMocks() {
 
   const fakeProjects = {
     'shared-proj': {
+      ownerId: 'owner-1',
       projectId: 'shared-proj',
       project: {id: 'shared-proj', name: 'Shared Launch'},
       tasks: [],
@@ -369,6 +370,7 @@ test('public read-only GET endpoints and same-origin AI preview succeed without 
     const projectRes = await invokeHttp(fns.projectsApi, {
       method: 'GET',
       path: '/v1/projects/shared-proj',
+      headers: {authorization: `Bearer ${VALID_AUTH_TOKEN}`},
     });
     assert.equal(projectRes.statusCode, 200);
     assert.equal(projectRes.body.projectId, 'shared-proj');

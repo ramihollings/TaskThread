@@ -43,6 +43,13 @@
         </div>
       </section>
 
+      <form id="project-login" hidden>
+        <label>Email<input class="supr-input" name="email" type="email" required autocomplete="username" /></label>
+        <label>Password<input class="supr-input" name="password" type="password" required autocomplete="current-password" /></label>
+        <button class="supr-btn" type="submit">Sign in</button>
+        <p role="alert" id="project-error"></p>
+      </form>
+      <div id="project-account" hidden><button class="supr-btn" id="sign-out" type="button">Sign out</button></div>
       <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="project-title">
         <table class="supr-table">
           <thead>
@@ -82,23 +89,104 @@
       (async function () {
         const parts = location.pathname.split('/').filter(Boolean);
         const projectId = parts[1] || new URLSearchParams(location.search).get('id') || 'demo';
+        const isDemo = projectId === 'demo';
         let envelope = {
           projectId: projectId,
-          memberIds: ['@local.thread'],
+          memberHandles: ['@local.thread'],
           project: { id: projectId, name: 'Task Thread Multiplayer Launch', summary: 'Shared tasks & resources synced via Firebase Firestore (/v1/projects/:id).' },
           tasks: [
-            { title: 'Verify Android v0.40.1 APK with Living ThreadAvatar & Native Firebase Bridge', status: 'in_progress', notes: 'Play + Sideload variants' },
-            { title: 'Review 2026 Market Positioning & Hybrid Gemini 4 Pro Tier', status: 'todo', notes: 'Local-first privacy moat + MCP DLC' }
+            { title: 'Test the Android app', status: 'in_progress', notes: 'Check voice capture and follow-up tasks' },
+            { title: 'Write launch notes', status: 'todo', notes: 'Include the project walkthrough' }
           ]
         };
-        try {
-          const res = await fetch('/v1/projects/' + encodeURIComponent(projectId));
-          if (res.ok) envelope = await res.json();
-        } catch (_) {}
+
+        async function resolveIdToken() {
+          // Resolve the hosting project's public SDK config only on private links.
+          const [config, appSdk, sdk] = await Promise.all([
+            fetch('/__/firebase/init.json').then(response => response.json()),
+            import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),
+            import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js')
+          ]);
+          const auth = sdk.getAuth(appSdk.initializeApp(config));
+          await sdk.setPersistence(auth, sdk.browserSessionPersistence);
+          await auth.authStateReady();
+          const form = document.getElementById('project-login');
+          form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const fields = new FormData(form);
+            try {
+              await sdk.signInWithEmailAndPassword(auth, fields.get('email'), fields.get('password'));
+              location.reload();
+            } catch (_) {
+              document.getElementById('project-error').textContent = 'Could not sign in. Check your account and try again.';
+            }
+          });
+          if (!auth.currentUser) return '';
+          document.getElementById('project-account').hidden = false;
+          document.getElementById('sign-out').onclick = async () => {
+            await sdk.signOut(auth);
+            location.reload();
+          };
+          return auth.currentUser.getIdToken();
+        }
+
+        let authError = null;
+        if (!isDemo) {
+          try {
+            const headers = { Accept: 'application/json' };
+            const idToken = await resolveIdToken();
+            if (idToken) {
+              headers.Authorization = 'Bearer ' + idToken;
+            }
+            const res = await fetch('/v1/projects/' + encodeURIComponent(projectId), { headers: headers });
+            if (res.ok) {
+              envelope = await res.json();
+            } else if (res.status === 401) {
+              document.getElementById('project-login').hidden = false;
+              authError = {
+                eyebrow: 'Private Project · Sign In Required',
+                title: 'Sign in to view this project',
+                summary: 'This shared project is private. Authenticate with your Task Thread account to load its tasks and members.'
+              };
+            } else if (res.status === 403) {
+              authError = {
+                eyebrow: 'Private Project · Access Denied',
+                title: 'You do not have access to this project',
+                summary: 'Your account is not listed as a member of this shared project. Ask the project owner to invite your account.'
+              };
+            } else if (res.status === 404) {
+              authError = {
+                eyebrow: 'Shared Project · Not Found',
+                title: 'Shared project not found',
+                summary: 'This project link may have expired or been removed.'
+              };
+            } else {
+              throw new Error('Project unavailable');
+            }
+          } catch (_) {
+            authError = {
+              eyebrow: 'Shared Project · Unavailable',
+              title: 'Unable to load shared project',
+              summary: 'Check your connection or sign in with Task Thread and try again.'
+            };
+          }
+        }
+
+        if (authError) {
+          document.getElementById('project-members').textContent = authError.eyebrow;
+          document.getElementById('project-title').textContent = authError.title;
+          document.getElementById('project-summary').textContent = authError.summary;
+          return;
+        }
 
         const proj = envelope.project || {};
+        const displayMembers = Array.isArray(envelope.memberHandles) && envelope.memberHandles.length
+          ? envelope.memberHandles.join(' · ')
+          : (Array.isArray(envelope.memberIds) && envelope.memberIds.length
+              ? envelope.memberIds.length + (envelope.memberIds.length === 1 ? ' member' : ' members')
+              : 'Collaborative');
         document.getElementById('project-members').textContent =
-          'Shared Project · ' + ((envelope.memberIds || []).join(' · ') || 'Collaborative');
+          'Shared Project · ' + displayMembers;
         document.getElementById('project-title').textContent = proj.name || proj.title || 'Shared Project';
         document.getElementById('project-summary').textContent = proj.summary || proj.description || '';
 
