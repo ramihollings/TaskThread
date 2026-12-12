@@ -136,28 +136,77 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
       expect(calls[0].method).toBe('PUT');
     });
 
-    it('supports Email/Password, Google Sign-In, and Phone Authentication OTP flows', async () => {
+    it('keeps the local profile anonymous without a provider', async () => {
       const store = new ThreadHubStore(createMemoryStorage());
-
-      const emailUser = await store.signUpWithEmail(
-        'rami@mr.technology',
-        'supersecret123',
-        'Rami',
+      await store.load();
+      await expect(store.signInWithGoogle()).rejects.toThrow(/Google/);
+      await expect(
+        store.signUpWithEmail('test@example.com', 'test-only'),
+      ).rejects.toThrow(/unavailable/);
+      await expect(
+        store.signInWithEmail('test@example.com', 'test-only'),
+      ).rejects.toThrow(/unavailable/);
+      await expect(store.startPhoneAuth('+14155550199')).rejects.toThrow(
+        /unavailable/,
       );
-      expect(emailUser.provider).toBe('password');
-      expect(emailUser.email).toBe('rami@mr.technology');
+      expect(store.pendingPhoneVerificationId).toBeNull();
+      expect(store.user.provider).toBe('anonymous');
+    });
 
-      const googleUser = await store.signInWithGoogle({
-        email: 'rami@gmail.com',
-        displayName: 'Rami Google',
-      });
-      expect(googleUser.provider).toBe('google');
-
-      const verificationId = await store.startPhoneAuth('+14155550199');
-      expect(verificationId).toBeTruthy();
-      const phoneUser = await store.confirmPhoneAuth('123456', verificationId);
-      expect(phoneUser.provider).toBe('phone');
-      expect(phoneUser.phoneNumber).toBe('+14155550199');
+    it('uses verified provider responses for account flows', async () => {
+      const host = globalThis as {
+        __taskThreadOptionalRequire?: (id: string) => unknown;
+      };
+      const previous = host.__taskThreadOptionalRequire;
+      const auth = {
+        createUserWithEmailAndPassword: async (email: string) => ({
+          user: {uid: 'email-id', email},
+        }),
+        signInWithCredential: async () => ({user: {uid: 'google-id'}}),
+        signInWithPhoneNumber: async (phoneNumber: string) => ({
+          verificationId: 'verification',
+          confirm: async () => ({user: {uid: 'phone-id', phoneNumber}}),
+        }),
+      };
+      host.__taskThreadOptionalRequire = id =>
+        id === '@react-native-firebase/auth'
+          ? {default: () => auth, GoogleAuthProvider: {credential: jest.fn()}}
+          : undefined;
+      try {
+        const store = new ThreadHubStore(createMemoryStorage());
+        const emailUser = await store.signUpWithEmail(
+          'test@example.com',
+          'test-only',
+        );
+        expect(emailUser).toMatchObject({
+          provider: 'password',
+          uid: 'email-id',
+          email: 'test@example.com',
+        });
+        const googleUser = await store.signInWithGoogle({
+          idToken: 'test-token',
+        });
+        expect(googleUser).toMatchObject({
+          provider: 'google',
+          uid: 'google-id',
+        });
+        const verificationId = await store.startPhoneAuth('+14155550199');
+        const phoneUser = await store.confirmPhoneAuth(
+          '123456',
+          verificationId,
+        );
+        expect(phoneUser).toMatchObject({
+          provider: 'phone',
+          uid: 'phone-id',
+          phoneNumber: '+14155550199',
+        });
+        await expect(
+          store.confirmPhoneAuth('123456', verificationId),
+        ).rejects.toThrow(/expired/);
+      } finally {
+        if (previous) host.__taskThreadOptionalRequire = previous;
+        else delete host.__taskThreadOptionalRequire;
+      }
     });
 
     it('publishes and installs Thread Hub marketplace items with safety filtering', async () => {

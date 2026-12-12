@@ -1,5 +1,5 @@
 import React from 'react';
-import {render, fireEvent, waitFor} from '@testing-library/react-native';
+import {act, render, fireEvent, waitFor} from '@testing-library/react-native';
 import {ActivityScreen} from '../ActivityScreen';
 import {ThreadHomeScreen} from '../ThreadHomeScreen';
 import {deepLinkStore} from '../../../store/DeepLinkStore';
@@ -11,7 +11,7 @@ jest.mock('../../../store/ThreadHubStore', () => ({
     activePendingActions: [],
     resolvePendingAction: jest.fn(),
     dots: [],
-    searchThoughtDots: () => [],
+    searchThoughtDots: jest.fn(() => []),
   },
 }));
 jest.mock('@react-navigation/native', () => ({
@@ -26,7 +26,13 @@ jest.mock('../../../components/ThreadAvatar', () => ({
 }));
 jest.mock('../useMuseActivity', () => ({
   useMuseActivity: () => ({
-    tasks: [{title: 'Review the launch', id: 'launch', dueAt: 1900000000000}],
+    tasks: [
+      {
+        title: 'Review the launch',
+        id: 'launch',
+        dueAt: new Date().setHours(23, 59, 59, 999),
+      },
+    ],
     meetings: [
       {title: 'Team notes', id: 'meeting', audioPaths: ['recording.wav']},
     ],
@@ -70,7 +76,7 @@ it('keeps approvals explicit and binds the decision to the reviewed arguments', 
     threadId: 'chat',
     args: {},
     createdAt: 0,
-    expiresAt: 10,
+    expiresAt: Date.now() + 60000,
     isDeviceTool: false,
     tool: 'Calendar',
     argsHash: 'hash',
@@ -78,6 +84,10 @@ it('keeps approvals explicit and binds the decision to the reviewed arguments', 
     status: 'pending',
   });
   try {
+    const home = render(<ThreadHomeScreen />);
+    fireEvent.press(home.getByTestId('home-suggestion'));
+    expect(mockNavigate).toHaveBeenCalledWith('Activity');
+    home.unmount();
     const view = render(<ActivityScreen />);
     expect(view.getByText('Create reminder')).toBeTruthy();
     expect(resolve).not.toHaveBeenCalled();
@@ -89,5 +99,69 @@ it('keeps approvals explicit and binds the decision to the reviewed arguments', 
     view.unmount();
   } finally {
     threadHubStore.activePendingActions.pop();
+  }
+});
+it('lets users find older thoughts and read the entire saved text', () => {
+  const dots = Array.from({length: 14}, (_, i) => ({
+    id: String(i),
+    text: 'Pinned idea ' + i,
+    tags: ['ideas'],
+    linkedDotIds: [],
+    canvasPosition: {x: 0, y: 0, cluster: 'ideas'},
+    mentions: [],
+    createdAt: i,
+    intent: 'idea' as const,
+  }));
+  const saved = threadHubStore.dots;
+  const search = jest.mocked(threadHubStore.searchThoughtDots);
+  threadHubStore.dots = dots;
+  search.mockImplementation((q = '') =>
+    threadHubStore.dots.filter(dot => dot.text.includes(q)),
+  );
+  try {
+    const view = render(<ThreadHomeScreen />);
+    fireEvent.press(view.getByTestId('home-connected-dots'));
+    expect(view.queryByText('Pinned idea 13')).toBeNull();
+    fireEvent.press(view.getByTestId('dots-more'));
+    fireEvent.press(view.getByTestId('dots-more'));
+    expect(
+      view.getByText('Pinned idea 13').props.numberOfLines,
+    ).toBeUndefined();
+    fireEvent.changeText(view.getByTestId('dot-search'), 'idea 13');
+    expect(view.getByText('Pinned idea 13')).toBeTruthy();
+    expect(view.queryByText('Pinned idea 0')).toBeNull();
+    view.unmount();
+  } finally {
+    threadHubStore.dots = saved;
+    search.mockReset().mockReturnValue([]);
+  }
+});
+
+it('removes a request at expiry without approving or declining it', () => {
+  jest.useFakeTimers();
+  threadHubStore.activePendingActions.push({
+    id: 'expires',
+    threadId: 'chat',
+    tool: 'Reminder',
+    summary: 'Review reminder',
+    argsHash: 'test',
+    args: {},
+    createdAt: Date.now(),
+    expiresAt: Date.now() + 1000,
+    isDeviceTool: false,
+    status: 'pending',
+  });
+  try {
+    const view = render(<ActivityScreen />);
+    expect(view.getByText('Review reminder')).toBeTruthy();
+    act(() => {
+      jest.advanceTimersByTime(1100);
+    });
+    expect(view.queryByText('Review reminder')).toBeNull();
+    expect(threadHubStore.resolvePendingAction).not.toHaveBeenCalled();
+    view.unmount();
+  } finally {
+    threadHubStore.activePendingActions.pop();
+    jest.useRealTimers();
   }
 });

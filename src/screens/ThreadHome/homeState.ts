@@ -44,3 +44,15 @@ export function recentConversations<T extends {id: string; date: string}>(
     .sort((a, b) => timestamp(b.date) - timestamp(a.date))
     .slice(0, limit);
 }
+
+export function taskTiming(dueAt: number, now = new Date()) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+  const afterTomorrow = new Date(tomorrow);
+  afterTomorrow.setDate(tomorrow.getDate() + 1);
+  if (dueAt < today.getTime()) return 'Overdue';
+  if (dueAt < tomorrow.getTime()) return 'Due today';
+  if (dueAt < afterTomorrow.getTime()) return 'Due tomorrow';
+  return 'Upcoming';
+}

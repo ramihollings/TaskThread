@@ -7,9 +7,7 @@
  * - Phone Authentication (E.164 SMS verification + OTP confirmation)
  * - Anonymous Auth & Sign Out
  *
- * Uses `@react-native-firebase/auth` automatically when linked into the
- * Android/iOS native binary; falls back to an isolated local/staging
- * adapter when running in Jest or before `google-services.json` is installed.
+ * Account actions require a provider response. Anonymous use can stay local.
  *
  * Respects `PrivacyStore` ("Stay on this device") via `assertContentNetworkAllowed`.
  */
@@ -87,12 +85,24 @@ function tryLoadNativeAuth(): NativeFirebaseAuthModule | null {
   return null;
 }
 
+// The Android bridge provides email auth. SMS also needs the phone SDK.
+// Google token exchange is supported by the service, but this app has no picker.
+export function availableSignInMethods(initialized: boolean) {
+  const optionalAuth = tryLoadNativeAuth();
+  return {
+    email: initialized || Boolean(optionalAuth),
+    phone: Boolean(optionalAuth),
+  };
+}
+
 function mapNativeUser(
   raw: any,
   fallbackProvider: FirebaseAuthProviderId,
 ): FirebaseAuthUser {
+  if (typeof raw?.uid !== 'string' || !raw.uid.trim())
+    throw new Error('Firebase did not return a user.');
   return {
-    uid: String(raw?.uid || `uid_${uuidv4().slice(0, 10)}`),
+    uid: raw.uid,
     email: typeof raw?.email === 'string' ? raw.email : null,
     phoneNumber: typeof raw?.phoneNumber === 'string' ? raw.phoneNumber : null,
     displayName: typeof raw?.displayName === 'string' ? raw.displayName : null,
@@ -196,15 +206,7 @@ export class FirebaseAuthService {
       return mapNativeUser(cred.user, 'password');
     }
 
-    return {
-      uid: `email_${uuidv4().slice(0, 10)}`,
-      email: valid.email,
-      phoneNumber: null,
-      displayName: displayName?.trim() || valid.email.split('@')[0],
-      photoURL: null,
-      emailVerified: false,
-      provider: 'password',
-    };
+    throw new Error('Email authentication is unavailable in this build.');
   }
 
   /**
@@ -234,15 +236,7 @@ export class FirebaseAuthService {
       return mapNativeUser(cred.user, 'password');
     }
 
-    return {
-      uid: `email_${uuidv4().slice(0, 10)}`,
-      email: valid.email,
-      phoneNumber: null,
-      displayName: valid.email.split('@')[0],
-      photoURL: null,
-      emailVerified: true,
-      provider: 'password',
-    };
+    throw new Error('Email authentication is unavailable in this build.');
   }
 
   /**
@@ -270,18 +264,9 @@ export class FirebaseAuthService {
       return mapNativeUser(cred.user, 'google');
     }
 
-    const email = options?.email?.trim().toLowerCase() || null;
-    return {
-      uid: `google_${uuidv4().slice(0, 10)}`,
-      email,
-      phoneNumber: null,
-      displayName:
-        options?.displayName?.trim() ||
-        (email ? email.split('@')[0] : 'Google Creator'),
-      photoURL: null,
-      emailVerified: true,
-      provider: 'google',
-    };
+    throw new Error(
+      'Google sign-in requires a Google account picker and a configured Firebase project.',
+    );
   }
 
   async sendPasswordReset(email: string): Promise<boolean> {
@@ -298,7 +283,7 @@ export class FirebaseAuthService {
       await native.default().sendPasswordResetEmail(cleanEmail);
       return true;
     }
-    return true;
+    throw new Error('Password reset is unavailable in this build.');
   }
 
   async getIdToken(forceRefresh = false): Promise<string | null> {
@@ -329,38 +314,18 @@ export class FirebaseAuthService {
           if (!/^\d{6}$/.test(cleanCode)) {
             throw new Error('Enter the 6-digit SMS verification code.');
           }
+          assertContentNetworkAllowed('Confirming Phone Authentication code');
           const result = await confirmation.confirm(cleanCode);
-          return mapNativeUser(result?.user, 'phone');
+          const user = mapNativeUser(result?.user, 'phone');
+          this.pendingPhoneSessions.delete(verificationId);
+          return user;
         },
       };
       this.pendingPhoneSessions.set(verificationId, session);
       return session;
     }
 
-    const verificationId = `sms_${uuidv4().slice(0, 10)}`;
-    const session: PhoneVerificationSession = {
-      verificationId,
-      phoneNumber: cleanPhone,
-      confirm: async (code: string) => {
-        assertContentNetworkAllowed('Confirming Phone Authentication code');
-        const cleanCode = code.trim();
-        if (!/^\d{6}$/.test(cleanCode)) {
-          throw new Error('Enter the 6-digit SMS verification code.');
-        }
-        this.pendingPhoneSessions.delete(verificationId);
-        return {
-          uid: `phone_${uuidv4().slice(0, 10)}`,
-          email: null,
-          phoneNumber: cleanPhone,
-          displayName: cleanPhone,
-          photoURL: null,
-          emailVerified: false,
-          provider: 'phone',
-        };
-      },
-    };
-    this.pendingPhoneSessions.set(verificationId, session);
-    return session;
+    throw new Error('Phone authentication is unavailable in this build.');
   }
 
   /**

@@ -1,4 +1,4 @@
-import {describeReadiness, recentConversations} from '../homeState';
+import {describeReadiness, recentConversations, taskTiming} from '../homeState';
 
 describe('personal Thread home state', () => {
   it('distinguishes loading, cloud, local and model setup honestly', () => {
@@ -44,4 +44,13 @@ describe('personal Thread home state', () => {
       'invalid',
     ]);
   });
+});
+it('labels due dates by local calendar day across a year boundary', () => {
+  const now = new Date(2026, 11, 31, 16);
+  expect(taskTiming(new Date(2026, 11, 30, 23).getTime(), now)).toBe('Overdue');
+  expect(taskTiming(new Date(2026, 11, 31).getTime(), now)).toBe('Due today');
+  expect(taskTiming(new Date(2027, 0, 1, 23).getTime(), now)).toBe(
+    'Due tomorrow',
+  );
+  expect(taskTiming(new Date(2027, 0, 2).getTime(), now)).toBe('Upcoming');
 });

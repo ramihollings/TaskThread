@@ -97,8 +97,10 @@ function parseNativeAuthUser(
   fallbackProvider: FirebaseAuthProviderId,
 ): FirebaseAuthUser {
   const parsed = JSON.parse(json) as Partial<FirebaseAuthUser>;
+  if (typeof parsed.uid !== 'string' || !parsed.uid.trim())
+    throw new Error('Firebase did not return a user.');
   return {
-    uid: String(parsed.uid || ''),
+    uid: parsed.uid,
     email: typeof parsed.email === 'string' ? parsed.email : null,
     phoneNumber:
       typeof parsed.phoneNumber === 'string' ? parsed.phoneNumber : null,

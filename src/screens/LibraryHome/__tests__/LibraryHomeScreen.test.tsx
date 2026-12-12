@@ -97,4 +97,20 @@ describe('LibraryHomeScreen local-only cloud gating', () => {
     render(<LibraryHomeScreen />);
     expect(mockRefreshFirebaseBridge).toHaveBeenCalledTimes(1);
   });
+  it('reports a missing Firebase project without claiming a sync', async () => {
+    setPrivacy(true, true);
+    const view = render(<LibraryHomeScreen />);
+    act(() => setPrivacy(true, false));
+    expect(mockRefreshFirebaseBridge).toHaveBeenCalledTimes(1);
+    fireEvent.press(view.getByText('Account'));
+    expect(view.getByText(/Firebase is not configured/)).toBeTruthy();
+    expect(view.queryByText('Google Sign-In')).toBeNull();
+    expect(view.queryByText('Phone OTP')).toBeNull();
+    expect(view.queryByText('Email')).toBeNull();
+    await act(async () => {
+      fireEvent.press(view.getByText('Check configuration'));
+    });
+    expect(view.queryByText(/Synced Firebase/)).toBeNull();
+    expect(mockRefreshFirebaseBridge).toHaveBeenCalledTimes(2);
+  });
 });

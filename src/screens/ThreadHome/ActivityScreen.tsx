@@ -1,3 +1,4 @@
+import {usePendingApprovals} from '../../hooks/usePendingApprovals';
 import React, {useState} from 'react';
 import {Text} from 'react-native';
 import {observer} from 'mobx-react';
@@ -7,10 +8,10 @@ import {SuprButton, useSuprTheme} from '../../components/SuprSurface';
 import {PendingApproval} from '../../components/ThreadPresenceDock';
 import {WorkspaceLink} from '../../navigation/WorkspaceLink';
 import {chatSessionStore} from '../../store';
-import {threadHubStore} from '../../store/ThreadHubStore';
+
 import {ROUTES} from '../../utils/navigationConstants';
 import {formatTaskDueDate} from '../../services/workspace/taskDates';
-import {recentConversations} from './homeState';
+import {recentConversations, taskTiming} from './homeState';
 import {useMuseActivity} from './useMuseActivity';
 
 export const ActivityScreen = observer(() => {
@@ -18,6 +19,7 @@ export const ActivityScreen = observer(() => {
   const {colors} = useSuprTheme();
   const {meetings, tasks, error} = useMuseActivity();
   const [notice, setNotice] = useState('');
+  const approvals = usePendingApprovals();
   const recent = recentConversations(chatSessionStore.sessions, 5);
   const resume = async (id: string) => {
     if (chatSessionStore.isPreparing) return;
@@ -44,9 +46,15 @@ export const ActivityScreen = observer(() => {
           {error}
         </Text>
       ) : null}
-      {threadHubStore.activePendingActions.length ? (
+      {approvals.length ? (
         <ThreadSection title="Waiting for your approval">
-          <PendingApproval onFeedback={setNotice} />
+          {approvals.map(action => (
+            <PendingApproval
+              key={action.id}
+              action={action}
+              onFeedback={setNotice}
+            />
+          ))}
         </ThreadSection>
       ) : null}
       {notice ? (
@@ -71,7 +79,9 @@ export const ActivityScreen = observer(() => {
               icon="checkbox-blank-circle-outline"
               description={
                 task.dueAt !== null
-                  ? 'Due ' + formatTaskDueDate(task.dueAt)
+                  ? taskTiming(task.dueAt) +
+                    ' · ' +
+                    formatTaskDueDate(task.dueAt)
                   : task.status === 'doing'
                     ? 'In progress'
                     : 'To do'

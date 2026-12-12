@@ -1,3 +1,5 @@
+import {PendingApproval} from '../../components/ThreadPresenceDock';
+import {usePendingApprovals} from '../../hooks/usePendingApprovals';
 import React, {useEffect, useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
@@ -23,8 +25,28 @@ import {skillStore} from '../../store/SkillStore';
 import {spaceStore} from '../../services/spaces/store';
 import {isContentNetworkAllowed} from '../../services/privacy/contentPolicy';
 import {isCloudUiVisible} from '../../services/privacy/cloudVisibility';
-import type {HubItem, HubItemKind} from '../../services/firebase';
+import {
+  availableSignInMethods,
+  isFirebaseEnvironmentConfigured,
+  resolveFirebaseEnvironmentConfig,
+  type FirebaseBridgeStatus,
+  type HubItem,
+  type HubItemKind,
+} from '../../services/firebase';
 import {ROUTES} from '../../utils/navigationConstants';
+
+function firebaseSummary(status: FirebaseBridgeStatus) {
+  if (status.initialized)
+    return (
+      'Firebase SDK initialized' +
+      (status.projectId ? ' · ' + status.projectId : '') +
+      ' · App Check ' +
+      status.appCheckMode
+    );
+  if (isFirebaseEnvironmentConfigured(resolveFirebaseEnvironmentConfig()))
+    return 'Firebase web endpoint configured. Native sign-in is unavailable.';
+  return 'Firebase is not configured for this build. Local features are available.';
+}
 
 export const LibraryHomeScreen: React.FC = observer(() => {
   const supr = useSuprTheme();
@@ -45,11 +67,18 @@ export const LibraryHomeScreen: React.FC = observer(() => {
   const cloudVisible = isCloudUiVisible();
 
   useEffect(() => {
-    void threadHubStore.load();
-    if (isContentNetworkAllowed()) {
-      void threadHubStore.refreshFirebaseBridge();
+    if (cloudVisible && isContentNetworkAllowed()) {
+      void threadHubStore
+        .refreshFirebaseBridge()
+        .catch(() => setHubNotice('Could not check Firebase settings.'));
+    } else {
+      setHubNotice(null);
+      setAuthMode('none');
+      setPassword('');
+      setSmsCode('');
+      void threadHubStore.load();
     }
-  }, []);
+  }, [cloudVisible]);
 
   const installHubItem = async (item: HubItem) => {
     setHubNotice(null);
@@ -130,7 +159,12 @@ export const LibraryHomeScreen: React.FC = observer(() => {
   const hubItems = cloudVisible
     ? threadHubStore.filterItems(hubKind, hubQuery)
     : [];
-  const pendingCount = threadHubStore.activePendingActions.length;
+  const approvals = usePendingApprovals();
+  const pendingCount = approvals.length;
+  const methods =
+    cloudVisible && activeDeckTab === 'account'
+      ? availableSignInMethods(threadHubStore.bridgeStatus.initialized)
+      : {email: false, phone: false};
 
   return (
     <ThreadPage testID="library-home" title="Library">
@@ -311,71 +345,13 @@ export const LibraryHomeScreen: React.FC = observer(() => {
 
           {activeDeckTab === 'assistant' ? (
             <View style={{gap: supr.spacing[3]}}>
-              {threadHubStore.activePendingActions.map(action => (
-                <SuprCard
+              {approvals.map(action => (
+                <PendingApproval
                   key={action.id}
-                  raised
-                  style={{
-                    borderColor: supr.colors.warning,
-                    gap: supr.spacing[2],
-                  }}>
-                  <Text
-                    style={{
-                      color: supr.colors.warning,
-                      fontSize: supr.typography.sizes.xs.fontSize,
-                      lineHeight: supr.typography.sizes.xs.lineHeight,
-                      fontWeight: supr.typography.weights.semibold,
-                    }}>
-                    CONFIRMATION REQUIRED · {action.tool}
-                  </Text>
-                  <Text
-                    style={{
-                      color: supr.colors.text,
-                      fontSize: supr.typography.sizes.sm.fontSize,
-                      lineHeight: supr.typography.sizes.sm.lineHeight,
-                    }}>
-                    {action.summary}
-                  </Text>
-                  <View style={styles.chipRow}>
-                    <SuprButton
-                      size="sm"
-                      variant="primary"
-                      onPress={() => {
-                        void threadHubStore
-                          .resolvePendingAction(
-                            action.id,
-                            'approved',
-                            action.argsHash,
-                          )
-                          .then(() =>
-                            setHubNotice(`Approved & audited ${action.tool}.`),
-                          )
-                          .catch(e =>
-                            setHubNotice(
-                              e instanceof Error ? e.message : String(e),
-                            ),
-                          );
-                      }}>
-                      Approve
-                    </SuprButton>
-                    <SuprButton
-                      size="sm"
-                      variant="outline"
-                      onPress={() => {
-                        void threadHubStore
-                          .resolvePendingAction(
-                            action.id,
-                            'declined',
-                            action.argsHash,
-                          )
-                          .then(() => setHubNotice(`Declined ${action.tool}.`));
-                      }}>
-                      Decline
-                    </SuprButton>
-                  </View>
-                </SuprCard>
+                  action={action}
+                  onFeedback={setHubNotice}
+                />
               ))}
-
               {threadHubStore.wakes.map(wake => (
                 <SuprCard
                   key={wake.id}
@@ -571,61 +547,51 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                     fontSize: supr.typography.sizes.xs.fontSize,
                     lineHeight: supr.typography.sizes.xs.lineHeight,
                   }}>
-                  Firebase (
-                  {threadHubStore.bridgeStatus.projectId || 'BYO / Local-Only'}
-                  ):{' '}
-                  {threadHubStore.bridgeStatus.initialized
-                    ? `Native Android SDK · App Check (${threadHubStore.bridgeStatus.appCheckMode})`
-                    : 'Cloud REST & Local-First Ready'}{' '}
-                  · Model: {threadHubStore.remoteConfig.gemini_primary_model}
+                  {firebaseSummary(threadHubStore.bridgeStatus)}
                 </Text>
                 <View style={styles.chipRow}>
-                  <SuprButton
-                    size="sm"
-                    variant={
-                      threadHubStore.user.provider === 'google'
-                        ? 'primary'
-                        : 'secondary'
-                    }
-                    onPress={() => {
-                      void threadHubStore
-                        .signInWithGoogle()
-                        .then(() => setHubNotice('Signed in with Google.'))
-                        .catch(e =>
-                          setHubNotice(
-                            e instanceof Error ? e.message : String(e),
-                          ),
-                        );
-                    }}>
-                    Google Sign-In
-                  </SuprButton>
-                  <SuprButton
-                    size="sm"
-                    variant={authMode === 'email' ? 'primary' : 'outline'}
-                    onPress={() =>
-                      setAuthMode(m => (m === 'email' ? 'none' : 'email'))
-                    }>
-                    Email
-                  </SuprButton>
-                  <SuprButton
-                    size="sm"
-                    variant={authMode === 'phone' ? 'primary' : 'outline'}
-                    onPress={() =>
-                      setAuthMode(m => (m === 'phone' ? 'none' : 'phone'))
-                    }>
-                    Phone OTP
-                  </SuprButton>
+                  {methods.email ? (
+                    <SuprButton
+                      size="sm"
+                      variant={authMode === 'email' ? 'primary' : 'outline'}
+                      onPress={() =>
+                        setAuthMode(m => (m === 'email' ? 'none' : 'email'))
+                      }>
+                      Email
+                    </SuprButton>
+                  ) : null}
+                  {methods.phone ? (
+                    <SuprButton
+                      size="sm"
+                      variant={authMode === 'phone' ? 'primary' : 'outline'}
+                      onPress={() =>
+                        setAuthMode(m => (m === 'phone' ? 'none' : 'phone'))
+                      }>
+                      Phone OTP
+                    </SuprButton>
+                  ) : null}{' '}
                   <SuprButton
                     size="sm"
                     variant="ghost"
                     onPress={() => {
-                      void threadHubStore.refreshFirebaseBridge().then(st => {
-                        setHubNotice(
-                          `Synced Firebase (${st.projectId || 'Local-Only'}) · Primary AI: ${threadHubStore.remoteConfig.gemini_primary_model}`,
+                      if (!isContentNetworkAllowed()) return;
+                      void threadHubStore
+                        .refreshFirebaseBridge()
+                        .then(st => {
+                          if (isContentNetworkAllowed())
+                            setHubNotice(
+                              st.initialized
+                                ? 'Firebase settings checked. Model: ' +
+                                    threadHubStore.remoteConfig
+                                      .gemini_primary_model
+                                : firebaseSummary(st),
+                            );
+                        })
+                        .catch(() =>
+                          setHubNotice('Could not check Firebase settings.'),
                         );
-                      });
                     }}>
-                    Sync Config
+                    Check configuration
                   </SuprButton>
                   {threadHubStore.user.provider !== 'anonymous' ? (
                     <SuprButton
@@ -642,7 +608,7 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                 </View>
               </SuprCard>
 
-              {authMode === 'email' ? (
+              {methods.email && authMode === 'email' ? (
                 <SuprCard style={{gap: supr.spacing[2]}}>
                   <SuprInput
                     label="Email"
@@ -668,6 +634,8 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                           .signInWithEmail(email, password)
                           .then(() => {
                             setAuthMode('none');
+                            setPassword('');
+                            setSmsCode('');
                             setHubNotice('Signed in with Email & Password.');
                           })
                           .catch(e =>
@@ -686,6 +654,8 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                           .signUpWithEmail(email, password)
                           .then(() => {
                             setAuthMode('none');
+                            setPassword('');
+                            setSmsCode('');
                             setHubNotice(
                               'Created account with Email & Password.',
                             );
@@ -702,7 +672,7 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                 </SuprCard>
               ) : null}
 
-              {authMode === 'phone' ? (
+              {methods.phone && authMode === 'phone' ? (
                 <SuprCard style={{gap: supr.spacing[2]}}>
                   <SuprInput
                     label="Phone number"
@@ -748,6 +718,8 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                             .confirmPhoneAuth(smsCode)
                             .then(() => {
                               setAuthMode('none');
+                              setPassword('');
+                              setSmsCode('');
                               setSmsCode('');
                               setHubNotice('Verified phone & signed in.');
                             })

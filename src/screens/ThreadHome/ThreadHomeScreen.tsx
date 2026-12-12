@@ -1,5 +1,12 @@
+import {usePendingApprovals} from '../../hooks/usePendingApprovals';
 import React, {useState} from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {observer} from 'mobx-react';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -31,7 +38,7 @@ import {useMuseActivity} from './useMuseActivity';
 import {formatTaskDueDate} from '../../services/workspace/taskDates';
 import {ModelOrigin} from '../../utils/types';
 import {ROUTES} from '../../utils/navigationConstants';
-import {describeReadiness, recentConversations} from './homeState';
+import {describeReadiness, recentConversations, taskTiming} from './homeState';
 
 export const ThreadHomeScreen: React.FC = observer(() => {
   const supr = useSuprTheme();
@@ -43,7 +50,14 @@ export const ThreadHomeScreen: React.FC = observer(() => {
   const [error, setError] = useState<string | null>(null);
   const [dotDraft, setDotDraft] = useState('');
   const [activeTagFilter, setActiveTagFilter] = useState('');
-  const [showAllDots, setShowAllDots] = useState(false);
+  const [dotLimit, setDotLimit] = useState(3);
+  const [search, setSearch] = useState('');
+  const {height, fontScale} = useWindowDimensions();
+  const compact = height < 700 || fontScale > 1.3;
+  const filterTag = (tag: string) => {
+    setActiveTagFilter(tag);
+    setDotLimit(3);
+  };
   const [dotNotice, setDotNotice] = useState<string | null>(null);
 
   const [draft, setDraft] = useState('');
@@ -57,7 +71,8 @@ export const ThreadHomeScreen: React.FC = observer(() => {
   });
   const recent = recentConversations(chatSessionStore.sessions);
   const isPreparing = chatSessionStore.isPreparing;
-  const pendingApprovals = threadHubStore.activePendingActions.length;
+  const approvals = usePendingApprovals();
+  const pendingApprovals = approvals.length;
 
   const openChat = () => {
     if (chatSessionStore.isPreparing) {
@@ -119,35 +134,47 @@ export const ThreadHomeScreen: React.FC = observer(() => {
     }
   };
 
-  const matchingDots = threadHubStore.searchThoughtDots(activeTagFilter);
-  const visibleDots = matchingDots.slice(0, showAllDots ? 10 : 3);
+  const results = dotsSheetVisible
+    ? threadHubStore.searchThoughtDots(search)
+    : [];
+  const matchingDots = activeTagFilter
+    ? results.filter(dot =>
+        dot.tags.some(
+          tag =>
+            tag.replace(/^#/, '').toLowerCase() ===
+            activeTagFilter.slice(1).toLowerCase(),
+        ),
+      )
+    : results;
+  const visibleDots = matchingDots.slice(0, dotLimit);
   const totalDots = threadHubStore.dots.length;
 
   const next = tasks.find(task => task.dueAt !== null);
   const recording = meetings.find(
     m => !m.transcriptPath && (m.audioPaths.length || m.originalPath),
   );
+  const timing = next?.dueAt != null ? taskTiming(next.dueAt) : null;
+  const taskSuggestion = next
+    ? {
+        key: 'task-' + next.id + '-' + next.dueAt,
+        icon: 'calendar-outline',
+        title: next.title,
+        description:
+          timing + ' · ' + formatTaskDueDate(next.dueAt) + ' · Review task',
+        onPress: () => navigation.navigate(ROUTES.PROJECTS, {taskId: next.id}),
+      }
+    : null;
   const suggestion = [
     pendingApprovals
       ? {
-          key: 'approval-' + threadHubStore.activePendingActions[0].id,
+          key: 'approval-' + approvals[0].id,
           icon: 'shield-check-outline',
           title: 'Review a request',
           description: 'An action is waiting for your approval.',
           onPress: () => navigation.navigate(ROUTES.ACTIVITY),
         }
       : null,
-    next
-      ? {
-          key: 'task-' + next.id + '-' + next.dueAt,
-          icon: 'calendar-outline',
-          title: next.title,
-          description:
-            'Due ' + formatTaskDueDate(next.dueAt) + ' · Review task',
-          onPress: () =>
-            navigation.navigate(ROUTES.PROJECTS, {taskId: next.id}),
-        }
-      : null,
+    timing !== 'Upcoming' ? taskSuggestion : null,
     recording
       ? {
           key: 'audio-' + recording.id,
@@ -167,6 +194,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
           onPress: () => navigation.navigate(ROUTES.MODELS),
         }
       : null,
+    timing === 'Upcoming' ? taskSuggestion : null,
   ].find(item => item && !dismissed.includes(item.key));
 
   return (
@@ -204,7 +232,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
           testID="home-presence-customize"
           onPress={() => setCustomizing(true)}>
           <MuseDotsOrbitalStage
-            avatarSize={108}
+            avatarSize={compact ? 72 : 108}
             aiState={aiState}
             hasAttention={pendingApprovals > 0}
           />
@@ -363,16 +391,41 @@ export const ThreadHomeScreen: React.FC = observer(() => {
                 your Inbox.
               </Text>
               {activeTagFilter ? (
-                <SuprChip selected onPress={() => setActiveTagFilter('')}>
+                <SuprChip selected onPress={() => filterTag('')}>
                   {`${activeTagFilter} ×`}
                 </SuprChip>
               ) : null}
             </View>
 
+            {totalDots > 3 ? (
+              <Sheet.TextInput
+                testID="dot-search"
+                accessibilityLabel="Search thoughts"
+                value={search}
+                onChangeText={text => {
+                  setSearch(text);
+                  setDotLimit(3);
+                }}
+                placeholder="Search thoughts, tags or people"
+                placeholderTextColor={supr.colors.textMuted}
+                style={[
+                  styles.search,
+                  {
+                    color: supr.colors.text,
+                    backgroundColor: supr.colors.surfaceRaised,
+                  },
+                ]}
+              />
+            ) : null}
+            {(search.trim() || activeTagFilter) && !matchingDots.length ? (
+              <Text style={{color: supr.colors.textMuted}}>
+                No matching thoughts.
+              </Text>
+            ) : null}
             <DotsConstellationCanvas
               dots={threadHubStore.dots}
               activeTag={activeTagFilter}
-              onSelectTag={setActiveTagFilter}
+              onSelectTag={filterTag}
             />
 
             <View
@@ -435,7 +488,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
                     raised
                     style={{padding: supr.spacing[3], gap: supr.spacing[1]}}>
                     <Text
-                      numberOfLines={2}
+                      selectable
                       style={{
                         color: supr.colors.text,
                         fontSize: supr.typography.sizes.sm.fontSize,
@@ -478,10 +531,15 @@ export const ThreadHomeScreen: React.FC = observer(() => {
                   <SuprButton
                     variant="ghost"
                     size="sm"
-                    onPress={() => setShowAllDots(prev => !prev)}>
-                    {showAllDots
+                    testID="dots-more"
+                    onPress={() =>
+                      setDotLimit(limit =>
+                        limit >= matchingDots.length ? 3 : limit + 10,
+                      )
+                    }>
+                    {dotLimit >= matchingDots.length
                       ? 'Show fewer dots'
-                      : `View all ${matchingDots.length} dots`}
+                      : `Show more (${matchingDots.length - dotLimit} left)`}
                   </SuprButton>
                 ) : null}
               </View>
@@ -505,6 +563,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  search: {minHeight: 48, paddingHorizontal: 12, borderRadius: 12},
   hero: {alignItems: 'center', gap: 4},
   readiness: {minHeight: 44, justifyContent: 'center'},
   input: {

@@ -7,7 +7,7 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import {doc, setDoc} from 'firebase/firestore';
+import {doc, getDoc, setDoc} from 'firebase/firestore';
 import {
   deleteObject,
   getBytes,
@@ -98,6 +98,34 @@ describe('Firebase Storage rules: /hub/{itemId}/{fileName}', () => {
     if (testEnv) {
       await testEnv.cleanup();
     }
+  });
+
+  describe('Firestore assistant data', () => {
+    it('keeps memory readable and editable only by its owner', async () => {
+      const owner = testEnv.authenticatedContext(CREATOR_UID).firestore();
+      const other = testEnv.authenticatedContext(OTHER_UID).firestore();
+      const path = 'users/' + CREATOR_UID + '/core/memory';
+      const value = {kind: 'memory', content: 'Local test', updatedAt: 123};
+      await assertSucceeds(setDoc(doc(owner, path), value));
+      await assertSucceeds(getDoc(doc(owner, path)));
+      await assertFails(getDoc(doc(other, path)));
+      await assertFails(setDoc(doc(other, path), value));
+    });
+
+    it('leaves approval and audit writes to the backend', async () => {
+      const owner = testEnv.authenticatedContext(CREATOR_UID).firestore();
+      for (const collection of ['pendingActions', 'audit']) {
+        const path = 'users/' + CREATOR_UID + '/' + collection + '/sample';
+        await assertFails(setDoc(doc(owner, path), {status: 'approved'}));
+      }
+    });
+
+    it('validates assistant policy settings', async () => {
+      const owner = testEnv.authenticatedContext(CREATOR_UID).firestore();
+      const policy = doc(owner, 'users/' + CREATOR_UID + '/settings/policy');
+      await assertFails(setDoc(policy, {allowed: true}));
+      await assertSucceeds(setDoc(policy, {allowed: [], blocked: [], rules: [], updatedAt: 42}));
+    });
   });
 
   describe('public reads', () => {

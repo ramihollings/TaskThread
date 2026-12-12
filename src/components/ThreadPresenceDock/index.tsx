@@ -1,3 +1,4 @@
+import {usePendingApprovals} from '../../hooks/usePendingApprovals';
 /** The Home avatar and the global quick actions sheet share live assistant state. */
 import React, {useEffect, useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
@@ -33,7 +34,6 @@ import {ROUTES} from '../../utils/navigationConstants';
 import type {ThoughtDot} from '../../services/firebase';
 
 function readCompanionCue() {
-  const pendingCount = threadHubStore?.activePendingActions?.length ?? 0;
   const listening =
     Boolean(sttStore?.isListening) || meetingStore?.state === 'recording';
   const speaking =
@@ -55,7 +55,7 @@ function readCompanionCue() {
         : errored
           ? 'Check your last capture'
           : null;
-  return {cueLabel, pendingCount};
+  return cueLabel;
 }
 
 const fallbackAvatarConfigHook = () => undefined;
@@ -451,12 +451,18 @@ export const DotsConstellationCanvas: React.FC<{
 };
 
 export const PendingApproval = observer(
-  ({onFeedback}: {onFeedback: (message: string) => void}) => {
+  ({
+    action,
+    onFeedback,
+  }: {
+    action: ReturnType<typeof usePendingApprovals>[number];
+    onFeedback: (message: string) => void;
+  }) => {
     const supr = useSuprTheme();
-    const pendingFirst = threadHubStore.activePendingActions[0];
+
     const [busy, setBusy] = useState(false);
-    if (!pendingFirst) return null;
-    const {id, tool, summary, argsHash} = pendingFirst;
+
+    const {id, tool, summary, argsHash} = action;
     const resolve = async (decision: 'approved' | 'declined') => {
       if (busy) return;
       setBusy(true);
@@ -496,6 +502,9 @@ export const PendingApproval = observer(
             lineHeight: supr.typography.sizes.xs.lineHeight,
           }}>
           {summary}
+        </Text>
+        <Text style={{color: supr.colors.textMuted}}>
+          Expires at {new Date(action.expiresAt).toLocaleTimeString()}
         </Text>
         <View
           style={{
@@ -538,7 +547,9 @@ export const ThreadPresenceDock: React.FC<{
   const [quickDot, setQuickDot] = useState('');
   const [quickFeedback, setQuickFeedback] = useState<string | null>(null);
   useEffect(() => setExpanded(false), [routeName, setExpanded]);
-  const cue = readCompanionCue();
+  const cueLabel = readCompanionCue();
+  const approvals = usePendingApprovals();
+  const pendingCount = approvals.length;
 
   const [saving, setSaving] = useState(false);
   const handleQuickCapture = async () => {
@@ -572,8 +583,8 @@ export const ThreadPresenceDock: React.FC<{
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
-          cue.pendingCount
-            ? cue.pendingCount + ' waiting. Open assistant actions'
+          pendingCount
+            ? pendingCount + ' waiting. Open assistant actions'
             : 'Open assistant actions'
         }
         testID="thread-presence-dock"
@@ -590,12 +601,12 @@ export const ThreadPresenceDock: React.FC<{
             : supr.colors.background,
         })}>
         <Icon
-          name={cue.pendingCount ? 'bell-alert-outline' : 'plus'}
+          name={pendingCount ? 'bell-alert-outline' : 'plus'}
           size={24}
-          color={cue.pendingCount ? supr.colors.warning : supr.colors.brand}
+          color={pendingCount ? supr.colors.warning : supr.colors.brand}
         />
-        {cue.pendingCount ? (
-          <Text style={{color: supr.colors.text}}>{cue.pendingCount}</Text>
+        {pendingCount ? (
+          <Text style={{color: supr.colors.text}}>{pendingCount}</Text>
         ) : null}
       </Pressable>
       <Sheet
@@ -610,14 +621,20 @@ export const ThreadPresenceDock: React.FC<{
               padding: supr.spacing[4],
               gap: supr.spacing[3],
             }}>
-            {cue.cueLabel ? (
+            {cueLabel ? (
               <Text
                 accessibilityLiveRegion="polite"
                 style={{color: supr.colors.text}}>
-                {cue.cueLabel}
+                {cueLabel}
               </Text>
             ) : null}
-            <PendingApproval onFeedback={setQuickFeedback} />
+            {approvals[0] ? (
+              <PendingApproval
+                key={approvals[0].id}
+                action={approvals[0]}
+                onFeedback={setQuickFeedback}
+              />
+            ) : null}
             <View
               style={{
                 flexDirection: 'row',
