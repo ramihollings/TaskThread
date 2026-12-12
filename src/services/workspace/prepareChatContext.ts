@@ -1,5 +1,6 @@
 import {formatDocumentContext} from '../documents/retrieval';
 import type {DocumentSource} from '../documents/types';
+import {semanticMemoryScores} from '../memory/semanticPack';
 import {memorySystemMessage} from '../memory/memoryIndex';
 import type {MemoryContextSource} from '../memory/retrieval';
 import {formatTaskDueDate} from './taskDates';
@@ -18,6 +19,7 @@ const OVERVIEW_PROMPT_PATTERN = /\b(?:summari[sz]e|summary|overview)\b/i;
 const MEMORY_WRAPPER_CHARS = memorySystemMessage('x')!.content.length - 1;
 
 export interface WorkspaceContextMemo {
+  key?: string;
   memories?: {
     text: string;
     sources: MemoryContextSource[];
@@ -169,33 +171,53 @@ export async function retrieveWorkspaceContext(
       ),
     };
   }
-  let memories = input.memo?.memories;
+  const eligible = memoryStore.memories.filter(memory => {
+    const persistedScope = memory.scope;
+    if (persistedScope !== undefined) {
+      return (
+        persistedScope === 'global' ||
+        (project !== undefined && persistedScope === `project:${project.id}`)
+      );
+    }
+    // Legacy records without a persisted scope still honor existing membership.
+    const scope =
+      workspaceStore.projectForResource('memory', memory.id) ??
+      (memory.sourceSessionId
+        ? workspaceStore.projectForResource('chat', memory.sourceSessionId)
+        : undefined);
+    return !scope || scope.id === project?.id;
+  });
+  // Reusing a fitting pass must not broaden a project or remote chat scope.
+  const key = input.memo
+    ? JSON.stringify([
+        invocation.text,
+        input.isRemote,
+        input.projectId,
+        memoryStore.cloudChatMemoryEnabled,
+        eligible.map(m => [m.id, m.updatedAt]),
+      ])
+    : undefined;
+  let memories =
+    key && input.memo?.key === key ? input.memo.memories : undefined;
   if (!memories) {
-    const eligibleIds = memoryStore.memories
-      .filter(memory => {
-        const persistedScope = memory.scope;
-        if (persistedScope !== undefined) {
-          return (
-            persistedScope === 'global' ||
-            (project !== undefined &&
-              persistedScope === `project:${project.id}`)
-          );
-        }
-        // Legacy records without a persisted scope still honor existing membership.
-        const scope =
-          workspaceStore.projectForResource('memory', memory.id) ??
-          (memory.sourceSessionId
-            ? workspaceStore.projectForResource('chat', memory.sourceSessionId)
-            : undefined);
-        return !scope || scope.id === project?.id;
-      })
-      .map(memory => memory.id);
-    memories = memoryStore.memoryContextForChat(
-      invocation.text,
-      input.isRemote,
-      eligibleIds,
-    );
+    const eligibleIds = eligible.map(memory => memory.id);
+    const scores = input.isRemote
+      ? undefined
+      : await semanticMemoryScores(invocation.text, eligible);
+    memories = scores
+      ? memoryStore.memoryContextForChat(
+          invocation.text,
+          false,
+          eligibleIds,
+          scores,
+        )
+      : memoryStore.memoryContextForChat(
+          invocation.text,
+          input.isRemote,
+          eligibleIds,
+        );
     if (input.memo) {
+      input.memo.key = key;
       input.memo.memories = memories;
     }
   }

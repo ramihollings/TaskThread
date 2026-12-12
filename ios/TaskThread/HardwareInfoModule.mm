@@ -54,6 +54,12 @@ RCT_EXPORT_METHOD(getGPUInfo:(RCTPromiseResolveBlock)resolve
   }
 }
 
+RCT_EXPORT_METHOD(isThermallyConstrained:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject)
+{
+  resolve(@([NSProcessInfo processInfo].thermalState >= NSProcessInfoThermalStateSerious));
+}
+
 RCT_EXPORT_METHOD(getAvailableMemory:(RCTPromiseResolveBlock)resolve
                   rejecter:(RCTPromiseRejectBlock)reject)
 {

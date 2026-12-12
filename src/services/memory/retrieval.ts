@@ -4,7 +4,7 @@ export interface MemoryContextSource {
   id: string;
   title: string;
   text: string;
-  reason: 'pinned' | 'matched';
+  reason: 'pinned' | 'matched' | 'related';
 }
 
 export interface CachedMemoryTokens {
@@ -65,12 +65,13 @@ function getMemoryTokens(
   return entry;
 }
 
-/** A bounded, inspectable lexical retrieval pass. No remote embedding call. */
+/** Keep lexical recall across the whole scope. Limit semantic-only matches. */
 export function retrieveMemoryContext(
   memories: MemoryRecord[],
   query: string,
   options: {
     eligibleIds?: string[];
+    similarities?: ReadonlyMap<string, number>;
     maxChars?: number;
     limit?: number;
     tokenCache?: MemoryTokenCache;
@@ -85,7 +86,7 @@ export function retrieveMemoryContext(
             memory =>
               memory.pinnedToIndex && (!eligible || eligible.has(memory.id)),
           )
-          .map(memory => ({memory, score: 0}))
+          .map(memory => ({memory, score: 0, related: false}))
       : memories
           .filter(memory => !eligible || eligible.has(memory.id))
           .map(memory => {
@@ -100,7 +101,16 @@ export function retrieveMemoryContext(
                 (bodyTerms.has(term) ? 1 : 0),
               0,
             );
-            return {memory, score};
+            const similarity = options.similarities?.get(memory.id) ?? 0;
+            const bonus =
+              Number.isFinite(similarity) && similarity >= 0.35
+                ? Math.min(1, similarity) * 2
+                : 0;
+            return {
+              memory,
+              score: score + bonus,
+              related: !memory.pinnedToIndex && score === 0 && bonus > 0,
+            };
           })
           .filter(({memory, score}) => memory.pinnedToIndex || score > 0);
   ranked.sort(
@@ -113,7 +123,10 @@ export function retrieveMemoryContext(
   const sources: MemoryContextSource[] = [];
   const parts: string[] = [];
   let remaining = Math.min(12000, Math.max(0, options.maxChars ?? 6000));
-  for (const {memory} of ranked.slice(0, Math.min(16, options.limit ?? 8))) {
+  let relatedCount = 0;
+  for (const {memory, related} of ranked) {
+    if (sources.length >= Math.min(16, options.limit ?? 8)) break;
+    if (related && ++relatedCount > 2) continue;
     const prefix = `[Memory ${sources.length + 1}] ${memory.title.slice(0, 180)}\n`;
     const budget = Math.min(1200, remaining - prefix.length - 2);
     if (budget < 32) {
@@ -128,7 +141,7 @@ export function retrieveMemoryContext(
       id: memory.id,
       title: memory.title,
       text,
-      reason: memory.pinnedToIndex ? 'pinned' : 'matched',
+      reason: memory.pinnedToIndex ? 'pinned' : related ? 'related' : 'matched',
     });
     parts.push(entry);
     remaining -= entry.length + 2;

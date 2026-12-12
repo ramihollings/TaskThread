@@ -4482,6 +4482,42 @@ describe('ModelStore', () => {
       });
     });
 
+    it('retries one failed allocation with reduced memory without rewriting preferences', async () => {
+      const saved = modelStore.contextInitParams;
+      modelStore.contextInitParams = {
+        ...saved,
+        n_ctx: 8192,
+        n_batch: 512,
+        n_threads: 6,
+      };
+      initLlamaMock
+        .mockReset()
+        .mockRejectedValueOnce(new Error('out of memory'))
+        .mockResolvedValueOnce({release: jest.fn()});
+      try {
+        await modelStore.initContext(basicModel);
+        expect(initLlamaMock).toHaveBeenCalledTimes(2);
+        expect(initLlamaMock.mock.calls[1][0]).toMatchObject({
+          n_ctx: 2048,
+          n_batch: 64,
+          n_threads: 2,
+        });
+        expect(modelStore.activeContextSettings?.n_ctx).toBe(2048);
+        expect(modelStore.contextInitParams.n_ctx).toBe(8192);
+      } finally {
+        modelStore.contextInitParams = saved;
+      }
+    });
+    it('leaves the last known working selection intact on a failed load', async () => {
+      modelStore.lastUsedModelId = 'working';
+      initLlamaMock.mockReset().mockRejectedValue(new Error('bad header'));
+      await expect(modelStore.initContext(basicModel)).rejects.toThrow(
+        'bad header',
+      );
+      expect(modelStore.lastUsedModelId).toBe('working');
+      expect(initLlamaMock).toHaveBeenCalledTimes(1);
+    });
+
     it('should prevent concurrent initContext calls', async () => {
       const model = basicModel;
 

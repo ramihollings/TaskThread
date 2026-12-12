@@ -399,13 +399,14 @@ export const ChatView = observer(
       }
     }, [initialInputText, initialInputMode, onInitialTextConsumed]);
 
+    const recoveryReady = modelStore.recoveryReady;
     // ============ ACTIVE PAL MODEL INITIALIZATION ============
     // Initialize model context when active pal changes.
     // Gate: while the e2e benchmark runner owns the native context lifecycle,
     // this auto-load must NOT fire — otherwise it shadows the matrix's per-cell
     // devices/n_gpu_layers via initContext's "already loaded → skip" path.
     React.useEffect(() => {
-      if (modelStore.benchmarkActive) {
+      if (modelStore.benchmarkActive || recoveryReady === false) {
         return;
       }
       if (activePal) {
@@ -414,13 +415,18 @@ export const ChatView = observer(
             m => m.id === activePal.defaultModel?.id,
           );
 
-          if (palDefaultModel) {
-            // Initialize the model context
-            modelStore.selectModel(palDefaultModel);
+          if (
+            palDefaultModel &&
+            modelStore.interruptedModelId !== palDefaultModel.id
+          ) {
+            // Avoid a startup loop if native initialization was interrupted.
+            void modelStore
+              .selectModel(palDefaultModel)
+              ?.catch(() => undefined);
           }
         }
       }
-    }, [activePal]);
+    }, [activePal, recoveryReady]);
 
     // ============ KEYBOARD ANIMATION SETUP ============
     // Get real-time keyboard height from the keyboard controller

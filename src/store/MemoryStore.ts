@@ -121,6 +121,7 @@ export class MemoryStore {
     query: string,
     isRemote: boolean,
     eligibleIds?: string[],
+    similarities?: ReadonlyMap<string, number>,
   ) {
     if (isRemote && !this.cloudChatMemoryEnabled) {
       return {text: '', sources: []};
@@ -132,6 +133,7 @@ export class MemoryStore {
     return retrieveMemoryContext(memories, query, {
       eligibleIds,
       tokenCache: this.tokenCache,
+      similarities: isRemote ? undefined : similarities,
     });
   }
 

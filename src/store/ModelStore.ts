@@ -114,6 +114,11 @@ import {
   createContextInitParams,
   createDefaultContextInitParams,
 } from '../utils/contextInitParamsVersions';
+import {
+  planModelLoad,
+  isAllocationFailure,
+  type PerformanceMode,
+} from '../services/deviceRules/runtimeProfile';
 import NativeHardwareInfo from '../specs/NativeHardwareInfo';
 import {getModelMemoryRequirement} from '../utils/memoryEstimator';
 import {loadLlamaModelInfo} from 'llama.rn';
@@ -258,6 +263,14 @@ class ModelStore {
   planSelectedModels: string[] = [];
 
   lastUsedModelId: string | undefined = undefined;
+  performanceMode: PerformanceMode = 'balanced';
+  loadAdjustment = '';
+  interruptedModelId: string | null = null;
+  recoveryReady = false;
+
+  setPerformanceMode(mode: PerformanceMode) {
+    this.performanceMode = mode;
+  }
 
   // Auto-release tracking (persistent)
   wasAutoReleased: boolean = false;
@@ -325,6 +338,7 @@ class ModelStore {
         'useAutoRelease',
         'contextInitParams',
         'lastUsedModelId',
+        'performanceMode',
         'wasAutoReleased',
         'lastAutoReleasedModelId',
         'availableMemoryCeiling',
@@ -335,10 +349,22 @@ class ModelStore {
       storage: AsyncStorage,
     })
       .then(async () => {
+        const interrupted = await AsyncStorage.getItem(
+          '@taskthread/loading-model',
+        ).catch(() => null);
+        runInAction(() => {
+          this.interruptedModelId = interrupted;
+          if (interrupted && this.lastAutoReleasedModelId === interrupted)
+            this.clearAutoReleaseFlags();
+          this.recoveryReady = true;
+        });
         await this.initializeThreadCount();
         await this.initializeStore();
       })
       .catch(error => {
+        runInAction(() => {
+          this.recoveryReady = true;
+        });
         console.error(
           'Failed to initialize ModelStore after hydration:',
           error,
@@ -1367,11 +1393,10 @@ class ModelStore {
       const model = this.models.find(
         m => m.id === this.lastAutoReleasedModelId && m.isDownloaded,
       );
-      if (model) {
-        console.log('Reloading auto-released model:', model.id);
-        await this.initContext(model);
-      }
       this.clearAutoReleaseFlags();
+      if (model && model.id !== this.interruptedModelId) {
+        await this.initContext(model).catch(() => undefined);
+      }
     }
   };
 
@@ -2554,28 +2579,68 @@ class ModelStore {
 
     // Get all effective initialization settings BEFORE try block
     // so they're available for error reporting if initialization fails
-    const effectiveSettings = await this.getEffectiveContextInitParams(
+    const requested = await this.getEffectiveContextInitParams(
       filePath,
       draftConfig,
     );
-
+    const [power, availableBytes, hot] = await Promise.all([
+      Promise.resolve()
+        .then(() => DeviceInfo.getPowerState())
+        .catch(() => ({})),
+      Promise.resolve()
+        .then(() => NativeHardwareInfo.getAvailableMemory())
+        .catch(() => undefined),
+      Promise.resolve()
+        .then(() => NativeHardwareInfo.isThermallyConstrained())
+        .catch(() => false),
+    ]);
+    const plan = planModelLoad(requested, this.performanceMode, {
+      ...power,
+      availableBytes,
+      hot,
+      recovering: this.interruptedModelId === model.id,
+    });
+    let effectiveSettings = plan.settings;
+    let reason = plan.reason;
+    let pendingContext: LlamaContext | undefined;
+    // The OS can kill the process inside initLlama without a JS exception.
+    // Leave a marker for the next launch until initialization finishes.
+    await AsyncStorage.setItem('@taskthread/loading-model', model.id).catch(
+      () => undefined,
+    );
     try {
+      const start = () =>
+        initLlama(
+          {model: filePath, ...effectiveSettings, use_progress_callback: true},
+          () => {},
+        );
+      try {
+        pendingContext = await start();
+      } catch (error) {
+        if (
+          !isAllocationFailure(error) ||
+          this.pendingModelId !== model.id ||
+          this.benchmarkActive
+        )
+          throw error;
+        const conservative = planModelLoad(requested, 'saver', {
+          recovering: true,
+        });
+        if (
+          conservative.settings.n_ctx === effectiveSettings.n_ctx &&
+          conservative.settings.n_batch === effectiveSettings.n_batch &&
+          conservative.settings.n_ubatch === effectiveSettings.n_ubatch &&
+          conservative.settings.n_threads === effectiveSettings.n_threads &&
+          conservative.settings.use_mlock === effectiveSettings.use_mlock
+        )
+          throw error;
+        effectiveSettings = conservative.settings;
+        reason = 'Reduced memory after a failed allocation';
+        pendingContext = await start();
+      }
+      const ctx = pendingContext;
       // Create properly versioned ContextInitParams
       const contextInitParams = createContextInitParams(effectiveSettings);
-
-      const t0 = Date.now();
-      const ctx = await initLlama(
-        {
-          model: filePath,
-          ...effectiveSettings, // Use effectiveSettings without version for llama.rn
-          use_progress_callback: true,
-        },
-        (_progress: number) => {
-          //console.log('progress: ', _progress);
-        },
-      );
-      const t1 = Date.now();
-      console.log('init time: ', t1 - t0);
 
       await this.updateModelStopTokens(ctx, model);
 
@@ -2594,7 +2659,7 @@ class ModelStore {
             use_gpu: !this.contextInitParams.no_gpu_devices,
             image_max_tokens: Math.min(
               this.contextInitParams.image_max_tokens ?? 512,
-              this.contextInitParams.n_ctx,
+              contextInitParams.n_ctx,
             ),
           });
 
@@ -2628,6 +2693,10 @@ class ModelStore {
         });
         this.activeRemoteBinding = undefined;
         this.activeContextSettings = contextInitParams;
+        this.loadAdjustment = reason;
+        this.modelLoadError = null;
+        this.lastUsedModelId = model.id;
+        this.interruptedModelId = null;
         this.setActiveModel(model.id);
         this.pendingModelId = null;
       });
@@ -2662,6 +2731,13 @@ class ModelStore {
         error,
       );
 
+      if (pendingContext && pendingContext !== this.context) {
+        try {
+          await pendingContext.release();
+        } catch {
+          /* Preserve the original error. */
+        }
+      }
       // Set error state for UI feedback - include model info and context params for error reporting
       const errorState = createErrorState(error, 'modelInit', undefined, {
         modelId: model.id,
@@ -2676,9 +2752,9 @@ class ModelStore {
 
       throw error;
     } finally {
-      runInAction(() => {
-        this.lastUsedModelId = model.id;
-      });
+      await AsyncStorage.removeItem('@taskthread/loading-model').catch(
+        () => undefined,
+      );
     }
   }
 
