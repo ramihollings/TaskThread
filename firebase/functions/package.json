@@ -6,7 +6,7 @@
   "main": "lib/index.js",
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node --test test/*.test.cjs test/*.test.mjs",
+    "test": "npm run build && node --test test/*.test.js test/*.test.cjs test/*.test.mjs",
     "serve": "npm run build && firebase emulators:start --only functions,firestore,hosting",
     "deploy": "firebase deploy --only functions"
   },
