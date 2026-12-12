@@ -1575,8 +1575,8 @@
         "echo": {
           "body": "Echo adalah teman bermain peran yang serbaguna — tetap dalam karakter, melukiskan suasana, mengikuti ke mana pun cerita Anda berlanjut."
         },
-        "muse": {
-          "body": "Muse membantu Anda menulis. Menyarankan frasa, menemukan ritme, dan menjaga nada Anda tetap utuh."
+        "writer": {
+          "body": "Writer membantu Anda menulis. Menyarankan frasa, menemukan ritme, dan menjaga nada Anda tetap utuh."
         }
       }
     }

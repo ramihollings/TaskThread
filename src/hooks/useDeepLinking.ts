@@ -1,7 +1,7 @@
 /**
  * useDeepLinking Hook
  *
- * Handles deep link navigation from iOS Shortcuts
+ * Routes Android widget shortcuts, hub links and iOS Shortcuts
  * Must be called from a component inside NavigationContainer
  */
 
@@ -22,7 +22,7 @@ import {
  * Call this once in a component inside NavigationContainer
  */
 export const useDeepLinking = () => {
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
 
   const handleChatDeepLink = useCallback(
     async (palId: string, palName?: string, message?: string) => {
@@ -50,8 +50,7 @@ export const useDeepLinking = () => {
         // Set the pal as active
         await chatSessionStore.setActivePal(pal.id);
 
-        // Navigate to chat screen with proper typing
-        (navigation as any).navigate(ROUTES.CHAT);
+        navigation.navigate(ROUTES.CHAT);
       } catch (error) {
         console.error('Error handling chat deep link:', error);
 
@@ -116,54 +115,6 @@ export const useDeepLinking = () => {
     [handleChatDeepLink, handleHubRunLink, navigation],
   );
 
-  // E2E-only routing for the BenchmarkRunnerScreen. Two paths:
-  //   1. Cold launch — Linking.getInitialURL() reads the launching intent's
-  //      data URI; no MainActivity onNewIntent override needed.
-  //   2. Warm launch — WDIO's `mobile: deepLink` driver command delivers the
-  //      URL after the app has already started (fullReset re-installs the
-  //      APK but the activity is launched before the test sends the deep
-  //      link), so Android routes it as a warm 'url' event. Without the
-  //      addEventListener path, the spec's `bench-run-button` wait would
-  //      hang because the runner screen never mounts.
-  // The whole effect is gated by __E2E__; in prod, the body is unreachable
-  // and DCE-stripped by Hermes.
-  useEffect(() => {
-    if (!__E2E__) {
-      return;
-    }
-    const routeIfBench = (url: string | null) => {
-      if (isBenchmarkRunnerUrl(url)) {
-        // Resolve autostart from the same raw URL the gate matched, via the
-        // shared helper, so cold-launch (getInitialURL) and warm-launch
-        // ('url' event) deliveries — and the iOS dispatchAutomationDeepLink
-        // path — cannot diverge in truthiness. A bare bench URL resolves
-        // false, so the screen stays idle exactly as before.
-        (navigation as any).navigate(ROUTES.BENCHMARK_RUNNER, {
-          autostart: parseBenchmarkAutostart(url),
-        });
-      }
-    };
-    Linking.getInitialURL()
-      .then(routeIfBench)
-      .catch(() => {
-        // getInitialURL rejects on some surfaces; warm-state listener still
-        // covers WDIO's deepLink command.
-      });
-    // Defensive: addEventListener is at the RN native bridge edge. If it
-    // ever throws synchronously the cold-launch path above already ran, so
-    // we contain the error and skip the cleanup return rather than tearing
-    // down the rest of the hook's lifecycle.
-    let sub: {remove: () => void} | null = null;
-    try {
-      sub = Linking.addEventListener('url', ({url}) => routeIfBench(url));
-    } catch {
-      sub = null;
-    }
-    return () => {
-      sub?.remove();
-    };
-  }, [navigation]);
-
   useEffect(() => {
     // Initialize deep link service
     deepLinkService.initialize();
@@ -178,41 +129,64 @@ export const useDeepLinking = () => {
     };
   }, [handleDeepLink]);
 
-  // Prod, always-on delivery for the hub/run route. iOS arrives via the native
-  // emitter above; Android prod has no native deep-link bridge, so this RN
-  // Linking path (cold getInitialURL + warm 'url' event) is the only delivery.
-  // Gated by isHubLink so non-hub URLs (chat, e2e/benchmark, memory) and unknown
-  // hub paths are ignored silently — only the exact hub/run route reaches
-  // handleHubRunLink, matching the native emitter path. A malformed hub/run
-  // payload still alerts.
+  // Share the Linking subscription across cold starts and warm intents.
+  // Widget links have fixed destinations only. They never carry draft text,
+  // start recording or send a message.
   useEffect(() => {
+    const route = (url: string | null) => {
+      if (!url) return;
+      if (__E2E__ && isBenchmarkRunnerUrl(url)) {
+        navigation.navigate(ROUTES.BENCHMARK_RUNNER, {
+          autostart: parseBenchmarkAutostart(url),
+        });
+        return;
+      }
+      if (isHubLink(url)) {
+        handleHubRunLink(url);
+        return;
+      }
+      if (!uiStore.hasCompletedOnboarding) return;
+      switch (url) {
+        case 'taskthread://widget/task':
+          navigation.navigate(ROUTES.PROJECTS, {
+            createTask: true,
+            projectId: null,
+          });
+          break;
+        case 'taskthread://widget/voice':
+          navigation.navigate(ROUTES.CAPTURE);
+          break;
+        case 'taskthread://widget/chat':
+          navigation.navigate(ROUTES.CHAT);
+          break;
+        case 'taskthread://widget/home':
+          navigation.navigate(ROUTES.THREAD);
+          break;
+      }
+    };
+
+    let waitingForLaunch = true;
     Linking.getInitialURL()
       .then(url => {
-        if (url && isHubLink(url)) {
-          handleHubRunLink(url);
-        }
+        if (waitingForLaunch) route(url);
       })
       .catch(() => {
-        // getInitialURL rejects on some surfaces; the warm listener still runs.
+        // A missing launch URL must not disable warm intents.
       });
-
-    // addEventListener is at the RN native bridge edge; contain a synchronous
-    // throw so it can't tear down the rest of the hook's lifecycle.
-    let sub: {remove: () => void} | null = null;
+    let sub: {remove: () => void} | undefined;
     try {
       sub = Linking.addEventListener('url', ({url}) => {
-        if (url && isHubLink(url)) {
-          handleHubRunLink(url);
-        }
+        waitingForLaunch = false;
+        route(url);
       });
     } catch {
-      sub = null;
+      // A native subscription failure still leaves cold launch available.
     }
-
     return () => {
+      waitingForLaunch = false;
       sub?.remove();
     };
-  }, [handleHubRunLink]);
+  }, [handleHubRunLink, navigation]);
 };
 
 /**

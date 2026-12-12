@@ -9,6 +9,9 @@ import {
   speechPack,
 } from '../../../services/stt/speechPacks';
 import {useTheme} from '../../../hooks/useTheme';
+
+const sizeMB = (bytes: number) => Math.round(bytes / 1_000_000);
+
 export const SpeechPackPicker = observer(
   ({disabled = false}: {disabled?: boolean}) => {
     const theme = useTheme();
@@ -29,12 +32,12 @@ export const SpeechPackPicker = observer(
     return (
       <View style={styles.content}>
         <Text style={{color: theme.colors.textSecondary}}>
-          Speech packs are downloaded once and run locally. Larger packs need
-          more memory and may be slower.
+          Speech packs run offline after download. Fast uses the least memory.
+          Precision can improve accuracy but needs more memory and time.
         </Text>
         <Text
           style={[theme.typography.titleS, {color: theme.colors.onSurface}]}>
-          {pack.name} · {Math.round(pack.bytes / 1000000)} MB
+          {pack.name} · {sizeMB(pack.bytes)} MB
         </Text>
         <Button
           icon={expanded ? 'chevron-up' : 'tune'}
@@ -45,11 +48,12 @@ export const SpeechPackPicker = observer(
           ? SPEECH_PACKS.map(item => (
               <Button
                 key={item.id}
+                testID={`speech-pack-${item.id}`}
                 mode={item.id === pack.id ? 'contained-tonal' : 'outlined'}
                 disabled={disabled || sttStore.isBusy}
                 onPress={() => choose(item.id)}
-                accessibilityLabel={`${item.name}, ${Math.round(item.bytes / 1000000)} megabytes, ${item.id === pack.id ? 'selected' : 'select'}`}>
-                {item.name} · {Math.round(item.bytes / 1000000)} MB
+                accessibilityLabel={`${item.name}, ${sizeMB(item.bytes)} megabytes, ${item.id === pack.id ? 'selected' : 'select'}`}>
+                {item.name} · {sizeMB(item.bytes)} MB
               </Button>
             ))
           : null}

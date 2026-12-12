@@ -1,5 +1,6 @@
 import {
-  morningBrief,
+  dailyBrief,
+  followUpTask,
   describeReadiness,
   recentConversations,
   taskTiming,
@@ -62,16 +63,82 @@ it('labels due dates by local calendar day across a year boundary', () => {
 
 it('shows an actionable local brief only for an enabled run today', () => {
   const now = new Date(2026, 3, 3, 9);
-  const wake = {enabled: true, lastRunAt: new Date(2026, 3, 3, 8).getTime()};
+  const wake = {
+    id: 'wake_morning_brief',
+    enabled: true,
+    lastRunAt: new Date(2026, 3, 3, 8).getTime(),
+  };
   const tasks = [
     {id: 'a', title: 'Call Sam', dueAt: new Date(2026, 3, 2).getTime()},
     {id: 'b', title: 'Return books', dueAt: new Date(2026, 3, 3).getTime()},
   ];
-  expect(morningBrief(wake, tasks, now)).toMatchObject({
+  expect(dailyBrief([wake], tasks, [], false, now)).toMatchObject({
     title: 'Today · 1 due · 1 overdue',
     taskId: 'a',
     description: 'Start with Call Sam',
   });
-  expect(morningBrief({...wake, enabled: false}, tasks, now)).toBeNull();
-  expect(morningBrief(wake, tasks, new Date(2026, 3, 4))).toBeNull();
+  expect(
+    dailyBrief([{...wake, enabled: false}], tasks, [], false, now),
+  ).toBeNull();
+  expect(dailyBrief([wake], tasks, [], false, new Date(2026, 3, 4))).toBeNull();
+});
+
+it('uses one local recap at 6pm, with completed work and the next date', () => {
+  const now = new Date(2026, 11, 31, 18);
+  const tasks = [
+    {id: 'next', title: 'Buy coffee', dueAt: new Date(2027, 0, 1).getTime()},
+  ];
+  const history = [
+    {status: 'done', completedAt: now.getTime() - 1000},
+    {status: 'done', completedAt: new Date(2026, 11, 30).getTime()},
+  ];
+  const brief = dailyBrief([], tasks, history, true, now);
+  expect(brief).toMatchObject({
+    title: 'Today · 1 completed · 1 due tomorrow',
+    taskId: 'next',
+  });
+  expect(
+    dailyBrief(
+      [{id: 'wake_evening_brief', lastRunAt: now.getTime(), enabled: true}],
+      tasks,
+      history,
+      false,
+      now,
+    ),
+  ).toEqual(brief);
+  expect(dailyBrief([], tasks, history, false, now)).toBeNull();
+  expect(
+    dailyBrief([], tasks, history, true, new Date(2026, 11, 31, 7)),
+  ).toBeNull();
+});
+it('prioritizes due tasks, then stalled work, and respects dismissals', () => {
+  const now = new Date(2026, 4, 5, 14);
+  const dated = {id: 'a', title: 'Call', dueAt: now.getTime()};
+  const stale = {
+    id: 'b',
+    title: 'Finish',
+    status: 'doing',
+    updatedAt: new Date(2026, 4, 1).getTime(),
+    dueAt: null,
+  };
+  const tasks = [
+    dated,
+    {...dated, dueAt: new Date(2026, 5, 5).getTime(), id: 'future'},
+    stale,
+  ];
+  const first = followUpTask(tasks, [], now)!;
+  expect(first.id).toBe('a');
+  const second = followUpTask(tasks, [first.key], now)!;
+  expect(second.id).toBe('b');
+  expect(followUpTask(tasks, [first.key, second.key], now)?.id).toBe('future');
+  expect(
+    followUpTask(
+      [
+        {...stale, updatedAt: now.getTime()},
+        {...stale, status: 'done'},
+      ],
+      [],
+      now,
+    ),
+  ).toBeUndefined();
 });

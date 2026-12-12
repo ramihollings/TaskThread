@@ -67,13 +67,18 @@ class BoundedFileModule(private val context: ReactApplicationContext) : NativeBo
           if (operation.cancelled) throw InterruptedException("File import cancelled.")
           val descriptor = Os.open(canonical.path, OsConstants.O_WRONLY or OsConstants.O_CREAT or OsConstants.O_EXCL or OsConstants.O_NOFOLLOW, 384)
           owned = canonical
-          var count = 0L
-          FileOutputStream(descriptor).use {output ->
-            count = BoundedStreams.copy(stream, output, maxBytes.toLong()) {
+          val count = try {
+            FileOutputStream(descriptor).use {output ->
+              val bytes = BoundedStreams.copy(stream, output, maxBytes.toLong()) {
+                if (operation.cancelled) throw InterruptedException("File import cancelled.")
+              }
               if (operation.cancelled) throw InterruptedException("File import cancelled.")
+              output.fd.sync()
+              bytes
             }
-            if (operation.cancelled) throw InterruptedException("File import cancelled.")
-            output.fd.sync()
+          } finally {
+            // Android streams created from an existing descriptor do not own it.
+            if (descriptor.valid()) Os.close(descriptor)
           }
           synchronized(operation) {
             if (operation.cancelled) throw InterruptedException("File import cancelled.")

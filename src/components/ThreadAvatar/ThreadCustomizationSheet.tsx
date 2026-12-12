@@ -23,6 +23,7 @@ import {
   GEOMETRY_PRESETS,
   THREAD_ACCENT_PALETTES,
   THREAD_PALETTES,
+  THREAD_PERSONALITIES,
   THREAD_STYLE_PRESETS,
   type ThreadAiState,
   type ThreadAvatarConfig,
@@ -61,7 +62,7 @@ const Choices = ({
   onChange,
 }: {
   value: string;
-  options: Array<{value: string; label: string}>;
+  options: Array<{value: string; label: string; hint?: string}>;
   onChange: (value: string) => void;
 }) => {
   const supr = useSuprTheme();
@@ -74,6 +75,7 @@ const Choices = ({
             key={option.value}
             accessibilityRole="button"
             accessibilityLabel={option.label}
+            accessibilityHint={option.hint}
             accessibilityState={{selected}}
             onPress={() => onChange(option.value)}
             style={[
@@ -112,12 +114,46 @@ const states: Array<{value: ThreadAiState; label: string}> = [
   {value: 'SPEAKING', label: 'Speaking'},
 ];
 
-const PERSONALITY_LABELS: Record<ThreadPersonality, string> = {
-  CURIOUS: 'Curious',
-  PLAYFUL: 'Playful',
-  ZEN: 'Zen',
-  ENERGETIC: 'Energetic',
+const PERSONALITY_HINTS: Record<ThreadPersonality, string> = {
+  CURIOUS: 'Tilts to listen and glances around between turns.',
+  PLAYFUL: 'Bobs gently and spins when you greet it.',
+  ZEN: 'Breathes slowly with a soft, steady gaze.',
+  ENERGETIC: 'Moves with a quick pulse and lively glances.',
+  FOCUSED: 'Holds eye contact and stays almost still.',
+  DREAMY: 'Floats in a slow orbit until you start speaking.',
 };
+const personalities = THREAD_PERSONALITIES.map(value => ({
+  value,
+  label: value[0] + value.slice(1).toLowerCase(),
+  hint: PERSONALITY_HINTS[value],
+}));
+
+const previewActions = [
+  {
+    id: 'emote-pet',
+    label: 'Greet',
+    accessibilityLabel: 'Greet avatar',
+    code: 1,
+  },
+  {
+    id: 'emote-tilt',
+    label: 'Glance',
+    accessibilityLabel: 'Curious head tilt',
+    code: 3,
+  },
+  {
+    id: 'emote-spin',
+    label: 'Celebrate',
+    accessibilityLabel: 'Spin avatar',
+    code: 2,
+  },
+  {
+    id: 'randomize-button',
+    label: 'Shuffle',
+    accessibilityLabel: 'Shuffle appearance',
+    code: 0,
+  },
+] as const;
 
 const TEXTURE_LABELS: Record<ThreadTexture, string> = {
   LIQUID_GLASS: 'Liquid glass',
@@ -199,16 +235,17 @@ export const ThreadCustomizationSheet: React.FC<
     update({[key]: next});
   };
 
-  const harmonizeCompanion = () => {
+  const applyLook = (look: Partial<ThreadAvatarConfig>) => {
+    const still =
+      (pendingSliderPatchRef.current.motionSpeed ?? config.motionSpeed) === 0;
     pendingSliderPatchRef.current = {};
+    update(still ? {...look, motionSpeed: 0} : look);
+    fireEmote(1);
+  };
+
+  const harmonizeCompanion = () => {
     const pick = <T,>(items: readonly T[]): T =>
       items[Math.floor(Math.random() * items.length)];
-    const personalities: ThreadPersonality[] = [
-      'CURIOUS',
-      'PLAYFUL',
-      'ZEN',
-      'ENERGETIC',
-    ];
     const eyes: ThreadEyeStyle[] = [
       'EXPRESSIVE_PAIR',
       'EXPRESSIVE_PAIR',
@@ -231,8 +268,8 @@ export const ThreadCustomizationSheet: React.FC<
     const geo = pick(GEOMETRY_PRESETS);
     const pair = pick(HARMONIC_COLOR_PAIRS);
     const ribbon = Math.random() > 0.74;
-    update({
-      personality: pick(personalities),
+    applyLook({
+      personality: pick(THREAD_PERSONALITIES),
       eyeStyle: pick(eyes),
       texture: pick(textures),
       textureIntensity: Number((0.55 + Math.random() * 0.35).toFixed(2)),
@@ -250,11 +287,11 @@ export const ThreadCustomizationSheet: React.FC<
       attentiveness: Number((0.72 + Math.random() * 0.24).toFixed(2)),
       coreDepth: Number((0.76 + Math.random() * 0.2).toFixed(2)),
     });
-    fireEmote(1);
   };
 
   const close = () => {
     flushPendingSliders();
+    setEmoteSignal({id: 0, code: 0});
     void threadAvatarPreferences.flush();
     onClose();
   };
@@ -298,13 +335,57 @@ export const ThreadCustomizationSheet: React.FC<
     </View>
   );
 
+  const paletteGrid = (
+    key: 'baseColor' | 'accentColor',
+    colors: typeof THREAD_PALETTES,
+  ) => (
+    <View style={styles.paletteGrid}>
+      {colors.map(palette => {
+        const selected = config[key] === palette.color;
+        return (
+          <TouchableOpacity
+            key={palette.color}
+            accessibilityRole="button"
+            accessibilityLabel={palette.label}
+            accessibilityState={{selected}}
+            onPress={() => update({[key]: palette.color})}
+            style={styles.paletteItem}>
+            <View
+              style={[
+                styles.swatchRing,
+                selected
+                  ? {borderColor: supr.colors.brand}
+                  : styles.swatchRingUnselected,
+              ]}>
+              <View style={[styles.swatch, {backgroundColor: palette.color}]} />
+            </View>
+            <Text
+              numberOfLines={2}
+              style={[
+                styles.paletteLabel,
+                {
+                  color: selected ? supr.colors.text : supr.colors.textMuted,
+                  fontSize: supr.typography.sizes.xs.fontSize,
+                  lineHeight: supr.typography.sizes.xs.lineHeight,
+                  fontWeight: selected
+                    ? supr.typography.weights.semibold
+                    : supr.typography.weights.medium,
+                },
+              ]}>
+              {palette.label}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+
   const slider = (
     id: string,
     label: string,
-    value: number,
     min: number,
     max: number,
-    key: Exclude<NumericSliderKey, 'density'>,
+    key: NumericSliderKey,
     description: string,
   ) => (
     <InputSlider
@@ -312,11 +393,11 @@ export const ThreadCustomizationSheet: React.FC<
       label={label}
       accessibilityLabel={label}
       description={description}
-      value={value}
+      value={config[key]}
       min={min}
       max={max}
-      step={0.05}
-      precision={2}
+      step={key === 'density' ? 1 : 0.05}
+      precision={key === 'density' ? 0 : 2}
       showInput={true}
       showRangeLabel={true}
       debounceMs={SLIDER_DEBOUNCE_MS}
@@ -326,7 +407,7 @@ export const ThreadCustomizationSheet: React.FC<
   );
 
   return (
-    <Sheet isVisible={visible} onClose={close} title="Your Thread">
+    <Sheet isVisible={visible} onClose={close} title="Your avatar">
       {visible ? (
         <>
           <Sheet.ScrollView
@@ -354,7 +435,6 @@ export const ThreadCustomizationSheet: React.FC<
                 aiState={previewState}
                 emoteSignal={emoteSignal}
                 paused={!visible}
-                onPress={() => fireEmote(1)}
               />
               <Text
                 style={[
@@ -366,91 +446,60 @@ export const ThreadCustomizationSheet: React.FC<
                     fontWeight: supr.typography.weights.medium,
                   },
                 ]}>
-                {PERSONALITY_LABELS[config.personality]} ·{' '}
                 {EYE_LABELS[config.eyeStyle]} · {TEXTURE_LABELS[config.texture]}
               </Text>
               <View style={styles.emoteBar}>
-                <TouchableOpacity
-                  testID="thread-emote-pet"
-                  accessibilityRole="button"
-                  accessibilityLabel="Greet avatar"
-                  onPress={() => fireEmote(1)}
-                  style={[
-                    styles.emotePill,
-                    {
-                      borderRadius: supr.radii.circular,
-                      borderWidth: supr.borderWidth.thin,
-                      borderColor: supr.colors.border,
-                      backgroundColor: supr.colors.surface,
-                    },
-                  ]}>
-                  <Text
-                    style={[styles.emotePillText, {color: supr.colors.text}]}>
-                    Greet
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  testID="thread-emote-tilt"
-                  accessibilityRole="button"
-                  accessibilityLabel="Curious head tilt"
-                  onPress={() => fireEmote(3)}
-                  style={[
-                    styles.emotePill,
-                    {
-                      borderRadius: supr.radii.circular,
-                      borderWidth: supr.borderWidth.thin,
-                      borderColor: supr.colors.border,
-                      backgroundColor: supr.colors.surface,
-                    },
-                  ]}>
-                  <Text
-                    style={[styles.emotePillText, {color: supr.colors.text}]}>
-                    Glance
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  testID="thread-emote-spin"
-                  accessibilityRole="button"
-                  accessibilityLabel="Spin avatar"
-                  onPress={() => fireEmote(2)}
-                  style={[
-                    styles.emotePill,
-                    {
-                      borderRadius: supr.radii.circular,
-                      borderWidth: supr.borderWidth.thin,
-                      borderColor: supr.colors.border,
-                      backgroundColor: supr.colors.surface,
-                    },
-                  ]}>
-                  <Text
-                    style={[styles.emotePillText, {color: supr.colors.text}]}>
-                    Celebrate
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  testID="thread-randomize-button"
-                  accessibilityRole="button"
-                  accessibilityLabel="Shuffle appearance"
-                  onPress={harmonizeCompanion}
-                  style={[
-                    styles.emotePill,
-                    {
-                      borderRadius: supr.radii.circular,
-                      borderWidth: supr.borderWidth.thin,
-                      borderColor: supr.colors.border,
-                      backgroundColor: supr.colors.surface,
-                    },
-                  ]}>
-                  <Text
-                    style={[styles.emotePillText, {color: supr.colors.text}]}>
-                    Shuffle
-                  </Text>
-                </TouchableOpacity>
+                {previewActions.map(({id, label, accessibilityLabel, code}) => (
+                  <TouchableOpacity
+                    key={id}
+                    testID={`thread-${id}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={accessibilityLabel}
+                    onPress={code ? () => fireEmote(code) : harmonizeCompanion}
+                    style={[
+                      styles.emotePill,
+                      {
+                        borderRadius: supr.radii.circular,
+                        borderWidth: supr.borderWidth.thin,
+                        borderColor: supr.colors.border,
+                        backgroundColor: supr.colors.surface,
+                      },
+                    ]}>
+                    <Text
+                      style={[styles.emotePillText, {color: supr.colors.text}]}>
+                      {label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
               </View>
             </View>
 
-            {/* 1. Style Presets */}
-            {section('Style', 'Pick a ready-made look for your Thread.')}
+            <View
+              style={styles.personality}
+              testID="thread-personality-segmented">
+              {section(
+                'Personality',
+                config.motionSpeed === 0
+                  ? 'Motion is paused. Raise Movement speed in Advanced to preview.'
+                  : PERSONALITY_HINTS[config.personality],
+              )}
+              <Choices
+                value={config.personality}
+                options={personalities}
+                onChange={value => {
+                  const personality = value as ThreadPersonality;
+                  update({personality});
+                  if (personality === 'CURIOUS') fireEmote(3);
+                  else if (
+                    personality === 'PLAYFUL' ||
+                    personality === 'ENERGETIC'
+                  )
+                    fireEmote(1);
+                }}
+              />
+            </View>
+
+            {section('Style', 'Choose a complete look and motion preset.')}
             <View style={styles.presets}>
               {THREAD_STYLE_PRESETS.map(preset => {
                 const isSelected =
@@ -465,11 +514,7 @@ export const ThreadCustomizationSheet: React.FC<
                     accessibilityRole="button"
                     accessibilityLabel={preset.label}
                     accessibilityState={{selected: isSelected}}
-                    onPress={() => {
-                      pendingSliderPatchRef.current = {};
-                      update(preset.config);
-                      fireEmote(1);
-                    }}
+                    onPress={() => applyLook(preset.config)}
                     style={[
                       styles.preset,
                       {
@@ -525,75 +570,8 @@ export const ThreadCustomizationSheet: React.FC<
               })}
             </View>
 
-            {/* 2. Personality */}
-            {section('Personality')}
-            <View testID="thread-personality-segmented">
-              <Choices
-                value={config.personality}
-                options={[
-                  {value: 'CURIOUS', label: 'Curious'},
-                  {value: 'PLAYFUL', label: 'Playful'},
-                  {value: 'ZEN', label: 'Zen'},
-                  {value: 'ENERGETIC', label: 'Energetic'},
-                ]}
-                onChange={personality => {
-                  update({
-                    personality:
-                      personality as ThreadAvatarConfig['personality'],
-                  });
-                  fireEmote(personality === 'PLAYFUL' ? 2 : 3);
-                }}
-              />
-            </View>
-
-            {/* 3. Primary color */}
             {section('Primary color')}
-            <View style={styles.paletteGrid}>
-              {THREAD_PALETTES.map(palette => {
-                const selected = config.baseColor === palette.color;
-                return (
-                  <TouchableOpacity
-                    key={palette.color}
-                    accessibilityRole="button"
-                    accessibilityLabel={palette.label}
-                    accessibilityState={{selected}}
-                    onPress={() => update({baseColor: palette.color})}
-                    style={styles.paletteItem}>
-                    <View
-                      style={[
-                        styles.swatchRing,
-                        selected
-                          ? {borderColor: supr.colors.brand}
-                          : styles.swatchRingUnselected,
-                      ]}>
-                      <View
-                        style={[
-                          styles.swatch,
-                          {backgroundColor: palette.color},
-                        ]}
-                      />
-                    </View>
-                    <Text
-                      numberOfLines={2}
-                      style={[
-                        styles.paletteLabel,
-                        {
-                          color: selected
-                            ? supr.colors.text
-                            : supr.colors.textMuted,
-                          fontSize: supr.typography.sizes.xs.fontSize,
-                          lineHeight: supr.typography.sizes.xs.lineHeight,
-                          fontWeight: selected
-                            ? supr.typography.weights.semibold
-                            : supr.typography.weights.medium,
-                        },
-                      ]}>
-                      {palette.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+            {paletteGrid('baseColor', THREAD_PALETTES)}
 
             {/* 4. Progressive disclosure: Advanced expander */}
             <Pressable
@@ -649,7 +627,7 @@ export const ThreadCustomizationSheet: React.FC<
                 style={styles.advancedBody}>
                 {section(
                   'Preview state',
-                  'See how your Thread looks while listening, thinking, or speaking.',
+                  'Preview listening, thinking, or speaking.',
                 )}
                 <Choices
                   value={previewState}
@@ -657,7 +635,7 @@ export const ThreadCustomizationSheet: React.FC<
                   onChange={value => setPreviewState(value as ThreadAiState)}
                 />
 
-                {section('Eyes', 'Choose how your Thread looks back at you.')}
+                {section('Eyes', 'Choose how your avatar looks back at you.')}
                 <View testID="thread-eye-segmented">
                   <Choices
                     value={config.eyeStyle}
@@ -678,16 +656,14 @@ export const ThreadCustomizationSheet: React.FC<
                 {slider(
                   'thread-attentiveness-slider',
                   'Eye contact',
-                  config.attentiveness,
                   0,
                   1,
                   'attentiveness',
-                  'How steadily your Thread holds your gaze',
+                  'How steadily your avatar holds your gaze',
                 )}
                 {slider(
                   'thread-eye-size-slider',
                   'Eye size',
-                  config.eyeSize,
                   0.75,
                   1.3,
                   'eyeSize',
@@ -697,7 +673,6 @@ export const ThreadCustomizationSheet: React.FC<
                   ? slider(
                       'thread-eye-spacing-slider',
                       'Eye spacing',
-                      config.eyeSpacing,
                       0.75,
                       1.3,
                       'eyeSpacing',
@@ -707,7 +682,6 @@ export const ThreadCustomizationSheet: React.FC<
                 {slider(
                   'thread-core-depth-slider',
                   'Center depth',
-                  config.coreDepth,
                   0,
                   1,
                   'coreDepth',
@@ -738,7 +712,6 @@ export const ThreadCustomizationSheet: React.FC<
                 {slider(
                   'thread-texture-slider',
                   'Surface detail',
-                  config.textureIntensity,
                   0,
                   1,
                   'textureIntensity',
@@ -749,52 +722,7 @@ export const ThreadCustomizationSheet: React.FC<
                   'Accent color',
                   'Secondary highlight color for the glow and rim.',
                 )}
-                <View style={styles.paletteGrid}>
-                  {THREAD_ACCENT_PALETTES.map(accent => {
-                    const selected = config.accentColor === accent.color;
-                    return (
-                      <TouchableOpacity
-                        key={accent.color}
-                        accessibilityRole="button"
-                        accessibilityLabel={accent.label}
-                        accessibilityState={{selected}}
-                        onPress={() => update({accentColor: accent.color})}
-                        style={styles.paletteItem}>
-                        <View
-                          style={[
-                            styles.swatchRing,
-                            selected
-                              ? {borderColor: supr.colors.brand}
-                              : styles.swatchRingUnselected,
-                          ]}>
-                          <View
-                            style={[
-                              styles.swatch,
-                              {backgroundColor: accent.color},
-                            ]}
-                          />
-                        </View>
-                        <Text
-                          numberOfLines={2}
-                          style={[
-                            styles.paletteLabel,
-                            {
-                              color: selected
-                                ? supr.colors.text
-                                : supr.colors.textMuted,
-                              fontSize: supr.typography.sizes.xs.fontSize,
-                              lineHeight: supr.typography.sizes.xs.lineHeight,
-                              fontWeight: selected
-                                ? supr.typography.weights.semibold
-                                : supr.typography.weights.medium,
-                            },
-                          ]}>
-                          {accent.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+                {paletteGrid('accentColor', THREAD_ACCENT_PALETTES)}
 
                 {section(
                   'Material',
@@ -816,7 +744,6 @@ export const ThreadCustomizationSheet: React.FC<
                 {slider(
                   'thread-glow-slider',
                   'Glow',
-                  config.glow,
                   0,
                   1,
                   'glow',
@@ -841,30 +768,17 @@ export const ThreadCustomizationSheet: React.FC<
                     }
                   />
                 </View>
-                <InputSlider
-                  testID="thread-density-slider"
-                  label="Density"
-                  accessibilityLabel="Density"
-                  description="Number of strands in the weave"
-                  value={config.density}
-                  min={DENSITY_MIN}
-                  max={DENSITY_MAX}
-                  step={1}
-                  precision={0}
-                  showInput={true}
-                  showRangeLabel={true}
-                  debounceMs={SLIDER_DEBOUNCE_MS}
-                  onImmediateChange={density =>
-                    handleSliderImmediateChange('density', density)
-                  }
-                  onValueChange={density =>
-                    handleSliderValueChange('density', density)
-                  }
-                />
+                {slider(
+                  'thread-density-slider',
+                  'Density',
+                  DENSITY_MIN,
+                  DENSITY_MAX,
+                  'density',
+                  'Number of strands in the weave',
+                )}
                 {slider(
                   'thread-width-slider',
                   'Strand thickness',
-                  config.strandWidth,
                   0.4,
                   2,
                   'strandWidth',
@@ -904,7 +818,6 @@ export const ThreadCustomizationSheet: React.FC<
                 {slider(
                   'thread-depth-slider',
                   '3D depth',
-                  config.depth,
                   0,
                   1,
                   'depth',
@@ -917,16 +830,14 @@ export const ThreadCustomizationSheet: React.FC<
                 {slider(
                   'thread-speed-slider',
                   'Movement speed',
-                  config.motionSpeed,
                   0,
                   2,
                   'motionSpeed',
-                  'How slowly or quickly your Thread turns',
+                  'How slowly or quickly your avatar turns',
                 )}
                 {slider(
                   'thread-motion-slider',
                   'Movement energy',
-                  config.motionChaos,
                   0,
                   1,
                   'motionChaos',
@@ -1065,12 +976,15 @@ const styles = StyleSheet.create({
   },
   emotePill: {
     paddingHorizontal: 13,
-    paddingVertical: 7,
+    paddingVertical: 8,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   emotePillText: {
     fontSize: 12,
     fontWeight: '500',
   },
+  personality: {gap: 12},
   choices: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
   choicePill: {
     flexGrow: 1,

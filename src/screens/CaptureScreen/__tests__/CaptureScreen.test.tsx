@@ -150,12 +150,12 @@ it('retains recording when drawer navigation blurs Capture without unmounting', 
 
 it('opens an Activity capture once recovery finishes without overriding subsequent choices', () => {
   const store = fixture({loaded: true, isBusy: true, state: 'importing'});
-  const route = {params: {meetingId: 'muse'}};
+  const route = {params: {meetingId: 'capture-id'}};
   const view = render(<CaptureScreen store={store} route={route} />);
   expect(store.select).not.toHaveBeenCalled();
   const ready = fixture({loaded: true, select: store.select});
   view.rerender(<CaptureScreen store={ready} route={route} />);
-  expect(store.select).toHaveBeenCalledWith('muse');
+  expect(store.select).toHaveBeenCalledWith('capture-id');
   view.rerender(<CaptureScreen store={store} route={route} />);
   view.rerender(<CaptureScreen store={ready} route={route} />);
   expect(store.select).toHaveBeenCalledTimes(1);

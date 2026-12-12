@@ -24,8 +24,8 @@ jest.mock('../../../components/ThreadAvatar', () => ({
   useThreadAvatarState: () => ({aiState: 'IDLE'}),
   useThreadAvatarConfig: () => ({config: {}, updateConfig: jest.fn()}),
 }));
-jest.mock('../useMuseActivity', () => ({
-  useMuseActivity: () => ({
+jest.mock('../useThreadActivity', () => ({
+  useThreadActivity: () => ({
     tasks: [
       {
         title: 'Review the launch',
@@ -50,6 +50,19 @@ it('carries a Home thought into the editable chat without replacing a saved draf
   expect(mockNavigate).toHaveBeenCalledWith('Chat');
   expect(deepLinkStore.pendingMessage?.trim()).toBe('Plan my week');
   expect(deepLinkStore.pendingMessageMode).toBe('prepend');
+});
+it('offers a reminder draft for review without sending or discarding the chat text', () => {
+  const view = render(<ThreadHomeScreen />);
+  const text = 'Call Sam tomorrow at 3 pm';
+  expect(view.queryByTestId('review-reminder')).toBeNull();
+  fireEvent.changeText(view.getByTestId('home-draft'), text);
+  fireEvent.press(view.getByTestId('review-reminder'));
+  expect(mockNavigate).toHaveBeenCalledWith('Projects', {
+    createTask: true,
+    taskTitle: text,
+  });
+  expect(view.getByTestId('home-draft').props.value).toBe(text);
+  expect(deepLinkStore.pendingMessage).toBeFalsy();
 });
 it('shows one next step and allows dismissal without changing the records', () => {
   const view = render(<ThreadHomeScreen />);

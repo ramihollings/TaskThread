@@ -1,8 +1,8 @@
-# Test the Muse Android app
+# Test the Task Thread Android app
 
 ## Install a test build
 
-Open [Build Android test APK](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml). Choose a successful run on `main` and download its artifact. The workflow packages a single `com.taskthread.app` APK with embedded Hermes bytecode, verifies its signature and generates a SHA-256 checksum. It uses the repository test key. Leave the release tag blank to preserve an artifact without publishing a release.
+Open [Build Android test APK](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml). Choose a successful run for the branch you are testing and download its artifact. The workflow packages a single `com.taskthread.app` APK with embedded Hermes bytecode, verifies its signature and generates a SHA-256 checksum. It uses the repository test key. Leave the release tag blank to preserve an artifact without publishing a release.
 
 After unzipping the artifact, verify it with `sha256sum -c SHA256SUMS.txt`. Use the [walkthrough](../README.md#walkthrough) for a smoke test.
 
@@ -12,11 +12,19 @@ After unzipping the artifact, verify it with `sha256sum -c SHA256SUMS.txt`. Use 
 
 ## On-device checks
 
+- [ ] Add Quick capture to the Android launcher. Try all four targets before and after onboarding and on a cold start. Verify that tapping Voice leaves the microphone off.
+- [ ] Type “Call Sam tomorrow at 3 pm” on Home and review the draft. Save without Calendar, then try the Calendar option. Cancel the event and confirm the local task remains. Verify the time in the task editor.
+- [ ] In airplane mode, share a PNG screenshot into an existing draft. Read, correct and open the text. Confirm the earlier draft survives. Repeat with a JPEG and WebP, save a TXT document, create a task and check that a rejected oversized image leaves no permanent copy.
+- [ ] Test Talk to Thread in a quiet room and with background noise. Confirm explicit opt-in, manual review by default, no microphone restart during playback, cancellation on background and the six-turn limit. Compare both Precision packs on a low-memory phone.
+- [ ] Type `[[` to link two memories. Check links in both directions, duplicate titles and project boundaries. Enable local briefings and check Home at 8 am and 6 pm with the network off. Dismiss a suggestion, restart and check again tomorrow.
+
 - [ ] Load a local model on battery power and again with system power saving on. Check the active settings in On-device workspace. Try Saver and Max after unloading, then confirm the custom values are intact.
-- [ ] End a test process during a model load. After reopening, check that Muse waits for a manual retry and reports the reduced settings. If Android has a pending Crashlytics report, verify that device-only mode allows deletion and blocks sending.
+- [ ] End a test process during a model load. After reopening, check that Task Thread waits for a manual retry and reports the reduced settings. If Android has a pending Crashlytics report, verify that device-only mode allows deletion and blocks sending.
 - [ ] Download MiniLM from Assistant memory. In airplane mode, save a note about paying the landlord, then ask when rent is due. Check the source, edit the note and repeat. Check project boundaries and remove the download. Confirm that keyword search still works.
 
 ## Firebase checks
+
+- [ ] With the latest rules, use two Android phones signed into one test account. Open the draft on each phone. Save on phone A and try saving the stale copy on B. Check that B must reload, then append the new text to its own draft. Clear the cloud text and confirm local copies remain. Switch accounts and turn on device-only mode to check isolation.
 
 Local features work without Firebase. For a configured Android build, supply the matching `android/app/google-services.json` from Firebase. Optional `FIREBASE_PROJECT_ID` and `FIREBASE_HOSTING_ORIGIN` in the ignored app `.env` configure web endpoints. The test workflow accepts these as repository secrets along with `GOOGLE_SERVICES_JSON_BASE64`. Web settings alone cannot initialize Android authentication.
 
@@ -30,7 +38,7 @@ Local features work without Firebase. For a configured Android build, supply the
 Use a test project with the updated rules, composite index for `wakes` on `id`, `enabled`, `nextRunAt`, and both scheduled functions. Wait for the index to become ready. The functions check due schedules every five minutes. Overnight review requires Gemini credentials on the server. Keep secrets out of the app.
 
 - [ ] Run `npm --prefix firebase/functions run test:wakes` for the Firestore emulator test. It runs the real scheduled handlers on synthetic accounts, including concurrent claims and a disabled schedule.
-- [ ] Sign in on two test phones. Enable Morning briefing on one, then refresh on the other. Confirm that the timing signal syncs and each phone shows its own open tasks. Switch it off and confirm the change before disconnecting.
+- [ ] Sign in on two test phones. Enable Morning briefing and Evening briefing on one, then refresh on the other. Confirm that the timing signal syncs and each phone shows its own open tasks. Switch it off and confirm the change before disconnecting.
 - [ ] Opt in to Overnight review using synthetic cloud notes. Confirm that the latest summary is private, appears in Library → Assistant and leaves handwritten core memory untouched. Repeat with no notes and without a server key.
 
 ## Build and launch prerequisites

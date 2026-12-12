@@ -45,9 +45,22 @@ describe('opening a scoped workspace conversation', () => {
       chatContextDraft.selectedDocuments(chat.sessionNavigationRevision, []),
     ).toEqual(['doc-2']);
     expect(deepLinkStore.pendingMessage).toBe('Review this');
+    expect(deepLinkStore.pendingMessageMode).toBe('replace');
     expect(navigate).toHaveBeenCalledWith('Chat');
     expect(chat.isPreparing).toBe(false);
     expect(inferenceOwnership.currentOwner).toBeNull();
+  });
+
+  it('stages a share for prepending to an unfinished new chat', async () => {
+    chat.activeSessionId = null;
+    const navigate = jest.fn();
+    await openWorkspaceChat(
+      {prompt: 'Reviewed words\n\n', promptMode: 'prepend'},
+      navigate,
+    );
+    expect(deepLinkStore.pendingMessage).toBe('Reviewed words\n\n');
+    expect(deepLinkStore.pendingMessageMode).toBe('prepend');
+    expect(navigate).toHaveBeenCalledWith('Chat');
   });
 
   it('does not replace the current draft or select a project if navigation changes during hydration', async () => {

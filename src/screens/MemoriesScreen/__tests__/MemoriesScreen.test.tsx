@@ -91,6 +91,65 @@ describe('MemoriesScreen', () => {
     expect(memoryStore.memories).toHaveLength(2);
   });
 
+  it('completes a wiki link from matching notes without revealing other projects', async () => {
+    const first = await memoryStore.addMemory({
+      title: 'Bike route',
+      content: 'Park loop',
+      kind: 'fact',
+    });
+    const privateNote = await memoryStore.addMemory({
+      title: 'Bike expenses',
+      content: 'Private',
+      kind: 'fact',
+      scope: 'project:other',
+    });
+    const view = render(<MemoriesScreen />);
+    fireEvent.press(await view.findByTestId('memory-add-button'));
+    fireEvent.changeText(view.getByTestId('memory-content-input'), 'Try [[bi');
+    expect(view.queryByTestId('memory-link-' + privateNote.id)).toBeNull();
+    fireEvent.press(view.getByTestId('memory-link-' + first.id));
+    expect(view.getByTestId('memory-content-input').props.value).toBe(
+      'Try [[Bike route]] ',
+    );
+    expect(view.queryByTestId('memory-link-' + first.id)).toBeNull();
+  });
+
+  it('browses both directions in the same scope, keeps search and drops deleted links', async () => {
+    const destination = await memoryStore.addMemory({
+      kind: 'fact',
+      title: 'Alpine trail',
+      content: 'Bring crampons.',
+    });
+    const privateNote = await memoryStore.addMemory({
+      kind: 'fact',
+      title: 'Private',
+      content: 'Private note',
+      scope: 'project:elsewhere',
+    });
+    const root = await memoryStore.addMemory({
+      kind: 'page',
+      title: 'Weekend',
+      content: 'Hike [[Alpine trail]].',
+      links: [privateNote.id],
+    });
+    const screen = render(<MemoriesScreen />);
+    const open = await screen.findByTestId('memory-connections-' + root.id);
+    fireEvent.changeText(screen.getByTestId('memory-search'), 'Weekend');
+    fireEvent.press(open);
+    expect(screen.queryByTestId('memory-open-' + privateNote.id)).toBeNull();
+    fireEvent.press(screen.getByTestId('memory-open-' + destination.id));
+    expect(screen.getByText('Bring crampons.')).toBeTruthy();
+    expect(screen.getByText('Links to this memory')).toBeTruthy();
+    fireEvent.press(screen.getByText('Previous memory'));
+    expect(screen.getByTestId('memory-open-' + destination.id)).toBeTruthy();
+    await act(async () => {
+      await memoryStore.deleteMemory(destination.id);
+    });
+    expect(screen.queryByTestId('memory-open-' + destination.id)).toBeNull();
+    fireEvent.press(screen.getByTestId('sheet-close-button'));
+    expect(screen.getByTestId('memory-search').props.value).toBe('Weekend');
+  });
+
   it('removes a deleted memory from the list', async () => {
     const created = await memoryStore.addMemory({
       kind: 'fact',

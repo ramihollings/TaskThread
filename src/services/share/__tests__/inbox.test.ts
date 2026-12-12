@@ -3,6 +3,7 @@ import native from '../../../specs/NativeShareInbox';
 import {
   importSharedItem,
   readPendingShares,
+  readSharedImage,
   validateSharedItem,
   type SharedItem,
 } from '../inbox';
@@ -12,7 +13,11 @@ import {meetingStore} from '../../../store/MeetingStore';
 
 jest.mock('../../../specs/NativeShareInbox', () => ({
   __esModule: true,
-  default: {getPendingShares: jest.fn(), dismissShare: jest.fn()},
+  default: {
+    readImageText: jest.fn(),
+    getPendingShares: jest.fn(),
+    dismissShare: jest.fn(),
+  },
 }));
 jest.mock('../../workspace/openWorkspaceChat', () => ({
   openWorkspaceChat: jest.fn().mockResolvedValue(undefined),
@@ -45,15 +50,6 @@ it('reads pending shares without importing files or sending text', async () => {
   expect(openWorkspaceChat).not.toHaveBeenCalled();
   expect(documentStore.importDocument).not.toHaveBeenCalled();
   expect(meetingStore.importSharedAudio).not.toHaveBeenCalled();
-});
-it('opens only the explicitly edited text as a draft', async () => {
-  const navigate = jest.fn();
-  await importSharedItem(item(), 'Reviewed words', navigate);
-  expect(openWorkspaceChat).toHaveBeenCalledWith(
-    {prompt: 'Reviewed words'},
-    navigate,
-  );
-  expect(native!.dismissShare).not.toHaveBeenCalled();
 });
 it('rejects external or traversal paths before any local-store call', async () => {
   const navigate = jest.fn();
@@ -116,4 +112,79 @@ it('rejects malformed or oversized payloads and unsupported shares', async () =>
       jest.fn(),
     ),
   ).rejects.toThrow('Unsupported attachment');
+});
+
+const screenshot = item({
+  kind: 'image',
+  type: 'image/png',
+  text: '',
+  name: 'Receipt.png',
+  uri: `${RNFS.CachesDirectoryPath}/thread-shares/${id}/shared.png`,
+});
+it.each([item(), screenshot])(
+  'stages reviewed $kind text before any unfinished draft',
+  async shared => {
+    const navigate = jest.fn();
+    await importSharedItem(shared, 'Reviewed words', navigate);
+    expect(openWorkspaceChat).toHaveBeenCalledWith(
+      {prompt: 'Reviewed words\n\n', promptMode: 'prepend'},
+      navigate,
+    );
+    expect(native!.dismissShare).not.toHaveBeenCalled();
+    expect(documentStore.importDocument).not.toHaveBeenCalled();
+  },
+);
+it('reads screenshot text only on request and addresses the native inbox by ID', async () => {
+  (native!.getPendingShares as jest.Mock).mockResolvedValue([screenshot]);
+  const [pending] = await readPendingShares();
+  expect(native!.readImageText).not.toHaveBeenCalled();
+  (native!.readImageText as jest.Mock).mockResolvedValue('  Order 43\n');
+  expect(await readSharedImage(pending)).toBe('Order 43');
+  expect(native!.readImageText).toHaveBeenCalledWith(id);
+  expect(openWorkspaceChat).not.toHaveBeenCalled();
+  expect(native!.dismissShare).not.toHaveBeenCalled();
+});
+it('rejects unsupported paths, formats and sizes before OCR', async () => {
+  for (const bad of [
+    {uri: 'file:///other/shared.png'},
+    {type: 'image/svg+xml'},
+    {size: 20 * 1024 * 1024 + 1},
+  ]) {
+    await expect(readSharedImage({...screenshot, ...bad})).rejects.toThrow();
+  }
+  expect(native!.readImageText).not.toHaveBeenCalled();
+});
+it('does not silently truncate, save or send empty or oversized OCR output', async () => {
+  for (const text of ['  ', 'x'.repeat(100_001)]) {
+    (native!.readImageText as jest.Mock).mockResolvedValue(text);
+    await expect(readSharedImage(screenshot)).rejects.toThrow();
+  }
+  expect(documentStore.importDocument).not.toHaveBeenCalled();
+  expect(openWorkspaceChat).not.toHaveBeenCalled();
+});
+it('saves only the reviewed words to a local document and cleans up the scratch file', async () => {
+  const navigate = jest.fn();
+  const uri = `${RNFS.CachesDirectoryPath}/thread-shares/${id}/reviewed.txt`;
+  await importSharedItem(screenshot, 'Reviewed text', navigate, 'document');
+  expect(RNFS.writeFile).toHaveBeenCalledWith(uri, 'Reviewed text', 'utf8');
+  expect(documentStore.importDocument).toHaveBeenCalledWith({
+    uri,
+    name: 'Receipt.txt',
+    type: 'text/plain',
+  });
+  expect(navigate).toHaveBeenCalledWith('Documents', {documentId: 'doc-one'});
+  expect(RNFS.unlink).toHaveBeenCalledWith(uri);
+  expect(openWorkspaceChat).not.toHaveBeenCalled();
+});
+it('keeps the original for retry on document import failure', async () => {
+  (documentStore.importDocument as jest.Mock).mockRejectedValueOnce(
+    new Error('Storage full'),
+  );
+  await expect(
+    importSharedItem(screenshot, 'Reviewed', jest.fn(), 'document'),
+  ).rejects.toThrow('Storage full');
+  expect(RNFS.unlink).toHaveBeenCalledWith(
+    expect.stringMatching(/reviewed\.txt$/),
+  );
+  expect(native!.dismissShare).not.toHaveBeenCalled();
 });

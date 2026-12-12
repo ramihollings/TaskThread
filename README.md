@@ -1,6 +1,6 @@
 # Task Thread
 
-![Task Thread with its smiling blue companion inside a woven halo](doc/screenshots/muse/task-thread.png)
+![Task Thread with its smiling blue companion inside a woven halo](doc/screenshots/task-thread/task-thread.png)
 
 Task Thread is a mobile AI workspace for conversations, voice notes and projects. Run a model on your phone or connect a provider. **Home suggests one next step** based on what’s waiting, from an approval request to a recording you haven’t transcribed.
 
@@ -10,16 +10,16 @@ Task Thread is a mobile AI workspace for conversations, voice notes and projects
 
 **One Android app** · `com.taskthread.app` · Android 7 or later · ARM64 test target
 
-- **Muse 0.41.0** is the version in this source tree. For a test install, open [Build Android test APK](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml), select a successful run on `main` and download the APK artifact under **Artifacts**. GitHub requires sign-in. Unzip it to find `TaskThread-0.41.0.apk` and `SHA256SUMS.txt`.
+- **Task Thread 0.41.0** is the version in this source tree. For a test install, open [Build Android test APK](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml), select a successful run for the branch you want to try and download the APK artifact under **Artifacts**. GitHub requires sign-in. Unzip it to find `TaskThread-0.41.0.apk` and `SHA256SUMS.txt`.
 - **Previous public test build** · [0.40.1 APK](https://github.com/ramihollings/TaskThread/releases/download/v0.40.1/TaskThread-0.40.1.apk) · [Checksum and release notes](https://github.com/ramihollings/TaskThread/releases/tag/v0.40.1). This build predates the walkthrough below.
 
 Use a test device. From the unzipped artifact directory run `sha256sum -c SHA256SUMS.txt`, then open the APK on Android. If Android reports a signature conflict, preserve your data and use a separate test device. Test builds use a development signing key. Some Google Play services, including billing and app verification, may be unavailable.
 
 ## Walkthrough
 
-![Illustrated example of the three tabs. Home suggests a planting date, Activity lists the next tasks and a meeting, and Projects groups the community garden work.](doc/screenshots/muse/walkthrough.png)
+![Illustrated example of the three tabs. Home suggests a planting date, Activity lists the next tasks and a meeting, and Projects groups the community garden work.](doc/screenshots/task-thread/walkthrough.png)
 
-*Illustrations of the Muse layout with sample data in light and dark mode. The screens are illustrated previews.*
+*Task Thread in light and dark mode, illustrated with sample data.*
 
 ### 1. Start on Home
 
@@ -27,11 +27,19 @@ Tap **Choose how to chat** beneath the avatar. Download and load a compatible GG
 
 Try typing *“Help me turn my notes into a plan for the community garden.”* Tap **Continue in chat**, review the draft, then send it. Use the history icon on Home to find, pin, rename or export conversations.
 
+For a deadline, type *“Call Sam tomorrow at 3 pm”* and tap **Review reminder**. Check the title and local time. **Save task** adds it to your list. On Android, **Save and open Calendar** also opens an event draft. Choose an alert and save it in Calendar to get a notification. Date recognition currently understands English and skips recurring requests.
+
 ### 2. Capture an idea
 
 Open **Home → Dots**, enter *“Ask the garden club about seed trays #garden”* and tap **Connect**. Select a tag to see related thoughts. Search appears once you have more than three Dots.
 
 For a meeting, tap the microphone or **Activity → Capture**. Record with everyone’s permission or import audio. Review the transcript and summary, then choose which suggested actions to turn into tasks.
+
+On Android, add **Task Thread → Quick capture** from the launcher’s widget picker. Tap **Task**, **Voice** or **Chat** to open the corresponding screen. Nothing starts recording or sends a message.
+
+Share a screenshot from your gallery. Tap **Read text on device**, correct the words and choose **Create task**, **Save text to Documents** or **Open editable draft**. The reader recognizes Latin-script text in PNG, JPEG and WebP images up to 20 MiB and 32 megapixels.
+
+For a conversation, go to **Capture → Talk to Thread**. Review each turn manually or choose **Start hands-free**. That mode requires a loaded on-device chat model, a downloaded speech pack and a selected neural voice. Pause to hear the reply. Listening resumes when playback ends and stops when you leave, press Stop or reach six turns. Two optional Precision packs offer larger English and multilingual models at about 190 MB each.
 
 ### 3. Give the work a home
 
@@ -39,30 +47,35 @@ Open **Projects → All projects and tasks → New project**. Name it *Community
 
 Use **Projects → Library** for models, assistants, skills, documents and benchmarks. The Projects tab also holds Patterns, Spaces, Memories and Routines.
 
+In **Memories**, type `[[` at the end of a note and choose another note to link. Open **Connections** to see both directions of a link and suggestions from shared topics or the same chat. Project memories stay within their project.
+
 ### 4. Pick it up later
 
-**Activity** brings together open tasks, conversations and recordings. Select a task to edit it or mark it complete. Home prioritizes requests that need approval, followed by overdue and near-term tasks. Dismiss a suggestion with **×** to leave the original item intact.
+**Activity** brings together open tasks, conversations and recordings. Select a task to edit it or mark it complete. Home prioritizes requests that need approval, then an enabled briefing and nearby deadlines. It can also surface an undated task that has been idle for three days. Tap **×** to hide a suggestion for the day without changing the task.
 
 Tap **+** or hold the **Home** tab to open **Quick actions**. A status pill appears while background work is running or a request needs a decision. Review the action and expiry time before choosing **Approve** or **Decline**.
 
+On signed-in Android phones with Firebase configured, tap **Draft on other devices** beside the microphone. Choose **Save to Firebase** to share up to 4,000 characters. On your other phone, open the same control to review the text and use it on Home. If you already have a draft, the new text is appended. Replacing or clearing the saved copy requires confirmation.
+
 ## Meet your Thread
 
-Tap the avatar on Home to open **Your Thread**. Try **Greet**, **Glance** and **Spin**, then choose a personality, face, colors, material and weave. Changes save on your device. Tap **Done** to close the studio or **Reset to defaults** to start again.
+Tap the avatar on Home to open **Your Thread**. Try **Greet**, **Glance** and **Spin**, then preview Curious, Playful, Zen, Energetic, Focused or Dreamy. Set the face, colors, material and weave independently. Changes save on your device. Tap **Done** to close the studio or **Reset to defaults** to start again.
 
 <details>
 <summary>Watch the eight-second avatar preview</summary>
 
-![Thread smiles when greeted, listens, looks upward while thinking and moves its mouth while speaking](doc/screenshots/muse/expressions.gif)
+![Thread smiles when greeted, listens, looks upward while thinking and moves its mouth while speaking](doc/screenshots/task-thread/expressions.gif)
 
 This preview uses the app’s SVG artwork and motion functions with simulated audio levels. In the app, the eyes blink, the head tilts and speech levels move the mouth. Small chat icons stay still. System reduced motion keeps state expressions visible without movement.
 
 </details>
 
-## Make Muse work on your phone
+## Make Task Thread work on your phone
 
 - **Settings → On-device workspace → Local performance** offers Saver, Balanced and Max. Balanced is the default. It checks battery, heat and available memory when loading a model. If Android or iOS interrupts a load, choose that model again in Models to retry with lower memory use. Your custom settings are preserved.
 - **Settings → Assistant memory → Find related memories** downloads an optional 23 MB English MiniLM model. Try saving “Pay the landlord on the first of each month” and asking a local model “When is the rent due?” Open the context inspector to see which note was used. Keyword search still covers all eligible notes. Meaning-based search considers the 24 most recently updated unpinned notes in scope. You can remove the model from the same screen.
-- **Projects → Library → Assistant** offers two optional schedules on a configured Android Firebase account. The 8 am briefing uses local open tasks on Home. At 3 am, Gemini can summarize the last complete UTC day of existing Firebase notes. Review that summary in Assistant. Neither schedule is enabled by default. They use the time zone saved when enabled and show results inside the app, with no push alerts.
+- **Settings → On-device workspace → Daily briefings on this phone** enables a morning plan at 8 am and an evening recap at 6 pm in your local time. Home shows completed work, open deadlines and what’s due tomorrow. Both work offline.
+- **Projects → Library → Assistant** offers independent Firebase schedules on configured Android accounts. The morning and evening signals use the time zone saved when enabled. Each phone builds its own briefing from local tasks. At 3 am, Gemini can also summarize the last complete UTC day of existing Firebase notes. Review that summary in Assistant. All schedules start off and show results in the app without push alerts.
 
 ## Privacy and cloud features
 

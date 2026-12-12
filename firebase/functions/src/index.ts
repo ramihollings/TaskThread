@@ -13,7 +13,7 @@
  */
 
 import * as crypto from 'crypto';
-import {morning, nightly, runWake} from './wakes';
+import {morning, evening, nightly, runWake, type Wake} from './wakes';
 import {GoogleGenAI} from '@google/genai';
 import * as admin from 'firebase-admin';
 import * as logger from 'firebase-functions/logger';
@@ -1587,14 +1587,14 @@ export const resolveAction = onCall(
   },
 );
 
-async function processSchedules(kind: typeof morning | typeof nightly) {
+async function processSchedules(kind: Wake) {
   const now = Date.now();
   const due = await db
     .collectionGroup('wakes')
     .where('id', '==', kind)
     .where('enabled', '==', true)
     .where('nextRunAt', '<=', now)
-    .limit(kind === morning ? 200 : 40)
+    .limit(kind === nightly ? 40 : 200)
     .get();
   // Bound parallelism. A transient failure on one account leaves its run due
   // for the next sweep and cannot block the other accounts.
@@ -1626,7 +1626,9 @@ const schedule = {
   maxInstances: 1,
   timeoutSeconds: 240,
 };
-export const sweepWakes = onSchedule(schedule, () => processSchedules(morning));
+export const sweepWakes = onSchedule(schedule, async () => {
+  await Promise.all([processSchedules(morning), processSchedules(evening)]);
+});
 export const dream = onSchedule(schedule, () => processSchedules(nightly));
 
 /**

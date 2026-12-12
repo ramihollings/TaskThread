@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_surface"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingEnd="8dp">
+
+    <ImageButton
+        android:id="@+id/widget_home"
+        android:layout_width="60dp"
+        android:layout_height="match_parent"
+        android:background="?android:attr/selectableItemBackground"
+        android:contentDescription="@string/app_name"
+        android:padding="0dp"
+        android:scaleType="fitCenter"
+        android:src="@mipmap/ic_launcher_foreground" />
+
+    <ImageView
+        android:layout_width="1dp"
+        android:layout_height="26dp"
+        android:background="#58453C"
+        android:importantForAccessibility="no" />
+
+    <Button
+        android:id="@+id/widget_task"
+        style="@style/WidgetAction"
+        android:drawableTop="@drawable/widget_task"
+        android:text="@string/widget_task" />
+
+    <Button
+        android:id="@+id/widget_voice"
+        style="@style/WidgetAction"
+        android:drawableTop="@drawable/widget_voice"
+        android:text="@string/widget_voice" />
+
+    <Button
+        android:id="@+id/widget_chat"
+        style="@style/WidgetAction"
+        android:drawableTop="@drawable/widget_chat"
+        android:text="@string/widget_chat" />
+</LinearLayout>

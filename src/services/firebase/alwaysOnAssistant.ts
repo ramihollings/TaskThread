@@ -119,6 +119,7 @@ export interface ProactiveWakeSchedule {
   title: string;
   prompt: string;
   schedule: string;
+  hour?: number;
   timeZone?: string;
   version?: number;
   nextRunAt: number;
@@ -128,34 +129,50 @@ export interface ProactiveWakeSchedule {
   updatedAt: number;
 }
 
-export const DEFAULT_PROACTIVE_WAKES: ProactiveWakeSchedule[] = [
-  {
-    id: 'wake_morning_brief',
-    title: 'Morning briefing',
-    prompt: 'See your priorities on Home at 8 am. Tasks stay on this device.',
-    schedule: 'daily 08:00',
-    nextRunAt: 0,
-    lastRunAt: null,
-    leaseUntil: null,
-    enabled: false,
-    updatedAt: 0,
-  },
-  {
-    id: 'wake_3am_dream',
-    title: 'Overnight review',
-    prompt:
-      'At 3 am, let Gemini summarize the last full UTC day of Firebase notes for review here. Saved memories stay unchanged.',
-    schedule: 'daily 03:00',
-    nextRunAt: 0,
-    lastRunAt: null,
-    leaseUntil: null,
-    enabled: false,
-    updatedAt: 0,
-  },
+// Only the check-in preferences cross devices. Task titles stay local.
+const daily = (
+  id: string,
+  hour: number,
+  title: string,
+  prompt: string,
+): ProactiveWakeSchedule => ({
+  id,
+  title,
+  prompt,
+  hour,
+  schedule: 'daily ' + String(hour).padStart(2, '0') + ':00',
+  nextRunAt: 0,
+  lastRunAt: null,
+  leaseUntil: null,
+  enabled: false,
+  updatedAt: 0,
+});
+
+export const DEFAULT_PROACTIVE_WAKES = [
+  daily(
+    'wake_morning_brief',
+    8,
+    'Morning briefing',
+    'See your priorities on Home at 8 am. Tasks stay on this device.',
+  ),
+  daily(
+    'wake_evening_brief',
+    18,
+    'Evening briefing',
+    'At 6 pm, see what you finished and what needs attention tomorrow.',
+  ),
+  daily(
+    'wake_3am_dream',
+    3,
+    'Overnight review',
+    'At 3 am, let Gemini summarize the last full UTC day of Firebase notes for review here. Saved memories stay unchanged.',
+  ),
 ];
 
 export function wakePreference(id: string, enabled: boolean, now = Date.now()) {
-  const hour = id === 'wake_morning_brief' ? 8 : 3;
+  const wake = DEFAULT_PROACTIVE_WAKES.find(w => w.id === id);
+  if (wake?.hour === undefined) throw new Error('Unknown schedule.');
+  const {hour} = wake;
   const next = new Date(now);
   next.setHours(hour, 0, 0, 0);
   if (next.getTime() <= now) {

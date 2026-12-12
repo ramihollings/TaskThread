@@ -33,6 +33,9 @@ import {memoryStore} from '../../store/MemoryStore';
 import {workspaceStore} from '../../store/WorkspaceStore';
 import {ProjectPicker} from '../../components/ProjectPicker';
 import type {MemoryKind, MemoryRecord} from '../../services/memory/types';
+import {Sheet} from '../../components/Sheet';
+import {WorkspaceLink} from '../../navigation/WorkspaceLink';
+import {connectionsFor, linkSuggestions} from './connections';
 import {createMemoriesStyles} from './styles';
 
 const KIND_LABELS: Record<MemoryKind, string> = {
@@ -43,6 +46,18 @@ const KIND_LABELS: Record<MemoryKind, string> = {
 };
 
 const KIND_ORDER: MemoryKind[] = ['fact', 'preference', 'decision', 'page'];
+
+function projectIdFor(note: MemoryRecord) {
+  if (note.scope)
+    return note.scope.startsWith('project:') ? note.scope.slice(8) : null;
+  return (
+    workspaceStore.projectForResource('memory', note.id)?.id ??
+    (note.sourceSessionId
+      ? workspaceStore.projectForResource('chat', note.sourceSessionId)?.id
+      : null) ??
+    null
+  );
+}
 
 export const MemoriesScreen: React.FC<{
   route?: {params?: {memoryId?: string}};
@@ -61,6 +76,28 @@ export const MemoriesScreen: React.FC<{
   const [kindFilter, setKindFilter] = useState<MemoryKind | null>(null);
   const [draftProjectId, setDraftProjectId] = useState<string | null>(null);
   const selectedMemoryId = route?.params?.memoryId;
+  const [trail, setTrail] = useState<{scope: string; ids: string[]} | null>(
+    null,
+  );
+  // Observe project hydration here. FlatList renders individual rows outside MobX.
+  const ready = workspaceStore.loaded;
+  const projects = new Map(workspaceStore.projects.map(p => [p.id, p.name]));
+  const connectionScope = (
+    note: MemoryRecord,
+    projectId = projectIdFor(note),
+  ) => {
+    if (!ready) return null;
+    if (projectId)
+      return projects.has(projectId) ? 'project:' + projectId : null;
+    return !note.scope || note.scope === 'global' ? 'global' : null;
+  };
+  const focus =
+    trail &&
+    memoryStore.memories.find(
+      note =>
+        note.id === trail.ids[trail.ids.length - 1] &&
+        connectionScope(note) === trail.scope,
+    );
 
   useFocusEffect(
     useCallback(() => {
@@ -92,20 +129,7 @@ export const MemoriesScreen: React.FC<{
     setDraftContent(memory.content);
     setDraftKind(memory.kind);
     setDraftPinned(memory.pinnedToIndex);
-    setDraftProjectId(
-      memory.scope?.startsWith('project:')
-        ? memory.scope.slice(8)
-        : memory.scope === 'global'
-          ? null
-          : (workspaceStore.projectForResource('memory', memory.id)?.id ??
-            (memory.sourceSessionId
-              ? workspaceStore.projectForResource(
-                  'chat',
-                  memory.sourceSessionId,
-                )?.id
-              : null) ??
-            null),
-    );
+    setDraftProjectId(projectIdFor(memory));
   };
 
   const startAdd = () => {
@@ -198,6 +222,21 @@ export const MemoriesScreen: React.FC<{
     );
   };
 
+  const partialLink =
+    ready &&
+    (adding || editingId) &&
+    draftContent.match(/\[\[([^\n[\]]{0,180})$/u);
+  const suggestions = partialLink
+    ? linkSuggestions(
+        partialLink[1],
+        memoryStore.memories,
+        connectionScope,
+        draftProjectId ? 'project:' + draftProjectId : 'global',
+        editingId,
+        draftTitle,
+      )
+    : [];
+
   const renderEditor = (isNew: boolean, onSave: () => void) => (
     <View style={styles.editor}>
       <TextInput
@@ -210,11 +249,35 @@ export const MemoriesScreen: React.FC<{
       <TextInput
         testID="memory-content-input"
         label="What should be remembered?"
+        placeholder="Type [[ to link another memory"
         value={draftContent}
         onChangeText={setDraftContent}
         mode="outlined"
         multiline
       />
+      {suggestions.length ? (
+        <View style={styles.editorActions}>
+          {suggestions.map(note => (
+            <Button
+              key={note.id}
+              compact
+              icon="link"
+              mode="contained-tonal"
+              testID={`memory-link-${note.id}`}
+              accessibilityLabel={`Link to ${note.title}`}
+              onPress={() =>
+                setDraftContent(
+                  draftContent.slice(0, draftContent.lastIndexOf('[[')) +
+                    '[[' +
+                    note.title +
+                    ']] ',
+                )
+              }>
+              {note.title}
+            </Button>
+          ))}
+        </View>
+      ) : null}
       <View style={styles.editorActions}>
         {KIND_ORDER.map(kind => (
           <Button
@@ -256,6 +319,8 @@ export const MemoriesScreen: React.FC<{
 
   const renderItem = ({item}: {item: MemoryRecord}) => {
     const isEditing = editingId === item.id;
+    const projectId = projectIdFor(item);
+    const scope = connectionScope(item, projectId);
     return (
       <ThreadSection style={styles.card}>
         <View style={styles.cardHeading}>
@@ -293,18 +358,24 @@ export const MemoriesScreen: React.FC<{
           <>
             <Text style={styles.content}>{item.content}</Text>
             <Text variant="labelSmall">
-              {item.scope?.startsWith('project:')
-                ? (workspaceStore.projects.find(
-                    project => project.id === item.scope!.slice(8),
-                  )?.name ?? 'Archived project · excluded from other chats')
+              {projectId
+                ? (projects.get(projectId) ??
+                  'Archived project · excluded from other chats')
                 : item.scope && item.scope !== 'global'
                   ? 'Scope needs review · excluded from chats'
                   : 'Available across projects'}
             </Text>
-            {item.links.length > 0 ? (
-              <Text style={styles.links}>
-                See also: {item.links.join(', ')}
-              </Text>
+            {scope && memoryStore.memories.length > 1 ? (
+              <Button
+                compact
+                mode="text"
+                icon="graph-outline"
+                style={styles.connectionsButton}
+                testID={`memory-connections-${item.id}`}
+                accessibilityLabel={`Connections for ${item.title}`}
+                onPress={() => setTrail({scope, ids: [item.id]})}>
+                Connections
+              </Button>
             ) : null}
           </>
         )}
@@ -343,6 +414,10 @@ export const MemoriesScreen: React.FC<{
         Number(b.pinnedToIndex) - Number(a.pinnedToIndex) ||
         b.updatedAt - a.updatedAt,
     );
+
+  const connections = focus
+    ? connectionsFor(focus, memoryStore.memories, connectionScope)
+    : [];
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
@@ -431,6 +506,53 @@ export const MemoriesScreen: React.FC<{
           }
         />
       </ThreadPage>
+      <Sheet
+        title="Connections"
+        isVisible={!!focus}
+        onClose={() => setTrail(null)}
+        snapPoints={['70%', '92%']}>
+        {trail && focus ? (
+          <Sheet.ScrollView
+            key={focus.id}
+            contentContainerStyle={styles.connections}>
+            {trail.ids.length > 1 ? (
+              <Button
+                compact
+                icon="arrow-left"
+                style={styles.connectionsButton}
+                onPress={() =>
+                  setTrail({...trail, ids: trail.ids.slice(0, -1)})
+                }>
+                Previous memory
+              </Button>
+            ) : null}
+            <Text
+              accessibilityRole="header"
+              accessibilityLiveRegion="polite"
+              variant="titleLarge">
+              {focus.title}
+            </Text>
+            <Text selectable>{focus.content}</Text>
+            {connections.map(({note, reason, icon}) => (
+              <WorkspaceLink
+                key={note.id}
+                title={note.title}
+                description={reason}
+                icon={icon}
+                testID={`memory-open-${note.id}`}
+                onPress={() =>
+                  setTrail({...trail, ids: [...trail.ids, note.id].slice(-20)})
+                }
+              />
+            ))}
+            <Text style={styles.hint}>
+              {!connections.length ? 'No connections yet. ' : ''}
+              Type [[Memory title]] in a note to link it to another memory in
+              the same scope.
+            </Text>
+          </Sheet.ScrollView>
+        ) : null}
+      </Sheet>
     </SafeAreaView>
   );
 });

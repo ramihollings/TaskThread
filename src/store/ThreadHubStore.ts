@@ -356,6 +356,7 @@ export class ThreadHubStore {
                     title: base.title,
                     prompt: base.prompt,
                     schedule: base.schedule,
+                    hour: base.hour,
                   }
                 : {...base};
             });
@@ -1224,7 +1225,7 @@ export class ThreadHubStore {
   }
 
   /**
-   * Group Dots into Muse-style 2D Spatial Canvas clusters by primary `#tag`.
+   * Group Dots into spatial clusters by primary `#tag`.
    */
   get canvasClusters(): Array<{cluster: string; dots: ThoughtDot[]}> {
     const map = new Map<string, ThoughtDot[]>();

@@ -15,12 +15,13 @@
  * @see src/components/PalsSheets/PalSheet.tsx for unified UI component
  */
 
-import {makeAutoObservable, runInAction} from 'mobx';
+import {comparer, makeAutoObservable, runInAction} from 'mobx';
 
 import {palRepository} from '../repositories/PalRepository';
 
 import {registerDefaultTalents} from '../services/talents';
 import {LOOKIE_DEFAULT_MODEL} from './builtinPalModels';
+import {entryId, resolvePalForTopic} from './onboarding/onboardingPals';
 
 import type {Pal} from '../types/pal';
 
@@ -53,6 +54,7 @@ class PalStore {
 
       // Load pals from database
       await this.loadPalsFromDatabase();
+      await this.migrateWritingDefault();
 
       // Initialize Lookie pal after database is loaded
       await this.initializeLookiePal();
@@ -90,6 +92,67 @@ class PalStore {
     } catch (error) {
       console.error('Error loading pals from database:', error);
     }
+  }
+
+  // Onboarding had no permanent profile ID. Require a unique, unedited
+  // match, including the original chips and an onboarding model.
+  private async migrateWritingDefault() {
+    const oldName = 'Muse';
+    const matches = this.pals.filter(p => p.name === oldName);
+    const {name, description, systemPrompt, color, greeting, models} =
+      resolvePalForTopic('creative_writing');
+    if (
+      matches.length !== 1 ||
+      !greeting ||
+      this.pals.some(p => p.name.trim().toLowerCase() === name.toLowerCase())
+    ) {
+      return;
+    }
+    const {
+      id,
+      created_at,
+      updated_at,
+      defaultModel: model,
+      ...profile
+    } = matches[0];
+    if (
+      !created_at ||
+      updated_at !== created_at ||
+      !model ||
+      !(model.isRulePreset || models.some(m => entryId(m) === model.id))
+    ) {
+      return;
+    }
+    // WatermelonDB returns null for unset columns and [] for tags/categories.
+    const fields = Object.fromEntries(
+      Object.entries(profile).filter(([, value]) => value != null),
+    );
+    const original = {
+      type: 'local',
+      source: 'local',
+      name: oldName,
+      description,
+      color,
+      systemPrompt: systemPrompt.replace(name, oldName),
+      greeting: {...greeting, text: greeting.text.replace(name, oldName)},
+      isSystemPromptChanged: false,
+      useAIPrompt: false,
+      parameters: {},
+      parameterSchema: [],
+      capabilities: {},
+      tags: [],
+      categories: [],
+    };
+    if (!comparer.structural({tags: [], categories: [], ...fields}, original)) {
+      return;
+    }
+    await this.updatePal(id, {
+      name,
+      systemPrompt,
+      greeting: {...greeting, suggestedPrompts: [...greeting.suggestedPrompts]},
+    }).catch(() => {
+      // updatePal logs the failure. Keep the original and retry on next launch.
+    });
   }
 
   // Core unified pal management methods

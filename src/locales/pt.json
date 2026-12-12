@@ -1575,8 +1575,8 @@
         "echo": {
           "body": "Echo é um companheiro de interpretação versátil — mantém a personagem, pinta cenas, segue para onde a sua história o levar."
         },
-        "muse": {
-          "body": "Muse ajuda-o a escrever. Sugere frases, encontra o ritmo e mantém o seu tom intacto."
+        "writer": {
+          "body": "Writer ajuda-o a escrever. Sugere frases, encontra o ritmo e mantém o seu tom intacto."
         }
       }
     }

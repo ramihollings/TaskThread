@@ -35,10 +35,16 @@ export function useVoiceInput({
 
   // A finished transcription lands in the input for editing, never
   // auto-sent. `transcriptNonce` fires even for a repeated phrase.
+  // Drawer screens can stay mounted while the voice conversation owns the mic.
+  const expectedNonce = React.useRef<number | null>(null);
   const nonce = store.transcriptNonce;
+  const state = store.state;
   React.useEffect(() => {
+    if (state !== 'idle' && state !== 'error') return;
+    const mine = expectedNonce.current === nonce;
+    expectedNonce.current = null;
     const transcript = store.lastTranscript;
-    if (nonce === 0 || !transcript) {
+    if (!mine || !transcript) {
       return;
     }
     const current = getCurrentText().trim();
@@ -47,11 +53,11 @@ export function useVoiceInput({
     // getCurrentText / onTranscriptText are stable closures over the
     // input state in ChatInput; depending on them would re-fire.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nonce]);
+  }, [nonce, state]);
 
   const toggle = React.useCallback(() => {
     if (store.state === 'listening') {
-      void store.stopListening();
+      if (expectedNonce.current !== null) void store.stopListening();
       return;
     }
     if (store.state === 'error') {
@@ -64,9 +70,14 @@ export function useVoiceInput({
       buttonNegative: l10n.common.cancel,
     };
     const choice = store.cloudVoiceChoice;
+    const start = (consent?: typeof choice) => {
+      if (store.isBusy) return;
+      expectedNonce.current = store.transcriptNonce + 1;
+      store.setSourcePreference(consent ? 'cloud' : 'on-device');
+      void store.startListening(rationale, consent);
+    };
     if (!choice) {
-      store.setSourcePreference('on-device');
-      void store.startListening(rationale);
+      start();
       return;
     }
     Alert.alert(
@@ -76,17 +87,11 @@ export function useVoiceInput({
         {text: l10n.common.cancel, style: 'cancel'},
         {
           text: l10n.voiceInput.localChoice,
-          onPress: () => {
-            store.setSourcePreference('on-device');
-            void store.startListening(rationale);
-          },
+          onPress: () => start(),
         },
         {
           text: l10n.voiceInput.cloudChoice,
-          onPress: () => {
-            store.setSourcePreference('cloud');
-            void store.startListening(rationale, choice);
-          },
+          onPress: () => start(choice),
         },
       ],
     );

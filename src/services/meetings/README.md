@@ -20,11 +20,16 @@ the input limit is 256 MiB and the decoded duration limit is sixty minutes. Buil
 without that native module show an import error. Renaming compressed audio is never
 used as conversion. Android/iOS codec support still depends on the device.
 
-The shared `WhisperEngine` supports four pinned packs: `tiny.en`, `base.en`,
-`tiny`, and `base`. Capture and chat dictation share the selected pack/language;
-English packs force English, multilingual packs can detect language or use an
-explicit selection. Pack changes/removal are blocked while speech owns the engine. Downloaded
-weights are SHA-256/size checked before a temporary file is promoted. Transcription
+Capture and chat dictation share the same language setting and a choice of
+[six local Whisper packs](../stt/NATIVE_SETUP.md#speech-packs). Fast (78 MB)
+suits quick dictation, Detail (148 MB) suits everyday meetings, and Precision
+(190 MB) uses quantized Whisper Small for detailed conversations. Precision is
+opt-in and can take longer and use more memory. Each tier offers English and
+multilingual versions. English packs force English. Multilingual packs can
+detect the language or use an explicit selection.
+
+The shared `WhisperEngine` blocks pack changes and removal while in use.
+It verifies the file size and SHA-256 digest before installing a download. Transcription
 creates and releases a context for each bounded WAV. Cancellation stops the active
 native operation and waits for its result before releasing the context. Successful
 audio segments remain available for retry after a transcription failure.
@@ -86,19 +91,12 @@ workflow continues to normalize and transcribe in the foreground.
 
 ## Talk to Thread
 
-The dedicated voice screen records a short local Whisper turn, allows editing,
-then explicitly requests the currently loaded **on-device** language model. It
-never calls a router, tools, or a cloud model. History is bounded to six turns and
-trimmed to a conservative UTF-8 budget for the selected model. Inference ownership
-covers preparation and native completion; cancellation waits for settlement.
-Downloaded neural voices can speak the reply. OS system voices are not used in this
-local-only flow because their network behavior is not verifiable. Users can export
-turns or open their reviewed text as a chat draft before leaving the screen; voice
-turns are not a new persistent history store.
+The default controls record one local Whisper turn for review. **Start hands-free** requires a downloaded speech pack, a local language model, a downloaded neural voice and explicit confirmation each session. Sustained sound followed by a 1.5-second pause submits a turn locally. The microphone starts again only after the spoken reply finishes. No sound for 12 seconds or continuous noise for 45 seconds ends the session without submitting that recording. Stop, leaving this screen and backgrounding the app all cancel the session.
 
-Speech pack identities in `stt/speechPacks.ts` were checked against the official
-Hugging Face API at revision `5359861c739e955e79d9a303bcbc70fb988958b1` on
-2026-11-16. Files are not part of the APK. The four choices are ~78 MB (tiny) and
-~148 MB (base), with actual byte lengths and SHA-256 values verified before use.
-These are size/identity checks, not device performance benchmarks or guaranteed
-transcription accuracy.
+Both modes use only the loaded on-device language model. They bypass tools, routing and system voices. History is limited to six turns and trimmed to the active model’s context budget. Inference ownership covers preparation and native completion. Cancellation waits for settlement. Export turns or open the text as a chat draft before leaving. Voice conversation history stays in memory.
+
+[`speechPacks.ts`](../stt/speechPacks.ts) pins all six packs to the official
+[whisper.cpp revision](https://huggingface.co/ggerganov/whisper.cpp/tree/5359861c739e955e79d9a303bcbc70fb988958b1).
+Models download separately from the APK. Both Precision downloads matched the
+publisher's file sizes and SHA-256 digests. Transcription speed and accuracy
+vary with the device and recording.

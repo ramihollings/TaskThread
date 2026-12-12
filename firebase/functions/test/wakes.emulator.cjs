@@ -9,16 +9,10 @@ const admin = require('firebase-admin');
 const {sweepWakes, dream} = require('../lib/index.js');
 const db = admin.firestore();
 const now = Date.now();
-const timeZone = ['Pacific/Honolulu', 'Asia/Shanghai', 'Europe/London'].find(
-  t =>
-    Number(
-      new Intl.DateTimeFormat('en-US', {
-        timeZone: t,
-        hour: 'numeric',
-        hourCycle: 'h23',
-      }).format(now),
-    ) >= 8,
-);
+// Use a fixed-offset zone where all three check-ins are due. Etc/GMT
+// reverses the sign, so UTC+2 is written as Etc/GMT-2.
+const offset = ((new Date(now).getUTCHours() - 20 + 36) % 24) - 12;
+const timeZone = 'Etc/GMT' + (offset >= 0 ? '+' : '') + offset;
 async function seed(uid, id, enabled, version = 2) {
   const doc = db.doc('users/' + uid + '/wakes/' + id);
   await doc.set({
@@ -35,12 +29,17 @@ async function seed(uid, id, enabled, version = 2) {
   const a = await seed('one', 'wake_morning_brief', true);
   const b = await seed('two', 'wake_morning_brief', false);
   const c = await seed('three', 'wake_3am_dream', true);
+  const evening = await seed('one', 'wake_evening_brief', true);
   const old = await seed('legacy', 'wake_3am_dream', true, 1);
   await Promise.all([sweepWakes.run({}), sweepWakes.run({}), dream.run({})]);
+  const recap = (await evening.get()).data();
+  assert.ok(recap.lastRunAt >= now && recap.nextRunAt > now);
+  assert.equal(recap.leaseUntil, null);
   const first = (await a.get()).data();
   assert.ok(first.lastRunAt >= now && first.nextRunAt > now);
   await sweepWakes.run({});
   assert.equal((await a.get()).data().lastRunAt, first.lastRunAt);
+  assert.equal((await evening.get()).data().lastRunAt, recap.lastRunAt);
   assert.equal((await b.get()).data().lastRunAt, undefined);
   assert.equal((await old.get()).data().enabled, false);
   assert.equal(
@@ -50,7 +49,7 @@ async function seed(uid, id, enabled, version = 2) {
   );
   assert.ok((await c.get()).data().lastRunAt >= now);
   console.log(
-    'PASS emulator worker integration, concurrent claims, disabled, legacy, no-notes, repeat',
+    'PASS emulator morning and evening signals, concurrent claims, disabled, legacy, no-notes, repeat',
   );
 })()
   .catch(e => {

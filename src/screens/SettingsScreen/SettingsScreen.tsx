@@ -415,7 +415,16 @@ export const SettingsScreen: React.FC = observer(() => {
             onToggle={handleOutsidePress}
             query={query}
             title="On-device workspace"
-            keywords="privacy offline local only readiness downloads battery performance speed crash diagnostics">
+            keywords="privacy offline local only readiness downloads battery performance speed crash diagnostics daily briefings morning evening">
+            <LabeledSwitchRow
+              label="Daily briefings on this phone"
+              description="See your priorities from 8 am and a recap from 6 pm on Home. Works offline."
+              value={uiStore.localBriefings}
+              onValueChange={value => uiStore.setLocalBriefings(value)}
+              style={styles.switchContainer}
+              labelStyle={styles.textLabel}
+              descriptionStyle={styles.textDescription}
+            />
             <DevicePerformance />
             <OfflineReadinessPanel
               onOpenModels={() => navigation.navigate(ROUTES.MODELS)}

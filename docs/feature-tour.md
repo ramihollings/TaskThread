@@ -70,6 +70,7 @@ _Try turning rough notes into an action plan, simplifying a tricky passage, or g
 Give useful facts, preferences and decisions a place to live between conversations.
 
 - Add, edit and delete saved memories yourself.
+- Type `[[` to link a note. Open **Connections** for incoming and outgoing links and ranked suggestions within the same project or global memory collection.
 - Pin important memories within their scope. Other notes are selected by relevance to your question, rather than filling every reply with unrelated history.
 - Assign a memory to a project; notes saved from a project conversation keep that scope until you explicitly change it, even if the project is later removed.
 - Inspect the exact memory excerpt supplied to a reply in **Context used**.
@@ -100,7 +101,9 @@ Create a **Project** for a trip, a course, a client brief or your next big thing
 - Use an Inbox for unassigned tasks and open a task’s original conversation or meeting.
 - Remove a project without deleting the linked conversations, documents or saved work.
 
-Task dates organize your list; they do not schedule background notifications.
+Type “Call Sam tomorrow at 3 pm” on Home or in the task editor. Review the suggested date and time before saving. Normal saves organize your list. On Android you can also open Calendar, set an alert and save the proposed event. Calendar events and tasks are separate copies.
+
+Enable **Daily briefings on this phone** in Settings for a local morning plan and evening recap. Home also follows up on unfinished work. Dismiss a single suggestion for today with **×**.
 
 ### ✨ Bottle your best instructions
 
@@ -136,7 +139,7 @@ Speak a thought while it's fresh, review the transcript, and send it when you're
 - Download, preview, select and remove voices from the app.
 - Use automatic reading or per-message playback, with a stop control when you need quiet.
 - Choose fast or larger **English and multilingual Whisper packs**, with pinned, verified downloads and language controls.
-- Open **Talk to your Thread** for a short on-device voice conversation: record, review, reply and listen. Keep up to six turns, then export them or continue from an editable chat draft.
+- In **Talk to Thread**, review each turn or opt into hands-free conversation. The latter requires a local model, a speech pack and a neural voice. Pausing ends your turn and the microphone waits until playback finishes. Keep up to six turns, then export them or continue from an editable chat draft.
 
 Voice and vision features depend on the chosen models and device resources. Cloud transcription asks for a provider/server choice before uploading a recording.
 
@@ -155,7 +158,9 @@ Capture keeps up to 100 records. Import codecs, transcription quality, speed and
 
 ### 📥 Bring a thought into Thread
 
-Use Android’s **Share** sheet to send text, a PDF, a document or an audio file to Task Thread. Review the item first: text opens an editable draft, documents go to your local library, and audio goes to Capture for transcription when you choose. Nothing is automatically sent to a model.
+The **Quick capture** Android widget opens Home, a task draft, Voice or Chat. Use Android’s **Share** sheet for text, images, documents and audio. For a screenshot, tap **Read text on device** and correct the words. Use them in an editable draft or task, or save them locally as a TXT document. Documents go to your local library and audio goes to Capture for transcription when you choose.
+
+With an Android Firebase account, use **Draft on other devices** on Home to save or retrieve one text draft. The app checks for more recent changes before saving. No draft is sent automatically.
 
 ### 🔒 Make room for offline focus
 

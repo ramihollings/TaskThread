@@ -7,7 +7,11 @@ import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {SpeechPackPicker} from '../CaptureScreen/components/SpeechPackPicker';
 import {openWorkspaceChat} from '../../services/workspace/openWorkspaceChat';
-import {VoiceConversation} from '../../services/meetings/voiceConversation';
+import {
+  VoiceConversation,
+  VOICE_TURN_LIMIT,
+} from '../../services/meetings/voiceConversation';
+import {waitForVoicePause} from '../../services/meetings/voicePause';
 import {modelStore, chatSessionStore, ttsStore} from '../../store';
 import {sttStore} from '../../store/STTStore';
 import {memoryStore} from '../../store/MemoryStore';
@@ -15,6 +19,22 @@ import {inferenceOwnership} from '../../services/inferenceOwnership';
 import {ModelOrigin} from '../../utils/types';
 import {ROUTES} from '../../utils/navigationConstants';
 import {useTheme} from '../../hooks/useTheme';
+
+const canSpeak = () =>
+  Boolean(
+    ttsStore.isTTSAvailable &&
+    ttsStore.currentVoice &&
+    ttsStore.currentVoice.engine !== 'system',
+  );
+const handsFreeReady = () =>
+  Boolean(
+    canSpeak() &&
+    sttStore.modelState === 'ready' &&
+    modelStore.engine &&
+    modelStore.activeModel &&
+    modelStore.activeModel.origin !== ModelOrigin.REMOTE,
+  );
+
 export const VoiceConversationScreen = observer(() => {
   const theme = useTheme();
   const navigation = useNavigation<any>();
@@ -24,7 +44,11 @@ export const VoiceConversationScreen = observer(() => {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const ownsCapture = useRef(false);
+  const [handsFree, setHandsFree] = useState(false);
+  const session = useRef<AbortController | null>(null);
   const mounted = useRef(true);
+  const foreground = () =>
+    mounted.current && focused.current && AppState.currentState === 'active';
   const recordingPending = useRef(false);
   const captureGeneration = useRef(0);
   const [preparingCapture, setPreparingCapture] = useState(false);
@@ -42,7 +66,9 @@ export const VoiceConversationScreen = observer(() => {
                 local: model.origin !== ModelOrigin.REMOTE,
                 inputBytes: Math.max(
                   256,
-                  (modelStore.contextInitParams?.n_ctx ?? 4096) - 1024,
+                  (modelStore.activeContextSettings?.n_ctx ??
+                    modelStore.contextInitParams?.n_ctx ??
+                    4096) - 1024,
                 ),
               }
             : undefined;
@@ -72,20 +98,19 @@ export const VoiceConversationScreen = observer(() => {
           }
         },
         async speak(id, text) {
-          if (
-            ttsStore.currentVoice &&
-            ttsStore.currentVoice.engine !== 'system' &&
-            ttsStore.isTTSAvailable
-          ) {
+          if (canSpeak()) {
             await ttsStore.play(id, text);
           }
         },
       }),
   );
   const stop = async () => {
+    session.current?.abort();
+    session.current = null;
     ++captureGeneration.current;
     recordingPending.current = false;
     if (mounted.current) {
+      setHandsFree(false);
       setPreparingCapture(false);
     }
     const speech = ownsCapture.current
@@ -117,7 +142,11 @@ export const VoiceConversationScreen = observer(() => {
     // This screen owns one conversation and only cancels captures it started.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversation]);
+  const speechState = sttStore.state;
   useEffect(() => {
+    // The hands-free loop consumes only its own completed transcription.
+    if (session.current) return;
+    if (speechState === 'error') ownsCapture.current = false;
     if (
       ownsCapture.current &&
       transcriptNonce !== baselineNonce.current &&
@@ -128,11 +157,14 @@ export const VoiceConversationScreen = observer(() => {
       ownsCapture.current = false;
       sttStore.clearTranscript();
     }
-  }, [transcriptNonce]);
+  }, [transcriptNonce, speechState]);
+  const canStartTurn = () =>
+    foreground() &&
+    !sttStore.isBusy &&
+    !conversation.busy &&
+    !recordingPending.current;
   const record = async () => {
-    if (sttStore.isBusy || conversation.busy || recordingPending.current) {
-      return;
-    }
+    if (!canStartTurn()) return;
     recordingPending.current = true;
     const generation = ++captureGeneration.current;
     setPreparingCapture(true);
@@ -141,11 +173,9 @@ export const VoiceConversationScreen = observer(() => {
     try {
       await ttsStore.stop();
       if (
-        !mounted.current ||
-        !focused.current ||
+        !foreground() ||
         generation !== captureGeneration.current ||
         conversation.busy ||
-        AppState.currentState !== 'active' ||
         sttStore.isBusy
       ) {
         return;
@@ -161,12 +191,14 @@ export const VoiceConversationScreen = observer(() => {
         undefined,
         {localOnly: true},
       );
-      if (!sttStore.isBusy && !sttStore.isListening) {
+      if (generation !== captureGeneration.current) return;
+      ownsCapture.current = sttStore.isListening;
+      return ownsCapture.current;
+    } catch (e) {
+      if (generation === captureGeneration.current && mounted.current) {
+        setError(String(e));
         ownsCapture.current = false;
       }
-    } catch (e) {
-      setError(String(e));
-      ownsCapture.current = false;
     } finally {
       if (generation === captureGeneration.current) {
         recordingPending.current = false;
@@ -176,20 +208,74 @@ export const VoiceConversationScreen = observer(() => {
       }
     }
   };
-  const send = async () => {
-    if (
-      !focused.current ||
-      recordingPending.current ||
-      sttStore.isBusy ||
-      conversation.busy
-    ) {
-      return;
-    }
+  const send = async (prompt = draft) => {
+    if (!canStartTurn()) return;
     const before = conversation.turns.length;
-    await conversation.reply(draft);
+    await conversation.reply(prompt);
     if (conversation.turns.length > before && mounted.current) {
       setDraft('');
+      return !conversation.error;
     }
+    return false;
+  };
+  const beginHandsFree = async () => {
+    if (session.current || draft.trim() || !foreground() || !handsFreeReady())
+      return;
+    const controller = new AbortController();
+    const engine = modelStore.engine;
+    session.current = controller;
+    setHandsFree(true);
+    const active = () =>
+      !controller.signal.aborted &&
+      foreground() &&
+      engine === modelStore.engine &&
+      handsFreeReady();
+    try {
+      while (active() && conversation.turns.length < VOICE_TURN_LIMIT) {
+        if (!(await record()) || !active()) break;
+        const result = await waitForVoicePause(controller.signal, () =>
+          active() && sttStore.isListening ? sttStore.audioAmplitude : null,
+        );
+        if (!active()) break;
+        if (result !== 'pause') {
+          if (result === 'timeout')
+            setError(
+              'No clear turn detected. Try speaking closer to the microphone or use Record a turn.',
+            );
+          break;
+        }
+        await sttStore.stopListening();
+        if (!active()) break;
+        ownsCapture.current = false;
+        const text = sttStore.lastTranscript;
+        if (!text || sttStore.transcriptNonce === baselineNonce.current) break;
+        sttStore.clearTranscript();
+        setDraft(text);
+        // reply() resolves after the neural voice finishes playing.
+        if (!(await send(text))) break;
+      }
+    } catch (reason) {
+      if (active()) setError(String(reason));
+    } finally {
+      if (session.current === controller) await stop();
+    }
+  };
+  const offerHandsFree = () => {
+    const generation = captureGeneration.current;
+    Alert.alert(
+      'Start hands-free?',
+      'After a pause, Task Thread answers on this device without waiting for review. The microphone opens again after each spoken reply. Stop anytime or leave this screen. Up to six turns.',
+      [
+        {text: 'Cancel', style: 'cancel'},
+        {
+          text: 'Start listening',
+          onPress: () => {
+            if (generation === captureGeneration.current && canStartTurn())
+              void beginHandsFree();
+          },
+        },
+      ],
+    );
   };
   const isListening = sttStore.isListening && ownsCapture.current;
   const isSpeaking =
@@ -209,99 +295,141 @@ export const VoiceConversationScreen = observer(() => {
     : isSpeaking
       ? ttsStore.audioAmplitude
       : undefined;
+  const busy =
+    handsFree || conversation.busy || sttStore.isBusy || preparingCapture;
+  const turnNumber = Math.min(
+    conversation.turns.length + (isSpeaking ? 0 : 1),
+    VOICE_TURN_LIMIT,
+  );
+  const secondary = {color: theme.colors.textSecondary};
   return (
     <ThreadPage
       title="Talk to Thread"
-      description="Speak, review your words, then ask your on-device model. Keep this screen open for up to six turns. Export or open the text in chat before leaving.">
+      description="Review each turn or talk hands-free on this device. Export your conversation before leaving.">
       <View style={styles.avatarSection}>
         <ThreadAvatar
-          size={210}
+          size={handsFree ? 156 : 210}
           aiState={avatarState}
           audioAmplitude={avatarAmplitude}
         />
-        <Text style={{color: theme.colors.textSecondary}}>
-          {modelStore.activeModel
-            ? `Selected model: ${modelStore.activeModel.name}`
+        <Text style={secondary}>
+          {modelStore.activeModel &&
+          modelStore.activeModel.origin !== ModelOrigin.REMOTE
+            ? `On device · ${modelStore.activeModel.name}`
             : 'Load a local model in Library to begin.'}
         </Text>
       </View>
-      <ThreadSection title="Your next thought">
-        <TextInput
-          testID="voice-draft"
-          label="Review or type your words"
-          value={draft}
-          onChangeText={setDraft}
-          maxLength={6000}
-          multiline
-          mode="outlined"
-          disabled={conversation.busy || sttStore.isBusy || preparingCapture}
-        />
-        <View style={styles.actions}>
-          {ownsCapture.current && sttStore.isListening ? (
+      <ThreadSection
+        title={
+          handsFree
+            ? `Hands-free · ${turnNumber} of ${VOICE_TURN_LIMIT}`
+            : 'Your next thought'
+        }>
+        {handsFree ? (
+          <>
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{color: theme.colors.onSurface}}>
+              {isListening
+                ? 'Listening… Pause to ask.'
+                : isSpeaking
+                  ? 'Speaking…'
+                  : conversation.busy
+                    ? 'Thinking…'
+                    : sttStore.state === 'transcribing'
+                      ? 'Transcribing…'
+                      : 'Preparing the microphone…'}
+            </Text>
             <Button
               mode="contained"
               icon="stop"
-              onPress={() => {
-                void sttStore.stopListening();
-              }}>
-              Finish speaking
-            </Button>
-          ) : (
-            <Button
-              testID="voice-record"
-              icon="microphone"
-              mode="outlined"
-              disabled={
-                conversation.busy || sttStore.isBusy || preparingCapture
-              }
-              onPress={() => {
-                void record();
-              }}>
-              Record a turn
-            </Button>
-          )}
-          <Button
-            testID="voice-ask"
-            mode="contained"
-            disabled={
-              !draft.trim() ||
-              conversation.busy ||
-              sttStore.isBusy ||
-              preparingCapture
-            }
-            onPress={() => {
-              void send();
-            }}>
-            Ask Thread locally
-          </Button>
-          {conversation.busy || ownsCapture.current || preparingCapture ? (
-            <Button
+              testID="voice-stop-hands-free"
               onPress={() => {
                 void stop();
               }}>
-              Interrupt
+              Stop hands-free
             </Button>
-          ) : null}
-        </View>
-        <Text style={{color: theme.colors.textSecondary}}>
-          {preparingCapture
-            ? 'Preparing your local microphone…'
-            : sttStore.isBusy && ownsCapture.current
-              ? `Speech: ${sttStore.state}`
-              : 'Recording stops after two minutes. Keep this screen open.'}
-        </Text>
-        <Text style={{color: theme.colors.textSecondary}}>
-          {ttsStore.currentVoice?.engine !== 'system' &&
-          ttsStore.currentVoice &&
-          ttsStore.isTTSAvailable
-            ? `Replies use your local ${ttsStore.currentVoice.name} voice.`
-            : 'Replies appear as text. Select a downloaded neural voice in Settings for private spoken replies.'}
-        </Text>
-        <Button
-          disabled={conversation.busy || sttStore.isBusy || preparingCapture}
-          onPress={() => navigation.navigate(ROUTES.SETTINGS)}>
-          Voice settings
-        </Button>
+          </>
+        ) : (
+          <>
+            <TextInput
+              testID="voice-draft"
+              label="Review or type your words"
+              value={draft}
+              onChangeText={setDraft}
+              maxLength={6000}
+              multiline
+              mode="outlined"
+              disabled={busy}
+            />
+            <View style={styles.actions}>
+              {ownsCapture.current && sttStore.isListening ? (
+                <Button
+                  mode="contained"
+                  icon="stop"
+                  onPress={() => {
+                    void sttStore.stopListening();
+                  }}>
+                  Finish speaking
+                </Button>
+              ) : (
+                <Button
+                  testID="voice-record"
+                  icon="microphone"
+                  mode="outlined"
+                  disabled={busy}
+                  onPress={() => {
+                    void record();
+                  }}>
+                  Record a turn
+                </Button>
+              )}
+              <Button
+                testID="voice-ask"
+                mode="contained"
+                disabled={!draft.trim() || busy}
+                onPress={() => {
+                  void send();
+                }}>
+                Ask Thread locally
+              </Button>
+              {conversation.busy || ownsCapture.current || preparingCapture ? (
+                <Button
+                  onPress={() => {
+                    void stop();
+                  }}>
+                  Interrupt
+                </Button>
+              ) : !draft.trim() &&
+                conversation.turns.length < VOICE_TURN_LIMIT ? (
+                <Button
+                  testID="voice-hands-free"
+                  mode="text"
+                  disabled={sttStore.isBusy || !handsFreeReady()}
+                  onPress={offerHandsFree}>
+                  Start hands-free
+                </Button>
+              ) : null}
+            </View>
+            <Text style={secondary}>
+              {preparingCapture
+                ? 'Preparing your local microphone…'
+                : sttStore.isBusy && ownsCapture.current
+                  ? `Speech: ${sttStore.state}`
+                  : 'Recording stops after two minutes. Keep this screen open.'}
+            </Text>
+            <Text style={secondary}>
+              {handsFreeReady()
+                ? `Replies use your local ${ttsStore.currentVoice?.name} voice.`
+                : 'For hands-free turns, load a local model, download a speech pack here and select a neural voice in Settings.'}
+            </Text>
+            <Button
+              disabled={busy}
+              onPress={() => navigation.navigate(ROUTES.SETTINGS)}>
+              Voice settings
+            </Button>
+          </>
+        )}
         {error || conversation.error || sttStore.error ? (
           <Text accessibilityRole="alert" style={{color: theme.colors.error}}>
             {error ?? conversation.error ?? sttStore.error?.message}
@@ -321,7 +449,7 @@ export const VoiceConversationScreen = observer(() => {
       {conversation.turns.length ? (
         <View style={styles.actions}>
           <Button
-            disabled={conversation.busy}
+            disabled={busy}
             onPress={() => {
               void Share.share({
                 title: 'Conversation with Thread',
@@ -331,7 +459,7 @@ export const VoiceConversationScreen = observer(() => {
             Export conversation
           </Button>
           <Button
-            disabled={conversation.busy || conversation.text.length > 12000}
+            disabled={busy || conversation.text.length > 12000}
             onPress={() => {
               void openWorkspaceChat(
                 {prompt: conversation.text},
@@ -341,7 +469,7 @@ export const VoiceConversationScreen = observer(() => {
             Open text in chat
           </Button>
           <Button
-            disabled={conversation.busy}
+            disabled={busy}
             onPress={() =>
               Alert.alert(
                 'Clear this voice conversation?',
@@ -357,9 +485,7 @@ export const VoiceConversationScreen = observer(() => {
         </View>
       ) : null}
       <ThreadSection title="Speech that stays with you">
-        <SpeechPackPicker
-          disabled={conversation.busy || sttStore.isBusy || preparingCapture}
-        />
+        <SpeechPackPicker disabled={busy} />
       </ThreadSection>
     </ThreadPage>
   );

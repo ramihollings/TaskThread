@@ -1,8 +1,10 @@
 import type {firestore} from 'firebase-admin';
 
 export const morning = 'wake_morning_brief';
+export const evening = 'wake_evening_brief';
 export const nightly = 'wake_3am_dream';
-type Wake = typeof morning | typeof nightly;
+const localHours = {[morning]: 8, [evening]: 18, [nightly]: 3};
+export type Wake = keyof typeof localHours;
 
 const minute = 60000;
 const day = 1440 * minute;
@@ -27,7 +29,7 @@ export function wakeSlot(now: number, zone: string, kind: Wake) {
   };
   const here = local(now);
   const today = Math.floor(here / day) * day;
-  const slot = today + (kind === morning ? 8 : 3) * 60 * minute;
+  const slot = today + localHours[kind] * 60 * minute;
   const target = slot > here ? slot : slot + day;
   let left = Math.floor(now / minute),
     right = left + 27 * 60;
@@ -86,7 +88,7 @@ export async function runWake(
       nextRunAt,
       leaseUntil: null,
     };
-    if (kind === morning) {
+    if (kind !== nightly) {
       // The app builds the brief from private local tasks after this signal.
       tx.update(ref, complete);
       return;

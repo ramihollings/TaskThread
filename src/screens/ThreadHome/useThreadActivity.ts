@@ -14,7 +14,8 @@ import {threadHubStore} from '../../store/ThreadHubStore';
 import {chatSessionStore} from '../../store';
 
 // Read only the local index. Capture owns recording recovery and draft selection.
-export function useMuseActivity() {
+export function useThreadActivity(home = false) {
+  const [, setClock] = useState(0);
   const [index, setIndex] = useState<MeetingRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -27,8 +28,10 @@ export function useMuseActivity() {
     };
     void chatSessionStore.loadSessionList().catch(failed);
     const refresh = () => {
+      if (!active) return;
+      setClock(Date.now());
       if (
-        active &&
+        home &&
         isContentNetworkAllowed() &&
         threadHubStore.user?.provider !== 'anonymous'
       ) {
@@ -42,13 +45,15 @@ export function useMuseActivity() {
     const dispose = subscribeContentPolicy(refresh);
     const timer = setInterval(
       () => {
+        if (AppState.currentState !== 'active') return;
         if (
-          AppState.currentState === 'active' &&
+          home &&
           threadHubStore.wakes?.some(
             w => w.enabled && w.nextRunAt <= Date.now(),
           )
         )
           refresh();
+        else setClock(Date.now());
       },
       5 * 60 * 1000,
     );
@@ -63,7 +68,7 @@ export function useMuseActivity() {
       foreground?.remove();
       dispose();
     };
-  }, []);
+  }, [home]);
   const meetings = [
     ...(meetingStore.loaded ? meetingStore.meetings : index),
   ].sort((a, b) => b.updatedAt - a.updatedAt);

@@ -16,7 +16,7 @@ import {
   useSuprTheme,
 } from '../../components/SuprSurface';
 import {Sheet} from '../../components/Sheet';
-import {MuseSignalDots} from '../../components/ThreadPresenceDock';
+import {ThreadSignalDots} from '../../components/ThreadPresenceDock';
 import {meetingStore, type MeetingStore} from '../../store/MeetingStore';
 import {sttStore} from '../../store/STTStore';
 import {SPEECH_PACKS, speechPack} from '../../services/stt/speechPacks';
@@ -299,7 +299,7 @@ export const CaptureScreen = observer(
         {/* Compact Recording Status Bar & Primary Actions */}
         <SuprCard style={{gap: supr.spacing[3]}}>
           <View style={styles.statusRow}>
-            <MuseSignalDots
+            <ThreadSignalDots
               aiState={
                 isRecording ? 'LISTENING' : store.isBusy ? 'THINKING' : 'IDLE'
               }

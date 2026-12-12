@@ -95,7 +95,7 @@ service cloud.firestore {
     function isValidWakeDoc(wakeId) {
       let data = request.resource.data;
       return hasRequiredFields(wakeFields())
-        && wakeId in ['wake_morning_brief', 'wake_3am_dream']
+        && wakeId in ['wake_morning_brief', 'wake_evening_brief', 'wake_3am_dream']
         && data.id == wakeId && data.version == 2
         && data.enabled is bool && validString(data.timeZone, 1, 80)
         && data.nextRunAt is int && data.updatedAt is int
@@ -160,6 +160,19 @@ service cloud.firestore {
         allow read: if isOwner(uid);
       }
 
+      // One private text draft. Clearing advances the revision just like saving,
+      // so another phone can't restore a cleared draft with a stale write.
+      match /handoff/draft {
+        function validDraft() {
+          let d = request.resource.data;
+          return isOwner(uid) && request.auth.token.firebase.sign_in_provider != 'anonymous'
+            && d.keys().hasOnly(['text', 'revision', 'updatedAt'])
+            && validString(d.text, 0, 4000) && d.updatedAt is int && d.revision is int;
+        }
+        allow create: if validDraft() && request.resource.data.revision == 1;
+        allow update: if validDraft() && request.resource.data.revision == resource.data.revision + 1;
+      }
+
       // App-writable: user policy & settings
       match /settings/{docId} {
         allow create, update: if isOwner(uid) && (docId != 'policy' || isValidPolicySetting());
@@ -186,7 +199,7 @@ service cloud.firestore {
         allow delete: if isOwner(uid);
       }
 
-      // App-writable: Connected Thought Dots & Spatial Canvas cards (Muse / Dots / Tag Agent)
+      // App-writable: Connected Thought Dots & Spatial Canvas cards
       match /dots/{dotId} {
         allow create, update: if isOwner(uid)
                               && hasRequiredFields(['id', 'text', 'tags', 'intent', 'createdAt'])

@@ -13,13 +13,13 @@ const allEntries = ONBOARDING_PALS.flatMap(p =>
 );
 
 describe('onboardingPals', () => {
-  it('exposes five pals (pip/codie/mentor/echo/muse)', () => {
+  it('exposes five pals (pip/codie/mentor/echo/writer)', () => {
     expect(ONBOARDING_PALS.map(p => p.key)).toEqual([
       'pip',
       'codie',
       'mentor',
       'echo',
-      'muse',
+      'writer',
     ]);
   });
 

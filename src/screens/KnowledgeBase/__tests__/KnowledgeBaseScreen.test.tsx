@@ -7,12 +7,12 @@ const render = (ui: React.ReactElement) =>
   baseRender(ui, {withSafeArea: true, withNavigation: true});
 
 describe('KnowledgeBaseScreen', () => {
-  it('lists all nine articles', () => {
+  it('lists the getting started and reference articles', () => {
     const {getByText} = render(<KnowledgeBaseScreen />);
     expect(getByText('How Task Thread works')).toBeTruthy();
     expect(getByText('Getting started with Task Thread')).toBeTruthy();
     expect(
-      getByText('Threads: Pip, Codie, Mentor, Echo, and Muse'),
+      getByText('Threads: Pip, Codie, Mentor, Echo, and Writer'),
     ).toBeTruthy();
     expect(getByText('Models: on-device, cloud, and Auto mode')).toBeTruthy();
     expect(getByText('Privacy: what stays on your phone')).toBeTruthy();
@@ -36,6 +36,16 @@ describe('KnowledgeBaseScreen', () => {
       queryByText('Troubleshooting: crashes, memory, downloads, cloud replies'),
     ).toBeTruthy();
     expect(queryByText('Getting started with Task Thread')).toBeNull();
+  });
+
+  it('helps users find offline screenshot capture and the calendar save step', () => {
+    const view = render(<KnowledgeBaseScreen />);
+    fireEvent.changeText(view.getByTestId('kb-search'), 'screenshot');
+    fireEvent.press(view.getByTestId('kb-article-voice-and-sharing'));
+    expect(view.getByText(/Read text on device/)).toBeTruthy();
+    fireEvent.changeText(view.getByTestId('kb-search'), 'Calendar');
+    fireEvent.press(view.getByTestId('kb-article-projects-tasks'));
+    expect(view.getByText(/set an alert and save the event/)).toBeTruthy();
   });
 
   it('shows an empty state when nothing matches', () => {

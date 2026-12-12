@@ -2,7 +2,19 @@
 export type ThreadPattern = 'SOLID' | 'DASHED' | 'DATA_STREAM' | 'BRAIDED';
 export type ThreadDimension = 'GLOWING_FIBERS' | 'ORIGAMI_RIBBON';
 export type ThreadMaterial = 'LUMINOUS' | 'BRUSHED' | 'SATIN';
-export type ThreadPersonality = 'CURIOUS' | 'PLAYFUL' | 'ZEN' | 'ENERGETIC';
+// Each personality scales the saved movement settings.
+const MOTION_PROFILES = {
+  CURIOUS: {tempo: 1, drift: 0.86, gaze: 0.88, tilt: 10, blink: 0.22},
+  PLAYFUL: {tempo: 1.15, drift: 1.08, gaze: 0.88, tilt: 11.5, blink: 0.25},
+  ZEN: {tempo: 0.65, drift: 0.62, gaze: 0.45, tilt: 3.5, blink: 0.16},
+  ENERGETIC: {tempo: 1.32, drift: 0.9, gaze: 1.08, tilt: 7.5, blink: 0.28},
+  FOCUSED: {tempo: 0.8, drift: 0.16, gaze: 0.09, tilt: 1.2, blink: 0.22},
+  DREAMY: {tempo: 0.72, drift: 1.18, gaze: 1.1, tilt: 12, blink: 0.18},
+} as const;
+export type ThreadPersonality = keyof typeof MOTION_PROFILES;
+export const THREAD_PERSONALITIES = Object.keys(
+  MOTION_PROFILES,
+) as ThreadPersonality[];
 export type ThreadEyeStyle =
   'EXPRESSIVE_PAIR' | 'SOUL_IRIS' | 'STAR_CORE' | 'MINIMAL_VOID';
 export type ThreadTexture =
@@ -90,7 +102,7 @@ export const GEOMETRY_PRESETS = [
   {label: 'Infinity halo', p: 3, q: 4},
 ];
 export const THREAD_PALETTES = [
-  {label: 'Supr Cobalt', color: '#1456F0'},
+  {label: 'Cobalt', color: '#1456F0'},
   {label: 'Biolume Cyan', color: '#38BDF8'},
   {label: 'Glacier', color: '#B7DDF2'},
   {label: 'Pearl', color: '#E9E5DF'},
@@ -121,7 +133,7 @@ export const THREAD_STYLE_PRESETS: Array<{
 }> = [
   {
     id: 'supr-sentinel',
-    label: 'Supr sentinel',
+    label: 'Cobalt glass',
     description: 'Calm cobalt glass, steady gaze, and fine glowing strands.',
     config: {...DEFAULT_THREAD_AVATAR_CONFIG},
   },
@@ -185,7 +197,7 @@ export const THREAD_STYLE_PRESETS: Array<{
     },
   },
   {
-    id: 'muse-sprite',
+    id: 'aurora',
     label: 'Aurora companion',
     description: 'Playful mood, bright eyes, and braided cyan-cobalt strands.',
     config: {
@@ -314,11 +326,10 @@ export function clampThreadAvatarConfig(
     glow: bounded(raw.glow, 0, 1, fallback.glow),
     strandWidth: bounded(raw.strandWidth, 0.4, 2, fallback.strandWidth),
     depth: bounded(raw.depth, 0, 1, fallback.depth),
-    personality: (
-      ['CURIOUS', 'PLAYFUL', 'ZEN', 'ENERGETIC'] as ThreadPersonality[]
-    ).includes(raw.personality as ThreadPersonality)
-      ? raw.personality!
-      : fallback.personality,
+    personality:
+      raw.personality && THREAD_PERSONALITIES.includes(raw.personality)
+        ? raw.personality
+        : fallback.personality,
     eyeStyle: (
       [
         'EXPRESSIVE_PAIR',
@@ -483,6 +494,7 @@ export interface ThreadMotion {
   expansion: number;
 }
 export interface ThreadMotionTarget {
+  breathSpeed?: number;
   voice?: number;
   speed: number;
   flowSpeed: number;
@@ -512,9 +524,12 @@ export function getThreadMotionTarget(
       : aiState === 'SPEAKING'
         ? 0.4
         : 0;
+  const tempo = MOTION_PROFILES[cfg.personality].tempo;
+  const speed = cfg.motionSpeed * tempo;
   return {
-    speed: state.rotationSpeed * cfg.motionSpeed * 7,
-    flowSpeed: state.dashSpeed * cfg.motionSpeed * 18,
+    breathSpeed: speed === 0 ? 0 : 1.25 * tempo,
+    speed: state.rotationSpeed * speed * 7,
+    flowSpeed: state.dashSpeed * speed * 18,
     expansion: state.radiusScale,
     voice: aiState === 'SPEAKING' || aiState === 'LISTENING' ? voice : 0,
     energy: Math.min(
@@ -543,7 +558,8 @@ export function advanceThreadMotion(
   return {
     phase: (current.phase + speed * dt) % 360,
     flowPhase: (current.flowPhase + flowSpeed * dt) % 336,
-    breathPhase: (current.breathPhase + dt * 1.25) % (Math.PI * 2),
+    breathPhase:
+      (current.breathPhase + dt * (target.breathSpeed ?? 1.25)) % (Math.PI * 2),
     speed,
     flowSpeed,
     // Keep consonants crisp and let the jaw settle more slowly between syllables.
@@ -622,6 +638,9 @@ export function advanceThreadSoul(
     ? Math.min(0.05, Math.max(0, deltaSeconds))
     : 0;
   const validImpulse = Number.isFinite(pokeImpulse) ? pokeImpulse : 0;
+  const celebrate =
+    emoteCode === 2 ||
+    (personality === 'PLAYFUL' && validImpulse > 0.5 && emoteCode !== 3);
   if (dt === 0) {
     if (validImpulse > current.pokePulse || emoteCode > 0) {
       return {
@@ -631,34 +650,29 @@ export function advanceThreadSoul(
           Math.max(current.pokePulse, validImpulse, emoteCode > 0 ? 0.95 : 0),
         ),
         glanceRemaining: emoteCode === 3 ? 0.82 : current.glanceRemaining,
-        spinVelocity: emoteCode === 2 ? 520 : current.spinVelocity,
+        spinVelocity: celebrate ? 540 : current.spinVelocity,
       };
     }
     return current;
   }
 
   const isPlayful = personality === 'PLAYFUL';
-  const isZen = personality === 'ZEN';
-  const isEnergetic = personality === 'ENERGETIC';
   const isCurious = personality === 'CURIOUS';
-
-  const tempoMult = isZen ? 0.65 : isPlayful ? 1.15 : isEnergetic ? 1.32 : 1.0;
-  const driftMult = isZen ? 0.62 : isPlayful ? 1.08 : isEnergetic ? 0.9 : 0.86;
-  const gazeMult = isZen ? 0.45 : isEnergetic ? 1.08 : 0.88;
-  const tiltAmp = isZen ? 3.5 : isPlayful ? 11.5 : isCurious ? 10 : 7.5;
-  const blinkFreq = isZen ? 0.16 : isPlayful ? 0.25 : isEnergetic ? 0.28 : 0.22;
-
-  const speedScale = Math.max(0.25, Math.min(2, motionSpeed)) * tempoMult;
+  const dreamy = personality === 'DREAMY' && aiState === 'IDLE';
+  const profile = MOTION_PROFILES[personality] ?? MOTION_PROFILES.CURIOUS;
+  const speedScale = Math.max(0.25, Math.min(2, motionSpeed)) * profile.tempo;
   const t = (current.bioTime + dt * speedScale) % 3600;
 
-  // Poised, calm Golden-Ratio breathing levitation
-  const targetDriftX =
-    (Math.sin(t * 0.61) * 0.62 + Math.cos(t * 1.38) * 0.38) * driftMult;
-  const targetDriftY =
-    (Math.cos(t * 0.98) * 0.66 +
-      Math.sin(t * 1.72) * 0.34 -
-      (isPlayful ? Math.abs(Math.sin(t * 1.6)) * 0.16 : 0)) *
-    driftMult;
+  // Dreamy floats around a slow ellipse, settling into eye contact on speech.
+  const targetDriftX = dreamy
+    ? Math.sin(t * 0.9) * profile.drift
+    : (Math.sin(t * 0.61) * 0.62 + Math.cos(t * 1.38) * 0.38) * profile.drift;
+  const targetDriftY = dreamy
+    ? Math.cos(t * 0.9) * 0.82
+    : (Math.cos(t * 0.98) * 0.66 +
+        Math.sin(t * 1.72) * 0.34 -
+        (isPlayful ? Math.abs(Math.sin(t * 1.6)) * 0.16 : 0)) *
+      profile.drift;
 
   // Spontaneous attentive interest waves
   const rawSpark = Math.max(0, Math.sin(t * 0.54) * Math.sin(t * 1.29 + 0.9));
@@ -672,7 +686,7 @@ export function advanceThreadSoul(
   let targetGazeY = -0.02;
   let targetCuriosity = idleCuriosity;
   let targetPupil = 1;
-  let targetTilt = Math.sin(t * 0.52) * (tiltAmp * 0.32);
+  let targetTilt = Math.sin(t * 0.52) * (profile.tilt * 0.32);
 
   if (aiState === 'LISTENING') {
     // Steady, devoted eye contact while listening to the user
@@ -726,18 +740,28 @@ export function advanceThreadSoul(
       -0.78,
       Math.min(
         0.78,
-        microPresenceX + glanceDirX * glanceWeight * 0.68 * gazeMult,
+        microPresenceX + glanceDirX * glanceWeight * 0.68 * profile.gaze,
       ),
     );
     targetGazeY = Math.max(
       -0.68,
       Math.min(
         0.68,
-        microPresenceY + glanceDirY * glanceWeight * 0.56 * gazeMult,
+        microPresenceY + glanceDirY * glanceWeight * 0.56 * profile.gaze,
       ),
     );
     targetPupil = 1 + idleCuriosity * 0.12 + (1 - glanceWeight) * 0.03;
-    targetTilt += targetGazeX * (tiltAmp * 0.52);
+    targetTilt += targetGazeX * (profile.tilt * 0.52);
+    if (dreamy) {
+      const reach = 1 - safeAttentiveness;
+      targetGazeX += Math.cos(t * 0.9) * reach * 0.32;
+      targetGazeY -= (1 + Math.sin(t * 0.9)) * reach * 0.16;
+      targetTilt += Math.cos(t * 0.9) * 5;
+    } else if (personality === 'FOCUSED') {
+      targetCuriosity *= 0.2;
+      targetGazeX *= 0.3;
+      targetGazeY *= 0.3;
+    }
   }
 
   // Triggered touch / studio emote reactions
@@ -755,15 +779,16 @@ export function advanceThreadSoul(
     targetPupil = 1.18;
   }
 
-  // Celebratory spin-hop velocity (triggered by emoteCode === 2 or playful tap)
-  let spinVelocity = current.spinVelocity * Math.exp(-dt / 0.42);
-  if (emoteCode === 2 || (isPlayful && validImpulse > 0.5)) {
-    spinVelocity = 520;
-  }
-  const emoteSpin = (current.emoteSpin + spinVelocity * dt) % 360;
+  // Finish a full turn, easing the last quarter back into the normal weave.
+  const remaining = 360 - current.emoteSpin;
+  const spinVelocity =
+    (celebrate || current.spinVelocity > 0) && remaining > 0.1
+      ? Math.min(540, remaining * 6)
+      : 0;
+  const emoteSpin = spinVelocity ? current.emoteSpin + spinVelocity * dt : 0;
 
   // Natural synchronized eyelid blink + occasional soft double-blink
-  const blinkPhase = (t * blinkFreq) % 1;
+  const blinkPhase = (t * profile.blink) % 1;
   const doubleBlinkGate = Math.sin(t * 0.37 + 1.1);
   let targetBlink = 1;
   if (blinkPhase < 0.042) {

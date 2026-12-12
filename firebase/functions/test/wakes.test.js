@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {wakeSlot, morning, nightly, runWake} = require('../lib/wakes');
+const {wakeSlot, morning, evening, nightly, runWake} = require('../lib/wakes');
 
 test('keeps 8am across both US daylight saving changes and skips a missed slot', () => {
   for (const [now, expected] of [
@@ -103,4 +103,23 @@ test('failed generation leaves the slot due for retry after the lease', async ()
   assert.equal(w.state.lastRunAt, undefined);
   assert.ok(w.state.nextRunAt <= w.now);
   assert.ok(w.state.leaseUntil > w.now);
+});
+
+test('6pm recap runs once locally without sending any tasks to Gemini', async () => {
+  const w = harness(evening, {timeZone: 'Asia/Kolkata'});
+  await w.run(() => assert.fail());
+  assert.equal(w.state.lastRunAt, w.now);
+  assert.equal(w.state.nextRunAt, Date.parse('2026-04-04T12:30Z'));
+  assert.equal(w.results.length, 0);
+});
+test('early recap is deferred until 6pm and follows daylight saving', async () => {
+  const w = harness(evening);
+  await w.run(() => assert.fail());
+  assert.equal(w.state.lastRunAt, undefined);
+  assert.equal(w.state.nextRunAt, Date.parse('2026-04-03T18:00Z'));
+  assert.equal(
+    wakeSlot(Date.parse('2026-03-07T23:00Z'), 'America/New_York', evening)
+      .nextRunAt,
+    Date.parse('2026-03-08T22:00Z'),
+  );
 });

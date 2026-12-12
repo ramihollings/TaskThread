@@ -6,8 +6,7 @@
 > via automated sweep (`/tmp/rename_taskthread.py`) + git mv for
 > directories. To rename again, search for the Task Thread tokens
 > (case-insensitive) and replace. "Thread" is both the app family name and
-> the persona name (the five Threads — Pip, Codie, Mentor, Echo, Muse —
-> keep their names).
+> the persona name. The five built-in Threads are Pip, Codie, Mentor, Echo and Writer.
 
 ## Identity tokens (final)
 

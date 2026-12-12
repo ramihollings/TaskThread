@@ -12,7 +12,7 @@ import {observer} from 'mobx-react';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {WorkspaceLink} from '../../navigation/WorkspaceLink';
 
-import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
+import {ThreadPage} from '../../components/ThreadScaffold';
 import {
   SuprButton,
   SuprCard,
@@ -23,25 +23,30 @@ import {
 import {Sheet} from '../../components/Sheet';
 import {
   DotsConstellationCanvas,
-  MuseDotsOrbitalStage,
+  AvatarStage,
 } from '../../components/ThreadPresenceDock';
 import {
   ThreadCustomizationSheet,
   useThreadAvatarConfig,
   useThreadAvatarState,
 } from '../../components/ThreadAvatar';
-import {chatSessionStore, modelStore} from '../../store';
+import {chatSessionStore, modelStore, uiStore} from '../../store';
 import {threadHubStore} from '../../store/ThreadHubStore';
 import {workspaceStore} from '../../store/WorkspaceStore';
 import {deepLinkStore} from '../../store/DeepLinkStore';
-import {useMuseActivity} from './useMuseActivity';
-import {formatTaskDueDate} from '../../services/workspace/taskDates';
+import {useThreadActivity} from './useThreadActivity';
+import {
+  formatTaskDeadline,
+  parseReminder,
+} from '../../services/workspace/parseReminder';
+import {DeviceDraftButton} from './DeviceDraftButton';
+import {RecentChats} from './RecentChats';
 import {ModelOrigin} from '../../utils/types';
 import {ROUTES} from '../../utils/navigationConstants';
 import {
   describeReadiness,
-  morningBrief,
-  recentConversations,
+  dailyBrief,
+  followUpTask,
   taskTiming,
 } from './homeState';
 
@@ -50,12 +55,97 @@ const HomeAvatar = observer(
   ({compact, hasAttention}: {compact: boolean; hasAttention: boolean}) => {
     const {aiState, audioAmplitude} = useThreadAvatarState();
     return (
-      <MuseDotsOrbitalStage
+      <AvatarStage
         avatarSize={compact ? 84 : 128}
         aiState={aiState}
         audioAmplitude={audioAmplitude}
         hasAttention={hasAttention}
       />
+    );
+  },
+);
+
+// Keep typing local so each keystroke doesn't sort activity or rebuild a brief.
+const HomeComposer = observer(
+  ({totalDots, onDots}: {totalDots: number; onDots: () => void}) => {
+    const navigation = useNavigation<any>();
+    const supr = useSuprTheme();
+    const [draft, setDraft] = useState('');
+    const reminder = draft.trim() ? parseReminder(draft) : null;
+    const openChat = () => {
+      if (chatSessionStore.isPreparing) {
+        return;
+      }
+      chatSessionStore.resetActiveSession();
+      if (draft.trim()) {
+        deepLinkStore.setPendingMessage(draft.trim() + '\n\n', 'prepend');
+        setDraft('');
+      }
+      navigation.navigate(ROUTES.CHAT);
+    };
+
+    return (
+      <SuprCard style={{gap: supr.spacing[2]}}>
+        <SuprInput
+          testID="home-draft"
+          value={draft}
+          onChangeText={setDraft}
+          multiline
+          accessibilityLabel="Chat draft"
+          placeholder="Ask a question or plan a reminder…"
+          inputStyle={styles.input}
+        />
+        {reminder?.title ? (
+          <WorkspaceLink
+            testID="review-reminder"
+            title="Review reminder"
+            icon="bell-outline"
+            description={formatTaskDeadline(
+              reminder.startsAt ?? reminder.dueAt,
+            )}
+            onPress={() =>
+              navigation.navigate(ROUTES.PROJECTS, {
+                createTask: true,
+                taskTitle: draft.trim(),
+              })
+            }
+          />
+        ) : null}
+        <View style={styles.actionsRow}>
+          <Pressable
+            testID="home-capture"
+            accessibilityLabel="Voice capture"
+            accessibilityRole="button"
+            onPress={() => navigation.navigate(ROUTES.CAPTURE)}
+            style={styles.iconButton}>
+            <Icon
+              name="microphone-outline"
+              size={23}
+              color={supr.colors.text}
+            />
+          </Pressable>
+          <DeviceDraftButton
+            draft={draft}
+            onUse={text =>
+              setDraft(current => (current ? current + '\n\n' + text : text))
+            }
+          />
+          <SuprButton
+            testID="home-connected-dots"
+            variant="ghost"
+            size="sm"
+            onPress={onDots}>
+            {totalDots ? 'Dots (' + totalDots + ')' : 'Dots'}
+          </SuprButton>
+          <View style={styles.spacer} />
+          <SuprButton
+            testID="home-new-chat"
+            disabled={chatSessionStore.isPreparing}
+            onPress={openChat}>
+            {draft.trim() ? 'Continue in chat' : 'New chat'}
+          </SuprButton>
+        </View>
+      </SuprCard>
     );
   },
 );
@@ -79,48 +169,19 @@ export const ThreadHomeScreen: React.FC = observer(() => {
   };
   const [dotNotice, setDotNotice] = useState<string | null>(null);
 
-  const [draft, setDraft] = useState('');
-  const [dismissed, setDismissed] = useState<string[]>([]);
-  const {meetings, tasks, error: activityError} = useMuseActivity();
+  const day = new Date().toDateString();
+  const dismissed =
+    uiStore.homeDismissals?.day === day ? uiStore.homeDismissals.keys : [];
+  const {meetings, tasks, error: activityError} = useThreadActivity(true);
   const status = describeReadiness({
     loading: modelStore.isContextLoading,
     ready: !!modelStore.engine,
     remote: modelStore.activeModel?.origin === ModelOrigin.REMOTE,
     name: modelStore.activeModel?.name,
   });
-  const recent = recentConversations(chatSessionStore.sessions);
   const isPreparing = chatSessionStore.isPreparing;
   const approvals = usePendingApprovals();
   const pendingApprovals = approvals.length;
-
-  const openChat = () => {
-    if (chatSessionStore.isPreparing) {
-      return;
-    }
-    chatSessionStore.resetActiveSession();
-    if (draft.trim()) {
-      deepLinkStore.setPendingMessage(draft.trim() + '\n\n', 'prepend');
-      setDraft('');
-    }
-    navigation.navigate(ROUTES.CHAT);
-  };
-
-  const openConversation = async (id: string) => {
-    if (chatSessionStore.isPreparing) {
-      return;
-    }
-    setError(null);
-    try {
-      await chatSessionStore.setActiveSession(id);
-      navigation.navigate(ROUTES.CHAT);
-    } catch (reason) {
-      setError(
-        reason instanceof Error
-          ? reason.message
-          : 'This conversation could not be opened. Try again.',
-      );
-    }
-  };
 
   const [saving, setSaving] = useState(false);
   const handleCaptureDot = async () => {
@@ -168,26 +229,31 @@ export const ThreadHomeScreen: React.FC = observer(() => {
   const visibleDots = matchingDots.slice(0, dotLimit);
   const totalDots = threadHubStore.dots.length;
 
-  const next = tasks.find(task => task.dueAt !== null);
+  const next = followUpTask(tasks, dismissed);
   const recording = meetings.find(
     m => !m.transcriptPath && (m.audioPaths.length || m.originalPath),
   );
   const timing = next?.dueAt != null ? taskTiming(next.dueAt) : null;
   const taskSuggestion = next
     ? {
-        key: 'task-' + next.id + '-' + next.dueAt,
+        key: next.key,
         icon: 'calendar-outline',
         title: next.title,
-        description:
-          timing + ' · ' + formatTaskDueDate(next.dueAt) + ' · Review task',
+        description: timing
+          ? timing + ' · ' + formatTaskDeadline(next.dueAt) + ' · Review task'
+          : next.status === 'doing'
+            ? 'Still in progress · Pick up where you left off'
+            : 'Still on your list · Pick a date or mark it done',
         onPress: () => navigation.navigate(ROUTES.PROJECTS, {taskId: next.id}),
       }
     : null;
   const brief = activityError
     ? null
-    : morningBrief(
-        threadHubStore.wakes?.find(w => w.id === 'wake_morning_brief'),
+    : dailyBrief(
+        threadHubStore.wakes ?? [],
         tasks,
+        workspaceStore.tasks ?? [],
+        uiStore.localBriefings,
       );
   const suggestion = [
     pendingApprovals
@@ -202,7 +268,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
     brief
       ? {
           ...brief,
-          icon: 'weather-sunset-up',
+          icon: brief.evening ? 'weather-sunset-down' : 'weather-sunset-up',
           onPress: () =>
             navigation.navigate(
               ROUTES.PROJECTS,
@@ -294,45 +360,10 @@ export const ThreadHomeScreen: React.FC = observer(() => {
           </Text>
         </Pressable>
       </View>
-      <SuprCard style={{gap: supr.spacing[2]}}>
-        <SuprInput
-          testID="home-draft"
-          value={draft}
-          onChangeText={setDraft}
-          multiline
-          accessibilityLabel="Chat draft"
-          placeholder="Ask a question or start an idea…"
-          inputStyle={styles.input}
-        />
-        <View style={styles.actionsRow}>
-          <Pressable
-            testID="home-capture"
-            accessibilityLabel="Voice capture"
-            accessibilityRole="button"
-            onPress={() => navigation.navigate(ROUTES.CAPTURE)}
-            style={styles.iconButton}>
-            <Icon
-              name="microphone-outline"
-              size={23}
-              color={supr.colors.text}
-            />
-          </Pressable>
-          <SuprButton
-            testID="home-connected-dots"
-            variant="ghost"
-            size="sm"
-            onPress={() => setDotsSheetVisible(true)}>
-            {totalDots ? 'Dots (' + totalDots + ')' : 'Dots'}
-          </SuprButton>
-          <View style={styles.spacer} />
-          <SuprButton
-            testID="home-new-chat"
-            disabled={isPreparing}
-            onPress={openChat}>
-            {draft.trim() ? 'Continue in chat' : 'New chat'}
-          </SuprButton>
-        </View>
-      </SuprCard>
+      <HomeComposer
+        totalDots={totalDots}
+        onDots={() => setDotsSheetVisible(true)}
+      />
       {suggestion ? (
         <View style={styles.row}>
           <View style={styles.spacer}>
@@ -348,9 +379,8 @@ export const ThreadHomeScreen: React.FC = observer(() => {
             testID="dismiss-suggestion"
             accessibilityRole="button"
             accessibilityLabel="Dismiss suggestion"
-            onPress={() =>
-              setDismissed(previous => [...previous, suggestion.key])
-            }
+            accessibilityHint="Hide until tomorrow"
+            onPress={() => uiStore.dismissHome(day, suggestion.key)}
             style={styles.iconButton}>
             <Icon name="close" size={18} color={supr.colors.textMuted} />
           </Pressable>
@@ -382,23 +412,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
         </Text>
       ) : null}
 
-      {recent.length ? (
-        <ThreadSection title="Continue">
-          {recent.map(session => (
-            <WorkspaceLink
-              key={session.id}
-              testID={'home-conversation-' + session.id}
-              title={session.title}
-              icon={session.pinned ? 'pin-outline' : 'chat-outline'}
-              disabled={isPreparing}
-              description={new Date(session.date).toLocaleDateString()}
-              onPress={() => {
-                void openConversation(session.id);
-              }}
-            />
-          ))}
-        </ThreadSection>
-      ) : null}
+      <RecentChats home onError={setError} />
       {/* Connected Dots Bottom Sheet */}
       <Sheet
         isVisible={dotsSheetVisible}

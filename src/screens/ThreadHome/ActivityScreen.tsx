@@ -7,29 +7,19 @@ import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {SuprButton, useSuprTheme} from '../../components/SuprSurface';
 import {PendingApproval} from '../../components/ThreadPresenceDock';
 import {WorkspaceLink} from '../../navigation/WorkspaceLink';
-import {chatSessionStore} from '../../store';
+import {RecentChats} from './RecentChats';
 
 import {ROUTES} from '../../utils/navigationConstants';
-import {formatTaskDueDate} from '../../services/workspace/taskDates';
-import {recentConversations, taskTiming} from './homeState';
-import {useMuseActivity} from './useMuseActivity';
+import {formatTaskDeadline} from '../../services/workspace/parseReminder';
+import {taskTiming} from './homeState';
+import {useThreadActivity} from './useThreadActivity';
 
 export const ActivityScreen = observer(() => {
   const navigation = useNavigation<any>();
   const {colors} = useSuprTheme();
-  const {meetings, tasks, error} = useMuseActivity();
+  const {meetings, tasks, error} = useThreadActivity();
   const [notice, setNotice] = useState('');
   const approvals = usePendingApprovals();
-  const recent = recentConversations(chatSessionStore.sessions, 5);
-  const resume = async (id: string) => {
-    if (chatSessionStore.isPreparing) return;
-    try {
-      await chatSessionStore.setActiveSession(id);
-      navigation.navigate(ROUTES.CHAT);
-    } catch {
-      setNotice('Could not open this conversation. Try History.');
-    }
-  };
   return (
     <ThreadPage
       title="Activity"
@@ -81,7 +71,7 @@ export const ActivityScreen = observer(() => {
                 task.dueAt !== null
                   ? taskTiming(task.dueAt) +
                     ' · ' +
-                    formatTaskDueDate(task.dueAt)
+                    formatTaskDeadline(task.dueAt)
                   : task.status === 'doing'
                     ? 'In progress'
                     : 'To do'
@@ -93,36 +83,7 @@ export const ActivityScreen = observer(() => {
           ))}
         </ThreadSection>
       ) : null}
-      <ThreadSection
-        title="Conversations"
-        trailing={
-          <SuprButton variant="ghost" onPress={() => navigation.openDrawer()}>
-            History
-          </SuprButton>
-        }>
-        {recent.length ? (
-          recent.map(session => (
-            <WorkspaceLink
-              key={session.id}
-              testID={'activity-chat-' + session.id}
-              title={session.title}
-              description={new Date(session.date).toLocaleDateString()}
-              icon="chat-outline"
-              disabled={chatSessionStore.isPreparing}
-              onPress={() => {
-                void resume(session.id);
-              }}
-            />
-          ))
-        ) : (
-          <WorkspaceLink
-            title="Start a conversation"
-            description="Ask a question or bring an idea."
-            icon="chat-outline"
-            onPress={() => navigation.navigate(ROUTES.THREAD)}
-          />
-        )}
-      </ThreadSection>
+      <RecentChats onError={setNotice} />
       <ThreadSection
         title="Captures"
         trailing={

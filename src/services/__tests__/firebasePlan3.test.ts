@@ -648,7 +648,7 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
     });
   });
 
-  describe('MCP DLC Plugin Packs & Muse / Dots / Tag Agent Competitor Engine', () => {
+  describe('MCP DLC Plugin Packs & Connected Dots', () => {
     it('syncs MCP entitlement and marks downloadable MCP DLC plugin packs installed', async () => {
       const store = new ThreadHubStore(createMemoryStorage());
       await store.load();
@@ -683,7 +683,7 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
         second.id,
       );
 
-      // Grouped onto the same Muse-style spatial canvas cluster
+      // Grouped onto the same  spatial canvas cluster
       const releaseCluster = store.canvasClusters.find(
         c => c.cluster === 'release',
       );
@@ -709,7 +709,7 @@ describe('Plan 3: Firebase Collaborative & Social AI Platform', () => {
       };
 
       const cap = await new CaptureDotEngine(deps).execute({
-        text: 'Sketch new torus-knot #design palette for Muse canvas',
+        text: 'Sketch new torus-knot #design palette for the canvas',
       });
       expect(cap.type).toBe('text');
       expect(cap.summary).toContain('#design');
