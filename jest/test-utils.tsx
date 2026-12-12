@@ -13,6 +13,7 @@ import {themeFixtures} from './fixtures/theme';
 import {user as userFixture} from './fixtures';
 
 import {MarkdownProvider} from '../src/components/MarkdownView';
+import {ModalContainmentProvider} from '../src/contexts/ModalContainmentContext';
 import {UserContext} from '../src/utils';
 import type {Theme} from '../src/utils/types';
 
@@ -54,9 +55,11 @@ const customRender = (
     // and provides the ambient TRenderEngineProvider/RenderHTMLConfigProvider
     // any component using RenderHTMLSource (e.g. MarkdownView) depends on.
     const withPaperProvider = (
-      <PaperProvider theme={theme}>
-        <MarkdownProvider>{withNavigationWrapper}</MarkdownProvider>
-      </PaperProvider>
+      <ModalContainmentProvider>
+        <PaperProvider theme={theme}>
+          <MarkdownProvider>{withNavigationWrapper}</MarkdownProvider>
+        </PaperProvider>
+      </ModalContainmentProvider>
     );
 
     const withSafeAreaWrapper = withSafeArea ? (

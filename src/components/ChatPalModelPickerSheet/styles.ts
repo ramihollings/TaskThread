@@ -29,6 +29,13 @@ export const createStyles = ({theme}: {theme: Theme}) =>
       paddingBottom: 18,
     },
     headingCopy: {flex: 1},
+    closeBtn: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
     title: {
       fontSize: 24,
       fontWeight: '600',

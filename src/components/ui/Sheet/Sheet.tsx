@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useRef} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef} from 'react';
 import {
   BottomSheetModal,
   BottomSheetView,
@@ -8,6 +8,11 @@ import {View} from 'react-native';
 import type {BottomSheetModalMethods} from '@gorhom/bottom-sheet/lib/typescript/types';
 
 import {useTheme} from '../../../hooks';
+import {
+  ModalSheetContainer,
+  useModalContainment,
+} from '../../../contexts/ModalContainmentContext';
+import {CustomBackdrop} from '../../Sheet/CustomBackdrop';
 import {Header} from '../Header';
 
 import type {CommonDSProps} from '../types';
@@ -67,14 +72,28 @@ const SheetBase: React.FC<SheetProps> = ({
     }
   }, [isVisible]);
 
+  const handleBackDismiss = useCallback(() => {
+    ref.current?.dismiss();
+    onDismiss?.();
+  }, [onDismiss]);
+
+  useModalContainment(Boolean(isVisible), handleBackDismiss);
+
   return (
     <BottomSheetModal
       ref={ref}
       snapPoints={resolvedSnapPoints}
       onDismiss={onDismiss}
+      backdropComponent={CustomBackdrop}
+      containerComponent={ModalSheetContainer}
+      accessible={false}
+      accessibilityViewIsModal={Boolean(isVisible)}
       backgroundStyle={{backgroundColor: theme.colors.surface}}
       handleIndicatorStyle={{backgroundColor: theme.colors.outlineVariant}}>
-      <BottomSheetView testID={testID} style={[styles.container, style]}>
+      <BottomSheetView
+        testID={testID}
+        accessibilityViewIsModal={Boolean(isVisible)}
+        style={[styles.container, style]}>
         {(title || subtitle || leading || trailing) && (
           <Header
             title={title}

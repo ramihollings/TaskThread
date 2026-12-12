@@ -13,6 +13,7 @@ import {Svg, Path, Rect, Line} from 'react-native-svg';
 
 import {Surface} from '../ui';
 import {useTheme} from '../../hooks';
+import {useModalContainment} from '../../contexts/ModalContainmentContext';
 import {L10nContext} from '../../utils';
 
 import {createStyles} from './styles';
@@ -90,6 +91,12 @@ export const UsageStats: React.FC<UsageStatsProps> = ({
   );
 
   const [menuPosition, setMenuPosition] = useState({x: 0, y: 0});
+
+  const handleDismissTooltip = useCallback(() => {
+    setShowTooltip(false);
+  }, []);
+
+  useModalContainment(showTooltip, handleDismissTooltip);
 
   const Tooltip = useCallback(
     () => (

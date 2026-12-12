@@ -4,11 +4,23 @@ import {
   BottomSheetTextInput,
   BottomSheetView,
 } from '@gorhom/bottom-sheet';
-import React, {forwardRef, useEffect, useMemo, useRef} from 'react';
+import React, {
+  forwardRef,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {BottomSheetModalMethods} from '@gorhom/bottom-sheet/lib/typescript/types';
 import {Dimensions, Text, TouchableOpacity, View} from 'react-native';
 import {CloseIcon} from '../../assets/icons';
+import {
+  ModalSheetContainer,
+  useModalContainment,
+} from '../../contexts/ModalContainmentContext';
+import {L10nContext} from '../../utils';
 import {useSuprTheme} from '../SuprSurface';
 import {styles} from './styles';
 import BottomSheetKeyboardAwareScrollView from './BottomSheetAwareScrollview';
@@ -59,6 +71,7 @@ export const Sheet = forwardRef(
     }, [ref, innerRef]);
 
     const supr = useSuprTheme();
+    const l10n = useContext(L10nContext);
 
     useEffect(() => {
       if (isVisible) {
@@ -68,10 +81,12 @@ export const Sheet = forwardRef(
       }
     }, [isVisible, activeRef]);
 
-    const onDismiss = () => {
+    const onDismiss = useCallback(() => {
       activeRef?.current?.close();
       onClose?.();
-    };
+    }, [activeRef, onClose]);
+
+    useModalContainment(Boolean(isVisible), onDismiss);
 
     const snapPoints = useMemo(() => {
       if (displayFullHeight) {
@@ -89,6 +104,7 @@ export const Sheet = forwardRef(
         enableDynamicSizing={!snapPoints}
         stackBehavior="push"
         backdropComponent={CustomBackdrop}
+        containerComponent={ModalSheetContainer}
         handleComponent={SheetHandle}
         keyboardBlurBehavior="restore"
         activeOffsetY={[-1, 1]}
@@ -105,6 +121,7 @@ export const Sheet = forwardRef(
         // Disable accessible to allow Appium/e2e tests to access child elements on iOS
         // See: https://github.com/gorhom/react-native-bottom-sheet/issues/1141
         accessible={false}
+        accessibilityViewIsModal={Boolean(isVisible)}
         {...props}>
         <View style={styles.header}>
           {title ? (
@@ -135,7 +152,7 @@ export const Sheet = forwardRef(
               onPress={onDismiss}
               hitSlop={10}
               testID="sheet-close-button"
-              accessibilityLabel="Close"
+              accessibilityLabel={l10n.common.close}
               accessibilityRole="button">
               <CloseIcon stroke={supr.colors.brand} />
             </TouchableOpacity>

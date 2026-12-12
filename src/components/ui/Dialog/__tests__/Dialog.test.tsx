@@ -1,7 +1,8 @@
 import React from 'react';
-import {Text} from 'react-native';
+import {BackHandler, Text} from 'react-native';
 
-import {render} from '../../../../../jest/test-utils';
+import {act, fireEvent, render} from '../../../../../jest/test-utils';
+import {l10n} from '../../../../locales';
 import {Dialog} from '../Dialog';
 
 describe('Dialog', () => {
@@ -22,5 +23,38 @@ describe('Dialog', () => {
       </Dialog>,
     );
     expect(queryByTestId('ui-dialog')).toBeNull();
+  });
+
+  it('sets accessibilityViewIsModal={true}, defaults scrim label to l10n.common.dismiss, and dismisses on hardware Back', () => {
+    const onDismiss = jest.fn();
+    let backHandler: (() => boolean | null | undefined) | undefined;
+    const spy = jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation((_event, handler) => {
+        backHandler = handler;
+        return {remove: jest.fn()};
+      });
+
+    const {getByLabelText, UNSAFE_root} = render(
+      <Dialog isVisible title="Confirm" onDismiss={onDismiss}>
+        <Text>body</Text>
+      </Dialog>,
+    );
+
+    const modalContainer = UNSAFE_root.find(
+      node => node.props.accessibilityViewIsModal === true,
+    );
+    expect(modalContainer).toBeTruthy();
+
+    const scrim = getByLabelText(l10n.en.common.dismiss);
+    expect(scrim.props.accessibilityRole).toBe('button');
+    fireEvent.press(scrim);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      expect(backHandler?.()).toBe(true);
+    });
+    expect(onDismiss).toHaveBeenCalledTimes(2);
+    spy.mockRestore();
   });
 });

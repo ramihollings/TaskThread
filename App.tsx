@@ -55,6 +55,10 @@ import {
   DownloadOverlay,
   HubRunSheetHost,
 } from './src/components';
+import {
+  ModalContainmentProvider,
+  ModalContainmentBackground,
+} from './src/contexts/ModalContainmentContext';
 import {MarkdownProvider} from './src/components/MarkdownView';
 import {AutomationBridge, BenchmarkRunnerScreen} from './src/__automation__';
 import {
@@ -205,278 +209,298 @@ const App = observer(() => {
       {__E2E__ ? <AutomationBridge /> : null}
       <SafeAreaProvider>
         <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
-          <PaperProvider theme={theme}>
-            <L10nContext.Provider value={currentL10n}>
-              <MarkdownProvider>
-                <NavigationContainer
-                  ref={navigationRef}
-                  theme={navigationTheme}
-                  onReady={() => {
-                    setNavigationReady(true);
-                    void recordStartupStage('navigation-ready');
-                  }}
-                  onStateChange={state => {
-                    // Breadcrumb the active screen so a crash leaves
-                    // behind where the user was (e.g. screen:Onboarding5).
-                    const route = getActiveRouteName(state);
-                    if (route) {
-                      void recordStartupStage(`screen:${route}`);
-                      firebaseNativeBridge.logScreenView(route);
-                    }
-                  }}>
-                  <DeepLinkHandler />
-                  <SandboxHost />
-                  <BrowserHost />
-                  <BottomSheetModalProvider>
-                    <SwitchPoint
-                      drawer={
-                        <Drawer.Navigator
-                          initialRouteName={ROUTES.THREAD}
-                          backBehavior="history"
-                          layout={({children, state, navigation}) => (
-                            <AppNavigationShell
-                              routeName={state.routes[state.index].name}
-                              onNavigate={route => navigation.navigate(route)}>
-                              {children}
-                            </AppNavigationShell>
-                          )}
-                          screenOptions={{
-                            headerTitle: '',
-                            headerLeft: () => <HeaderLeft />,
-                            drawerStyle: {
-                              width:
-                                screenWidth > 400 ? 320 : screenWidth * 0.8,
-                              backgroundColor: theme.colors.background,
-                            },
-                            headerStyle: {
-                              backgroundColor: theme.colors.background,
-                            },
-                            headerTintColor: theme.colors.onBackground,
-                            headerTitleStyle: styles.headerTitle,
-                          }}
-                          drawerContent={props => (
-                            <SidebarContent {...props} />
-                          )}>
-                          <Drawer.Screen
-                            name={ROUTES.THREAD}
-                            component={ThreadHomeScreen}
-                            options={{headerShown: false}}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.ACTIVITY}
-                            component={ActivityScreen}
-                            options={{headerShown: false}}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.CAPTURE}
-                            component={CaptureScreen}
-                            options={{headerShown: false}}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.WORKSPACE}
-                            component={WorkspaceHomeScreen}
-                            options={{headerShown: false}}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.LIBRARY}
-                            component={LibraryHomeScreen}
-                            options={{headerShown: false}}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.CHAT}
-                            component={gestureHandlerRootHOC(ChatScreen)}
-                            options={{
-                              headerShown: false,
-                            }}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.DOCUMENTS}
-                            component={gestureHandlerRootHOC(DocumentsScreen)}
-                            options={{
-                              title: 'Documents',
-                              drawerItemStyle: {display: 'none'},
-                            }}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.PROJECTS}
-                            component={gestureHandlerRootHOC(ProjectsRoute)}
-                            options={{
-                              title: 'Projects & tasks',
-                              drawerItemStyle: {display: 'none'},
-                            }}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.SKILLS}
-                            component={gestureHandlerRootHOC(SkillsScreen)}
-                            options={{
-                              title: 'Skills',
-                              drawerItemStyle: {display: 'none'},
-                            }}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.VOICE_CONVERSATION}
-                            component={gestureHandlerRootHOC(
-                              VoiceConversationScreen,
-                            )}
-                            options={{
-                              title: 'Talk to your Thread',
-                              drawerItemStyle: {display: 'none'},
-                            }}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.PALS}
-                            component={gestureHandlerRootHOC(PalsScreen)}
-                            options={{
-                              headerStyle: styles.headerWithoutDivider,
-                              title: currentL10n.screenTitles.pals,
-                            }}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.PATTERNS}
-                            component={gestureHandlerRootHOC(PatternsScreen)}
-                            options={{
-                              headerStyle: styles.headerWithoutDivider,
-                              title: currentL10n.screenTitles.patterns,
-                            }}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.MODELS}
-                            component={gestureHandlerRootHOC(ModelsScreen)}
-                            options={{
-                              headerStyle: styles.headerWithoutDivider,
-                              title: currentL10n.screenTitles.models,
-                            }}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.BENCHMARK}
-                            component={gestureHandlerRootHOC(BenchmarkScreen)}
-                            options={{
-                              headerStyle: styles.headerWithoutDivider,
-                              title: currentL10n.screenTitles.benchmark,
-                            }}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.SETTINGS}
-                            component={gestureHandlerRootHOC(SettingsScreen)}
-                            options={{
-                              headerStyle: styles.headerWithoutDivider,
-                              title: currentL10n.screenTitles.settings,
-                            }}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.APP_INFO}
-                            component={gestureHandlerRootHOC(AboutScreen)}
-                            options={{
-                              headerStyle: styles.headerWithoutDivider,
-                              title: currentL10n.screenTitles.appInfo,
-                            }}
-                          />
+          <ModalContainmentProvider>
+            <PaperProvider theme={theme}>
+              <L10nContext.Provider value={currentL10n}>
+                <MarkdownProvider>
+                  <NavigationContainer
+                    ref={navigationRef}
+                    theme={navigationTheme}
+                    onReady={() => {
+                      setNavigationReady(true);
+                      void recordStartupStage('navigation-ready');
+                    }}
+                    onStateChange={state => {
+                      // Breadcrumb the active screen so a crash leaves
+                      // behind where the user was (e.g. screen:Onboarding5).
+                      const route = getActiveRouteName(state);
+                      if (route) {
+                        void recordStartupStage(`screen:${route}`);
+                        firebaseNativeBridge.logScreenView(route);
+                      }
+                    }}>
+                    <DeepLinkHandler />
+                    <SandboxHost />
+                    <BrowserHost />
+                    <BottomSheetModalProvider>
+                      <ModalContainmentBackground style={styles.root}>
+                        <SwitchPoint
+                          drawer={
+                            <Drawer.Navigator
+                              initialRouteName={ROUTES.THREAD}
+                              backBehavior="history"
+                              layout={({children, state, navigation}) => (
+                                <AppNavigationShell
+                                  routeName={state.routes[state.index].name}
+                                  onNavigate={route =>
+                                    navigation.navigate(route)
+                                  }>
+                                  {children}
+                                </AppNavigationShell>
+                              )}
+                              screenOptions={{
+                                headerTitle: '',
+                                headerLeft: () => <HeaderLeft />,
+                                drawerStyle: {
+                                  width:
+                                    screenWidth > 400 ? 320 : screenWidth * 0.8,
+                                  backgroundColor: theme.colors.background,
+                                },
+                                headerStyle: {
+                                  backgroundColor: theme.colors.background,
+                                },
+                                headerTintColor: theme.colors.onBackground,
+                                headerTitleStyle: styles.headerTitle,
+                              }}
+                              drawerContent={props => (
+                                <SidebarContent {...props} />
+                              )}>
+                              <Drawer.Screen
+                                name={ROUTES.THREAD}
+                                component={ThreadHomeScreen}
+                                options={{headerShown: false}}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.ACTIVITY}
+                                component={ActivityScreen}
+                                options={{headerShown: false}}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.CAPTURE}
+                                component={CaptureScreen}
+                                options={{headerShown: false}}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.WORKSPACE}
+                                component={WorkspaceHomeScreen}
+                                options={{headerShown: false}}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.LIBRARY}
+                                component={LibraryHomeScreen}
+                                options={{headerShown: false}}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.CHAT}
+                                component={gestureHandlerRootHOC(ChatScreen)}
+                                options={{
+                                  headerShown: false,
+                                }}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.DOCUMENTS}
+                                component={gestureHandlerRootHOC(
+                                  DocumentsScreen,
+                                )}
+                                options={{
+                                  title: 'Documents',
+                                  drawerItemStyle: {display: 'none'},
+                                }}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.PROJECTS}
+                                component={gestureHandlerRootHOC(ProjectsRoute)}
+                                options={{
+                                  title: 'Projects & tasks',
+                                  drawerItemStyle: {display: 'none'},
+                                }}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.SKILLS}
+                                component={gestureHandlerRootHOC(SkillsScreen)}
+                                options={{
+                                  title: 'Skills',
+                                  drawerItemStyle: {display: 'none'},
+                                }}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.VOICE_CONVERSATION}
+                                component={gestureHandlerRootHOC(
+                                  VoiceConversationScreen,
+                                )}
+                                options={{
+                                  title: 'Talk to your Thread',
+                                  drawerItemStyle: {display: 'none'},
+                                }}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.PALS}
+                                component={gestureHandlerRootHOC(PalsScreen)}
+                                options={{
+                                  headerStyle: styles.headerWithoutDivider,
+                                  title: currentL10n.screenTitles.pals,
+                                }}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.PATTERNS}
+                                component={gestureHandlerRootHOC(
+                                  PatternsScreen,
+                                )}
+                                options={{
+                                  headerStyle: styles.headerWithoutDivider,
+                                  title: currentL10n.screenTitles.patterns,
+                                }}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.MODELS}
+                                component={gestureHandlerRootHOC(ModelsScreen)}
+                                options={{
+                                  headerStyle: styles.headerWithoutDivider,
+                                  title: currentL10n.screenTitles.models,
+                                }}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.BENCHMARK}
+                                component={gestureHandlerRootHOC(
+                                  BenchmarkScreen,
+                                )}
+                                options={{
+                                  headerStyle: styles.headerWithoutDivider,
+                                  title: currentL10n.screenTitles.benchmark,
+                                }}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.SETTINGS}
+                                component={gestureHandlerRootHOC(
+                                  SettingsScreen,
+                                )}
+                                options={{
+                                  headerStyle: styles.headerWithoutDivider,
+                                  title: currentL10n.screenTitles.settings,
+                                }}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.APP_INFO}
+                                component={gestureHandlerRootHOC(AboutScreen)}
+                                options={{
+                                  headerStyle: styles.headerWithoutDivider,
+                                  title: currentL10n.screenTitles.appInfo,
+                                }}
+                              />
 
-                          <Drawer.Screen
-                            name={ROUTES.MEMORIES}
-                            component={gestureHandlerRootHOC(MemoriesScreen)}
-                            options={{
-                              headerStyle: styles.headerWithoutDivider,
-                              title: currentL10n.screenTitles.memories,
-                            }}
-                          />
-                          {/* Task Thread Routines (Lane A, prod-safe deterministic automation) */}
-                          <Drawer.Screen
-                            name={ROUTES.ROUTINES}
-                            component={gestureHandlerRootHOC(RoutinesScreen)}
-                            options={{
-                              headerStyle: styles.headerWithoutDivider,
-                              title: 'Routines',
-                            }}
-                          />
-                          {/* Task Thread Spaces (pinned generated screens) */}
-                          <Drawer.Screen
-                            name={ROUTES.SPACES}
-                            component={gestureHandlerRootHOC(SpacesScreen)}
-                            options={{
-                              headerStyle: styles.headerWithoutDivider,
-                              title: 'Spaces',
-                            }}
-                          />
-                          {/* Knowledge base (Help screen). Hidden from
+                              <Drawer.Screen
+                                name={ROUTES.MEMORIES}
+                                component={gestureHandlerRootHOC(
+                                  MemoriesScreen,
+                                )}
+                                options={{
+                                  headerStyle: styles.headerWithoutDivider,
+                                  title: currentL10n.screenTitles.memories,
+                                }}
+                              />
+                              {/* Task Thread Routines (Lane A, prod-safe deterministic automation) */}
+                              <Drawer.Screen
+                                name={ROUTES.ROUTINES}
+                                component={gestureHandlerRootHOC(
+                                  RoutinesScreen,
+                                )}
+                                options={{
+                                  headerStyle: styles.headerWithoutDivider,
+                                  title: 'Routines',
+                                }}
+                              />
+                              {/* Task Thread Spaces (pinned generated screens) */}
+                              <Drawer.Screen
+                                name={ROUTES.SPACES}
+                                component={gestureHandlerRootHOC(SpacesScreen)}
+                                options={{
+                                  headerStyle: styles.headerWithoutDivider,
+                                  title: 'Spaces',
+                                }}
+                              />
+                              {/* Knowledge base (Help screen). Hidden from
                               the drawer; reached from Settings and from the
                               tutorial via {articleId} route param. */}
-                          <Drawer.Screen
-                            name={ROUTES.KNOWLEDGE_BASE}
-                            component={gestureHandlerRootHOC(
-                              KnowledgeBaseScreen,
-                            )}
-                            options={{
-                              headerStyle: styles.headerWithoutDivider,
-                              title: 'Help & knowledge base',
-                              drawerItemStyle: {display: 'none'},
-                            }}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.ROUTINE_EDIT}
-                            component={gestureHandlerRootHOC(RoutineEditScreen)}
-                            options={{
-                              headerStyle: styles.headerWithoutDivider,
-                              title: 'Edit Routine',
-                              drawerItemStyle: {display: 'none'},
-                            }}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.RECORD_ROUTINE}
-                            component={gestureHandlerRootHOC(
-                              RecordRoutineScreen,
-                            )}
-                            options={{
-                              headerStyle: styles.headerWithoutDivider,
-                              title: 'Record Routine',
-                              drawerItemStyle: {display: 'none'},
-                            }}
-                          />
-                          <Drawer.Screen
-                            name={ROUTES.AUTOMATION_DISCLOSURE}
-                            component={gestureHandlerRootHOC(
-                              AutomationDisclosureScreen,
-                            )}
-                            options={{
-                              headerStyle: styles.headerWithoutDivider,
-                              title: 'Automation Access',
-                              drawerItemStyle: {display: 'none'},
-                            }}
-                          />
+                              <Drawer.Screen
+                                name={ROUTES.KNOWLEDGE_BASE}
+                                component={gestureHandlerRootHOC(
+                                  KnowledgeBaseScreen,
+                                )}
+                                options={{
+                                  headerStyle: styles.headerWithoutDivider,
+                                  title: 'Help & knowledge base',
+                                  drawerItemStyle: {display: 'none'},
+                                }}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.ROUTINE_EDIT}
+                                component={gestureHandlerRootHOC(
+                                  RoutineEditScreen,
+                                )}
+                                options={{
+                                  headerStyle: styles.headerWithoutDivider,
+                                  title: 'Edit Routine',
+                                  drawerItemStyle: {display: 'none'},
+                                }}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.RECORD_ROUTINE}
+                                component={gestureHandlerRootHOC(
+                                  RecordRoutineScreen,
+                                )}
+                                options={{
+                                  headerStyle: styles.headerWithoutDivider,
+                                  title: 'Record Routine',
+                                  drawerItemStyle: {display: 'none'},
+                                }}
+                              />
+                              <Drawer.Screen
+                                name={ROUTES.AUTOMATION_DISCLOSURE}
+                                component={gestureHandlerRootHOC(
+                                  AutomationDisclosureScreen,
+                                )}
+                                options={{
+                                  headerStyle: styles.headerWithoutDivider,
+                                  title: 'Automation Access',
+                                  drawerItemStyle: {display: 'none'},
+                                }}
+                              />
 
-                          {/*
+                              {/*
                       Lane B autonomous phone agent — SIDELOAD ONLY.
                       Gated behind __PHONE_AGENT__ (babel transform-define, true
                       only for the sideload flavor) so it is DCE'd from the Play
                       build. Play policy prohibits autonomous accessibility
                       agents in Play-distributed apps.
                     */}
-                          {__PHONE_AGENT__ && (
-                            <Drawer.Screen
-                              name={ROUTES.PHONE_AGENT}
-                              component={gestureHandlerRootHOC(
-                                PhoneAgentScreen,
+                              {__PHONE_AGENT__ && (
+                                <Drawer.Screen
+                                  name={ROUTES.PHONE_AGENT}
+                                  component={gestureHandlerRootHOC(
+                                    PhoneAgentScreen,
+                                  )}
+                                  options={{
+                                    headerStyle: styles.headerWithoutDivider,
+                                    title: 'Phone Agent',
+                                  }}
+                                />
                               )}
-                              options={{
-                                headerStyle: styles.headerWithoutDivider,
-                                title: 'Phone Agent',
-                              }}
-                            />
-                          )}
 
-                          {/* Only show Dev Tools screen in debug mode */}
-                          {isDebugMode && (
-                            <Drawer.Screen
-                              name={ROUTES.DEV_TOOLS}
-                              component={gestureHandlerRootHOC(DevToolsScreen)}
-                              options={{
-                                headerStyle: styles.headerWithoutDivider,
-                                title: 'Dev Tools',
-                              }}
-                            />
-                          )}
+                              {/* Only show Dev Tools screen in debug mode */}
+                              {isDebugMode && (
+                                <Drawer.Screen
+                                  name={ROUTES.DEV_TOOLS}
+                                  component={gestureHandlerRootHOC(
+                                    DevToolsScreen,
+                                  )}
+                                  options={{
+                                    headerStyle: styles.headerWithoutDivider,
+                                    title: 'Dev Tools',
+                                  }}
+                                />
+                              )}
 
-                          {/*
+                              {/*
                       E2E-only deep-link-driven benchmark matrix runner.
                       Hidden from the drawer sidebar via
                       drawerItemStyle:{display:'none'}; reachable only by
@@ -484,44 +508,46 @@ const App = observer(() => {
                       flavor build (see useDeepLinking cold-launch effect
                       and android/app/src/e2e/AndroidManifest.xml).
                     */}
-                          {__E2E__ && (
-                            <Drawer.Screen
-                              name={ROUTES.BENCHMARK_RUNNER}
-                              component={gestureHandlerRootHOC(
-                                BenchmarkRunnerScreen,
+                              {__E2E__ && (
+                                <Drawer.Screen
+                                  name={ROUTES.BENCHMARK_RUNNER}
+                                  component={gestureHandlerRootHOC(
+                                    BenchmarkRunnerScreen,
+                                  )}
+                                  options={{
+                                    headerStyle: styles.headerWithoutDivider,
+                                    title: 'Benchmark Runner',
+                                    drawerItemStyle: {display: 'none'},
+                                  }}
+                                />
                               )}
-                              options={{
-                                headerStyle: styles.headerWithoutDivider,
-                                title: 'Benchmark Runner',
-                                drawerItemStyle: {display: 'none'},
-                              }}
-                            />
-                          )}
-                        </Drawer.Navigator>
-                      }
-                    />
-                    <TTSSetupSheet />
-                    {!uiStore.hasCompletedOnboarding ? (
-                      <DownloadOverlay floating />
-                    ) : null}
-                    <HubRunSheetHost />
-                    {navigationReady && uiStore.hasCompletedOnboarding ? (
-                      <ShareIntakeReview
-                        navigate={(route, params) => {
-                          if (!navigationRef.isReady()) {
-                            throw new Error(
-                              'Navigation is not ready. Try again.',
-                            );
+                            </Drawer.Navigator>
                           }
-                          navigationRef.navigate(route, params);
-                        }}
-                      />
-                    ) : null}
-                  </BottomSheetModalProvider>
-                </NavigationContainer>
-              </MarkdownProvider>
-            </L10nContext.Provider>
-          </PaperProvider>
+                        />
+                      </ModalContainmentBackground>
+                      <TTSSetupSheet />
+                      {!uiStore.hasCompletedOnboarding ? (
+                        <DownloadOverlay floating />
+                      ) : null}
+                      <HubRunSheetHost />
+                      {navigationReady && uiStore.hasCompletedOnboarding ? (
+                        <ShareIntakeReview
+                          navigate={(route, params) => {
+                            if (!navigationRef.isReady()) {
+                              throw new Error(
+                                'Navigation is not ready. Try again.',
+                              );
+                            }
+                            navigationRef.navigate(route, params);
+                          }}
+                        />
+                      ) : null}
+                    </BottomSheetModalProvider>
+                  </NavigationContainer>
+                </MarkdownProvider>
+              </L10nContext.Provider>
+            </PaperProvider>
+          </ModalContainmentProvider>
         </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

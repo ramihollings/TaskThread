@@ -68,7 +68,9 @@ describe('Routines workspace', () => {
     const screen = render();
     await waitFor(() => expect(screen.getByText('Open calendar')).toBeTruthy());
     fireEvent.press(screen.getByLabelText('Create routine'));
+    fireEvent.press(screen.getByTestId('sheet-close-button'));
     fireEvent.press(screen.getByText('Run'));
+    fireEvent.press(screen.getByTestId('sheet-close-button'));
     expect(mockNavigate).not.toHaveBeenCalled();
     expect(automationBridge.isServiceEnabled).not.toHaveBeenCalled();
     expect(
