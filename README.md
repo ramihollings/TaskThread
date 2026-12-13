@@ -23,7 +23,9 @@ Use a test device. From the unzipped artifact directory run `sha256sum -c SHA256
 
 ### 1. Start on Home
 
-Tap **Choose how to chat** beneath the avatar. Download and load a compatible GGUF model, or set up a provider in **+ → Settings → Connected accounts** and select a model. You can save thoughts and manage tasks without loading a model.
+Tap **Choose how to chat** beneath the avatar. Use an installed model, download a recommended model, or open **Grok · xAI** to connect your API key and choose **Use … for chat**. Tap **Add other models** to import a file or connect another server. The app remembers your choice for new chats. Turn on **Auto** in the chat picker if you want automatic routing.
+
+If a local reply starts repeating symbols, tap **Reload using CPU** in chat and resend the question. Tap **Stats** under a reply for performance details. You can save thoughts and manage tasks without loading a model.
 
 Try typing *“Help me turn my notes into a plan for the community garden.”* Tap **Continue in chat**, review the draft, then send it. Use the history icon on Home to find, pin, rename or export conversations.
 

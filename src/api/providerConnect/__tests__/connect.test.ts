@@ -32,6 +32,19 @@ describe('guided API-key connect', () => {
     });
   });
 
+  it('removes a new provider if secure storage fails', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(modelsResponse(['grok-4'])) as any;
+    (Keychain.setGenericPassword as jest.Mock).mockRejectedValueOnce(
+      new Error('locked'),
+    );
+    const preset = getApiKeyPreset('xai')!;
+    const result = await connectApiKeyProvider(preset, 'test');
+    expect(result.ok).toBe(false);
+    expect(findProviderServer(preset)).toBeUndefined();
+  });
+
   it('validates, creates the server, stores the key and discovers models', async () => {
     global.fetch = jest
       .fn()

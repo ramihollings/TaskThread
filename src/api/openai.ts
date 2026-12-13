@@ -885,6 +885,22 @@ export async function streamChatCompletion(
         settled = true;
         cleanup();
 
+        if (xai) {
+          const guidance: Record<number, string> = {
+            401: 'Reconnect xAI with a valid API key in Models.',
+            402: 'Check your xAI API credits and billing.',
+            403: 'Check your xAI team permissions, billing and model access.',
+            404: 'This Grok model is unavailable. Refresh the model list in Models.',
+            429: 'Check your xAI usage limits and retry in a moment.',
+          };
+          if (guidance[xhr.status]) {
+            reject(
+              new Error('xAI (' + xhr.status + ') · ' + guidance[xhr.status]),
+            );
+            xhr.abort();
+            return;
+          }
+        }
         let errorMessage = `Server error: ${xhr.status}`;
         try {
           const errorBody = JSON.parse(xhr.responseText);
@@ -1080,16 +1096,19 @@ export async function streamChatCompletion(
       messages: encodedMessages,
       stream: true,
     };
-    if (params.temperature != null) {
+    const xai = /^https:\/\/api\.x\.ai(?:\/|$)/i.test(serverUrl);
+    // Grok reasoning models reject inherited local stop sequences and sampling options.
+    if (!xai && params.temperature != null) {
       requestBody.temperature = params.temperature;
     }
-    if (params.top_p != null) {
+    if (!xai && params.top_p != null) {
       requestBody.top_p = params.top_p;
     }
-    if (params.max_tokens != null) {
-      requestBody.max_completion_tokens = params.max_tokens;
+    if (params.max_tokens != null && (!xai || params.max_tokens > 0)) {
+      requestBody[xai ? 'max_tokens' : 'max_completion_tokens'] =
+        params.max_tokens;
     }
-    if (params.stop && params.stop.length > 0) {
+    if (!xai && params.stop && params.stop.length > 0) {
       requestBody.stop = params.stop;
     }
     // Only attach when the caller actually supplied them — empty arrays
@@ -1097,7 +1116,7 @@ export async function streamChatCompletion(
     if (params.tools && params.tools.length > 0) {
       requestBody.tools = params.tools;
     }
-    if (params.tool_choice !== undefined) {
+    if (params.tool_choice !== undefined && (!xai || requestBody.tools)) {
       requestBody.tool_choice = params.tool_choice;
     }
     if (params.response_format) {

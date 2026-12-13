@@ -862,6 +862,35 @@ describe('streamChatCompletion', () => {
     );
   });
 
+  it('keeps local generation options out of xAI chat', async () => {
+    const pending = streamChatCompletion(
+      {
+        messages: [{role: 'user', content: 'Hello'}],
+        model: 'grok-4',
+        temperature: 0.1,
+        top_p: 0.8,
+        stop: ['</s>'],
+        max_tokens: 200,
+      },
+      'https://api.x.ai',
+      'fake',
+    );
+    const xhr = MockXHR.instances[0];
+    expect(xhr.url).toBe('https://api.x.ai/v1/chat/completions');
+    expect(JSON.parse(xhr.requestBody)).toEqual({
+      messages: [{role: 'user', content: 'Hello'}],
+      model: 'grok-4',
+      stream: true,
+      max_tokens: 200,
+    });
+    xhr.simulateHeaders(200);
+    xhr.simulateProgress(
+      'data: {"choices":[{"delta":{"content":"Hi"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',
+    );
+    xhr.simulateLoad();
+    expect((await pending).content).toBe('Hi');
+  });
+
   it('sends correct request headers and body', async () => {
     const resultPromise = streamChatCompletion(
       {
@@ -1393,6 +1422,19 @@ describe('streamChatCompletion', () => {
     expect(onToken).toHaveBeenCalledTimes(2);
     expect(onToken).toHaveBeenCalledWith(
       expect.objectContaining({reasoning_content: 'let me think...'}),
+    );
+  });
+
+  it('explains xAI access failures without exposing provider response text', async () => {
+    const pending = streamChatCompletion(
+      {messages: [{role: 'user', content: 'Hi'}], model: 'grok-4'},
+      'https://api.x.ai',
+    );
+    MockXHR.instances[0].simulateErrorResponse(403, {
+      error: {message: 'private'},
+    });
+    await expect(pending).rejects.toThrow(
+      /^xAI \(403\) · Check your xAI team permissions, billing and model access\.$/,
     );
   });
 

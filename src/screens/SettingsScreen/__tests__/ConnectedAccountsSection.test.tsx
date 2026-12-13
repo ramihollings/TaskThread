@@ -5,7 +5,7 @@ import {render, fireEvent, waitFor} from '../../../../jest/test-utils';
 import {ConnectedAccountsSection} from '../ConnectedAccountsSection';
 import {getApiKeyPreset} from '../../../api/providerConnect/presets';
 import {findProviderServer} from '../../../api/providerConnect/connect';
-import {serverStore} from '../../../store';
+import {serverStore} from '../../../store/ServerStore';
 import {runInAction} from 'mobx';
 
 function modelsResponse(modelIds: string[]) {
@@ -62,6 +62,20 @@ describe('ConnectedAccountsSection', () => {
         "Use an API key — subscription sign-in isn't allowed in other apps.",
       ),
     ).toHaveLength(2);
+  });
+
+  it('offers a chat model directly after xAI discovery and excludes media models', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(
+        modelsResponse(['grok-imagine-image', 'grok-4-fast']),
+      ) as any;
+    const {getByTestId, getByText} = render(<ConnectedAccountsSection />);
+    fireEvent.changeText(getByTestId('provider-key-xai'), 'example');
+    fireEvent.press(getByTestId('provider-connect-xai'));
+    await waitFor(() =>
+      expect(getByText('Use grok-4-fast for chat')).toBeTruthy(),
+    );
   });
 
   it('connects OpenAI with a pasted key and shows the model count', async () => {

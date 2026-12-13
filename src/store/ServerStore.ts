@@ -207,13 +207,14 @@ class ServerStore {
   }
 
   // API key management (Keychain)
-  async setApiKey(serverId: string, apiKey: string): Promise<void> {
+  async setApiKey(serverId: string, apiKey: string): Promise<boolean> {
     try {
-      await Keychain.setGenericPassword('apiKey', apiKey, {
+      const stored = await Keychain.setGenericPassword('apiKey', apiKey, {
         service: `${KEYCHAIN_SERVICE_PREFIX}${serverId}`,
       });
-    } catch (error) {
-      console.error('Failed to save API key:', error);
+      return stored !== false;
+    } catch {
+      return false;
     }
   }
 

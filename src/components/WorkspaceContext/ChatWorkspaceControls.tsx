@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {Modal, ScrollView, StyleSheet, View} from 'react-native';
+import {Alert, Modal, ScrollView, StyleSheet, View} from 'react-native';
 import {Button, Text} from 'react-native-paper';
 import {observer} from 'mobx-react';
 import {useNavigation} from '@react-navigation/native';
@@ -9,7 +9,7 @@ import {workspaceStore} from '../../store/WorkspaceStore';
 import {skillStore} from '../../store/SkillStore';
 import {privacyStore} from '../../store/PrivacyStore';
 import {documentStore} from '../../store/DocumentStore';
-import {chatSessionStore} from '../../store';
+import {chatSessionStore, modelStore} from '../../store';
 import {deepLinkStore} from '../../store/DeepLinkStore';
 import {chatContextDraft} from '../../services/workspace/chatContext';
 import {ROUTES} from '../../utils/navigationConstants';
@@ -66,6 +66,27 @@ export const ChatWorkspaceControls = observer(() => {
   };
   return (
     <>
+      {modelStore.activeModel &&
+        modelStore.cpuRecoveryId === modelStore.activeModel.id && (
+          <Button
+            mode="contained-tonal"
+            disabled={busy || modelStore.isContextLoading}
+            onPress={async () => {
+              const current = modelStore.activeModel;
+              if (!current) return;
+              try {
+                await modelStore.manualReleaseContext();
+                await modelStore.chooseForChat(current);
+              } catch {
+                Alert.alert(
+                  'Could not reload',
+                  'Choose another model or try again.',
+                );
+              }
+            }}>
+            Reload using CPU
+          </Button>
+        )}
       <View style={styles.row}>
         <Button
           compact

@@ -710,12 +710,13 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
           modelStore.manualReleaseContext();
         } else {
           try {
-            await modelStore.selectModel(model);
+            await modelStore.chooseForChat(model);
             if (uiStore.autoNavigatetoChat) {
               navigation.navigate('Chat');
             }
           } catch (e) {
-            console.log(`Error: ${e}`);
+            if (!modelStore.modelLoadError)
+              Alert.alert('Could not switch models', (e as Error).message);
           }
         }
       };

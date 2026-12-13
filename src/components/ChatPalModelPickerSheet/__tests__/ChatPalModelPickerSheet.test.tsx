@@ -34,7 +34,7 @@ jest.mock('../../../store', () => ({
     activeModelId: 'model1',
     remoteModels: [],
     initContext: jest.fn(),
-    selectModel: jest.fn(),
+    chooseForChat: jest.fn(),
     hasRequiredProjectionModel: jest.fn().mockReturnValue(true),
     getProjectionModelStatus: jest.fn().mockReturnValue({
       isAvailable: true,
@@ -294,7 +294,7 @@ describe('ChatPalModelPickerSheet', () => {
     await waitFor(() => {
       expect(defaultProps.onModelSelect).toHaveBeenCalledWith('model1');
       expect(defaultProps.onClose).toHaveBeenCalled();
-      expect(modelStore.selectModel).toHaveBeenCalled();
+      expect(modelStore.chooseForChat).toHaveBeenCalled();
     });
   });
 

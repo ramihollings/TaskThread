@@ -21,8 +21,10 @@ export function findProviderServer(
 ): ServerConfig | undefined {
   return serverStore.servers.find(
     s =>
-      s.name === preset.name &&
-      (preset.id === 'custom' || s.url === preset.serverUrl),
+      (preset.id === 'xai' &&
+        /^https:\/\/api\.x\.ai(?:\/v1)?\/?$/i.test(s.url)) ||
+      (s.name === preset.name &&
+        (preset.id === 'custom' || s.url === preset.serverUrl)),
   );
 }
 
@@ -80,7 +82,14 @@ export async function connectApiKeyProvider(
       serverType: preset.serverType,
     });
   }
-  await serverStore.setApiKey(serverId, trimmedKey);
+  if (!(await serverStore.setApiKey(serverId, trimmedKey))) {
+    if (!existing) serverStore.removeServer(serverId);
+    return {
+      ok: false,
+      modelCount: 0,
+      error: 'Could not save your key securely. Unlock the device and retry.',
+    };
+  }
 
   // Existing discovery path: fills serverModels, which the model
   // picker reads. Its model count is the freshest "models available".

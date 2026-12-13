@@ -9,6 +9,7 @@ import {
 } from '../utils/completionTypes';
 
 export interface LocalCompletionLifecycle {
+  onRepetition?(): void;
   register(promise: Promise<unknown>): void;
   clear(promise: Promise<unknown>): void;
 }
@@ -39,10 +40,20 @@ export class LocalCompletionEngine implements CompletionEngine {
         'The model was unloaded. Load a model before continuing.',
       );
     }
+    let tail = '';
+    let looping = false;
+    const repeated = (text: string) => /([@!?$%^&*#~|])\1{31,}/.test(text);
     const completion = this.context.completion(
       params,
       callback
         ? data => {
+            if (looping) return;
+            tail = (tail + (data.token ?? '')).slice(-64);
+            if (repeated(tail) || repeated((data.content ?? '').slice(-64))) {
+              looping = true;
+              void this.stopCompletion().catch(() => undefined);
+              return;
+            }
             callback({
               token: data.token,
               content: data.content,
@@ -56,7 +67,21 @@ export class LocalCompletionEngine implements CompletionEngine {
     this.lifecycle?.register(completion);
     let result;
     try {
-      result = await completion;
+      try {
+        result = await completion;
+      } catch (error) {
+        if (!looping) throw error;
+      }
+      if (looping || repeated(result?.content ?? result?.text ?? '')) {
+        this.lifecycle?.onRepetition?.();
+        throw Object.assign(
+          new Error(
+            'The model repeated symbols. Tap Reload using CPU and resend your question.',
+          ),
+          {name: 'RepetitiveOutputError'},
+        );
+      }
+      if (!result) throw new Error('No local response');
     } finally {
       this.lifecycle?.clear(completion);
     }

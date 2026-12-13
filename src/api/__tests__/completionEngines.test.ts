@@ -22,6 +22,29 @@ describe('LocalCompletionEngine', () => {
     engine = new LocalCompletionEngine(mockContext);
   });
 
+  it('stops a runaway symbol stream once and reports recovery', async () => {
+    const recovery = jest.fn();
+    const guarded = new LocalCompletionEngine(mockContext, {
+      register: jest.fn(),
+      clear: jest.fn(),
+      onRepetition: recovery,
+    });
+    (mockContext.completion as jest.Mock).mockImplementationOnce(
+      async (_, emit) => {
+        for (let i = 1; i <= 80; i++)
+          emit({token: '@', content: '@'.repeat(i)});
+        return {text: '@'.repeat(80)};
+      },
+    );
+    const stream = jest.fn();
+    await expect(guarded.completion({} as any, stream)).rejects.toThrow(
+      'Reload using CPU',
+    );
+    expect(mockContext.stopCompletion).toHaveBeenCalledTimes(1);
+    expect(recovery).toHaveBeenCalledTimes(1);
+    expect(stream.mock.calls.length).toBeLessThan(32);
+  });
+
   it('delegates completion call to LlamaContext', async () => {
     const mockResult = {
       text: 'Hello world',

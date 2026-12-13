@@ -67,7 +67,7 @@ class MockServerStore {
     this.addServer = jest.fn().mockReturnValue('mock-server-id');
     this.updateServer = jest.fn();
     this.removeServer = jest.fn();
-    this.setApiKey = jest.fn().mockResolvedValue(undefined);
+    this.setApiKey = jest.fn().mockResolvedValue(true);
     this.getApiKey = jest.fn().mockResolvedValue(undefined);
     this.removeApiKey = jest.fn().mockResolvedValue(undefined);
     this.fetchModelsForServer = jest.fn().mockResolvedValue(undefined);

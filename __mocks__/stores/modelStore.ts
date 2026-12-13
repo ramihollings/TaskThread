@@ -53,6 +53,7 @@ class MockModelStore {
   setNGPULayers: jest.Mock;
   resetModels: jest.Mock;
   initContext: jest.Mock;
+  chooseForChat = (model: Model) => this.selectModel(model);
   selectModel: jest.Mock;
   setRemoteModel: jest.Mock;
   lastUsedModelId: any;

@@ -57,6 +57,7 @@ import {t} from '../../locales';
 import {getModelMemoryRequirement} from '../../utils/memoryEstimator';
 import {CONTEXT_LADDER} from '../../utils/bannerVariantResolver';
 
+import {isContentNetworkAllowed} from '../../services/privacy/contentPolicy';
 import {chatSessionStore, modelStore} from '../../store';
 
 import {MessageType, User} from '../../utils/types';
@@ -400,6 +401,10 @@ export const ChatView = observer(
     }, [initialInputText, initialInputMode, onInitialTextConsumed]);
 
     const recoveryReady = modelStore.recoveryReady;
+    const preferredId = modelStore.preferredChatModelId;
+    const preferred = preferredId
+      ? modelStore.availableModels.find(m => m.id === preferredId)
+      : undefined;
     // ============ ACTIVE PAL MODEL INITIALIZATION ============
     // Initialize model context when active pal changes.
     // Gate: while the e2e benchmark runner owns the native context lifecycle,
@@ -407,6 +412,17 @@ export const ChatView = observer(
     // devices/n_gpu_layers via initContext's "already loaded → skip" path.
     React.useEffect(() => {
       if (modelStore.benchmarkActive || recoveryReady === false) {
+        return;
+      }
+      if (
+        !modelStore.engine &&
+        !modelStore.isContextLoading &&
+        preferred &&
+        modelStore.interruptedModelId !== preferred.id
+      ) {
+        if (!preferred.serverId || isContentNetworkAllowed()) {
+          void modelStore.selectModel(preferred)?.catch(() => undefined);
+        }
         return;
       }
       if (activePal) {
@@ -426,7 +442,7 @@ export const ChatView = observer(
           }
         }
       }
-    }, [activePal, recoveryReady]);
+    }, [activePal, recoveryReady, preferred]);
 
     // ============ KEYBOARD ANIMATION SETUP ============
     // Get real-time keyboard height from the keyboard controller

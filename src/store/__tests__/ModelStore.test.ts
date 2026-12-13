@@ -30,6 +30,7 @@ import {
 import * as RNFS from '@dr.pogodin/react-native-fs';
 
 import {modelStore, uiStore, serverStore} from '..';
+import {routerStore} from '../RouterStore';
 import {inferenceOwnership} from '../../services/inferenceOwnership';
 import {chatSessionRepository} from '../../repositories/ChatSessionRepository';
 import {LOOKIE_DEFAULT_MODEL} from '../builtinPalModels';
@@ -185,6 +186,33 @@ describe('ModelStore', () => {
         modelStore.activeModelId = undefined;
       });
       discover.mockReset().mockResolvedValue([]);
+    });
+
+    it('keeps the manual chat choice and retries on CPU without changing device defaults', async () => {
+      const previous = routerStore.routerModeFor();
+      const preferred = modelStore.preferredChatModelId;
+      try {
+        routerStore.setRouterMode(undefined, 'auto');
+        runInAction(() => {
+          modelStore.cpuRecoveryId = basicModel.id;
+        });
+        await modelStore.chooseForChat(basicModel);
+        expect(nativeInit.mock.calls[0][0]).toMatchObject({
+          n_gpu_layers: 0,
+          flash_attn_type: 'off',
+          cache_type_k: 'f16',
+        });
+        expect(modelStore.contextInitParams.n_gpu_layers).toBe(37);
+        expect(modelStore.cpuRecoveryId).toBeUndefined();
+        expect(modelStore.preferredChatModelId).toBe(basicModel.id);
+        expect(routerStore.routerModeFor()).toBe('manual');
+      } finally {
+        routerStore.setRouterMode(undefined, previous);
+        runInAction(() => {
+          modelStore.preferredChatModelId = preferred;
+          modelStore.cpuRecoveryId = undefined;
+        });
+      }
     });
 
     it.each([

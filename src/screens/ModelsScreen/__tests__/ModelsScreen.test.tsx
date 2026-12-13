@@ -37,12 +37,14 @@ describe('ModelsScreen', () => {
 
   it('renders correctly', async () => {
     const {getByTestId} = render(<ModelsScreen />);
+    fireEvent.press(getByTestId('show-model-options'));
     expect(getByTestId('flat-list')).toBeTruthy();
     expect(getByTestId('model-source-actions')).toBeTruthy();
   });
 
   it('refreshes models on pull-to-refresh', async () => {
     const {getByTestId} = render(<ModelsScreen />);
+    fireEvent.press(getByTestId('show-model-options'));
 
     const flatList = getByTestId('flat-list');
     const refreshControl = flatList.props.refreshControl;
@@ -55,6 +57,7 @@ describe('ModelsScreen', () => {
 
   it('opens HF model search when the Discover models is pressed', async () => {
     const {getByTestId} = render(<ModelsScreen />);
+    fireEvent.press(getByTestId('show-model-options'));
 
     // Wait for the FAB group to open and its children to be accessible
     await waitFor(() => {
@@ -91,6 +94,7 @@ describe('ModelsScreen', () => {
     });
 
     const {getByTestId} = render(<ModelsScreen />);
+    fireEvent.press(getByTestId('show-model-options'));
 
     // Wait for the FAB group to open and its children to be accessible
     await waitFor(() => {
@@ -133,6 +137,7 @@ describe('ModelsScreen', () => {
     });
 
     const {getByTestId} = render(<ModelsScreen />);
+    fireEvent.press(getByTestId('show-model-options'));
 
     // Wait for the FAB group to open and its children to be accessible
     await waitFor(() => {
@@ -175,6 +180,7 @@ describe('ModelsScreen', () => {
     });
 
     const {getByTestId} = render(<ModelsScreen />);
+    fireEvent.press(getByTestId('show-model-options'));
 
     // Wait for the FAB group to open and its children to be accessible
     await waitFor(() => {
@@ -220,6 +226,7 @@ describe('ModelsScreen', () => {
     });
 
     const {getByTestId} = render(<ModelsScreen />);
+    fireEvent.press(getByTestId('show-model-options'));
 
     // Wait for the FAB group to open and its children to be accessible
     await waitFor(() => {
@@ -266,6 +273,7 @@ describe('ModelsScreen', () => {
     ]);
 
     const {getByTestId} = render(<ModelsScreen />);
+    fireEvent.press(getByTestId('show-model-options'));
 
     // Open FAB, press local
     await waitFor(() => {
@@ -302,6 +310,7 @@ describe('ModelsScreen', () => {
     ]);
 
     const {getByTestId} = render(<ModelsScreen />);
+    fireEvent.press(getByTestId('show-model-options'));
 
     await waitFor(() => {
       expect(
@@ -333,6 +342,7 @@ describe('ModelsScreen', () => {
     ]);
 
     const {getByTestId} = render(<ModelsScreen />);
+    fireEvent.press(getByTestId('show-model-options'));
 
     await waitFor(() => {
       expect(

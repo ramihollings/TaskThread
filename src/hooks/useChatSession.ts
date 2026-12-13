@@ -1325,6 +1325,8 @@ export const useChatSession = (
           recoverable: true,
           severity: 'warning',
         });
+      } else if ((error as Error).name === 'RepetitiveOutputError') {
+        await addSystemMessage(errorMessage);
       } else if (turnAbsorbedError) {
         // Footer already surfaces interrupted / truncationLikely; nothing
         // more to add to chat.

@@ -355,7 +355,7 @@ describe('ModelCard', () => {
     });
 
     it('handles model loading errors', async () => {
-      const consoleLogSpy = jest.spyOn(console, 'log').mockImplementation();
+      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation();
       (modelStore.selectModel as jest.Mock).mockRejectedValue(
         new Error('Loading failed'),
       );
@@ -366,12 +366,13 @@ describe('ModelCard', () => {
       fireEvent.press(loadButton);
 
       await waitFor(() => {
-        expect(consoleLogSpy).toHaveBeenCalledWith(
-          'Error: Error: Loading failed',
+        expect(alertSpy).toHaveBeenCalledWith(
+          'Could not switch models',
+          'Loading failed',
         );
       });
 
-      consoleLogSpy.mockRestore();
+      alertSpy.mockRestore();
     });
   });
 

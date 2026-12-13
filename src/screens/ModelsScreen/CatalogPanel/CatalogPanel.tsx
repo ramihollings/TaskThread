@@ -77,7 +77,7 @@ export const CatalogPanel = observer(() => {
             disabled={modelStore.isDownloading(model.id)}
             onPress={() => {
               const work = model.isDownloaded
-                ? modelStore.selectModel(model)
+                ? modelStore.chooseForChat(model)
                 : modelStore.checkSpaceAndDownload(model.id);
               work.catch(() => {});
             }}>

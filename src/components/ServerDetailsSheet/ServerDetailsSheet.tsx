@@ -200,7 +200,10 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
           serverType,
         });
         if (apiKey.trim()) {
-          await serverStore.setApiKey(serverId, apiKey.trim());
+          if ((await serverStore.setApiKey(serverId, apiKey.trim())) === false)
+            throw new Error(
+              'Could not save the key securely. Unlock the device and retry.',
+            );
         } else {
           await serverStore.removeApiKey(serverId);
         }

@@ -19,10 +19,12 @@ import {View, Linking, StyleSheet} from 'react-native';
 import {observer} from 'mobx-react-lite';
 import {Button, Text, TextInput} from 'react-native-paper';
 
+import {isContentNetworkAllowed} from '../../services/privacy/contentPolicy';
 import {useTheme} from '../../hooks';
 import {createStyles} from './styles';
 
-import {modelStore, serverStore} from '../../store';
+import {modelStore} from '../../store';
+import {serverStore} from '../../store/ServerStore';
 // Direct import (not via the store index): ModelStore pulls this module
 // in during the index's own evaluation, and the index re-export binding
 // can resolve to undefined in that cycle. ModelStore does the same.
@@ -156,7 +158,7 @@ const PlanAccountCard: React.FC<{card: (typeof PLAN_CARDS)[number]}> = observer(
   },
 );
 
-const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
+export const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
   ({preset}) => {
     const theme = useTheme();
     const styles = createStyles(theme);
@@ -174,20 +176,64 @@ const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
       : undefined;
     const isConnected = server !== undefined;
 
+    const findGrok = (id: string) => {
+      const chatModels = serverStore.serverModels
+        .get(id)
+        ?.filter(
+          m =>
+            /^grok-/i.test(m.id) &&
+            !/image|video|imagine|audio|voice|embed|tts|vision-only/i.test(
+              m.id,
+            ),
+        );
+      return chatModels?.find(m => /fast/i.test(m.id)) ?? chatModels?.[0];
+    };
+    const grok =
+      server && preset.id === 'xai' ? findGrok(server.id) : undefined;
+    const useGrok = async () => {
+      if (!server) return;
+      setBusy(true);
+      setError(undefined);
+      try {
+        if (!grok) await serverStore.fetchModelsForServer(server.id);
+        const target = findGrok(server.id);
+        if (!target)
+          throw new Error(
+            'No Grok chat models found. Check your connection, xAI key and model access.',
+          );
+        if (!isContentNetworkAllowed())
+          throw new Error('Turn off Stay on this device before using Grok.');
+        serverStore.addUserSelectedModel(server.id, target.id);
+        const model = modelStore.remoteModels.find(
+          m => m.serverId === server.id && m.remoteModelId === target.id,
+        );
+        if (!model) throw new Error('Reconnect xAI and try again.');
+        await modelStore.chooseForChat(model);
+      } catch (e) {
+        setError((e as Error).message);
+      } finally {
+        setBusy(false);
+      }
+    };
     const onConnect = async () => {
       setBusy(true);
       setError(undefined);
-      const result = await connectApiKeyProvider(
-        preset,
-        apiKey,
-        preset.id === 'custom' ? customUrl : undefined,
-      );
-      setBusy(false);
-      if (result.ok) {
-        setApiKey('');
-        setConnectedCount(result.modelCount);
-      } else {
-        setError(result.error);
+      try {
+        const result = await connectApiKeyProvider(
+          preset,
+          apiKey,
+          preset.id === 'custom' ? customUrl : undefined,
+        );
+        if (result.ok) {
+          setApiKey('');
+          setConnectedCount(result.modelCount);
+        } else {
+          setError(result.error);
+        }
+      } catch {
+        setError('Could not connect. Check the key and your connection.');
+      } finally {
+        setBusy(false);
       }
     };
 
@@ -212,8 +258,25 @@ const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
               Connected
               {` — ${discoveredCount ?? connectedCount ?? 0} models available`}
             </Text>
+            {preset.id === 'xai' &&
+              (modelStore.activeModel?.serverId === server?.id &&
+              modelStore.engine ? (
+                <Text accessibilityLiveRegion="polite">
+                  In use · {modelStore.activeModel?.name}
+                </Text>
+              ) : (
+                <Button
+                  mode="contained"
+                  loading={busy}
+                  disabled={busy}
+                  onPress={useGrok}>
+                  {grok ? 'Use ' + grok.id + ' for chat' : 'Use Grok for chat'}
+                </Button>
+              ))}
+            {error && <Text style={styles.errorText}>{error}</Text>}
             <Button
               mode="outlined"
+              disabled={busy}
               testID={`provider-disconnect-${preset.id}`}
               onPress={() => {
                 disconnectApiKeyProvider(preset);

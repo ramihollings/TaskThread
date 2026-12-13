@@ -287,15 +287,6 @@ export const ThreadHomeScreen: React.FC = observer(() => {
             navigation.navigate(ROUTES.CAPTURE, {meetingId: recording.id}),
         }
       : null,
-    !modelStore.engine && !modelStore.isContextLoading
-      ? {
-          key: 'setup',
-          icon: 'cellphone',
-          title: 'Set up chat',
-          description: 'Choose a model to start getting replies.',
-          onPress: () => navigation.navigate(ROUTES.MODELS),
-        }
-      : null,
     timing === 'Upcoming' ? taskSuggestion : null,
   ].find(item => item && !dismissed.includes(item.key));
 
@@ -351,7 +342,13 @@ export const ThreadHomeScreen: React.FC = observer(() => {
           style={styles.readiness}
           onPress={() => navigation.navigate(ROUTES.MODELS)}>
           <Text style={{color: supr.colors.textMuted, textAlign: 'center'}}>
-            {status.title}
+            {!modelStore.engine &&
+            !modelStore.isContextLoading &&
+            modelStore.preferredChatModelId
+              ? (modelStore.availableModels.find(
+                  m => m.id === modelStore.preferredChatModelId,
+                )?.name ?? status.title)
+              : status.title}
             {modelStore.engine &&
             !modelStore.isContextLoading &&
             modelStore.activeModel?.name

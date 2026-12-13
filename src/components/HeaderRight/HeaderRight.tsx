@@ -58,7 +58,7 @@ export const HeaderRight: React.FC = observer(() => {
   );
 
   const onSelectModel = (model: Model) => {
-    modelStore.selectModel(model);
+    modelStore.chooseForChat(model).catch(() => undefined);
     closeMenu();
   };
 

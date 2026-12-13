@@ -31,6 +31,8 @@ import {uiStore, hfStore} from '.';
 import {serverStore} from './ServerStore';
 import {providerAuthStore} from './ProviderAuthStore';
 import {chatSessionStore} from './ChatSessionStore';
+import {routerStore} from './RouterStore';
+import {isContentNetworkAllowed} from '../services/privacy/contentPolicy';
 import {inferenceOwnership} from '../services/inferenceOwnership';
 import {
   draftCacheDefaults,
@@ -262,6 +264,8 @@ class ModelStore {
   // selection persists while the models themselves are derived.
   planSelectedModels: string[] = [];
 
+  preferredChatModelId: string | undefined = undefined;
+  cpuRecoveryId: string | undefined = undefined;
   lastUsedModelId: string | undefined = undefined;
   performanceMode: PerformanceMode = 'balanced';
   loadAdjustment = '';
@@ -338,6 +342,7 @@ class ModelStore {
         'useAutoRelease',
         'contextInitParams',
         'lastUsedModelId',
+        'preferredChatModelId',
         'performanceMode',
         'wasAutoReleased',
         'lastAutoReleasedModelId',
@@ -2583,6 +2588,16 @@ class ModelStore {
       filePath,
       draftConfig,
     );
+    if (this.cpuRecoveryId === model.id && !this.benchmarkActive) {
+      Object.assign(requested, {
+        n_gpu_layers: 0,
+        devices: undefined,
+        no_gpu_devices: true,
+        flash_attn_type: 'off',
+        cache_type_k: 'f16',
+        cache_type_v: 'f16',
+      });
+    }
     const [power, availableBytes, hot] = await Promise.all([
       Promise.resolve()
         .then(() => DeviceInfo.getPowerState())
@@ -2656,7 +2671,9 @@ class ModelStore {
           // Apply effective value: clamp image_max_tokens to n_ctx
           const success = await ctx.initMultimodal({
             path: mmProjPath,
-            use_gpu: !this.contextInitParams.no_gpu_devices,
+            use_gpu:
+              this.cpuRecoveryId !== model.id &&
+              !this.contextInitParams.no_gpu_devices,
             image_max_tokens: Math.min(
               this.contextInitParams.image_max_tokens ?? 512,
               contextInitParams.n_ctx,
@@ -2688,6 +2705,10 @@ class ModelStore {
       runInAction(() => {
         this.context = ctx;
         this.engine = new LocalCompletionEngine(ctx, {
+          onRepetition: () =>
+            runInAction(() => {
+              if (this.context === ctx) this.cpuRecoveryId = model.id;
+            }),
           register: promise => this.registerCompletionPromise(promise),
           clear: promise => this.clearCompletionPromise(promise),
         });
@@ -2698,6 +2719,7 @@ class ModelStore {
         this.lastUsedModelId = model.id;
         this.interruptedModelId = null;
         this.setActiveModel(model.id);
+        if (this.cpuRecoveryId === model.id) this.cpuRecoveryId = undefined;
         this.pendingModelId = null;
       });
 
@@ -2912,6 +2934,9 @@ class ModelStore {
 
   manualReleaseContext = async () => {
     await this.releaseContext(true); // Clear active model for manual release
+    runInAction(() => {
+      this.preferredChatModelId = undefined;
+    });
   };
 
   get activeModel(): Model | undefined {
@@ -3165,6 +3190,23 @@ class ModelStore {
     } else {
       await this.initContext(model);
     }
+  };
+
+  chooseForChat = async (model: Model) => {
+    if (model.origin === ModelOrigin.REMOTE && !isContentNetworkAllowed())
+      throw new Error(
+        'Turn off Stay on this device before using a cloud model.',
+      );
+    if (chatSessionStore.isGenerating || chatSessionStore.isPreparing)
+      throw new Error('Wait for the current reply to finish.');
+    const session = chatSessionStore.activeSessionId ?? undefined;
+    await this.selectModel(model);
+    if (this.activeModelId !== model.id || !this.engine) return;
+    runInAction(() => {
+      this.preferredChatModelId = model.id;
+      routerStore.setRouterMode(undefined, 'manual');
+      if (session) routerStore.setRouterMode(session, 'manual');
+    });
   };
 
   downloadHFModel = async (

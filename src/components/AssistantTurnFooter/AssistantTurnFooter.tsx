@@ -32,6 +32,7 @@ interface AssistantTurnFooterProps {
 export const AssistantTurnFooter: React.FC<AssistantTurnFooterProps> = observer(
   ({message}) => {
     const theme = useTheme();
+    const [details, setDetails] = React.useState(false);
     const l10n = useContext(L10nContext);
     const {
       copyable,
@@ -133,12 +134,22 @@ export const AssistantTurnFooter: React.FC<AssistantTurnFooterProps> = observer(
             }
           />
         )}
-        {timings && fullTimingsString ? (
+        {fullTimingsString || showDraft ? (
+          <Text
+            accessibilityRole="button"
+            accessibilityState={{expanded: details}}
+            testID="response-details"
+            onPress={() => setDetails(!details)}
+            style={componentStyles.timing}>
+            {details ? 'Hide stats' : 'Stats'}
+          </Text>
+        ) : null}
+        {details && timings && fullTimingsString ? (
           <Text style={componentStyles.timing} testID="footer-timing">
             {fullTimingsString}
           </Text>
         ) : null}
-        {showDraft ? (
+        {details && showDraft ? (
           <Text style={componentStyles.timing} testID="message-draft-tokens">
             {draftString}
           </Text>

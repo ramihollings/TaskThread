@@ -43,6 +43,8 @@ describe('AssistantTurnFooter', () => {
       <AssistantTurnFooter message={message} />,
     );
     expect(queryByTestId('assistant-turn-footer')).toBeTruthy();
+    expect(queryByTestId('footer-timing')).toBeNull();
+    fireEvent.press(getByText('Stats'));
     expect(getByText('10ms/token, 100.00 tokens/sec')).toBeTruthy();
     expect(queryByTestId('footer-copy')).toBeNull();
   });
@@ -67,6 +69,7 @@ describe('AssistantTurnFooter', () => {
     const {getByText, queryByTestId} = render(
       <AssistantTurnFooter message={message} />,
     );
+    fireEvent.press(getByText('Stats'));
     expect(getByText('32ms/token, 30.00 tokens/sec')).toBeTruthy();
     expect(queryByTestId('footer-copy')).toBeTruthy();
   });
@@ -136,6 +139,7 @@ describe('AssistantTurnFooter', () => {
       },
     });
     const {getByText} = render(<AssistantTurnFooter message={message} />);
+    fireEvent.press(getByText('Stats'));
     expect(getByText('150ms TTFT')).toBeTruthy();
   });
 
@@ -164,6 +168,7 @@ describe('AssistantTurnFooter', () => {
     const {getByTestId, getByText} = render(
       <AssistantTurnFooter message={message} />,
     );
+    fireEvent.press(getByText('Stats'));
     expect(getByTestId('message-draft-tokens')).toBeTruthy();
     expect(getByText('draft: 9/12 (75%)')).toBeTruthy();
   });
@@ -357,21 +362,15 @@ describe('AssistantTurnFooter', () => {
         <AssistantTurnFooter message={message} />,
       );
       expect(getByText('Answered on-device')).toBeTruthy();
-      expect(
-        getByTestId('footer-router-cloud-unavailable'),
-      ).toBeTruthy();
-      expect(
-        getByText('No cloud connected — answered on-device'),
-      ).toBeTruthy();
+      expect(getByTestId('footer-router-cloud-unavailable')).toBeTruthy();
+      expect(getByText('No cloud connected — answered on-device')).toBeTruthy();
     });
 
     it('shows no tier indicator for manual-mode turns', () => {
       const message = baseTurn({
         metadata: {copyable: true},
       });
-      const {queryByTestId} = render(
-        <AssistantTurnFooter message={message} />,
-      );
+      const {queryByTestId} = render(<AssistantTurnFooter message={message} />);
       expect(queryByTestId('footer-router-tier')).toBeNull();
       expect(queryByTestId('footer-router-cloud-unavailable')).toBeNull();
     });

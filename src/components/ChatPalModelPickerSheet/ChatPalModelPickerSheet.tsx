@@ -184,7 +184,7 @@ export const ChatPalModelPickerSheet = observer(
         try {
           onModelSelect?.(model.id);
           onClose();
-          modelStore.selectModel(model);
+          await modelStore.chooseForChat(model);
         } catch (e) {
           console.log(`Error: ${e}`);
         }

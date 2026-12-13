@@ -1,3 +1,6 @@
+import {isDraftOnlyModel} from '../../utils';
+import {ApiKeyCard} from '../SettingsScreen/ConnectedAccountsSection';
+import {getApiKeyPreset} from '../../api/providerConnect/presets';
 import React, {useState, useContext, useEffect} from 'react';
 import {FlatList, RefreshControl, Platform, Alert, View} from 'react-native';
 
@@ -40,6 +43,8 @@ import {ErrorState} from '../../utils/errors';
 
 export const ModelsScreen: React.FC = observer(() => {
   const l10n = useContext(L10nContext);
+  const [showSources, setShowSources] = useState(false);
+  const [showGrok, setShowGrok] = useState(false);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [hfSearchVisible, setHFSearchVisible] = useState(false);
   const [isCopyingModel, setIsCopyingModel] = useState(false);
@@ -276,6 +281,16 @@ export const ModelsScreen: React.FC = observer(() => {
 
   const activeModelId = modelStore.activeModel?.id;
   const models = modelStore.displayModels;
+  const localChoice =
+    modelStore.availableModels.find(
+      m =>
+        m.origin !== ModelOrigin.REMOTE &&
+        !isDraftOnlyModel(m) &&
+        m.id === modelStore.lastUsedModelId,
+    ) ??
+    modelStore.availableModels.find(
+      m => m.origin !== ModelOrigin.REMOTE && !isDraftOnlyModel(m),
+    );
 
   // useMemo uses shallow comaprison for dependencies,
   // so we use computed instead for deep comparison
@@ -396,7 +411,7 @@ export const ModelsScreen: React.FC = observer(() => {
   return (
     <ThreadPage
       title="Models"
-      description="Choose a model for chat."
+      description="Choose once. New chats will use your choice until you switch or turn on Auto."
       action={<ModelsHeaderRight />}
       scroll={false}
       style={styles.container}
@@ -419,102 +434,102 @@ export const ModelsScreen: React.FC = observer(() => {
                 <ThreadAvatar size={80} config={config} paused />
                 <View style={styles.readinessCopy}>
                   <Text variant="labelMedium" style={styles.eyebrow}>
-                    POWERING YOUR THREAD
+                    CHAT MODEL
                   </Text>
                   <Text accessibilityRole="header" variant="titleLarge">
-                    {modelStore.activeModel?.name || 'Choose a model to begin'}
+                    {modelStore.activeModel?.name || 'Set up chat'}
                   </Text>
                   <Text style={styles.supporting}>
                     {modelStore.isContextLoading
                       ? 'Getting your model ready…'
                       : !modelStore.engine
-                        ? 'Selected, but not loaded. Load this model to start a conversation.'
+                        ? 'Use a download on this device or connect a cloud provider.'
                         : modelStore.activeModel?.origin === ModelOrigin.REMOTE
                           ? `Connected through ${modelStore.activeModel.serverName || 'your provider'}`
                           : 'Loaded on this device'}
                   </Text>
                 </View>
               </View>
-              <View style={styles.inventoryStats}>
-                <View style={styles.stat}>
-                  <Text variant="headlineSmall">
-                    {
-                      models.filter(
-                        model =>
-                          model.isDownloaded &&
-                          model.origin !== ModelOrigin.REMOTE,
-                      ).length
-                    }
-                  </Text>
-                  <Text style={styles.supporting}>On device</Text>
-                </View>
-                <View style={styles.stat}>
-                  <Text variant="headlineSmall">
-                    {
-                      models.filter(
-                        model => model.origin === ModelOrigin.REMOTE,
-                      ).length
-                    }
-                  </Text>
-                  <Text style={styles.supporting}>Remote models</Text>
-                </View>
-                <View style={styles.stat}>
-                  <Text variant="headlineSmall">
-                    {serverStore.servers.length}
-                  </Text>
-                  <Text style={styles.supporting}>Providers</Text>
-                </View>
-              </View>
-            </ThreadSection>
-            <ThreadSection
-              title="Add to your library"
-              description="Find a model, import a file, or use a connected server.">
-              <View style={styles.sourceActions} testID="model-source-actions">
+              {localChoice && localChoice.id !== activeModelId && (
+                <Button
+                  mode="contained"
+                  disabled={modelStore.isContextLoading}
+                  onPress={() =>
+                    modelStore
+                      .chooseForChat(localChoice)
+                      .catch(e =>
+                        Alert.alert('Could not load model', e.message),
+                      )
+                  }>
+                  Use {localChoice.name} on device
+                </Button>
+              )}
+              <View style={styles.sourceActions}>
                 <Button
                   mode="contained-tonal"
-                  icon="magnify"
-                  testID="hf-fab"
-                  onPress={() => setHFSearchVisible(true)}>
-                  Discover models
-                </Button>
-                <Button
-                  mode="outlined"
-                  icon="file-plus-outline"
-                  testID="local-fab"
-                  onPress={handleAddLocalModel}
-                  disabled={isCopyingModel}>
-                  Import local file
-                </Button>
-                <Button
-                  mode="outlined"
                   icon="cloud-outline"
-                  testID="remote-fab"
-                  onPress={handleAddRemoteModel}>
-                  Connect provider
+                  onPress={() => setShowGrok(!showGrok)}>
+                  Grok · xAI
                 </Button>
-                {serverStore.servers.length > 0 && (
-                  <Button
-                    mode="text"
-                    testID="manage-servers-button"
-                    onPress={handleManageServers}>
-                    Manage providers
-                  </Button>
-                )}
+                <Button
+                  testID="show-model-options"
+                  onPress={() => setShowSources(!showSources)}>
+                  {showSources ? 'Hide options' : 'Add other models'}
+                </Button>
               </View>
+              {showGrok && <ApiKeyCard preset={getApiKeyPreset('xai')!} />}
             </ThreadSection>
-            <CatalogPanel />
+            {showSources && (
+              <ThreadSection title="More ways to connect">
+                <View
+                  style={styles.sourceActions}
+                  testID="model-source-actions">
+                  <Button
+                    mode="contained-tonal"
+                    icon="magnify"
+                    testID="hf-fab"
+                    onPress={() => setHFSearchVisible(true)}>
+                    Discover models
+                  </Button>
+                  <Button
+                    mode="outlined"
+                    icon="file-plus-outline"
+                    testID="local-fab"
+                    onPress={handleAddLocalModel}
+                    disabled={isCopyingModel}>
+                    Import local file
+                  </Button>
+                  <Button
+                    mode="outlined"
+                    icon="cloud-outline"
+                    testID="remote-fab"
+                    onPress={handleAddRemoteModel}>
+                    Connect provider
+                  </Button>
+                  {serverStore.servers.length > 0 && (
+                    <Button
+                      mode="text"
+                      testID="manage-servers-button"
+                      onPress={handleManageServers}>
+                      Manage providers
+                    </Button>
+                  )}
+                </View>
+              </ThreadSection>
+            )}
             <Text
               accessibilityRole="header"
               variant="titleMedium"
               style={styles.inventoryTitle}>
-              Your inventory
+              Your models
             </Text>
           </View>
         }
+        ListFooterComponent={<CatalogPanel />}
         ListEmptyComponent={
           <ThreadSection title="Your library is ready for a model">
             <Text style={styles.supporting}>
-              Discover a model or import a local file above. Check the filters
+              Choose a download below or connect a provider. Check the filters
               if you already have models.
             </Text>
           </ThreadSection>
