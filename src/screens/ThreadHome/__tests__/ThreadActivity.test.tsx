@@ -1,3 +1,5 @@
+import {AppState} from 'react-native';
+import {interests} from '../../../services/interests/store';
 import React from 'react';
 import {act, render, fireEvent, waitFor} from '@testing-library/react-native';
 import {ActivityScreen} from '../ActivityScreen';
@@ -5,6 +7,13 @@ import {ThreadHomeScreen} from '../ThreadHomeScreen';
 import {deepLinkStore} from '../../../store/DeepLinkStore';
 import {threadHubStore} from '../../../store/ThreadHubStore';
 
+const initialState = AppState.currentState;
+beforeEach(() => {
+  AppState.currentState = 'active';
+});
+afterEach(() => {
+  AppState.currentState = initialState;
+});
 const mockNavigate = jest.fn();
 jest.mock('../../../store/ThreadHubStore', () => ({
   threadHubStore: {
@@ -187,4 +196,25 @@ it('moves from the feed to an idea and opens the matching task', async () => {
   expect(mockNavigate).toHaveBeenCalledWith(expect.any(String), {
     taskId: 'launch',
   });
+});
+it('surfaces a dormant launch note only inside Ideas and respects a pause', async () => {
+  await interests.load();
+  const note = {
+    id: 'launch-list',
+    text: 'Launch checklist',
+    updated: Date.now() - 9 * 86400000,
+  };
+  await interests.update({notes: [note]});
+  const screen = render(<ActivityScreen />);
+  expect(screen.queryByText(note.text)).toBeNull();
+  fireEvent.press(screen.getByText('Ideas'));
+  fireEvent.press(await screen.findByText(note.text));
+  expect(mockNavigate).toHaveBeenCalledWith('Workspace', {reviewId: note.id});
+  await act(async () => {
+    fireEvent.press(screen.getByText('Hide for two weeks'));
+  });
+  expect(screen.queryAllByText(note.text).length).toBe(0);
+  fireEvent.press(screen.getByText('Today'));
+  fireEvent.press(screen.getByText('Ideas'));
+  expect(screen.queryByText(note.text)).toBeNull();
 });

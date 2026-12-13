@@ -86,8 +86,9 @@ export const MemorySection: React.FC<{embedded?: boolean}> = observer(
           <View style={styles.settingItemContainer}>
             <Text style={styles.textLabel}>Find related memories</Text>
             <Text style={styles.textDescription}>
-              Recognize different wording in recent English notes. MiniLM runs
-              on this device for local chats. Your notes stay here.
+              Find English notes even when the wording differs. MiniLM runs on
+              this device for Notebook search, related items and recent memories
+              in local chats.
             </Text>
             <Button
               mode="outlined"

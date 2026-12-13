@@ -22,6 +22,13 @@ After unzipping the artifact, verify it with `sha256sum -c SHA256SUMS.txt`. Use 
 - [ ] End a test process during a model load. After reopening, check that Task Thread waits for a manual retry and reports the reduced settings. If Android has a pending Crashlytics report, verify that device-only mode allows deletion and blocks sending.
 - [ ] Download MiniLM from Assistant memory. In airplane mode, save a note about paying the landlord, then ask when rent is due. Check the source, edit the note and repeat. Check project boundaries and remove the download. Confirm that keyword search still works.
 
+### Notebook and Ideas
+
+- [ ] Save “Water the basil #garden” from Home and “Sow tomatoes #garden” from a share. Filter by the tag in Projects → Notebook. Open one note, follow the other under Related, and edit the tag. Verify the original group count changes.
+- [ ] With MiniLM installed, save “Book a flight to Tokyo”. Search for “vacation in Japan” in airplane mode. Change the query while results load. Check that a late result cannot replace newer matches. Remove the pack and check that searching for “Tokyo” still works.
+- [ ] Save a general memory and a project-only memory with the same keyword. Only the general memory should appear in Notebook. Check the editable draft from a multi-item search. Neither memory should be copied into that draft.
+- [ ] On a test workspace with a note older than seven days, create an open task sharing a distinctive term with it. From Activity → Ideas open the suggestion and verify the matching note opens directly. Verify that the same suggestion stays hidden after restart and another one does not replace it that day.
+
 ## Firebase checks
 
 - [ ] With the latest rules, use two Android phones signed into one test account. Open the draft on each phone. Save on phone A and try saving the stale copy on B. Check that B must reload, then append the new text to its own draft. Clear the cloud text and confirm local copies remain. Switch accounts and turn on device-only mode to check isolation.

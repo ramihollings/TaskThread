@@ -65,6 +65,14 @@ Patterns give recurring tasks a useful starting point. Browse **100 bundled Patt
 
 _Try turning rough notes into an action plan, simplifying a tricky passage, or giving a draft a fresh angle._
 
+### Find something you saved
+
+**Projects → Notebook** brings together notes, links and saved stories. Save a thought from Home or the Android share sheet. Repeated topics, websites and your own tags become filters automatically. Tap one to narrow the list, then tap it again to clear it.
+
+Open a note or story to see related items. A short label explains the connection. Follow a task to its editor, review a general memory or go back to the previous note. Search also checks document passages and workspace titles. With the optional MiniLM pack installed, it recognizes similar wording on this device. Review the [illustrated Notebook guide](../README.md#6-build-a-personal-notebook) for examples.
+
+**Activity → Ideas** can resurface one older note per day. Tap it to review, or choose **Hide for two weeks**. Opening the note also pauses reminders about it on this device. This does not edit the original or turn it into an assistant memory.
+
 ### 🧠 Keep the details that matter
 
 Give useful facts, preferences and decisions a place to live between conversations.

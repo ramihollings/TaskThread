@@ -13,9 +13,14 @@ import {getWorkspaceDestinations} from '../../navigation/destinations';
 import {workspaceStore} from '../../store/WorkspaceStore';
 import {ROUTES} from '../../utils/navigationConstants';
 
-export const WorkspaceHomeScreen: React.FC = observer(() => {
+type Props = {route?: {params?: {reviewId?: string}}};
+export const WorkspaceHomeScreen: React.FC<Props> = observer(({route}) => {
+  const reviewId = route?.params?.reviewId;
   const [tab, setTab] = useState(0);
   const navigation = useNavigation<any>();
+  useEffect(() => {
+    if (reviewId) setTab(3);
+  }, [reviewId]);
   const {colors} = useSuprTheme();
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -49,7 +54,10 @@ export const WorkspaceHomeScreen: React.FC = observer(() => {
         onChange={setTab}
       />
       {tab === 3 ? (
-        <Notebook />
+        <Notebook
+          reviewId={reviewId}
+          onReviewed={() => navigation.setParams({reviewId: undefined})}
+        />
       ) : tab ? (
         <ProjectLibrary media={tab === 2} />
       ) : (

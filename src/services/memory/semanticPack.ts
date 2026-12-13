@@ -34,7 +34,7 @@ async function verify(path: string, file: (typeof files)[number]) {
 // Serialize file changes against native execution. A busy or missing pack
 // never blocks an ordinary keyword search. Vectors are process-local only.
 let busy = false;
-let vectors = new WeakMap<MemoryRecord, {text: string; vector: Float32Array}>();
+let vectors = new WeakMap<object, {text: string; vector: Float32Array}>();
 export async function memoryPackInstalled() {
   try {
     return (
@@ -82,29 +82,50 @@ export async function setMemoryPackInstalled(install: boolean) {
   }
 }
 
+export type SearchCandidate = {id: string; owner: object; text: string};
+
+function memoryText(memory: MemoryRecord) {
+  return (
+    (memory.title ?? '').slice(0, 180) +
+    ' ' +
+    (memory.content ?? '').slice(0, 1200)
+  );
+}
+
 export async function semanticMemoryScores(
   query: string,
   eligible: MemoryRecord[],
 ) {
-  if (busy || !query.trim() || !eligible.length) return;
+  const candidates = eligible
+    .filter(m => !m.pinnedToIndex && (m.title || m.content))
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, 24)
+    .map(owner => ({id: owner.id, owner, text: memoryText(owner)}));
+  const scores = await semanticScores(query, candidates);
+  for (const {id, owner, text} of candidates) {
+    if (memoryText(owner) !== text) scores?.delete(id);
+  }
+  return scores;
+}
+
+// Chat and Notebook share the verified runtime, never the set of eligible
+// records. Weak keys let deleted or replaced records leave memory naturally.
+export async function semanticScores(
+  query: string,
+  candidates: SearchCandidate[],
+  active: () => boolean = () => true,
+) {
+  if (busy || !query.trim() || !candidates.length || !active()) return;
   busy = true;
   try {
-    if (!(await memoryPackInstalled())) return;
-    const candidates = eligible
-      .filter(m => !m.pinnedToIndex)
-      .sort((a, b) => b.updatedAt - a.updatedAt)
-      .slice(0, 24)
-      .map(memory => ({
-        memory,
-        text: memory.title.slice(0, 180) + ' ' + memory.content.slice(0, 1200),
-      }));
-    if (!candidates.length) return;
+    if (!(await memoryPackInstalled()) || !active()) return;
     const hardware = (
       require('../../specs/NativeHardwareInfo') as typeof import('../../specs/NativeHardwareInfo')
     ).default;
     const available = await hardware.getAvailableMemory().catch(() => 0);
     if (available > 0 && available < 384 * 1024 * 1024) return;
     for (const file of files) await verify(pathFor(file.name), file);
+    if (!active()) return;
     const runtime =
       require('onnxruntime-react-native') as typeof import('onnxruntime-react-native');
     const words = (await fs.readFile(pathFor(files[0].name), 'utf8')).split(
@@ -117,12 +138,14 @@ export async function semanticMemoryScores(
     );
     try {
       const missing = candidates.filter(
-        ({memory, text}) => vectors.get(memory)?.text !== text,
+        ({owner, text}) => vectors.get(owner)?.text !== text,
       );
+      if (!active()) return;
       const [question] = await embedBatch(session, runtime.Tensor, vocab, [
         query,
       ]);
       for (let i = 0; i < missing.length; i += 4) {
+        if (!active()) return;
         const batch = missing.slice(i, i + 4);
         const result = await embedBatch(
           session,
@@ -130,27 +153,17 @@ export async function semanticMemoryScores(
           vocab,
           batch.map(item => item.text),
         );
-        batch.forEach(({memory, text}, j) =>
-          vectors.set(memory, {text, vector: result[j]}),
+        batch.forEach(({owner, text}, j) =>
+          vectors.set(owner, {text, vector: result[j]}),
         );
       }
       const scores = new Map<string, number>();
-      const recent = new WeakMap<
-        MemoryRecord,
-        {text: string; vector: Float32Array}
-      >();
-      for (const {memory, text} of candidates) {
-        const cached = vectors.get(memory);
-        if (
-          cached?.text === text &&
-          memory.title.slice(0, 180) + ' ' + memory.content.slice(0, 1200) ===
-            text
-        ) {
-          recent.set(memory, cached);
-          scores.set(memory.id, similarity(question, cached.vector));
-        }
+      if (!active()) return;
+      for (const {id, owner, text} of candidates) {
+        const cached = vectors.get(owner);
+        if (cached?.text === text)
+          scores.set(id, similarity(question, cached.vector));
       }
-      vectors = recent;
       return scores;
     } finally {
       await session.release();

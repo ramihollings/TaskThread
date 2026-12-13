@@ -1,3 +1,5 @@
+import {useScreenVisible} from '../../hooks/useScreenVisible';
+import {revisit, reviews} from '../../services/notebook/revisit';
 import {brief, rank} from '../../services/interests/brief';
 import {summaryRuntime} from '../../store/MeetingStore';
 import {Alert} from 'react-native';
@@ -186,6 +188,22 @@ export const InterestPanel = observer(
     );
     const task = tasks[0];
     const setup = manage || !sources.length;
+    const focused = useScreenVisible();
+    useEffect(() => {
+      if (ideas) void reviews.load();
+    }, [ideas]);
+    const revisitNote =
+      ideas && focused && ready && reviews.ready
+        ? revisit(
+            {notes: feed.data.notes, saved: bookmarks, tasks},
+            reviews.data,
+            Date.now(),
+          )
+        : undefined;
+    const revisitId = revisitNote?.note.id;
+    useEffect(() => {
+      if (revisitId) reviews.shown(revisitId, Date.now());
+    }, [revisitId]);
     return (
       <>
         {notice || feed.notice ? (
@@ -247,7 +265,28 @@ export const InterestPanel = observer(
                 }
               />
             ) : null}
-            {bookmarks.slice(0, 2).map(s => (
+            {revisitNote ? (
+              <View>
+                <Text style={muted}>Worth revisiting</Text>
+                <WorkspaceLink
+                  title={revisitNote.note.text}
+                  description={revisitNote.reason}
+                  icon="notebook-outline"
+                  onPress={() =>
+                    nav.navigate(ROUTES.WORKSPACE, {
+                      reviewId: revisitNote.note.id,
+                    })
+                  }
+                />
+                <SuprButton
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => reviews.pause(revisitNote.note.id)}>
+                  Hide for two weeks
+                </SuprButton>
+              </View>
+            ) : null}
+            {bookmarks.slice(0, revisitNote ? 1 : 2).map(s => (
               <WorkspaceLink
                 key={s.url}
                 title={s.title}
@@ -256,7 +295,7 @@ export const InterestPanel = observer(
                 onPress={() => discuss(s)}
               />
             ))}
-            {!task && !pending && !bookmarks.length ? (
+            {!task && !pending && !bookmarks.length && !revisitNote ? (
               <WorkspaceLink
                 title="What’s on your mind?"
                 description="Record a thought, add a task or save a story to get suggestions here."

@@ -3,6 +3,7 @@ import {
   checkMemoryPack,
   setMemoryPackInstalled,
   semanticMemoryScores,
+  semanticScores,
 } from '../semanticPack';
 import {tokenize, embedBatch, similarity} from '../miniLM';
 import type {MemoryRecord} from '../types';
@@ -68,4 +69,15 @@ it('ignores padded tokens when pooling and normalizes vectors', async () => {
   ]);
   expect(similarity(a, a)).toBeCloseTo(1);
   expect(similarity(a, b)).toBeCloseTo(0.6);
+});
+it('does not install files during a notebook lookup or run a cancelled lookup', async () => {
+  const candidate = {id: 'Note:1', owner: {}, text: 'Travel by rail'};
+  expect(
+    await semanticScores('train', [candidate], () => false),
+  ).toBeUndefined();
+  expect(fs.exists).not.toHaveBeenCalled();
+  jest.mocked(fs.exists).mockResolvedValue(false);
+  expect(await semanticScores('train', [candidate])).toBeUndefined();
+  expect(fs.exists).toHaveBeenCalled();
+  expect(fs.downloadFile).not.toHaveBeenCalled();
 });
