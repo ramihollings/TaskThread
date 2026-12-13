@@ -116,7 +116,7 @@ function runtimeMemory(): (typeof import('./MemoryStore'))['memoryStore'] {
   return require('./MemoryStore').memoryStore;
 }
 
-const summaryRuntime: MeetingSummaryRuntime = {
+export const summaryRuntime: MeetingSummaryRuntime = {
   isCurrent(target) {
     const current = summaryRuntime.resolve();
     return current?.key === target.key && current.engine === target.engine;

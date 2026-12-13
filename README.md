@@ -70,7 +70,16 @@ On signed-in Android phones with Firebase configured, tap **Draft on other devic
 3. Check **Activity → Ideas** for suggestions based on open tasks, unfinished recordings and saved stories. Approvals stay visible across Activity.
 4. Open **Projects → Files** to search imported documents and spaces. **Media** shows recordings and local images from up to 100 recent image messages. Tap an image to return to its conversation.
 
-Feed subscriptions and up to 40 saved excerpts stay on this device and do not sync through Firebase. Opening Feed refreshes stale sources after 30 minutes. **Stay on this device** pauses requests and previews. Use public addresses without tokens or private credentials.
+**For you** uses recency, publishers and words from saved headlines to rank stories on the phone. **Latest** restores date order. Opening Feed refreshes stale sources after 30 minutes. **Stay on this device** pauses requests and previews. Use public addresses without tokens or private credentials.
+
+### 6. Build a personal notebook
+
+1. Type or paste a thought on **Home**, then tap **Save to Notebook**. Add a tag such as `#garden` anywhere in the text. On Android, share text or a link to Task Thread, or review text extracted from an image, then choose **Save to Notebook**. Only the reviewed text is saved.
+2. In **Projects → Notebook**, edit or delete notes, open HTTPS links and search across notes, saved stories, document passages, and the titles of spaces, open tasks and recordings. Document text search starts at three characters. **Files** and **Media** still open the originals available in the app.
+3. Choose **Discuss** on a note or **Ask about top results** after searching. Review the draft before sending it. It includes excerpts from up to five matches. For tasks, recordings and spaces it uses titles only.
+4. Open **Activity → Ideas → Brief me on today** for an on-demand AI summary of up to three open tasks and three personalized headlines. The assistant needs an active local or connected model. Cloud requests show a one-time review before sending. No scheduled upload is created.
+
+Notebook supports up to 150 notes of 4,000 characters each, ten subscriptions and 40 saved story excerpts, subject to a shared local storage limit. These are separate from assistant memories. Notes are only included in chat when you choose them.
 
 ## Meet your Thread
 
@@ -97,6 +106,8 @@ This preview uses the app’s SVG artwork and motion functions with simulated au
 1. Use a Firebase-enabled build and sign in to the same account on both phones. On the first phone, open **Projects → Library → Account → Enable workspace sync**. Review what will be uploaded, then confirm.
 2. Tap **Sync now** and check the status before enabling sync on the second phone. Existing content on both devices is included. Use **Sync now** after offline work or wait for the two-minute check while the app is open.
 3. If both phones changed the same item, review which version to keep before continuing. Deletions also sync. **Pause sync** leaves existing copies in place.
+
+4. For optional **Sync notebook and feed**, turn it on separately in Workspace sync on each phone. Notes, subscription URLs including search topics, and saved excerpts sync. Avoid URLs containing private tokens. Cached headlines, preview images and generated briefings are excluded. Pausing this option leaves existing copies in place.
 
 Projects, tasks, links, activity, Dots, memories, saved skills, Spaces, chat text, searchable document text and meeting transcripts and summaries can sync. Each category currently supports up to 4 MiB of serialized data. Recordings, original files, tool history, credentials and downloaded models stay local. Firestore data is private to your account and is not end-to-end encrypted.
 

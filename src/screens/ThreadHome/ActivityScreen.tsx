@@ -71,7 +71,6 @@ export const ActivityScreen = observer(() => {
         />
       ) : (
         <>
-          {' '}
           {tasks.length ? (
             <ThreadSection
               title="Up next"

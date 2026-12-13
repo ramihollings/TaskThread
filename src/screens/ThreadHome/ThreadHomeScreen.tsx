@@ -1,3 +1,4 @@
+import {interests as notebook} from '../../services/interests/store';
 import {usePendingApprovals} from '../../hooks/usePendingApprovals';
 import React, {useState} from 'react';
 import {
@@ -66,6 +67,20 @@ const HomeComposer = observer(
     const navigation = useNavigation<any>();
     const supr = useSuprTheme();
     const [draft, setDraft] = useState('');
+    const [saving, setSaving] = useState(false);
+    const [feedback, setFeedback] = useState('');
+    const saveNote = async () => {
+      setSaving(true);
+      try {
+        await notebook.capture(draft);
+        setDraft(current => (current === draft ? '' : current));
+        setFeedback('Saved in Projects → Notebook.');
+      } catch {
+        setFeedback('Could not save. Check the Notebook in Projects.');
+      } finally {
+        setSaving(false);
+      }
+    };
     const reminder = draft.trim() ? parseReminder(draft) : null;
     const openChat = () => {
       if (chatSessionStore.isPreparing) {
@@ -84,12 +99,31 @@ const HomeComposer = observer(
         <SuprInput
           testID="home-draft"
           value={draft}
-          onChangeText={setDraft}
+          onChangeText={value => {
+            setDraft(value);
+            setFeedback('');
+          }}
           multiline
           accessibilityLabel="Chat draft"
           placeholder="Ask a question or plan a reminder…"
           inputStyle={styles.input}
         />
+        {feedback ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{color: supr.colors.textMuted}}>
+            {feedback}
+          </Text>
+        ) : null}
+        {draft.trim() && draft.trim().length <= 4000 ? (
+          <SuprButton
+            size="sm"
+            variant="ghost"
+            disabled={saving}
+            onPress={saveNote}>
+            Save to Notebook
+          </SuprButton>
+        ) : null}
         {reminder?.title ? (
           <WorkspaceLink
             testID="review-reminder"

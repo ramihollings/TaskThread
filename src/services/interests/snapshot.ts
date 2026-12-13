@@ -1,0 +1,38 @@
+import {z} from 'zod';
+import {safe} from './feed';
+const address = z
+  .string()
+  .max(2048)
+  .refine(v => !!v && safe(v) === v);
+const source = z.object({name: z.string().min(1).max(256), url: address});
+const story = z.object({
+  source,
+  title: z.string().min(1).max(180),
+  url: address,
+  summary: z.string().max(350),
+  image: z.union([address, z.literal('')]),
+  date: z.number().finite(),
+});
+const note = z.object({
+  id: z.string().min(1).max(80),
+  text: z.string().trim().min(1).max(4000),
+  updated: z.number().finite(),
+});
+const schema = z.object({
+  sources: z.array(source).max(10),
+  saved: z.array(story).max(40),
+  notes: z.array(note).max(150),
+});
+export type Snapshot = z.infer<typeof schema>;
+export type Note = z.infer<typeof note>;
+export function parseSnapshot(raw: string): Snapshot {
+  const result = schema.parse(JSON.parse(raw));
+  for (const keys of [
+    result.sources.map(s => s.url),
+    result.saved.map(s => s.url),
+    result.notes.map(n => n.id),
+  ]) {
+    if (new Set(keys).size !== keys.length) throw Error('Duplicate item');
+  }
+  return result;
+}

@@ -164,7 +164,7 @@ service cloud.firestore {
       match /syncHeads/{channel} {
         function canSync() {
           return isOwner(uid) && request.auth.token.firebase.sign_in_provider != 'anonymous'
-            && channel in ['workspace', 'memories', 'dots', 'chats', 'spaces', 'skills', 'documents', 'meetings'];
+            && channel in ['workspace', 'memories', 'dots', 'chats', 'spaces', 'skills', 'documents', 'meetings', 'interests'];
         }
         function validHead() {
           let d = request.resource.data;

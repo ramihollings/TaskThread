@@ -1,3 +1,6 @@
+import {brief, rank} from '../../services/interests/brief';
+import {summaryRuntime} from '../../store/MeetingStore';
+import {Alert} from 'react-native';
 import React, {useState, useEffect, useSyncExternalStore} from 'react';
 import {View, Text, Image, Linking, StyleSheet} from 'react-native';
 import {observer} from 'mobx-react';
@@ -109,11 +112,75 @@ export const InterestPanel = observer(
       }
     };
     const muted = {color: colors.textMuted};
+    const [personal, personalize] = useState(true);
+    const [digest, display] = useState('');
+    const [writing, write] = useState(false);
+    const ranked = rank(stories, bookmarks);
+    const headlines = ranked.slice(0, 3);
+    const day = new Date().toLocaleDateString();
+    const rows = [
+      day,
+      ...tasks
+        .slice(0, 3)
+        .map(
+          t =>
+            'Task: ' +
+            t.title +
+            (t.dueAt !== null ? ' due ' + formatTaskDeadline(t.dueAt) : ''),
+        ),
+      ...headlines.map(
+        h =>
+          'Headline from ' +
+          h.source.name +
+          ': ' +
+          h.title +
+          ' ' +
+          h.summary.slice(0, 130),
+      ),
+    ];
+    const generate = async (key?: string) => {
+      write(true);
+      tell('');
+      try {
+        display(await brief(summaryRuntime, rows, key));
+      } catch {
+        tell(
+          'Could not finish the briefing. Check assistant setup or try again when the assistant is free.',
+        );
+      } finally {
+        write(false);
+      }
+    };
+    const request = () => {
+      const target = summaryRuntime.resolve();
+      if (!target) {
+        tell('Finish assistant setup on Home to generate a briefing.');
+        return;
+      }
+      if (!target.isRemote) {
+        void generate();
+        return;
+      }
+      if (!allowed) {
+        tell('Cloud briefings are paused in offline mode.');
+        return;
+      }
+      Alert.alert(
+        'Share with ' + target.label + '?',
+        rows.join('\n') + '\n\nSend these items once for today’s briefing?',
+        [
+          {text: 'Cancel'},
+          {text: 'Send once', onPress: () => generate(target.key)},
+        ],
+      );
+    };
     const visible = saved
       ? bookmarks
       : topic
         ? stories.filter(s => s.source.url === topic)
-        : stories;
+        : personal
+          ? ranked
+          : stories;
     const pending = meetings.find(
       m => !m.summaryPath && (m.transcriptPath || m.audioPaths.length),
     );
@@ -128,6 +195,30 @@ export const InterestPanel = observer(
         ) : null}
         {ideas ? (
           <ThreadSection title="Ideas for you">
+            {rows.length > 1 ? (
+              <>
+                <Text style={muted}>
+                  {day +
+                    ' · ' +
+                    Math.min(tasks.length, 3) +
+                    ' tasks · ' +
+                    headlines.length +
+                    ' headlines'}
+                </Text>
+                {digest ? (
+                  <Text selectable style={[styles.body, {color: colors.text}]}>
+                    {digest}
+                  </Text>
+                ) : null}
+                <SuprButton disabled={writing} onPress={request}>
+                  {writing
+                    ? 'Preparing…'
+                    : digest
+                      ? 'Update briefing'
+                      : 'Brief me on today'}
+                </SuprButton>
+              </>
+            ) : null}
             {task ? (
               <WorkspaceLink
                 title={task.title}
@@ -179,8 +270,20 @@ export const InterestPanel = observer(
             <View style={styles.row}>
               <SuprButton
                 size="sm"
-                variant={saved ? 'ghost' : 'secondary'}
-                onPress={() => filter(false)}>
+                variant={!saved && personal ? 'secondary' : 'ghost'}
+                onPress={() => {
+                  filter(false);
+                  personalize(true);
+                }}>
+                For you
+              </SuprButton>
+              <SuprButton
+                size="sm"
+                variant={saved || personal ? 'ghost' : 'secondary'}
+                onPress={() => {
+                  filter(false);
+                  personalize(false);
+                }}>
                 Latest
               </SuprButton>
               <SuprButton
@@ -214,7 +317,7 @@ export const InterestPanel = observer(
                     />
                     <Text style={muted}>
                       Topics go to Google News. Feed addresses load directly
-                      from publishers. Your list stays on this device.
+                      from publishers. Sync is optional in Library.
                     </Text>
                     {query.trim() ? (
                       <SuprButton

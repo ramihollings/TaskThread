@@ -1,3 +1,4 @@
+import {Notebook} from './Notebook';
 import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {ThreadTabs} from '../../components/ThreadTabs';
 import {ProjectLibrary} from './ProjectLibrary';
@@ -43,15 +44,16 @@ export const WorkspaceHomeScreen: React.FC = observer(() => {
         </Text>
       ) : null}
       <ThreadTabs
-        labels={['Overview', 'Files', 'Media']}
+        labels={['Overview', 'Files', 'Media', 'Notebook']}
         index={tab}
         onChange={setTab}
       />
-      {tab ? (
+      {tab === 3 ? (
+        <Notebook />
+      ) : tab ? (
         <ProjectLibrary media={tab === 2} />
       ) : (
         <>
-          {' '}
           <WorkspaceLink
             testID={'workspace-link-' + all.route}
             title="All projects and tasks"

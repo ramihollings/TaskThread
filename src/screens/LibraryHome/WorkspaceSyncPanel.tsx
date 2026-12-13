@@ -47,8 +47,32 @@ export const WorkspaceSyncPanel = observer(() => {
                   {sync.busy ? 'Syncing…' : 'Sync now'}
                 </SuprButton>
               )}
+          {sync.enabled ? (
+            <SuprButton
+              variant="outline"
+              disabled={sync.busy}
+              onPress={() =>
+                sync.includeInterests
+                  ? sync.setInterests(false)
+                  : Alert.alert(
+                      'Sync your notebook and feed?',
+                      'This copies notes, links, feed addresses, topics and saved excerpts to Firebase. Other linked devices with this option enabled can refresh these sources. Avoid private URLs. Pausing keeps existing copies.',
+                      [
+                        {text: 'Cancel'},
+                        {
+                          text: 'Enable',
+                          onPress: () => sync.setInterests(true),
+                        },
+                      ],
+                    )
+              }>
+              {sync.includeInterests
+                ? 'Pause notebook and feed sync'
+                : 'Sync notebook and feed'}
+            </SuprButton>
+          ) : null}
           <SuprButton
-            disabled={!sync.ready}
+            disabled={!sync.ready || sync.busy}
             variant="outline"
             onPress={() => {
               if (sync.enabled) {

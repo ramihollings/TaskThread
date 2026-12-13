@@ -1,3 +1,4 @@
+import {interests} from '../../interests/store';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import native from '../../../specs/NativeShareInbox';
 import {
@@ -187,4 +188,13 @@ it('keeps the original for retry on document import failure', async () => {
     expect.stringMatching(/reviewed\.txt$/),
   );
   expect(native!.dismissShare).not.toHaveBeenCalled();
+});
+it('saves only reviewed text in Notebook without opening chat', async () => {
+  const navigate = jest.fn();
+  await importSharedItem(item(), 'Reviewed link #read', navigate, 'note');
+  expect(interests.data.notes[0].text).toBe('Reviewed link #read');
+  expect(navigate).not.toHaveBeenCalled();
+  await expect(
+    importSharedItem(item(), 'x'.repeat(4001), navigate, 'note'),
+  ).rejects.toThrow();
 });

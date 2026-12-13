@@ -24,10 +24,10 @@ import {
   type SharedItem,
 } from '../../services/share/inbox';
 
-type Action = 'read' | 'import' | 'saveText' | 'taskSaved' | 'dismiss';
+type Action = 'note' | 'read' | 'import' | 'saveText' | 'taskSaved' | 'dismiss';
 const instructions: Record<SharedItem['kind'], string> = {
   image:
-    'Read Latin-script text on this device. Check the words before using them. Only the edited text goes into your draft, task or document.',
+    'Read Latin-script text on this device. Check the words before using them. Only the edited text goes into your draft, notebook, task or document.',
   text: 'Edit the words before using them. Opening a draft does not send a message.',
   audio:
     'Keep this audio in Capture. Transcribe it when you are ready. Importing does not send it to a provider.',
@@ -112,6 +112,8 @@ export const ShareIntakeReview = ({
         return;
       }
       if (action === 'import') await importSharedItem(item, text, navigate);
+      if (action === 'note')
+        await importSharedItem(item, text, navigate, 'note');
       if (action === 'saveText')
         await importSharedItem(item, text, navigate, 'document');
       if (action !== 'dismiss') setCompleted(true);
@@ -242,6 +244,13 @@ export const ShareIntakeReview = ({
                       disabled={disabled || tooLong}
                       onPress={() => setCreatingTask(true)}>
                       Create task
+                    </Button>
+                    <Button
+                      mode="outlined"
+                      disabled={disabled || text.trim().length > 4000}
+                      loading={working === 'note'}
+                      onPress={() => run('note')}>
+                      Save to Notebook
                     </Button>
                     <Button
                       mode="outlined"

@@ -13,7 +13,7 @@ jest.mock('../../services/firebase/firebaseNativeBridge', () => ({
   firebaseNativeBridge: {getStatus: jest.fn()},
 }));
 jest.mock('../../services/firebase/syncChannels', () => ({
-  channels: ['workspace', 'memories'],
+  channels: ['workspace', 'memories', 'interests'],
   syncChannel: jest.fn(),
 }));
 const status = (uid: string) =>
@@ -69,7 +69,7 @@ it('pauses during a transfer and does not claim a successful sync', async () => 
   expect(s.enabled).toBe(false);
   expect(AsyncStorage.setItem).toHaveBeenCalledWith(
     'TaskThread.sync.v1',
-    JSON.stringify({uid: 'one', enabled: false}),
+    JSON.stringify({uid: 'one', enabled: false, interests: false}),
   );
 });
 it('blocks uploads while backgrounded and when device-only mode is enabled', async () => {
@@ -89,4 +89,17 @@ it('reports each incomplete category without hiding successful ones', async () =
   await s.toggle('one', true);
   expect(syncChannel).toHaveBeenCalledTimes(2);
   expect(s.notice).toContain('Waiting to sync workspace.');
+});
+it('only syncs interests after separate opt-in', async () => {
+  const store = new WorkspaceSyncStore();
+  store.ready = true;
+  await store.toggle('one', true);
+  const calls = () =>
+    jest.mocked(syncChannel).mock.calls.filter(c => c[0] === 'interests');
+  expect(calls()).toHaveLength(0);
+  await store.setInterests(true);
+  expect(calls()).toHaveLength(1);
+  await store.setInterests(false);
+  await store.sync();
+  expect(calls()).toHaveLength(1);
 });

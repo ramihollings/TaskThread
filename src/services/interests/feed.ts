@@ -22,7 +22,7 @@ export const presets: Source[] = [
   ['Food', 'www.theguardian.com/food/rss'],
 ].map(([name, path]) => ({name, url: 'https://' + path}));
 
-function safe(value: unknown, base?: string) {
+export function safe(value: unknown, base?: string) {
   if (typeof value !== 'string' || !value.trim() || value.length > 2048)
     return '';
   try {

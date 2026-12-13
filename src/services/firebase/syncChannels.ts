@@ -1,3 +1,5 @@
+import {parseSnapshot, type Snapshot} from '../interests/snapshot';
+import {interests} from '../interests/store';
 import {documentStore} from '../../store/DocumentStore';
 import {meetingStore} from '../../store/MeetingStore';
 import {documentRepository, parseDocuments} from '../documents/repository';
@@ -53,6 +55,7 @@ export const channels = [
   'spaces',
   'documents',
   'meetings',
+  'interests',
 ] as const;
 export type Channel = (typeof channels)[number];
 export async function syncChannel(
@@ -70,6 +73,46 @@ export async function syncChannel(
   const run = <T>(dataset: Omit<Dataset<T>, 'channel'>) =>
     syncDataset(uid, {...dataset, channel}, storage, current, resolution);
   switch (channel) {
+    case 'interests':
+      return run<Snapshot>({
+        async read() {
+          await interests.load();
+          return interests.snapshot();
+        },
+        parse: parseSnapshot,
+        merge(base, a, b, choose) {
+          const byUrl = <T extends {url: string}>(
+            old: T[],
+            here: T[],
+            there: T[],
+            label: string,
+          ) =>
+            mergeRows(
+              old.map(item => ({id: item.url, item})),
+              here.map(item => ({id: item.url, item})),
+              there.map(item => ({id: item.url, item})),
+              choose,
+              label,
+            ).map(row => row.item);
+          return {
+            sources: byUrl(
+              base?.sources ?? [],
+              a.sources,
+              b.sources,
+              'a subscription',
+            ),
+            saved: byUrl(base?.saved ?? [], a.saved, b.saved, 'a saved story'),
+            notes: mergeRows(
+              base?.notes ?? [],
+              a.notes,
+              b.notes,
+              choose,
+              'a note',
+            ).sort((x, y) => y.updated - x.updated),
+          };
+        },
+        apply: (...args) => interests.applySync(...args),
+      });
     case 'documents':
       return run({
         read: () => documentRepository.syncSnapshot(),

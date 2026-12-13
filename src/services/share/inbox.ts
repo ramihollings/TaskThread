@@ -1,3 +1,4 @@
+import {interests} from '../interests/store';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import NativeShareInbox from '../../specs/NativeShareInbox';
 import type {DocumentImport} from '../documents/types';
@@ -126,7 +127,7 @@ export async function importSharedItem(
   item: SharedItem,
   editedText: string,
   navigate: Navigate,
-  destination: 'draft' | 'document' = 'draft',
+  destination: 'draft' | 'document' | 'note' = 'draft',
 ): Promise<void> {
   validateSharedItem(item);
   if (item.kind === 'error') {
@@ -135,6 +136,9 @@ export async function importSharedItem(
   if (item.kind === 'text' || item.kind === 'image') {
     if (!editedText.trim() || editedText.length > 100_000) {
       throw new Error('Shared text must contain 1 to 100,000 characters.');
+    }
+    if (destination === 'note') {
+      return interests.capture(editedText);
     }
     if (destination === 'document') return saveText(item, editedText, navigate);
     await openWorkspaceChat(

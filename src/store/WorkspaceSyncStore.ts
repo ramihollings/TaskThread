@@ -18,6 +18,7 @@ const signedIn = () =>
     : undefined;
 export class WorkspaceSyncStore {
   owner = '';
+  includeInterests = false;
   ready = false;
   enabled = false;
   busy = false;
@@ -49,6 +50,7 @@ export class WorkspaceSyncStore {
         const pref = raw ? JSON.parse(raw) : null;
         if (disposed) return;
         runInAction(() => {
+          this.includeInterests = pref?.interests === true;
           this.owner = pref?.uid ?? '';
           this.enabled = !!this.owner && pref.enabled === true;
           this.ready = true;
@@ -70,6 +72,29 @@ export class WorkspaceSyncStore {
     };
   }
 
+  async setInterests(enabled: boolean) {
+    if (this.busy || !this.enabled || this.owner !== signedIn()) return;
+    this.busy = true;
+    try {
+      await AsyncStorage.setItem(
+        key,
+        JSON.stringify({uid: this.owner, enabled: true, interests: enabled}),
+      );
+      runInAction(() => {
+        this.includeInterests = enabled;
+        if (this.conflict?.channel === 'interests') this.conflict = null;
+      });
+    } catch {
+      runInAction(() => {
+        this.notice = 'Unable to save sync preference.';
+      });
+    } finally {
+      runInAction(() => {
+        this.busy = false;
+      });
+    }
+    if (enabled) await this.sync();
+  }
   async toggle(uid: string, enabled: boolean) {
     if (
       !this.ready ||
@@ -94,7 +119,10 @@ export class WorkspaceSyncStore {
           throw Error();
       }
       if (version !== this.generation || uid !== signedIn()) return;
-      await AsyncStorage.setItem(key, JSON.stringify({uid, enabled}));
+      await AsyncStorage.setItem(
+        key,
+        JSON.stringify({uid, enabled, interests: this.includeInterests}),
+      );
       runInAction(() => {
         this.owner = uid;
         this.enabled = enabled;
@@ -134,6 +162,7 @@ export class WorkspaceSyncStore {
       const {channels, syncChannel} =
         require('../services/firebase/syncChannels') as typeof import('../services/firebase/syncChannels');
       for (const name of channels) {
+        if (name === 'interests' && !this.includeInterests) continue;
         current();
         try {
           await syncChannel(name, uid, current, resolution);

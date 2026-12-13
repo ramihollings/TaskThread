@@ -1,5 +1,5 @@
 import React from 'react';
-import {fireEvent, render} from '@testing-library/react-native';
+import {fireEvent, render, waitFor} from '@testing-library/react-native';
 import {WorkspaceHomeScreen} from '../../screens/WorkspaceHome';
 import {LibraryHomeScreen} from '../../screens/LibraryHome';
 
@@ -41,4 +41,18 @@ it('keeps document and audio tools accessible from Projects', async () => {
   fireEvent.press(view.getByText('Media'));
   fireEvent.press(await view.findByText('Record or import audio'));
   expect(mockNavigate).toHaveBeenLastCalledWith('Capture');
+});
+it('captures and searches tagged notes in the notebook', async () => {
+  const view = render(<WorkspaceHomeScreen />);
+  fireEvent.press(view.getByText('Notebook'));
+  const input = await view.findByLabelText('Note or link');
+  fireEvent.changeText(input, 'Garden notes #basil');
+  await waitFor(() => expect(view.getByText('Save note')).toBeEnabled());
+  fireEvent.press(view.getByText('Save note'));
+  expect(await view.findByText('Garden notes #basil')).toBeTruthy();
+  fireEvent.changeText(
+    view.getByPlaceholderText('Search notes, #tags, stories and titles'),
+    '#unrelated',
+  );
+  expect(view.queryByText('Garden notes #basil')).toBeNull();
 });

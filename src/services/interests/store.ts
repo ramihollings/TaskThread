@@ -1,3 +1,6 @@
+import {v4 as uuid} from 'uuid';
+import {Buffer} from 'buffer';
+import type {Note, Snapshot} from './snapshot';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {makeAutoObservable, observable, runInAction} from 'mobx';
 import native from '../../specs/NativeInterestFeed';
@@ -24,6 +27,7 @@ export function readPublic(url: string, image = false) {
 
 const key = 'thread.feed.v1';
 type Data = {
+  notes: Note[];
   sources: Source[];
   stories: Story[];
   saved: Story[];
@@ -31,7 +35,7 @@ type Data = {
 };
 let writes = Promise.resolve();
 class Interests {
-  data: Data = {sources: [], stories: [], saved: [], updated: 0};
+  data: Data = {notes: [], sources: [], stories: [], saved: [], updated: 0};
   busy = false;
   ready = false;
   notice = '';
@@ -47,7 +51,7 @@ class Interests {
       if (![next.stories, next.saved, next.sources].every(Array.isArray))
         throw Error();
       runInAction(() => {
-        this.data = next;
+        this.data = {...next, notes: next.notes ?? []};
         this.ready = true;
         this.notice = '';
       });
@@ -62,16 +66,63 @@ class Interests {
       });
     }
   }
+  async capture(text: string) {
+    await this.load();
+    if (!this.ready) throw Error('Notebook is loading. Try again.');
+    const value = text.trim();
+    if (!value || value.length > 4000)
+      throw Error('Use 1–4,000 characters for a note.');
+    if (this.data.notes.length >= 150)
+      throw Error('Notebook full. Remove a note first.');
+    await this.update({
+      notes: [
+        {id: uuid(), text: value, updated: Date.now()},
+        ...this.data.notes,
+      ],
+    });
+  }
+  snapshot(): Snapshot {
+    if (!this.ready || this.busy) throw Error('Feed busy');
+    const {sources, saved, notes} = this.data;
+    return {sources, saved, notes};
+  }
+  async applySync(expected: string, next: Snapshot, current: () => void) {
+    await writes;
+    current();
+    if (JSON.stringify(this.snapshot()) !== expected)
+      throw Error('Feed changed');
+    const stories = this.data.stories.filter(s =>
+      next.sources.some(t => s.source.url === t.url),
+    );
+    const result = this.update({...next, stories, updated: 0});
+    await result;
+  }
   update(patch: Partial<Data>) {
-    this.data = {...this.data, ...patch};
-    const raw = JSON.stringify(this.data);
-    writes = writes
-      .then(() => AsyncStorage.setItem(key, raw))
-      .catch(() => {
-        runInAction(() => {
-          this.notice = 'Could not save feed changes to this device.';
-        });
+    const previous = this.data;
+    const next = {...previous, ...patch};
+    // Keep the single Android AsyncStorage row below the cursor window.
+    let raw = JSON.stringify(next);
+    if (Buffer.byteLength(raw) > 1800000) {
+      next.stories = [];
+      next.updated = 0;
+      raw = JSON.stringify(next);
+    }
+    if (Buffer.byteLength(raw) > 1800000) {
+      this.notice =
+        'Storage limit reached. Shorten a note or remove a saved item.';
+      const failure = Promise.reject<void>(Error(this.notice));
+      void failure.catch(() => {});
+      return failure;
+    }
+    this.data = next;
+    const result = writes.then(() => AsyncStorage.setItem(key, raw));
+    writes = result.catch(() => {
+      runInAction(() => {
+        if (this.data === next) this.data = previous;
+        this.notice = 'Could not save changes to this device.';
       });
+    });
+    return result;
   }
   toggle(story: Story) {
     const saved = this.data.saved.filter(s => s.url !== story.url);

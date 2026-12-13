@@ -95,7 +95,7 @@ describe('Firebase Storage rules: /hub/{itemId}/{fileName}', () => {
     });
   });
 
-  it('allows all eight private sync categories and rejects unknown categories', async () => {
+  it('allows all nine private sync categories and rejects unknown categories', async () => {
     const db = testEnv.authenticatedContext(CREATOR_UID).firestore();
     const publish = channel => {
       const path = `users/${CREATOR_UID}/syncHeads/${channel}`;
@@ -105,7 +105,7 @@ describe('Firebase Storage rules: /hub/{itemId}/{fileName}', () => {
       return batch.commit();
     };
     for (const channel of [
-      'workspace', 'memories', 'dots', 'chats', 'skills', 'spaces', 'documents', 'meetings',
+      'workspace', 'memories', 'dots', 'chats', 'skills', 'spaces', 'documents', 'meetings', 'interests',
     ]) {
       await assertSucceeds(publish(channel));
     }
