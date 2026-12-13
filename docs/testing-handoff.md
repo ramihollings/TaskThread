@@ -54,7 +54,7 @@ Use a test project with the updated rules, composite index for `wakes` on `id`, 
 2. Follow [Android release validation](android-release-validation.md) to prepare the pinned bundletool digest and run the manual workflow. A real prod AAB and APK must pass both verifiers before being called release-ready. Debug/E2E variants remain development paths and are not store submissions. No TLS or checksum verification was bypassed to restore dependency access.
 3. Before store submission, confirm the published legal URLs and configure a real report receiver using [reporting receiver](legal/reporting-receiver.md). A working mailbox is not a report API. The policy HTML at `docs/legal/privacy-policy.html` is a draft for your future mr.technology page, not an already published policy.
 4. Choose, implement and validate [AI-content safeguards](ai-safety-release-gap.md); the on-device/service preference question is pending. Configure the existing products/offers/test accounts in Play Console and complete the current policy declarations and account-specific testing requirements. [play-submission-requirements.md](play-submission-requirements.md) records the official-policy recheck. No Play upload, rollout or website publication has been performed.
-5. Complete [dependency advisory triage](dependency-advisory-review.md). The current JavaScript dependency audit reports unresolved findings; the bounded review does not certify exploitability or cover native/CocoaPods dependencies. Test passing and static APK inspection do not constitute security clearance.
+5. Repeat the [dependency checks](dependency-advisory-review.md) on the release commit. Review GitHub alerts and native SDK, Maven and iOS pod dependencies separately.
 
 ## Your hands-on checklist
 

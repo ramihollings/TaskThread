@@ -1,5 +1,41 @@
 # Dependency advisory review
 
+## 13 December 2026
+
+GitHub reported 51 alerts on `8748846`. The integration could read GitHub’s dependency inventory but received HTTP 403 for the Dependabot alerts endpoint. Checking the inventory against GitHub advisories through OSV identified seven high-severity matches. The upgraded Ruby lockfile resolves all seven.
+
+| Ruby dependency | Previous | Locked |
+| --- | --- | --- |
+| Active Support | 7.2.2.2 | 8.0.5.2 |
+| Addressable | 2.8.8 | 2.10.0 |
+| Concurrent Ruby | 1.3.3 | 1.3.8 |
+| Faraday | 1.10.4 | 2.16.0 |
+| JSON | 2.18.0 | 2.21.2 |
+| JWT | 2.10.2 | 3.4.0 |
+| Rubyzip | 2.4.1 | 3.7.1 |
+
+The published CocoaPods Core 1.17.0 gemspec excludes the fixed Active Support releases. Keep the exact upstream revision in `Gemfile` until a compatible release ships. Check CocoaPods and both Fastlane versioning plugins when removing the pin.
+
+The app and device tests now use patched selector and glob libraries. The app uses test-exclude 7 for the current glob API. Keep minimatch overrides scoped because older callers need its callable export. Appium 3 removes the affected validate.js dependency. Local and Device Farm tests use the same Yarn lockfile.
+
+Firebase Functions uses a separate npm lockfile for Node 22. The uuid 9 override keeps the CommonJS API used by Google client libraries. Recheck the override when upgrading Firebase Admin. Regenerate the lockfile on Node 22 with `npm install --package-lock-only --prefer-dedupe --engine-strict` in `firebase/functions` and confirm Firestore and Storage are installed.
+
+Both Yarn audits, the Functions and rules-test npm audits, and the Ruby Advisory Database check returned zero findings. After GitHub reindexed [the fixes](https://github.com/ramihollings/TaskThread/compare/8748846...a582afa), an OSV scan of 2,318 entries in GitHub’s software bill of materials found no matching advisories. This count includes repeated packages across manifests. The scan used lower bounds for the two rules-test ranges and six GitHub Actions version patterns. It cannot confirm individual Dependabot alert states or cover the Android SDK, Maven dependencies or the complete iOS pod graph.
+
+### Repeat the checks
+
+Run these from the repository root with the [development tools](../BUILD_ON_YOUR_MACHINE.md) and the standalone `bundler-audit` gem installed.
+
+```sh
+yarn audit
+(cd e2e && yarn audit)
+npm --prefix firebase/functions ci --engine-strict
+npm --prefix firebase/functions audit
+bundle-audit check --update
+```
+
+For the rules tests, run `npm install --package-lock-only --ignore-scripts` and `npm audit` in a temporary directory containing a copy of `firebase/rules-tests/package.json`. That project uses version ranges, so results can change.
+
 ## 12 December 2026
 
 On the same Yarn registry, the app audit moved from 8 critical, 223 high, 120 moderate and 4 low findings to **0 critical, 0 high, 43 moderate and 0 low**. The changes replace `expr-eval` with `expr-eval-fork@3.0.3`, disable calculator assignments and function definitions, refresh compatible transitive dependencies and move Metro from 0.83.3 to 0.83.8. The Metro update removes the dependency on the affected image-size version.
