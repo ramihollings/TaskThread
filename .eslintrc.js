@@ -14,6 +14,8 @@ module.exports = {
   ignorePatterns: [
     'coverage/',
     'node_modules/',
+    'vendor/bundle/',
+    'firebase/functions/lib/',
     'android/',
     'ios/',
     'build/',
@@ -42,8 +44,8 @@ module.exports = {
   },
   overrides: [
     {
-      // Build/CI tooling: Node CommonJS, not React Native.
-      files: ['scripts/**/*.js'],
+      // Build tools and Functions tests run under Node.
+      files: ['scripts/**/*.js', 'firebase/functions/test/**/*.js'],
       env: {node: true, es2021: true},
     },
     {
