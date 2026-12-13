@@ -1,3 +1,6 @@
+import {ThreadAvatar} from '../../components/ThreadAvatar';
+import {ThreadTabs} from '../../components/ThreadTabs';
+import {InterestPanel} from './InterestPanel';
 import {usePendingApprovals} from '../../hooks/usePendingApprovals';
 import React, {useState} from 'react';
 import {Text} from 'react-native';
@@ -15,6 +18,7 @@ import {taskTiming} from './homeState';
 import {useThreadActivity} from './useThreadActivity';
 
 export const ActivityScreen = observer(() => {
+  const [tab, setTab] = useState(0);
   const navigation = useNavigation<any>();
   const {colors} = useSuprTheme();
   const {meetings, tasks, error} = useThreadActivity();
@@ -22,6 +26,7 @@ export const ActivityScreen = observer(() => {
   const approvals = usePendingApprovals();
   return (
     <ThreadPage
+      leading={<ThreadAvatar size={44} paused />}
       title="Activity"
       testID="activity-screen"
       action={
@@ -52,76 +57,95 @@ export const ActivityScreen = observer(() => {
           {notice}
         </Text>
       ) : null}
-      {tasks.length ? (
-        <ThreadSection
-          title="Up next"
-          trailing={
-            <SuprButton
-              variant="ghost"
-              onPress={() => navigation.navigate(ROUTES.PROJECTS, {all: true})}>
-              All tasks
-            </SuprButton>
-          }>
-          {tasks.slice(0, 3).map(task => (
-            <WorkspaceLink
-              key={task.id}
-              title={task.title}
-              icon="checkbox-blank-circle-outline"
-              description={
-                task.dueAt !== null
-                  ? taskTiming(task.dueAt) +
-                    ' · ' +
-                    formatTaskDeadline(task.dueAt)
-                  : task.status === 'doing'
-                    ? 'In progress'
-                    : 'To do'
-              }
-              onPress={() =>
-                navigation.navigate(ROUTES.PROJECTS, {taskId: task.id})
-              }
-            />
-          ))}
-        </ThreadSection>
-      ) : null}
-      <RecentChats onError={setNotice} />
-      <ThreadSection
-        title="Recordings and transcripts"
-        trailing={
-          <SuprButton
-            variant="ghost"
-            onPress={() => navigation.navigate(ROUTES.CAPTURE)}>
-            View all
-          </SuprButton>
-        }>
-        {meetings.length ? (
-          meetings
-            .slice(0, 4)
-            .map(m => (
+      <ThreadTabs
+        labels={['Today', 'Feed', 'Ideas']}
+        index={tab}
+        onChange={setTab}
+      />
+      {tab ? (
+        <InterestPanel
+          ideas={tab === 2}
+          tasks={tasks}
+          meetings={meetings}
+          error={error}
+        />
+      ) : (
+        <>
+          {' '}
+          {tasks.length ? (
+            <ThreadSection
+              title="Up next"
+              trailing={
+                <SuprButton
+                  variant="ghost"
+                  onPress={() =>
+                    navigation.navigate(ROUTES.PROJECTS, {all: true})
+                  }>
+                  All tasks
+                </SuprButton>
+              }>
+              {tasks.slice(0, 3).map(task => (
+                <WorkspaceLink
+                  key={task.id}
+                  title={task.title}
+                  icon="checkbox-blank-circle-outline"
+                  description={
+                    task.dueAt !== null
+                      ? taskTiming(task.dueAt) +
+                        ' · ' +
+                        formatTaskDeadline(task.dueAt)
+                      : task.status === 'doing'
+                        ? 'In progress'
+                        : 'To do'
+                  }
+                  onPress={() =>
+                    navigation.navigate(ROUTES.PROJECTS, {taskId: task.id})
+                  }
+                />
+              ))}
+            </ThreadSection>
+          ) : null}
+          <RecentChats onError={setNotice} />
+          <ThreadSection
+            title="Recordings and transcripts"
+            trailing={
+              <SuprButton
+                variant="ghost"
+                onPress={() => navigation.navigate(ROUTES.CAPTURE)}>
+                View all
+              </SuprButton>
+            }>
+            {meetings.length ? (
+              meetings
+                .slice(0, 4)
+                .map(m => (
+                  <WorkspaceLink
+                    key={m.id}
+                    title={m.title}
+                    description={
+                      m.summaryPath
+                        ? 'Review summary'
+                        : m.transcriptPath
+                          ? 'Review transcript'
+                          : 'Audio saved · Transcribe'
+                    }
+                    icon="waveform"
+                    onPress={() =>
+                      navigation.navigate(ROUTES.CAPTURE, {meetingId: m.id})
+                    }
+                  />
+                ))
+            ) : (
               <WorkspaceLink
-                key={m.id}
-                title={m.title}
-                description={
-                  m.summaryPath
-                    ? 'Review summary'
-                    : m.transcriptPath
-                      ? 'Review transcript'
-                      : 'Audio saved · Transcribe'
-                }
-                icon="waveform"
-                onPress={() =>
-                  navigation.navigate(ROUTES.CAPTURE, {meetingId: m.id})
-                }
+                title="Record or import audio"
+                description="Review the transcript before sharing."
+                icon="microphone-outline"
+                onPress={() => navigation.navigate(ROUTES.CAPTURE)}
               />
-            ))
-        ) : (
-          <WorkspaceLink
-            title="Record or import audio"
-            description="Review the transcript before sharing."
-            icon="microphone-outline"
-            onPress={() => navigation.navigate(ROUTES.CAPTURE)}
-          />
-        )}
-      </ThreadSection>
+            )}
+          </ThreadSection>
+        </>
+      )}
     </ThreadPage>
   );
 });

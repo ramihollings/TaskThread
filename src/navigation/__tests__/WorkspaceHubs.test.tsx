@@ -32,3 +32,13 @@ describe('workspace hubs', () => {
     expect(view.queryByTestId('library-link-Settings')).toBeNull();
   });
 });
+
+it('keeps document and audio tools accessible from Projects', async () => {
+  const view = render(<WorkspaceHomeScreen />);
+  fireEvent.press(view.getByText('Files'));
+  fireEvent.press(await view.findByText('Manage documents'));
+  expect(mockNavigate).toHaveBeenLastCalledWith('Documents');
+  fireEvent.press(view.getByText('Media'));
+  fireEvent.press(await view.findByText('Record or import audio'));
+  expect(mockNavigate).toHaveBeenLastCalledWith('Capture');
+});

@@ -13,6 +13,7 @@ import {
 
 type ThreadPageProps = {
   title: string;
+  leading?: React.ReactNode;
   eyebrow?: string;
   description?: string;
   action?: React.ReactNode;
@@ -24,6 +25,7 @@ type ThreadPageProps = {
 
 export const ThreadPage: React.FC<ThreadPageProps> = ({
   title,
+  leading,
   eyebrow,
   description,
   action,
@@ -39,6 +41,7 @@ export const ThreadPage: React.FC<ThreadPageProps> = ({
     <Animated.View
       entering={suprPageLightEntering}
       style={[styles.heading, !scroll && styles.listHeading]}>
+      {leading}
       <View style={styles.headingCopy}>
         {eyebrow ? (
           <View style={styles.eyebrowRow}>

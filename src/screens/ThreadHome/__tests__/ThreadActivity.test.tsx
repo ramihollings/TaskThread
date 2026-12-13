@@ -178,3 +178,13 @@ it('removes a request at expiry without approving or declining it', () => {
     jest.useRealTimers();
   }
 });
+it('moves from the feed to an idea and opens the matching task', async () => {
+  const screen = render(<ActivityScreen />);
+  fireEvent.press(screen.getByText('Feed'));
+  expect(await screen.findByText('Follow your interests')).toBeTruthy();
+  fireEvent.press(screen.getByText('Ideas'));
+  fireEvent.press(screen.getByText('Review the launch'));
+  expect(mockNavigate).toHaveBeenCalledWith(expect.any(String), {
+    taskId: 'launch',
+  });
+});

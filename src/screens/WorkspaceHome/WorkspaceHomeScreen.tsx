@@ -1,3 +1,6 @@
+import {ThreadAvatar} from '../../components/ThreadAvatar';
+import {ThreadTabs} from '../../components/ThreadTabs';
+import {ProjectLibrary} from './ProjectLibrary';
 import React, {useEffect, useState} from 'react';
 import {Text} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
@@ -10,6 +13,7 @@ import {workspaceStore} from '../../store/WorkspaceStore';
 import {ROUTES} from '../../utils/navigationConstants';
 
 export const WorkspaceHomeScreen: React.FC = observer(() => {
+  const [tab, setTab] = useState(0);
   const navigation = useNavigation<any>();
   const {colors} = useSuprTheme();
   const [error, setError] = useState(false);
@@ -23,6 +27,7 @@ export const WorkspaceHomeScreen: React.FC = observer(() => {
   const [all, ...tools] = getWorkspaceDestinations(__PHONE_AGENT__);
   return (
     <ThreadPage
+      leading={<ThreadAvatar size={44} paused />}
       testID="workspace-home"
       title="Projects"
       action={
@@ -37,54 +42,68 @@ export const WorkspaceHomeScreen: React.FC = observer(() => {
           Could not load your projects.
         </Text>
       ) : null}
-      <WorkspaceLink
-        testID={'workspace-link-' + all.route}
-        title="All projects and tasks"
-        description={
-          tasks.length
-            ? tasks.length +
-              ' open · ' +
-              workspaceStore.projects.length +
-              ' projects'
-            : 'Create a project or add a task.'
-        }
-        icon={all.icon}
-        onPress={() => navigation.navigate(all.route, {all: true})}
+      <ThreadTabs
+        labels={['Overview', 'Files', 'Media']}
+        index={tab}
+        onChange={setTab}
       />
-      {recent.length ? (
-        <ThreadSection title="Recent projects">
-          {recent.map(project => {
-            const count = tasks.filter(
-              task => task.projectId === project.id,
-            ).length;
-            return (
-              <WorkspaceLink
-                key={project.id}
-                icon="folder-outline"
-                title={project.name}
-                description={
-                  count
-                    ? count + ' open ' + (count === 1 ? 'task' : 'tasks')
-                    : 'No open tasks'
-                }
-                onPress={() =>
-                  navigation.navigate(ROUTES.PROJECTS, {projectId: project.id})
-                }
-              />
-            );
-          })}
-        </ThreadSection>
-      ) : null}
-      <ThreadSection title="Ways Task Thread can help">
-        {tools.map(item => (
+      {tab ? (
+        <ProjectLibrary media={tab === 2} />
+      ) : (
+        <>
+          {' '}
           <WorkspaceLink
-            key={item.route}
-            {...item}
-            testID={'workspace-link-' + item.route}
-            onPress={() => navigation.navigate(item.route)}
+            testID={'workspace-link-' + all.route}
+            title="All projects and tasks"
+            description={
+              tasks.length
+                ? tasks.length +
+                  ' open · ' +
+                  workspaceStore.projects.length +
+                  ' projects'
+                : 'Create a project or add a task.'
+            }
+            icon={all.icon}
+            onPress={() => navigation.navigate(all.route, {all: true})}
           />
-        ))}
-      </ThreadSection>
+          {recent.length ? (
+            <ThreadSection title="Recent projects">
+              {recent.map(project => {
+                const count = tasks.filter(
+                  task => task.projectId === project.id,
+                ).length;
+                return (
+                  <WorkspaceLink
+                    key={project.id}
+                    icon="folder-outline"
+                    title={project.name}
+                    description={
+                      count
+                        ? count + ' open ' + (count === 1 ? 'task' : 'tasks')
+                        : 'No open tasks'
+                    }
+                    onPress={() =>
+                      navigation.navigate(ROUTES.PROJECTS, {
+                        projectId: project.id,
+                      })
+                    }
+                  />
+                );
+              })}
+            </ThreadSection>
+          ) : null}
+          <ThreadSection title="Ways Task Thread can help">
+            {tools.map(item => (
+              <WorkspaceLink
+                key={item.route}
+                {...item}
+                testID={'workspace-link-' + item.route}
+                onPress={() => navigation.navigate(item.route)}
+              />
+            ))}
+          </ThreadSection>
+        </>
+      )}
     </ThreadPage>
   );
 });

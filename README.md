@@ -63,6 +63,15 @@ Tap **+** or hold the **Home** tab to open **Quick actions**. A status pill appe
 
 On signed-in Android phones with Firebase configured, tap **Draft on other devices** beside the microphone. Choose **Save to Firebase** to share up to 4,000 characters. On your other phone, open the same control to review the text and use it on Home. If you already have a draft, the new text is appended. Replacing or clearing the saved copy requires confirmation.
 
+### 5. Follow a story and turn it into a next step
+
+1. Open **Activity → Feed** on Android. Choose a publisher, enter a topic for Google News, or paste a public HTTPS RSS or Atom feed URL. Use **Sources** to change your list. Choose up to ten sources.
+2. Tap **Show image** to request a preview from its host. **Save** keeps the excerpt offline. **Discuss** opens a draft with the headline, excerpt and link for you to review before sending.
+3. Check **Activity → Ideas** for suggestions based on open tasks, unfinished recordings and saved stories. Approvals stay visible across Activity.
+4. Open **Projects → Files** to search imported documents and spaces. **Media** shows recordings and local images from up to 100 recent image messages. Tap an image to return to its conversation.
+
+Feed subscriptions and up to 40 saved excerpts stay on this device and do not sync through Firebase. Opening Feed refreshes stale sources after 30 minutes. **Stay on this device** pauses requests and previews. Use public addresses without tokens or private credentials.
+
 ## Meet your Thread
 
 Tap the avatar on Home to open **Your Thread**. Try **Greet**, **Glance** and **Spin**, then preview Curious, Playful, Zen, Energetic, Focused or Dreamy. Set the face, colors, material and weave independently. Changes save on your device. Tap **Done** to close the studio or **Reset to defaults** to start again.

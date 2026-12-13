@@ -40,6 +40,7 @@ class MainApplication : Application(), ReactApplication {
               add(DocumentExtractorPackage())
               add(BoundedFilePackage())
               add(ShareInboxPackage())
+              add(InterestFeedPackage())
               add(DownloadPackage())
               add(AutomationPackage())
               add(FirebaseBridgePackage())
