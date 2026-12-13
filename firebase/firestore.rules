@@ -160,6 +160,36 @@ service cloud.firestore {
         allow read: if isOwner(uid);
       }
 
+      // Only private, signed-in workspace snapshots. A revision covers every part.
+      match /syncHeads/{channel} {
+        function canSync() {
+          return isOwner(uid) && request.auth.token.firebase.sign_in_provider != 'anonymous'
+            && channel in ['workspace', 'memories', 'dots', 'chats', 'spaces', 'skills'];
+        }
+        function validHead() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['version','revision','count'])
+            && d.version == 1 && d.revision is int && d.count is int
+            && d.count >= 1 && d.count <= 10;
+        }
+        allow create: if canSync() && validHead() && request.resource.data.revision == 1;
+        allow update: if canSync() && validHead()
+          && request.resource.data.revision == resource.data.revision + 1;
+        match /parts/{part} {
+          function validPart(removing) {
+            let path = /databases/$(database)/documents/users/$(uid)/syncHeads/$(channel);
+            let head = getAfter(path).data;
+            return part.matches('^[0-9]$') && (!exists(path) || head.revision > get(path).data.revision)
+              && (removing ? int(part) >= head.count :
+                int(part) < head.count && request.resource.data.keys().hasOnly(['revision','data'])
+                && request.resource.data.revision == head.revision
+                && validString(request.resource.data.data, 1, 640000));
+          }
+          allow create, update: if canSync() && validPart(false);
+          allow delete: if canSync() && validPart(true);
+        }
+      }
+
       // One private text draft. Clearing advances the revision just like saving,
       // so another phone can't restore a cleared draft with a stale write.
       match /handoff/draft {
@@ -306,11 +336,16 @@ service cloud.firestore {
                     );
       allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
 
+      function canAccessChildren() {
+        let project = get(/databases/$(database)/documents/projects/$(projectId)).data;
+        return isAuthenticated() && (project.ownerId == request.auth.uid
+          || request.auth.uid in project.memberIds);
+      }
       match /tasks/{taskId} {
-        allow read, write: if isProjectMember();
+        allow read, write: if canAccessChildren();
       }
       match /messages/{messageId} {
-        allow read, write: if isProjectMember();
+        allow read, write: if canAccessChildren();
       }
     }
   }

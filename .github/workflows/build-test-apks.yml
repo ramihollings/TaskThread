@@ -120,6 +120,15 @@ jobs:
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+          node <<'NODE'
+          const config = require('./android/app/google-services.json');
+          if (config.project_info?.project_id !== 'task-thread-e8aad' ||
+              !config.client?.some(c => c.client_info?.android_client_info?.package_name === 'com.taskthread.app')) {
+            throw Error('Firebase project or Android package mismatch');
+          }
+          NODE
+          else
+            echo "::warning::Building without Firebase. Account sync will be unavailable."
           fi
 
       - name: Build Standalone Task Thread APK

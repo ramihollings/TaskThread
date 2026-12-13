@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import {after, before, beforeEach, describe, it} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {resolve, dirname} from 'node:path';
@@ -7,7 +8,7 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import {doc, getDoc, setDoc} from 'firebase/firestore';
+import {doc, getDoc, setDoc, writeBatch, runTransaction} from 'firebase/firestore';
 import {
   deleteObject,
   getBytes,
@@ -92,6 +93,68 @@ describe('Firebase Storage rules: /hub/{itemId}/{fileName}', () => {
       moderationStatus: 'approved',
       updatedAt: Date.now(),
     });
+  });
+
+  it('requires an atomic private revision for every synced workspace part', async () => {
+    const owner = testEnv.authenticatedContext(CREATOR_UID).firestore();
+    const other = testEnv.authenticatedContext(OTHER_UID).firestore();
+    const path = `users/${CREATOR_UID}/syncHeads/workspace`;
+    const write = (db, revision, count = 1, previous = 0) => {
+      const batch = writeBatch(db);
+      batch.set(doc(db,path),{version:1,revision,count});
+      for(let i=0;i<count;i++) batch.set(doc(db,path+'/parts/'+i),{revision,data:'e30='});
+      for(let i=count;i<previous;i++) batch.delete(doc(db,path+'/parts/'+i));
+      return batch.commit();
+    };
+    await assertFails(write(other,1));
+    await assertFails(write(owner,2));
+    await assertSucceeds(write(owner,1,10));
+    await assertFails(write(owner,1));
+    await assertFails(getDoc(doc(other,path+'/parts/0')));
+    await assertFails(setDoc(doc(owner,path+'/parts/0'),{revision:1,data:'changed'}));
+    await assertSucceeds(write(owner,2,1,10));
+    await assertSucceeds(getDoc(doc(owner,path+'/parts/0')));
+    await assertFails(setDoc(doc(owner,path),{version:1,revision:3,count:11}));
+  });
+
+  it('rejects a second phone racing the same revision and returns complete data on retry', async () => {
+    const device = () => testEnv.authenticatedContext(CREATOR_UID).firestore();
+    const a = device(), b = device();
+    const path = `users/${CREATOR_UID}/syncHeads/workspace`;
+    const publish = (db, revision, text) => runTransaction(db, async tx => {
+      const head = doc(db, path);
+      const current = (await tx.get(head)).data()?.revision ?? 0;
+      if (current !== revision - 1) throw new Error('Stale revision');
+      tx.set(head, {version: 1, revision, count: 1});
+      tx.set(doc(db,path + '/parts/0'),{revision,data:Buffer.from(text).toString('base64')});
+    });
+    const outcomes = await Promise.allSettled([publish(a,1,'first'),publish(b,1,'second')]);
+    assert.equal(outcomes.filter(result=>result.status==='fulfilled').length,1);
+    const read = async db => {
+      const part=(await getDoc(doc(db,path+'/parts/0'))).data();
+      assert.equal(part.revision,(await getDoc(doc(db,path))).data().revision);
+      return Buffer.from(part.data,'base64').toString();
+    };
+    const text=await read(b);
+    assert.ok(['first','second'].includes(text));
+    await publish(b,2,text+' ✓');
+    assert.equal(await read(a),text+' ✓');
+  });
+
+  it('uses parent project membership for tasks and messages',async()=>{
+    const owner=testEnv.authenticatedContext(CREATOR_UID).firestore();
+    const peer=testEnv.authenticatedContext(OTHER_UID).firestore();
+    const parent=doc(owner,'projects/shared');
+    const project={id:'shared',ownerId:CREATOR_UID,memberIds:[OTHER_UID],name:'Team',updatedAt:1};
+    await assertSucceeds(setDoc(parent,project));
+    for(const kind of ['tasks','messages']){
+      const path='projects/shared/'+kind+'/a';
+      await assertSucceeds(setDoc(doc(peer,path),{text:'update'}));
+      await assertSucceeds(getDoc(doc(owner,path)));
+      await assertFails(getDoc(doc(testEnv.authenticatedContext('other').firestore(),path)));
+    }
+    await setDoc(parent,{...project,memberIds:[]});
+    await assertFails(getDoc(doc(peer,'projects/shared/tasks/a')));
   });
 
   it('keeps a single private draft and rejects stale writes, including after clearing', async () => {
@@ -434,8 +497,8 @@ describe('Firebase Storage rules: /hub/{itemId}/{fileName}', () => {
     });
   });
 
-  describe('existing /users/{uid}/vault rules remain unchanged', () => {
-    it('allows vault owner to upload and denies other users', async () => {
+  describe('private /users/{uid}/vault access', () => {
+    it('allows owner upload, read and delete and denies other users', async () => {
       const ownerStorage = testEnv.authenticatedContext(CREATOR_UID).storage();
       const otherStorage = testEnv.authenticatedContext(OTHER_UID).storage();
 
@@ -454,6 +517,11 @@ describe('Firebase Storage rules: /hub/{itemId}/{fileName}', () => {
           {contentType: 'application/octet-stream'},
         ),
       );
+      const vaultPath = `users/${CREATOR_UID}/vault/note.bin`;
+      await assertSucceeds(getBytes(ref(ownerStorage, vaultPath)));
+      await assertFails(getBytes(ref(otherStorage, vaultPath)));
+      await assertFails(deleteObject(ref(otherStorage, vaultPath)));
+      await assertSucceeds(deleteObject(ref(ownerStorage, vaultPath)));
     });
   });
 });

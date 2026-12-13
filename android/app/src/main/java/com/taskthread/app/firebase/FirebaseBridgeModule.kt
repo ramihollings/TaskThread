@@ -321,7 +321,25 @@ class FirebaseBridgeModule(reactContext: ReactApplicationContext) :
         val map = jsonObjectToMap(JSONObject(dataJson))
         val db = FirebaseFirestore.getInstance()
         val ref = db.collection(collectionPath).document(docId)
-        if (collectionPath.endsWith("/handoff")) {
+        if (collectionPath.endsWith("/syncHeads")) {
+          // Publish all parts and their revision atomically. Never queue an upload offline.
+          val parts = map["parts"] as List<*>
+          require(parts.size in 1..10)
+          val revision = (map["revision"] as Number).toLong()
+          Tasks.await(db.runTransaction { tx ->
+            val head = tx.get(ref)
+            check(revision == (head.getLong("revision") ?: 0L) + 1L) { "Revision changed" }
+            val oldCount = (head.getLong("count") ?: 0L).toInt()
+            require(oldCount in 0..10)
+            tx.set(ref, mapOf("version" to 1, "revision" to revision, "count" to parts.size))
+            val collection = ref.collection("parts")
+            parts.forEachIndexed { i, data ->
+              tx.set(collection.document(i.toString()), mapOf("revision" to revision, "data" to data))
+            }
+            for (i in parts.size until oldCount) tx.delete(collection.document(i.toString()))
+            true
+          }, 30, TimeUnit.SECONDS)
+        } else if (collectionPath.endsWith("/handoff")) {
           // Transactions fail offline instead of queuing a sensitive upload for later.
           Tasks.await(db.runTransaction { tx ->
             val previous = tx.get(ref).getLong("revision") ?: 0L
@@ -353,7 +371,7 @@ class FirebaseBridgeModule(reactContext: ReactApplicationContext) :
           20,
           TimeUnit.SECONDS
         )
-        if (collectionPath.endsWith("/handoff") &&
+        if ((collectionPath.endsWith("/handoff") || collectionPath.contains("/syncHeads")) &&
             (snap.metadata.isFromCache || snap.metadata.hasPendingWrites())) {
           promise.reject("E_DRAFT_PENDING", "Reconnect to check the latest draft.")
           return@execute

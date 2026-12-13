@@ -117,6 +117,27 @@ export class WorkspaceStore {
     );
   }
 
+  syncSnapshot() {
+    return this.exclusive(async () => {
+      await this.hydrate();
+      return {...this.snapshot(), activeProjectId: null};
+    });
+  }
+
+  applySync(expected: string, next: WorkspaceSnapshot, current: () => void) {
+    return this.mutate(draft => {
+      current();
+      if (JSON.stringify({...draft, activeProjectId: null}) !== expected)
+        throw new Error('Workspace changed during sync');
+      const active = draft.activeProjectId;
+      Object.assign(draft, next, {
+        activeProjectId: next.projects.some(p => p.id === active)
+          ? active
+          : null,
+      });
+    });
+  }
+
   private mutate<T>(edit: (draft: WorkspaceSnapshot) => T): Promise<T> {
     return this.exclusive(async () => {
       await this.hydrate();

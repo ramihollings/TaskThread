@@ -97,7 +97,7 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
       'Open Capture → Talk to Thread for a local voice conversation. Review each turn, or choose Start hands-free with a loaded local model, a speech pack and a neural voice. Pause to get a reply. Listening resumes after playback. Stop at any time or leave the screen. Export up to six turns or open an editable chat draft to keep them.',
       'Add the Android Quick capture widget to open Home, Task, Voice or Chat. You can also share text, images, documents or audio into Task Thread. For a PNG, JPEG or WebP screenshot, choose Read text on device. Correct the words before opening a draft, creating a task or saving a TXT document.',
       'Shared files go to a temporary inbox that holds five items and up to 512 MiB of files. Copies are removed after use or dismissal. The inbox clears expired items on the next check after 24 hours. You choose when to transcribe shared audio.',
-      'To continue on another Android phone, sign in with the same Firebase account and tap Draft on other devices on Home. Save up to 4,000 characters. Load the text on another phone and append it to any existing Home draft. If a newer copy is available, reload it before saving again.',
+      'For ongoing Android workspace sync, sign in on both phones with the same account and choose Enable workspace sync under Library → Account on each phone. Edits and deletions sync. To share only a draft, sign in with the same Firebase account and tap Draft on other devices on Home. Save up to 4,000 characters. Load the text on another phone and append it to any existing Home draft. If a newer copy is available, reload it before saving again.',
     ].join('\n\n'),
   },
   {

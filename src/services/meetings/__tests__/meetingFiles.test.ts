@@ -194,3 +194,23 @@ it('recovers finalized recording chunks after restart and skips unfinished WAVs'
   expect(recovered.durationMs).toBe(1000);
   expect(await f.repository.recoverRecordings()).toBe(0);
 });
+
+it('restores meeting text without audio and retains local recordings on remote deletion', async () => {
+  const a = fixture(),
+    b = fixture();
+  const m = await a.repository.create('Sync meeting');
+  await a.repository.setAudio(m.id, [m.directory + '/one.wav'], 2300);
+  await a.repository.saveTranscript(m.id, 'Reviewed text');
+  await a.repository.saveSummary(m.id, 'Summary');
+  const data = await a.repository.syncSnapshot();
+  expect(JSON.stringify(data)).not.toContain('one.wav');
+  await b.repository.applySync('[]', data, () => {});
+  expect(await b.repository.readTranscript(m.id)).toBe('Reviewed text');
+  expect(await b.repository.readSummary(m.id)).toBe('Summary');
+  expect((await b.repository.list())[0].audioPaths).toEqual([]);
+  await a.repository.applySync(JSON.stringify(data), [], () => {});
+  expect((await a.repository.list())[0].audioPaths).toEqual([
+    m.directory + '/one.wav',
+  ]);
+  expect(await a.repository.syncSnapshot()).toEqual([]);
+});

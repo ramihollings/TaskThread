@@ -1,3 +1,4 @@
+import {WorkspaceSyncPanel} from './WorkspaceSyncPanel';
 import {PendingApproval} from '../../components/ThreadPresenceDock';
 import {usePendingApprovals} from '../../hooks/usePendingApprovals';
 import React, {useEffect, useState} from 'react';
@@ -589,6 +590,7 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                     Firebase UID · {threadHubStore.user.uid}
                   </Text>
                 ) : null}
+                <WorkspaceSyncPanel />
                 <View style={styles.chipRow}>
                   {methods.email ? (
                     <SuprButton

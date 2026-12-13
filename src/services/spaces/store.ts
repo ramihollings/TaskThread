@@ -115,7 +115,7 @@ function recordRevision(space: Space, reason: string, previous?: Space): void {
   }
   space.revisions = history;
 }
-function parseStored(raw: string | null): Space[] {
+export function parseStored(raw: string | null): Space[] {
   if (!raw) {
     return [];
   }
@@ -162,6 +162,13 @@ function parseStored(raw: string | null): Space[] {
   return parsed;
 }
 
+export function portableSpaces(spaces: Space[]) {
+  return spaces.map(space => ({
+    ...space,
+    refreshMinutes: 0,
+    source: {...space.source, connected: false},
+  }));
+}
 export class SpaceStore {
   spaces: Space[] = [];
   loaded = false;
@@ -202,6 +209,29 @@ export class SpaceStore {
     const result = this.queue.then(() => this.read());
     this.queue = result.catch(() => undefined);
     return result;
+  }
+  async syncSnapshot() {
+    if (!this.loaded) await this.load();
+    if (this.loadError) throw Error(this.loadError);
+    return portableSpaces(this.spaces);
+  }
+  applySync(expected: string, next: Space[], current: () => void) {
+    return this.mutate(local => {
+      current();
+      if (JSON.stringify(portableSpaces(local)) !== expected)
+        throw Error('Spaces changed');
+      const spaces = next.map(space => {
+        const before = local.find(s => s.id === space.id);
+        if (!before || before.source.toolkitSlug !== space.source.toolkitSlug)
+          return space;
+        return {
+          ...space,
+          refreshMinutes: before.refreshMinutes,
+          source: {...space.source, connected: before.source.connected},
+        };
+      });
+      return {spaces, result: undefined};
+    });
   }
   private mutate<T>(
     operation: (spaces: Space[]) => {spaces: Space[]; result: T},

@@ -20,6 +20,36 @@ export interface MeetingRecord {
   reviewPath?: string;
 }
 
+export type PortableMeeting = Pick<
+  MeetingRecord,
+  'id' | 'title' | 'createdAt' | 'updatedAt' | 'durationMs'
+> & {transcript: string; summary: string; review: MeetingReview | null};
+export function parseMeetings(raw: string): PortableMeeting[] {
+  const meetings: PortableMeeting[] = JSON.parse(raw);
+  if (
+    !Array.isArray(meetings) ||
+    meetings.length > MAX_SAVED_MEETINGS ||
+    new Set(meetings.map(m => m.id)).size !== meetings.length
+  )
+    throw Error('Invalid meetings');
+  for (const m of meetings) {
+    if (
+      typeof m.id !== 'string' ||
+      !/^[a-z0-9-]{1,120}$/.test(m.id) ||
+      typeof m.title !== 'string' ||
+      m.title.length > 160 ||
+      ![m.durationMs, m.createdAt, m.updatedAt].every(
+        n => Number.isFinite(n) && n >= 0,
+      ) ||
+      ![m.transcript, m.summary].every(
+        t => typeof t === 'string' && t.length <= MAX_TRANSCRIPT_CHARS,
+      )
+    )
+      throw Error('Invalid meeting');
+    if (m.review !== null) m.review = validateReview(m.review, m.durationMs);
+  }
+  return meetings;
+}
 export interface MeetingFiles {
   readdir?(path: string): Promise<string[]>;
   stat?(path: string): Promise<{size: number}>;
@@ -440,6 +470,106 @@ export class MeetingRepository {
       throw new Error('Saved transcript timing is too large.');
     }
     return validateReview(JSON.parse(raw), item.durationMs);
+  }
+
+  private async portableIndex() {
+    const rows: PortableMeeting[] = [];
+    const read = (path?: string) =>
+      path ? this.deps.fs.readFile(path, 'utf8') : '';
+    for (const item of await this.readIndex()) {
+      if (!item.transcriptPath) continue;
+      const {id, title, createdAt, updatedAt, durationMs} = item;
+      rows.push({
+        id,
+        title,
+        createdAt,
+        updatedAt,
+        durationMs,
+        transcript: await read(item.transcriptPath),
+        summary: await read(item.summaryPath),
+        review: item.reviewPath
+          ? validateReview(JSON.parse(await read(item.reviewPath)), durationMs)
+          : null,
+      });
+    }
+    return rows;
+  }
+  syncSnapshot() {
+    return this.exclusive(() => this.portableIndex());
+  }
+  applySync(expected: string, next: PortableMeeting[], current: () => void) {
+    return this.exclusive(async () => {
+      const local = await this.portableIndex();
+      if (JSON.stringify(local) !== expected) throw Error('Capture changed');
+      const items = await this.readIndex();
+      const keep = items.filter(item => !item.transcriptPath);
+      const obsolete: string[] = [];
+      for (const m of next) {
+        const old = items.find(item => item.id === m.id);
+        if (old && !old.transcriptPath) throw Error('Capture is local');
+        if (
+          old &&
+          JSON.stringify(local.find(item => item.id === m.id)) ===
+            JSON.stringify(m)
+        ) {
+          keep.push(old);
+          continue;
+        }
+        const directory = this.deps.root + '/' + m.id;
+        current();
+        await this.deps.fs.mkdir(directory, {
+          NSURLIsExcludedFromBackupKey: true,
+        });
+        const write = async (value: string) => {
+          const path =
+            directory + '/synced-' + Date.now() + '-' + ++this.serial + '.txt';
+          await this.deps.fs.writeFile(path, value, 'utf8');
+          return path;
+        };
+        keep.push({
+          id: m.id,
+          title: m.title,
+          createdAt: m.createdAt,
+          updatedAt: m.updatedAt,
+          durationMs: m.durationMs,
+          directory,
+          audioPaths: old?.audioPaths ?? [],
+          originalPath: old?.originalPath,
+          transcriptPath: await write(m.transcript),
+          summaryPath: m.summary ? await write(m.summary) : undefined,
+          reviewPath: m.review
+            ? await write(JSON.stringify(m.review))
+            : undefined,
+        });
+      }
+      for (const item of items) {
+        if (!item.transcriptPath || keep.includes(item)) continue;
+        for (const path of [
+          item.transcriptPath,
+          item.summaryPath,
+          item.reviewPath,
+        ])
+          if (path) obsolete.push(path);
+        if (
+          !keep.some(k => k.id === item.id) &&
+          (item.originalPath || item.audioPaths.length)
+        ) {
+          keep.push({
+            ...item,
+            transcriptPath: undefined,
+            summaryPath: undefined,
+            reviewPath: undefined,
+          });
+        }
+      }
+      if (keep.length > MAX_SAVED_MEETINGS) throw Error('Capture is full');
+      current();
+      await this.writeIndex(keep.sort((a, b) => b.updatedAt - a.updatedAt));
+      for (const path of obsolete)
+        await this.deps.fs.unlink(path).catch(() => {
+          this.lastWarning = 'Older text could not be removed.';
+        });
+    });
   }
 
   remove(id: string): Promise<void> {

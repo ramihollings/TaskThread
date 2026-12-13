@@ -2,7 +2,7 @@
  * Cloud Firestore Client Repository
  *
  * Uses `@react-native-firebase/firestore` when linked into the native Android/iOS
- * binary, with a clean no-op fallback when running offline or in Jest.
+ * binary, with explicit errors when no transport can acknowledge a write.
  *
  * Document schemas match `firebase/firestore.rules`:
  * - `users/{uid}`
@@ -69,16 +69,15 @@ export class FirestoreDatabaseService {
   async saveUserProfile(profile: FirestoreUserProfileDoc): Promise<void> {
     assertContentNetworkAllowed('Saving user profile to Firestore');
     if (this.bridge.isNativeAvailable()) {
-      try {
-        await this.bridge.firestoreSetDoc('users', profile.uid, {...profile});
-        return;
-      } catch {
-        // Fall back gracefully if native app is running without google-services.json
-      }
+      if (
+        !(await this.bridge.firestoreSetDoc('users', profile.uid, {...profile}))
+      )
+        throw new Error('Firebase did not confirm the write.');
+      return;
     }
     const native = tryLoadNativeFirestore();
     if (!native) {
-      return;
+      throw new Error('Firestore is unavailable in this build.');
     }
     await native
       .default()
@@ -117,16 +116,13 @@ export class FirestoreDatabaseService {
   ): Promise<void> {
     assertContentNetworkAllowed(`Syncing ${collection} to Firestore`);
     if (this.bridge.isNativeAvailable()) {
-      try {
-        await this.bridge.firestoreSetDoc(collection, docId, payload);
-        return;
-      } catch {
-        // Fall back gracefully
-      }
+      if (!(await this.bridge.firestoreSetDoc(collection, docId, payload)))
+        throw new Error('Firebase did not confirm the write.');
+      return;
     }
     const native = tryLoadNativeFirestore();
     if (!native) {
-      return;
+      throw new Error('Firestore is unavailable in this build.');
     }
     await native
       .default()
@@ -143,16 +139,13 @@ export class FirestoreDatabaseService {
       `Deleting ${collection}/${docId} from Firestore`,
     );
     if (this.bridge.isNativeAvailable()) {
-      try {
-        await this.bridge.firestoreDeleteDoc(collection, docId);
-        return;
-      } catch {
-        // Fall back gracefully
-      }
+      if (!(await this.bridge.firestoreDeleteDoc(collection, docId)))
+        throw new Error('Firebase did not confirm the write.');
+      return;
     }
     const native = tryLoadNativeFirestore();
     if (!native) {
-      return;
+      throw new Error('Firestore is unavailable in this build.');
     }
     await native.default().collection(collection).doc(docId).delete();
   }

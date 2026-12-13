@@ -1,4 +1,5 @@
 {
+  "emulators": {"firestore": {"port": 8787}},
   "firestore": {
     "rules": "firebase/firestore.rules",
     "indexes": "firebase/firestore.indexes.json"

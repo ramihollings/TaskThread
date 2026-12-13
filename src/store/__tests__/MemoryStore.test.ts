@@ -331,3 +331,21 @@ describe('MemoryStore', () => {
     });
   });
 });
+
+it('keeps memory IDs, links and scope across devices without trusting remote timestamps', async () => {
+  const a = new MemoryStore(new InMemoryMemoryBackend(), idleRuntime());
+  const b = new MemoryStore(new InMemoryMemoryBackend(), idleRuntime());
+  const m = await a.addMemory({
+    title: 'Research',
+    content: 'private',
+    kind: 'page',
+    links: ['linked'],
+    scope: 'project:abc',
+  });
+  const data = await a.syncSnapshot();
+  await b.applySync('[]', data, () => {});
+  expect(await b.syncSnapshot()).toEqual(data);
+  expect(b.memories[0].id).toBe(m.id);
+  await b.applySync(JSON.stringify(data), [], () => {});
+  expect(await b.syncSnapshot()).toEqual([]);
+});

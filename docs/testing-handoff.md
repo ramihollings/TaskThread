@@ -192,3 +192,15 @@ The initial code-1 APKs were [published through Git LFS](https://github.com/rami
 The original pre-preparation APKs were unavailable for binary comparison. Keep the dated test tags to distinguish successive source-built artifacts.
 
 </details>
+
+## Android workspace sync
+
+For project `task-thread-e8aad`, verify the Android client `com.taskthread.app`, sign-in providers and signing certificate fingerprints. Check that the default Firestore database and Storage bucket exist. Review the rules against deployed versions and confirm index changes before deploying from the repository root with an authorized account.
+
+```sh
+firebase deploy --only firestore:rules,firestore:indexes,storage --project task-thread-e8aad
+```
+
+Only the signed-in owner should have access to their sync heads and parts. Anonymous clients cannot publish revisions. A write must advance the revision and update parts atomically. Exempt the encoded payload from indexing. Check that the owner can upload, download and delete a vault file and a second account cannot access it.
+
+Use two clean Android installs and disposable data. Enable sync on A and create a task, chat, memory, Dot, Space, skill, document and saved meeting. Sync B with the same account and compare text and links. Check that recordings and attachments have stayed local. Edit separate tasks offline on A and B, reconnect and sync A, B, A. Verify both edits survive. Repeat with the same task and verify the choice prompt. Delete a synced task and verify removal after reconnecting. Check pause, device-only mode, restart, sign-out and account switching. Confirm another account cannot upload the linked workspace. Test a category over 4 MiB and verify the error leaves local data intact.

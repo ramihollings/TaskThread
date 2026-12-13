@@ -19,6 +19,44 @@ import {
   type DocumentSource,
 } from './types';
 
+export type PortableDocument = Pick<
+  DocumentRecord,
+  'id' | 'title' | 'kind' | 'size' | 'createdAt'
+> & {pages: DocumentContent['pages']};
+export function parseDocuments(raw: string): PortableDocument[] {
+  const documents: PortableDocument[] = JSON.parse(raw);
+  if (
+    !Array.isArray(documents) ||
+    documents.length > MAX_DOCUMENTS ||
+    new Set(documents.map(d => d.id)).size !== documents.length
+  )
+    throw Error('Invalid document collection');
+  let bytes = 0;
+  for (const d of documents) {
+    assertDocumentId(d.id);
+    bytes += d.size;
+    if (
+      typeof d.title !== 'string' ||
+      !d.title.trim() ||
+      d.title.length > 180 ||
+      !['txt', 'pdf', 'docx'].includes(d.kind) ||
+      !Number.isSafeInteger(d.size) ||
+      d.size < 1 ||
+      d.size > MAX_DOCUMENT_BYTES ||
+      bytes > MAX_LIBRARY_BYTES ||
+      !Number.isFinite(d.createdAt) ||
+      !Array.isArray(d.pages) ||
+      !d.pages.length ||
+      d.pages.length > MAX_DOCUMENT_PAGES ||
+      d.pages.some((p, i) => p.page !== i + 1 || typeof p.text !== 'string') ||
+      d.pages.reduce((n, p) => n + p.text.length, 0) > MAX_DOCUMENT_CHARS ||
+      chunkPages(d.pages).length > 3000
+    )
+      throw Error('Invalid document pages');
+  }
+  return documents;
+}
+
 const MAX_LIBRARY_BYTES = 500 * 1024 * 1024;
 
 export interface DocumentFiles {
@@ -570,6 +608,84 @@ export class DocumentRepository {
     }
     return this.readRecord(record, revision);
   }
+  private async portableIndex() {
+    const {index, revision} = await this.readIndex(true);
+    const rows: PortableDocument[] = [];
+    for (const d of index.documents) {
+      if (d.status !== 'ready') continue;
+      const {pages} = await this.readRecord(d, revision);
+      rows.push({
+        id: d.id,
+        title: d.title,
+        kind: d.kind,
+        size: d.size,
+        createdAt: d.createdAt,
+        pages,
+      });
+    }
+    return rows;
+  }
+  syncSnapshot() {
+    return this.exclusive(() => this.portableIndex());
+  }
+
+  // A synced copy is searchable using the same page citations. Never replace
+  // an existing local original with remotely supplied bytes.
+  applySync(expected: string, next: PortableDocument[], current: () => void) {
+    return this.exclusive(async () => {
+      const local = await this.portableIndex();
+      if (JSON.stringify(local) !== expected) throw Error('Library changed');
+      const index = await this.index();
+      const retained = new Set(next.map(d => d.id));
+      const removed = local.filter(d => !retained.has(d.id));
+      index.documents = index.documents.filter(
+        d => d.status !== 'ready' || retained.has(d.id),
+      );
+      index.trash.push(...removed.map(d => d.id));
+      for (const d of next) {
+        const old = local.find(item => item.id === d.id);
+        if (old) {
+          if (JSON.stringify(old) !== JSON.stringify(d))
+            throw Error('Document ID collision');
+          continue;
+        }
+        this.assertQuota(index, d.size);
+        const directory = this.directory(d.id);
+        if (
+          activeDocumentStages.has(d.id) ||
+          (await this.deps.fs.exists(directory)) ||
+          index.trash.includes(d.id)
+        )
+          throw Error('Document storage is busy');
+        current();
+        await this.deps.fs.mkdir(directory, {
+          NSURLIsExcludedFromBackupKey: true,
+        });
+        const {pages, id, title, createdAt, kind, size} = d;
+        await this.deps.fs.writeFile(
+          directory + '/content.json',
+          JSON.stringify({pages}),
+          'utf8',
+        );
+        index.documents.push({
+          id,
+          title,
+          createdAt,
+          kind,
+          size,
+          pageCount: pages.length,
+          chunkCount: chunkPages(pages).length,
+          charCount: pages.reduce((n, p) => n + p.text.length, 0),
+          status: 'ready',
+        });
+      }
+      current();
+      index.documents.sort((a, b) => b.createdAt - a.createdAt);
+      await this.save(index);
+      await this.purge(index);
+    });
+  }
+
   async remove(id: string): Promise<void> {
     return this.exclusive(async () => {
       const index = await this.index();

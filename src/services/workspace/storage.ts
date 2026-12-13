@@ -25,6 +25,7 @@ export interface WorkspaceFiles {
 export function createWorkspaceFileStorage(
   root = `${RNFS.DocumentDirectoryPath}/workspace`,
   fs: WorkspaceFiles = RNFS,
+  maxBytes: number = WORKSPACE_LIMITS.maxBytes,
 ): WorkspaceStorage {
   let revision = 0;
   let queue: Promise<unknown> = Promise.resolve();
@@ -45,11 +46,7 @@ export function createWorkspaceFileStorage(
       }
       const path = `${root}/${files[0]}`;
       const {size} = await fs.stat(path);
-      if (
-        !Number.isFinite(size) ||
-        size <= 0 ||
-        size > WORKSPACE_LIMITS.maxBytes
-      ) {
+      if (!Number.isFinite(size) || size <= 0 || size > maxBytes) {
         throw new Error(
           'Saved projects metadata is invalid or too large. Your files have been retained.',
         );
@@ -58,7 +55,7 @@ export function createWorkspaceFileStorage(
     },
     write(value) {
       const result = queue.then(async () => {
-        if (Buffer.byteLength(value, 'utf8') > WORKSPACE_LIMITS.maxBytes) {
+        if (Buffer.byteLength(value, 'utf8') > maxBytes) {
           throw new Error(
             'Projects storage is full. Remove finished tasks or unused links before saving more.',
           );

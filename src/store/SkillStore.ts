@@ -18,7 +18,7 @@ import {
 
 export const SKILLS_STORAGE_KEY = 'taskthread.personal-skills.v1';
 
-function decode(raw: string | null): PersonalSkill[] {
+export function decode(raw: string | null): PersonalSkill[] {
   if (raw === null) {
     return [];
   }
@@ -113,6 +113,13 @@ export class SkillStore {
     return this.loading;
   }
 
+  applySync(expected: string, records: PersonalSkill[], current: () => void) {
+    return this.mutate(local => {
+      current();
+      if (JSON.stringify(local) !== expected) throw Error('Skills changed');
+      return {records, result: undefined};
+    });
+  }
   private mutate<T>(
     operation: (records: PersonalSkill[]) => {
       records: PersonalSkill[];

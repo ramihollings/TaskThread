@@ -389,6 +389,18 @@ export class MeetingStore {
     });
   }
 
+  async refreshAfterSync(): Promise<void> {
+    await this.refresh();
+    if (this.isBusy || this.dirty || !this.selectedId) return;
+    if (this.selected) return this.select(this.selectedId);
+    runInAction(() => {
+      this.selectedId = null;
+      this.transcriptDraft = '';
+      this.summaryDraft = '';
+      this.review = {...EMPTY_REVIEW, segments: [], bookmarks: []};
+    });
+  }
+
   private async refresh(): Promise<void> {
     const items = await this.deps.repository.list();
     runInAction(() => {

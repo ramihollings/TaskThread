@@ -976,3 +976,24 @@ describe('source extraction and local ranking', () => {
     expect(formatDocumentContext([source], 0)).toEqual({text: '', sources: []});
   });
 });
+
+it('restores searchable pages to a second device without copying source paths', async () => {
+  const a = setup(),
+    b = setup();
+  const doc = await a.repository.importDocument({
+    uri: '/input.pdf',
+    name: 'Project.pdf',
+  });
+  const data = await a.repository.syncSnapshot();
+  expect(JSON.stringify(data)).not.toContain('/library');
+  await b.repository.applySync('[]', data, () => {});
+  expect(await b.repository.read(doc.id)).toEqual(
+    await a.repository.read(doc.id),
+  );
+  await expect(b.repository.applySync('[]', [], () => {})).rejects.toThrow(
+    'changed',
+  );
+  expect((await b.repository.list())[0].id).toBe(doc.id);
+  await b.repository.applySync(JSON.stringify(data), [], () => {});
+  expect(await b.repository.list()).toEqual([]);
+});

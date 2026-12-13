@@ -4,10 +4,10 @@ import {firebaseNativeBridge as bridge} from './firebaseNativeBridge';
 export const DRAFT_LIMIT = 4000;
 export type DeviceDraft = {text: string; revision: number; updatedAt: number};
 
-async function verifyAccount(uid: string) {
-  assertContentNetworkAllowed('Draft sharing');
+export async function verifyAccount(uid: string) {
+  assertContentNetworkAllowed('Firebase sync');
   const {initialized, currentUser} = await bridge.getStatus();
-  assertContentNetworkAllowed('Draft sharing');
+  assertContentNetworkAllowed('Firebase sync');
   if (
     !uid ||
     uid.includes('/') ||
@@ -15,7 +15,7 @@ async function verifyAccount(uid: string) {
     currentUser?.uid !== uid ||
     currentUser.provider === 'anonymous'
   ) {
-    throw new Error('Sign in on this phone to share drafts.');
+    throw new Error('Sign in on this phone to sync.');
   }
 }
 

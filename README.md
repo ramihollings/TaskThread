@@ -77,6 +77,16 @@ This preview uses the app’s SVG artwork and motion functions with simulated au
 - **Settings → On-device workspace → Daily briefings on this phone** enables a morning plan at 8 am and an evening recap at 6 pm in your local time. Home shows completed work, open deadlines and what’s due tomorrow. Both work offline.
 - **Projects → Library → Assistant** offers independent Firebase schedules on configured Android accounts. The morning and evening signals use the time zone saved when enabled. Each phone builds its own briefing from local tasks. At 3 am, Gemini can also summarize the last complete UTC day of existing Firebase notes. Review that summary in Assistant. All schedules start off and show results in the app without push alerts.
 
+## Sync two Android phones
+
+1. Use a Firebase-enabled build and sign in to the same account on both phones. On the first phone, open **Projects → Library → Account → Enable workspace sync**. Review what will be uploaded, then confirm.
+2. Tap **Sync now** and check the status before enabling sync on the second phone. Existing content on both devices is included. Use **Sync now** after offline work or wait for the two-minute check while the app is open.
+3. If both phones changed the same item, review which version to keep before continuing. Deletions also sync. **Pause sync** leaves existing copies in place.
+
+Projects, tasks, links, activity, Dots, memories, saved skills, Spaces, chat text, searchable document text and meeting transcripts and summaries can sync. Each category currently supports up to 4 MiB of serialized data. Recordings, original files, tool history, credentials and downloaded models stay local. Firestore data is private to your account and is not end-to-end encrypted.
+
+The Firebase project needs the [updated rules and indexes](docs/testing-handoff.md#android-workspace-sync) before rollout.
+
 ## Privacy and cloud features
 
 - **+ → Settings → On-device workspace → Stay on this device** pauses content connections. Download local models and speech files before going offline. Cloud chat, connected tools and remote processing use the services you configure.

@@ -16,7 +16,7 @@ import {
 } from './types';
 
 export type MemoryChange =
-  | {op: 'create'; input: MemoryInput}
+  | {op: 'create'; input: MemoryInput; syncedId?: string}
   | {op: 'update'; id: string; patch: MemoryPatch}
   | {op: 'delete'; id: string};
 
@@ -132,9 +132,10 @@ export class WatermelonMemoryBackend implements MemoryBackend {
       try {
         const batch = changes.map(change => {
           if (change.op === 'create') {
-            return this.collection().prepareCreate(record =>
-              assignInput(record, change.input),
-            );
+            return this.collection().prepareCreate(record => {
+              if (change.syncedId) record._raw.id = change.syncedId;
+              assignInput(record, change.input);
+            });
           }
           const record = records.get(change.id)!;
           return change.op === 'update'
@@ -221,7 +222,11 @@ export class InMemoryMemoryBackend implements MemoryBackend {
     draft.counter = this.counter;
     for (const change of changes) {
       if (change.op === 'create') {
-        await draft.create(change.input);
+        const note = await draft.create(change.input);
+        if (change.syncedId) {
+          draft.records.delete(note.id);
+          draft.records.set(change.syncedId, {...note, id: change.syncedId});
+        }
       } else if (change.op === 'update') {
         await draft.update(change.id, change.patch);
       } else {

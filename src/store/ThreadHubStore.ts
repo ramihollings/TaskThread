@@ -246,6 +246,7 @@ export class ThreadHubStore {
   dots: ThoughtDot[] = [];
   lastSyncedAt: number | null = null;
   loaded = false;
+  loadFailed = false;
   busy = false;
   error: string | null = null;
 
@@ -382,6 +383,7 @@ export class ThreadHubStore {
     } catch (error) {
       runInAction(() => {
         this.loaded = true;
+        this.loadFailed = true;
         this.error =
           error instanceof Error
             ? error.message
@@ -483,7 +485,7 @@ export class ThreadHubStore {
       this.user = profile;
       this.pendingPhoneVerificationId = null;
       this.pendingPhoneNumber = null;
-      this.lastSyncedAt = now;
+      this.lastSyncedAt = null;
       this.error = null;
     });
 
@@ -498,7 +500,18 @@ export class ThreadHubStore {
         phoneNumber: profile.phoneNumber ?? null,
         updatedAt: now,
       })
-      .catch(() => undefined);
+      .then(() =>
+        runInAction(() => {
+          if (this.user.uid === profile.uid) this.lastSyncedAt = now;
+        }),
+      )
+      .catch(() =>
+        runInAction(() => {
+          if (this.user.uid === profile.uid)
+            this.error =
+              'Signed in, but the profile could not be saved to Firebase.';
+        }),
+      );
 
     // Pull settings from an existing account even when Home stayed mounted.
     if (isContentNetworkAllowed()) void this.syncWakes();
@@ -1204,10 +1217,30 @@ export class ThreadHubStore {
           : existing,
       );
       this.dots = [dot, ...updatedExisting].slice(0, 500);
-      this.lastSyncedAt = Date.now();
     });
     await this.persist();
     return dot;
+  }
+
+  async applySyncedDots(
+    expected: string,
+    next: ThoughtDot[],
+    current: () => void,
+  ) {
+    current();
+    if (JSON.stringify(this.dots) !== expected)
+      throw new Error('Dots changed during sync');
+    const previous = this.dots;
+    this.dots = next;
+    try {
+      await this.persist();
+    } catch (error) {
+      runInAction(() => {
+        if (JSON.stringify(this.dots) === JSON.stringify(next))
+          this.dots = previous;
+      });
+      throw error;
+    }
   }
 
   searchThoughtDots(queryOrTag = ''): ThoughtDot[] {

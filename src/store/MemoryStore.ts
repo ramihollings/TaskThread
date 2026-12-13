@@ -60,6 +60,33 @@ export const MEMORY_CONSOLIDATION_COOLDOWN_MS = 60 * 60 * 1000;
 /** How often the idle scheduler checks. */
 export const MEMORY_IDLE_CHECK_MS = 60 * 1000;
 
+export type PortableMemory = Omit<MemoryRecord, 'createdAt' | 'updatedAt'>;
+function portableMemories(notes: MemoryRecord[]): PortableMemory[] {
+  return notes
+    .map(
+      ({
+        id,
+        kind,
+        title,
+        content,
+        links,
+        pinnedToIndex,
+        sourceSessionId,
+        scope,
+      }) => ({
+        id,
+        kind,
+        title,
+        content,
+        links,
+        pinnedToIndex,
+        sourceSessionId,
+        scope: validateMemoryScope(scope),
+      }),
+    )
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
 export class MemoryStore {
   memories: MemoryRecord[] = [];
   loaded = false;
@@ -220,6 +247,39 @@ export class MemoryStore {
         'Memory storage is unavailable. Your note has not been saved.',
       );
     }
+  }
+
+  syncSnapshot() {
+    return this.exclusive(async () => {
+      await this.ensureLoaded();
+      return portableMemories(this.memories);
+    });
+  }
+  applySync(expected: string, next: PortableMemory[], current: () => void) {
+    return this.exclusive(async () => {
+      await this.ensureLoaded();
+      current();
+      const local = portableMemories(this.memories);
+      if (JSON.stringify(local) !== expected)
+        throw new Error('Memories changed during sync');
+      const existing = new Map(local.map(m => [m.id, m]));
+      const changes: import('../services/memory/MemoryRepository').MemoryChange[] =
+        [];
+      for (const note of next) {
+        const before = existing.get(note.id);
+        existing.delete(note.id);
+        if (!before)
+          changes.push({op: 'create', input: note, syncedId: note.id});
+        else if (JSON.stringify(before) !== JSON.stringify(note))
+          changes.push({op: 'update', id: note.id, patch: note});
+      }
+      for (const id of existing.keys()) changes.push({op: 'delete', id});
+      if (changes.length) {
+        await this.backend.applyChanges(changes);
+        await this.readMemories();
+        await this.ensureLoaded();
+      }
+    });
   }
 
   addMemory(input: MemoryInput): Promise<MemoryRecord> {
