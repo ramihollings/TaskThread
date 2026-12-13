@@ -95,6 +95,23 @@ describe('Firebase Storage rules: /hub/{itemId}/{fileName}', () => {
     });
   });
 
+  it('allows all eight private sync categories and rejects unknown categories', async () => {
+    const db = testEnv.authenticatedContext(CREATOR_UID).firestore();
+    const publish = channel => {
+      const path = `users/${CREATOR_UID}/syncHeads/${channel}`;
+      const batch = writeBatch(db);
+      batch.set(doc(db, path), {version: 1, revision: 1, count: 1});
+      batch.set(doc(db, path + '/parts/0'), {revision: 1, data: 'W10='});
+      return batch.commit();
+    };
+    for (const channel of [
+      'workspace', 'memories', 'dots', 'chats', 'skills', 'spaces', 'documents', 'meetings',
+    ]) {
+      await assertSucceeds(publish(channel));
+    }
+    await assertFails(publish('unknown'));
+  });
+
   it('requires an atomic private revision for every synced workspace part', async () => {
     const owner = testEnv.authenticatedContext(CREATOR_UID).firestore();
     const other = testEnv.authenticatedContext(OTHER_UID).firestore();
