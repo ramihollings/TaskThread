@@ -6,25 +6,15 @@ version: 0.1
 phases:
   install:
     commands:
-      # Install Node.js 18 (required for our tests)
       - export NVM_DIR=$HOME/.nvm
       - . $NVM_DIR/nvm.sh
-      - nvm install 18
-      - nvm use 18
+      - nvm install 22
+      - nvm use 22
       - node --version
-      - npm --version
-
-      # Navigate to test package directory
-      - cd $DEVICEFARM_TEST_PACKAGE_PATH
-      - echo "Test package contents:" && ls -la
-
-      # Install dependencies from package.json (node_modules not included in package)
-      - echo "Installing dependencies..."
-      - npm install --legacy-peer-deps
-      - echo "Dependencies installed successfully"
-
-      # List installed packages for debugging
-      - npm list --depth=0 || true
+      - cd "$DEVICEFARM_TEST_PACKAGE_PATH"
+      # Use the same locked Appium server and drivers as local tests.
+      - npx --yes yarn@1.22.22 install --frozen-lockfile --non-interactive
+      - ./node_modules/.bin/appium driver list --installed
 
   pre_test:
     commands:
@@ -33,13 +23,14 @@ phases:
       # Start Appium server
       - echo "Starting Appium server..."
       - >-
-        npx appium --base-path /wd/hub --port 4723 --allow-insecure chromedriver_autodownload &
+        ./node_modules/.bin/appium --address 127.0.0.1 --base-path /wd/hub --port 4723
+        --use-drivers uiautomator2 --allow-insecure uiautomator2:chromedriver_autodownload &
 
       # Wait for Appium to start
       - sleep 15
 
       # Verify Appium is running
-      - curl -s http://127.0.0.1:4723/wd/hub/status || echo "Appium status check failed"
+      - curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:4723/wd/hub/status
 
       # Print environment info for debugging
       - echo "Device Farm App Path:" && echo $DEVICEFARM_APP_PATH

@@ -60,7 +60,7 @@ export const config: Options.Testrunner = {
       'appium',
       {
         args: {
-          allowInsecure: ['chromedriver_autodownload'],
+          address: '127.0.0.1',
           port: APPIUM_PORT,
         },
       },

@@ -82,7 +82,8 @@ export const config: Options.Testrunner = {
       'appium',
       {
         args: {
-          allowInsecure: ['chromedriver_autodownload'],
+          address: '127.0.0.1',
+          allowInsecure: ['uiautomator2:chromedriver_autodownload'],
           port: APPIUM_PORT,
         },
       },
