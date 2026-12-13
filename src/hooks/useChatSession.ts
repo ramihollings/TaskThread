@@ -1,3 +1,4 @@
+import {avatarPresence} from '../services/avatarPresence';
 import React, {useRef} from 'react';
 import {Alert} from 'react-native';
 
@@ -1164,11 +1165,24 @@ export const useChatSession = (
           lastYieldTs = performance.now();
         }
 
+        if (
+          event.type === 'run_finished' &&
+          !controller.signal.aborted &&
+          !event.result.hitMaxTurns &&
+          !chatSessionStore.isStopping
+        ) {
+          avatarPresence.signal('SUCCESS');
+        }
         if (event.type === 'run_failed') {
           throw event.error;
         }
       }
     } catch (error) {
+      if (
+        !controller.signal.aborted &&
+        !(error instanceof ChatSessionChangedError)
+      )
+        avatarPresence.signal('ERROR');
       console.error('Completion error:', error);
       // Reset agentUiState back to idle so renderers don't get
       // stuck in a failed state across the next user message.

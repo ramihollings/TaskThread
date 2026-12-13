@@ -1,3 +1,4 @@
+import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {WorkspaceSyncPanel} from './WorkspaceSyncPanel';
 import {PendingApproval} from '../../components/ThreadPresenceDock';
 import {usePendingApprovals} from '../../hooks/usePendingApprovals';
@@ -174,7 +175,10 @@ export const LibraryHomeScreen: React.FC = observer(() => {
       : {email: false, phone: false};
 
   return (
-    <ThreadPage testID="library-home" title="Library">
+    <ThreadPage
+      testID="library-home"
+      leading={<ThreadAvatar live size={44} paused />}
+      title="Library">
       <View style={styles.grid}>
         <WorkspaceLink
           title="Assistant settings"

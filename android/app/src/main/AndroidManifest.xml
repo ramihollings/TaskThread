@@ -53,6 +53,11 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="taskthread" android:host="hub" />
         </intent-filter>
+        <!-- A system voice command opens Capture for explicit microphone consent. -->
+        <intent-filter>
+            <action android:name="android.intent.action.VOICE_COMMAND" />
+            <category android:name="android.intent.category.DEFAULT" />
+        </intent-filter>
         <!-- Shared content is copied to a bounded local inbox and reviewed before use. -->
         <intent-filter>
             <action android:name="android.intent.action.SEND" />

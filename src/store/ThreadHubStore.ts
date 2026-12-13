@@ -1,3 +1,4 @@
+import {avatarPresence} from '../services/avatarPresence';
 /**
  * ThreadHubStore — Plan 3 Community Marketplace & Cloud Sync Store
  *
@@ -975,6 +976,7 @@ export class ThreadHubStore {
       this.pendingActions = [pending, ...this.pendingActions];
     });
     await this.persist();
+    avatarPresence.signal('FOCUS');
     return {verdict: 'confirm', pendingAction: pending};
   }
 
@@ -1130,6 +1132,18 @@ export class ThreadHubStore {
           : null;
       if (!current()) return;
       runInAction(() => {
+        if (
+          rows.some(
+            w =>
+              w.enabled &&
+              w.lastRunAt &&
+              w.lastRunAt >
+                (this.wakes.find(previous => previous.id === w.id)?.lastRunAt ??
+                  0),
+          )
+        ) {
+          avatarPresence.signal('FOCUS');
+        }
         this.wakes = rows;
         this.overnightReview =
           result && result.createdAt === night?.lastRunAt
@@ -1219,6 +1233,7 @@ export class ThreadHubStore {
       this.dots = [dot, ...updatedExisting].slice(0, 500);
     });
     await this.persist();
+    avatarPresence.signal('SUCCESS');
     return dot;
   }
 

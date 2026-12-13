@@ -45,6 +45,25 @@ describe('ThreadCustomizationSheet', () => {
     jest.useRealTimers();
   });
 
+  it('cycles through all eight preview states without changing saved preferences', () => {
+    const change = jest.fn();
+    const {getByTestId} = renderSheet(change);
+    for (const name of [
+      'LISTENING',
+      'THINKING',
+      'SPEAKING',
+      'SUCCESS',
+      'ERROR',
+      'STANDBY',
+      'FOCUS',
+      'IDLE',
+    ]) {
+      fireEvent.press(getByTestId('thread-next-expression'));
+      expect(getByTestId('thread-expression-' + name)).toBeTruthy();
+    }
+    expect(change).not.toHaveBeenCalled();
+  });
+
   it('shows Style, Personality, Primary color, a collapsed Advanced expander, and Done by default', () => {
     const {getByText, getByTestId, queryByTestId, queryByText} = renderSheet();
 

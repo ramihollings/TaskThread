@@ -1,3 +1,4 @@
+import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {useAssistant} from '../../hooks/useAssistant';
 import React, {useEffect, useState} from 'react';
 import {Alert, AppState, Pressable, StyleSheet, Text, View} from 'react-native';
@@ -253,6 +254,7 @@ export const CaptureScreen = observer(
     return (
       <ThreadPage
         testID="capture-screen"
+        leading={<ThreadAvatar live size={60} />}
         title="Capture"
         action={
           <Pressable

@@ -1,7 +1,16 @@
 // The weave moves behind an unobstructed face. Small chat icons use the same
 // artwork in a single SVG without installing frame callbacks.
 import * as React from 'react';
-import {StyleSheet, TouchableOpacity, View} from 'react-native';
+import {observer} from 'mobx-react-lite';
+import {useThreadAvatarState} from './useThreadAvatarState';
+import {
+  Pressable,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+  type GestureResponderEvent,
+} from 'react-native';
+import {GravitySway, normalizedAxis} from './FiberMotion';
 import Svg, {
   Circle,
   Defs,
@@ -14,6 +23,8 @@ import Svg, {
 } from 'react-native-svg';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import Reanimated, {
+  SensorType,
+  withSpring,
   useAnimatedProps,
   useAnimatedStyle,
   useFrameCallback,
@@ -24,6 +35,7 @@ import Reanimated, {
 import {L10nContext} from '../../utils';
 import en from '../../locales/en.json';
 import {
+  isLoop,
   advanceThreadMotion,
   advanceThreadSoul,
   buildThreadGeometry,
@@ -35,6 +47,7 @@ import {
   getTextureDashOffset,
   getTextureOverlaySpec,
   getThreadMotionTarget,
+  getStateParams,
   INITIAL_THREAD_MOTION,
   INITIAL_THREAD_SOUL,
   iridescentThreadStop,
@@ -53,6 +66,7 @@ import {
   threadAvatarPreferences,
   useThreadAvatarConfig,
 } from './avatarPreferences';
+import {Pearl, PearlEye, Strand, Sparks} from './LivingFiber';
 import {useAnimationGate} from './useAnimationGate';
 
 import {
@@ -373,6 +387,8 @@ export interface ThreadEmoteTrigger {
 
 export interface ThreadAvatarProps {
   size?: number;
+  /** Follow activity without animating every small icon. */
+  live?: boolean;
   /** Explicit appearance for a preview; otherwise follows shared preferences. */
   config?: ThreadAvatarConfig;
   aiState?: ThreadAiState;
@@ -530,6 +546,7 @@ const StaticThreadAvatar: React.FC<
   >
 > = ({size, config, aiState, onPress, onLongPress, testID}) => {
   const {density, dimension, strandWidth, depth} = config;
+  const loop = isLoop(config);
   const knotP = config.geometryPreset.p;
   const knotQ = config.geometryPreset.q;
   const geometry = React.useMemo(
@@ -579,31 +596,57 @@ const StaticThreadAvatar: React.FC<
     0.08,
     config.accentColor,
   );
-  const coreAccent = signalColor(aiState, config.accentColor);
+  const coreAccent = loop
+    ? '#172841'
+    : signalColor(aiState, config.accentColor);
+  const fiber = (index: number) => (
+    <Strand
+      key={index}
+      id={gradientId + '-fiber-' + index}
+      config={config}
+      state={aiState}
+      index={index}
+      d={geometry.layers[index].d}
+      small={size < 56}
+    />
+  );
   const {gap, width, height, top} = eyeLayout(config);
 
+  const orbitTransform =
+    'translate(100 100) scale(' +
+    (loop ? 1.18 * getStateParams(aiState).radiusScale : 1.23) +
+    ') translate(-100 -100)';
   const renderStaticTwinEye = (side: 'left' | 'right') => (
     <G
       key={side}
       testID={`thread-eye-${side}`}
       transform={`translate(${100 + (side === 'left' ? -gap : gap) - width / 2},${top}) scale(${width / 40}, ${height / 54})`}>
-      <CompanionEye id={gradientId + '-eye-' + side} signal={coreAccent} />
+      {loop ? (
+        <PearlEye state={aiState} left={side === 'left'} />
+      ) : (
+        <CompanionEye id={gradientId + '-eye-' + side} signal={coreAccent} />
+      )}
     </G>
   );
 
   const artwork = (
-    <View style={{width: size, height: size}}>
+    <View
+      style={[
+        {width: size, height: size},
+        aiState === 'STANDBY' && styles.standby,
+      ]}>
       <Svg
         testID={`${testID}-svg`}
         width={size}
         height={size}
         viewBox={`0 0 ${THREAD_VIEWBOX_SIZE} ${THREAD_VIEWBOX_SIZE}`}>
         <Defs>
-          {renderWeaveGradientDefs(
-            [...backLayers, ...frontLayers],
-            config,
-            gradientId,
-          )}
+          {!loop &&
+            renderWeaveGradientDefs(
+              [...backLayers, ...frontLayers],
+              config,
+              gradientId,
+            )}
           {config.eyeStyle === 'SOUL_IRIS' ? (
             <RadialGradient id={`${gradientId}-mono-iris`}>
               <Stop offset="0.25" stopColor={irisUpperTone} />
@@ -613,50 +656,69 @@ const StaticThreadAvatar: React.FC<
           ) : null}
         </Defs>
 
-        <G transform="translate(100 100) scale(1.23) translate(-100 -100)">
-          {config.glow > 0 ? (
-            <Path
-              testID="thread-halo"
-              d={geometry.glowD}
-              stroke={coreAccent}
-              strokeWidth={6 + config.glow * 3.6}
-              strokeOpacity={config.glow * 0.065}
-              fill="none"
-              strokeLinecap="round"
-            />
-          ) : null}
-          {backLayers.map(({layer, index}) => (
-            <StaticDepthLayer
-              key={index}
-              layer={layer}
-              index={index}
-              config={config}
-              gradientId={gradientId}
-            />
-          ))}
+        <G transform={orbitTransform}>
+          {loop ? (
+            <>
+              {fiber(0)}
+              {fiber(1)}
+            </>
+          ) : (
+            <>
+              {config.glow > 0 ? (
+                <Path
+                  testID="thread-halo"
+                  d={geometry.glowD}
+                  stroke={coreAccent}
+                  strokeWidth={6 + config.glow * 3.6}
+                  strokeOpacity={config.glow * 0.065}
+                  fill="none"
+                  strokeLinecap="round"
+                />
+              ) : null}
+              {backLayers.map(({layer, index}) => (
+                <StaticDepthLayer
+                  key={index}
+                  layer={layer}
+                  index={index}
+                  config={config}
+                  gradientId={gradientId}
+                />
+              ))}
 
-          {/* Front-hemisphere weave */}
-          {frontLayers.map(({layer, index}) => (
-            <StaticDepthLayer
-              key={index}
-              layer={layer}
-              index={index}
-              config={config}
-              gradientId={gradientId}
-            />
-          ))}
+              {/* Front-hemisphere weave */}
+              {frontLayers.map(({layer, index}) => (
+                <StaticDepthLayer
+                  key={index}
+                  layer={layer}
+                  index={index}
+                  config={config}
+                  gradientId={gradientId}
+                />
+              ))}
+            </>
+          )}
         </G>
+        {loop && size >= 64 ? <Sparks state={aiState} config={config} /> : null}
         <G testID="thread-optical-sphere">
-          <CompanionShell id={gradientId} config={config} signal={coreAccent} />
+          {loop ? (
+            <Pearl id={gradientId} config={config} state={aiState} />
+          ) : (
+            <CompanionShell
+              id={gradientId}
+              config={config}
+              signal={coreAccent}
+            />
+          )}
         </G>
 
+        {loop ? <G transform={orbitTransform}>{fiber(2)}</G> : null}
         {/* Eye core */}
         {config.eyeStyle === 'EXPRESSIVE_PAIR' ? (
           <G testID="thread-twin-eyes">
             {renderStaticTwinEye('left')}
             {renderStaticTwinEye('right')}
             <G transform="translate(100 119)">
-              <Expression state={aiState} signal={coreAccent} />
+              <Expression state={aiState} signal={coreAccent} pearl={loop} />
             </G>
           </G>
         ) : null}
@@ -760,7 +822,7 @@ const StaticThreadAvatar: React.FC<
 const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
   size,
   config,
-  aiState,
+  aiState: activity,
   audioAmplitude,
   emoteSignal,
   paused,
@@ -768,7 +830,16 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
   onLongPress,
   testID,
 }) => {
+  const [pressed, setPressed] = React.useState(false);
+  const aiState = pressed ? 'FOCUS' : activity;
+  const tilt = useSharedValue(0);
+  const gazeX = useSharedValue(0);
+  const gazeY = useSharedValue(0);
   const shouldAnimate = useAnimationGate({
+    activeSignal:
+      activity === 'THINKING' ||
+      activity === 'SPEAKING' ||
+      activity === 'LISTENING',
     onBackground: () => {
       void threadAvatarPreferences.flush();
     },
@@ -776,6 +847,7 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
 
   // Appearance-only changes do not rebuild the projected 3D torus knot.
   const {density, dimension, strandWidth, depth} = config;
+  const loop = isLoop(config);
   const knotP = config.geometryPreset.p;
   const knotQ = config.geometryPreset.q;
   const geometry = React.useMemo(
@@ -859,12 +931,42 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
     play(emoteSignal.code);
   }, [emoteSignal, play]);
 
-  const triggerPoke = React.useCallback(() => play(1), [play]);
+  const follow = (event: GestureResponderEvent) => {
+    if (!animate || !event?.nativeEvent) return;
+    const {locationX, locationY} = event.nativeEvent;
+    gazeX.value = withSpring(normalizedAxis((2 * locationX) / size - 1), {
+      damping: 17,
+    });
+    gazeY.value = withSpring(normalizedAxis((2 * locationY) / size - 1), {
+      damping: 17,
+    });
+  };
+  const touch = (event: GestureResponderEvent) => {
+    if (!paused) setPressed(true);
+    follow(event);
+    play(1);
+  };
+  const release = () => {
+    setPressed(false);
+    gazeX.value = animate ? withSpring(0) : 0;
+    gazeY.value = animate ? withSpring(0) : 0;
+  };
+  const cadence = useSharedValue(0);
 
   const onFrame = React.useCallback(
     (info: FrameInfo) => {
       'worklet';
-      const dt = (info.timeSincePreviousFrame ?? 0) / 1000;
+      // Keep the hot inference and sleep paths inexpensive.
+      cadence.value += info.timeSincePreviousFrame ?? 0;
+      const interval =
+        aiStateShared.value === 'STANDBY'
+          ? 83
+          : aiStateShared.value === 'THINKING'
+            ? 32
+            : 0;
+      if (cadence.value < interval) return;
+      const dt = cadence.value / 1000;
+      cadence.value = 0;
       const emote = emoteCodeShared.value;
       if (emote > 0) {
         emoteCodeShared.value = 0;
@@ -882,6 +984,7 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
       );
     },
     [
+      cadence,
       motion,
       soul,
       emoteCodeShared,
@@ -901,10 +1004,14 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
     if (!animate) {
       soul.value = {...INITIAL_THREAD_SOUL};
       motion.value = {...INITIAL_THREAD_MOTION};
+      setPressed(false);
+      gazeX.value = 0;
+      gazeY.value = 0;
+      cadence.value = 0;
       emoteCodeShared.value = 0;
     }
     return () => frame.setActive(false);
-  }, [animate, frame, soul, motion, emoteCodeShared]);
+  }, [animate, frame, soul, motion, emoteCodeShared, gazeX, gazeY, cadence]);
 
   // Plane 0: Subtle grounded ambient light reflection beneath the sphere
   const floorAnimatedStyle = useAnimatedStyle(() => {
@@ -930,7 +1037,12 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
       m.voice * 0.038;
     return {
       transform: [
-        {translateX: s.driftX * size * 0.022 + s.gazeX * size * 0.012},
+        {
+          translateX:
+            s.driftX * size * 0.022 +
+            s.gazeX * size * 0.012 +
+            tilt.value * size * 0.022,
+        },
         {translateY: s.driftY * size * 0.028 + s.gazeY * size * 0.012},
         {scale: breathScale},
       ],
@@ -949,9 +1061,19 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
     return {
       opacity: 0.92 + s.curiosity * 0.06 + s.pokePulse * 0.02,
       transform: [
-        {translateX: s.driftX * size * 0.022 + s.gazeX * size * 0.056},
-        {translateY: s.driftY * size * 0.028 + s.gazeY * size * 0.052},
-        {rotate: `${s.headTilt * 0.68}deg`},
+        {
+          translateX:
+            s.driftX * size * 0.022 +
+            s.gazeX * size * 0.046 +
+            (tilt.value * 0.038 + gazeX.value * 0.049) * size,
+        },
+        {
+          translateY:
+            s.driftY * size * 0.028 +
+            s.gazeY * size * 0.04 +
+            gazeY.value * size * 0.043,
+        },
+        {rotate: `${s.headTilt * 0.68 + tilt.value * 6}deg`},
         {scale: pulseBoost},
       ],
     };
@@ -1019,17 +1141,24 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
     const current = motion.value;
     const s = soul.value;
     const wave = Math.sin(current.breathPhase) * (0.22 + current.energy * 0.68);
+    const tremor =
+      aiStateShared.value === 'ERROR'
+        ? Math.sin(current.breathPhase * 19) * 2
+        : 0;
     const pokeBounce =
       1 + Math.sin(s.pokePulse * Math.PI * 3.2) * 0.065 * s.pokePulse;
     const baseScale =
-      1.23 *
-      current.expansion *
+      (loop ? 1.18 : 1.23) *
+      (animate ? current.expansion : target.value.expansion) *
+      (1 + current.voice * 0.072) *
       (1 + wave * 0.018 + s.curiosity * 0.016) *
       pokeBounce;
     const tiltSquashX = 1 - Math.abs(s.gazeX) * 0.028;
     const tiltSquashY = 1 - Math.abs(s.gazeY) * 0.028;
     const organicAngle =
       current.phase +
+      tilt.value * 9 +
+      tremor +
       s.headTilt * 0.5 +
       s.emoteSpin +
       Math.sin(s.bioTime * 0.72) * (3.5 + s.curiosity * 5.5);
@@ -1045,6 +1174,27 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
     };
   });
 
+  const resonance = useAnimatedStyle(() => {
+    const beat = (1 + Math.sin(motion.value.breathPhase * 7)) * 0.5;
+    const amp = motion.value.voice;
+    return {
+      opacity: 0.28 + amp * 0.55 + 0.15 * beat,
+      transform: [
+        {scaleX: 0.87 + 0.12 * beat + amp * 0.08},
+        {scaleY: 0.48 + amp * 0.62 + beat * 0.25},
+      ],
+    };
+  });
+  const sparkStyle = useAnimatedStyle(() => {
+    const t = motion.value.breathPhase;
+    return {
+      opacity: 0.75 + 0.24 * Math.sin(2 * t),
+      transform: [
+        {rotate: motion.value.phase * 2 + 'deg'},
+        {scale: 1 + Math.sin(t) * 0.06 + motion.value.voice * 0.1},
+      ],
+    };
+  });
   // Tactile Greeting / Touch Acoustic Ripple (clean smooth ring)
   const pokeRippleStyle = useAnimatedStyle(() => {
     const p = soul.value.pokePulse;
@@ -1076,7 +1226,20 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
     0.08,
     config.accentColor,
   );
-  const coreAccent = signalColor(aiState, config.accentColor);
+  const coreAccent = loop
+    ? '#172841'
+    : signalColor(aiState, config.accentColor);
+  const fiber = (index: number) => (
+    <Strand
+      key={index}
+      id={gradientId + '-fiber-' + index}
+      config={config}
+      state={aiState}
+      index={index}
+      d={geometry.layers[index].d}
+      small={size < 56}
+    />
+  );
   const layout = eyeLayout(config);
   const eyeWidth = (size * layout.width) / 200;
   const eyeHeight = (size * layout.height) / 200;
@@ -1120,7 +1283,14 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
       {/* Lifelike Multi-Layer Optical Eye (Iris Bowl + Velvet Pupil + Window Catchlight) */}
       <Reanimated.View style={[StyleSheet.absoluteFill, openIrisFadeStyle]}>
         <Svg width={eyeWidth} height={eyeHeight} viewBox="0 0 40 54">
-          <CompanionEye id={gradientId + '-eye-' + side} signal={coreAccent} />
+          {loop ? (
+            <PearlEye state={aiState} left={side === 'left'} />
+          ) : (
+            <CompanionEye
+              id={gradientId + '-eye-' + side}
+              signal={coreAccent}
+            />
+          )}
         </Svg>
       </Reanimated.View>
 
@@ -1130,7 +1300,7 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
           <Path
             d="M 6,34 Q 20,13 34,34"
             fill="none"
-            stroke={primaryHighlight}
+            stroke={loop ? '#172841' : primaryHighlight}
             strokeWidth={6.2}
             strokeLinecap="round"
           />
@@ -1140,7 +1310,7 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
             stroke="#FFFFFF"
             strokeWidth={2.4}
             strokeLinecap="round"
-            strokeOpacity={0.92}
+            strokeOpacity={loop ? 0 : 0.92}
           />
         </Svg>
       </Reanimated.View>
@@ -1148,7 +1318,42 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
   );
 
   const artwork = (
-    <View style={{width: size, height: size}}>
+    <View
+      pointerEvents="none"
+      style={[
+        {width: size, height: size},
+        aiState === 'STANDBY' && styles.standby,
+      ]}>
+      {animate &&
+      size >= 84 &&
+      SensorType?.GRAVITY != null &&
+      !['THINKING', 'STANDBY'].includes(activity) ? (
+        <GravitySway tilt={tilt} />
+      ) : null}
+      {aiState === 'SPEAKING' || aiState === 'LISTENING' ? (
+        <Reanimated.View
+          testID="thread-resonance"
+          style={[StyleSheet.absoluteFill, resonance]}>
+          <Svg width={size} height={size} viewBox="0 0 200 200">
+            {[0, 1, 2].map(i => (
+              <Path
+                key={i}
+                d={
+                  'M' +
+                  (8 + i * 7) +
+                  ' 69 q-13 31 0 62 M' +
+                  (192 - i * 7) +
+                  ' 69 q13 31 0 62'
+                }
+                stroke={i === 1 ? config.accentColor : config.baseColor}
+                strokeWidth={2.7}
+                strokeLinecap="round"
+                fill="none"
+              />
+            ))}
+          </Svg>
+        </Reanimated.View>
+      ) : null}
       {/* Plane 0: Grounded Subsurface Floor Reflection */}
       {isHero && config.glow > 0 ? (
         <Reanimated.View
@@ -1196,28 +1401,36 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
           width={size}
           height={size}
           viewBox={`0 0 ${THREAD_VIEWBOX_SIZE} ${THREAD_VIEWBOX_SIZE}`}>
-          <Defs>{renderWeaveGradientDefs(backLayers, config, gradientId)}</Defs>
-          {config.glow > 0 ? (
-            <Path
-              testID="thread-halo"
-              d={geometry.glowD}
-              stroke={coreAccent}
-              strokeWidth={6 + config.glow * 3.6}
-              strokeOpacity={config.glow * 0.065}
-              fill="none"
-              strokeLinecap="round"
-            />
-          ) : null}
-          {backLayers.map(({layer, index}) => (
-            <DepthLayer
-              key={index}
-              layer={layer}
-              index={index}
-              config={config}
-              gradientId={gradientId}
-              motion={motion}
-            />
-          ))}
+          {loop ? (
+            <>{fiber(0)}</>
+          ) : (
+            <>
+              <Defs>
+                {renderWeaveGradientDefs(backLayers, config, gradientId)}
+              </Defs>
+              {config.glow > 0 ? (
+                <Path
+                  testID="thread-halo"
+                  d={geometry.glowD}
+                  stroke={coreAccent}
+                  strokeWidth={6 + config.glow * 3.6}
+                  strokeOpacity={config.glow * 0.065}
+                  fill="none"
+                  strokeLinecap="round"
+                />
+              ) : null}
+              {backLayers.map(({layer, index}) => (
+                <DepthLayer
+                  key={index}
+                  layer={layer}
+                  index={index}
+                  config={config}
+                  gradientId={gradientId}
+                  motion={motion}
+                />
+              ))}
+            </>
+          )}
         </Svg>
       </Reanimated.View>
 
@@ -1230,40 +1443,71 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
           width={size}
           height={size}
           viewBox={`0 0 ${THREAD_VIEWBOX_SIZE} ${THREAD_VIEWBOX_SIZE}`}>
-          <Defs>
-            {renderWeaveGradientDefs(frontLayers, config, gradientId)}
-          </Defs>
-          {frontLayers.map(({layer, index}) => (
-            <DepthLayer
-              key={index}
-              layer={layer}
-              index={index}
-              config={config}
-              gradientId={gradientId}
-              motion={motion}
-            />
-          ))}
-          {isHero && config.glow > 0.12 ? (
-            <CausticLightStream
-              glowD={geometry.glowD}
-              baseColor={config.baseColor}
-              accentColor={config.accentColor}
-              glow={config.glow}
-              soul={soul}
-            />
-          ) : null}
+          {loop ? (
+            <>{fiber(1)}</>
+          ) : (
+            <>
+              <Defs>
+                {renderWeaveGradientDefs(frontLayers, config, gradientId)}
+              </Defs>
+              {frontLayers.map(({layer, index}) => (
+                <DepthLayer
+                  key={index}
+                  layer={layer}
+                  index={index}
+                  config={config}
+                  gradientId={gradientId}
+                  motion={motion}
+                />
+              ))}
+              {isHero && config.glow > 0.12 ? (
+                <CausticLightStream
+                  glowD={geometry.glowD}
+                  baseColor={config.baseColor}
+                  accentColor={config.accentColor}
+                  glow={config.glow}
+                  soul={soul}
+                />
+              ) : null}
+            </>
+          )}
         </Svg>
       </Reanimated.View>
-
+      {loop && isHero ? (
+        <Reanimated.View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, sparkStyle]}>
+          <Svg width={size} height={size} viewBox="0 0 200 200">
+            <Sparks state={aiState} config={config} />
+          </Svg>
+        </Reanimated.View>
+      ) : null}
       <Reanimated.View
         pointerEvents="none"
         testID="thread-optical-sphere"
         style={[StyleSheet.absoluteFill, opticalSphereStyle]}>
         <Svg width={size} height={size} viewBox="0 0 200 200">
-          <CompanionShell id={gradientId} config={config} signal={coreAccent} />
+          {loop ? (
+            <Pearl id={gradientId} config={config} state={aiState} />
+          ) : (
+            <CompanionShell
+              id={gradientId}
+              config={config}
+              signal={coreAccent}
+            />
+          )}
         </Svg>
       </Reanimated.View>
 
+      {loop ? (
+        <Reanimated.View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, animatedStyle]}>
+          <Svg width={size} height={size} viewBox="0 0 200 200">
+            {fiber(2)}
+          </Svg>
+        </Reanimated.View>
+      ) : null}
       {/* Plane 3: Lifelike Ocular Stage inside the Optical Glass Sphere */}
       <Reanimated.View
         pointerEvents="none"
@@ -1291,7 +1535,7 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
                 width={size * 0.16}
                 height={size * 0.09}
                 viewBox="-16 -9 32 18">
-                <Expression state={aiState} signal={coreAccent} />
+                <Expression state={aiState} signal={coreAccent} pearl={loop} />
               </Svg>
             </Reanimated.View>
           </View>
@@ -1409,27 +1653,44 @@ const AnimatedThreadAvatar: React.FC<ResolvedThreadAvatarInnerProps> = ({
 
   if (interactive) {
     return (
-      <TouchableOpacity
+      <Pressable
         testID={testID}
         accessibilityRole="button"
         accessibilityLabel={labels.customizeLabel}
-        onPressIn={triggerPoke}
+        onPressIn={touch}
+        onTouchMove={follow}
+        onPressOut={release}
         onPress={onPress}
         onLongPress={onLongPress}
-        activeOpacity={0.94}
         style={styles.interactive}>
         {artwork}
-      </TouchableOpacity>
+      </Pressable>
     );
   }
   return (
-    <View testID={testID} accessible={false} onTouchStart={triggerPoke}>
+    <View
+      testID={testID}
+      accessible={false}
+      onTouchStart={touch}
+      onTouchMove={follow}
+      onTouchEnd={release}
+      onTouchCancel={release}>
       {artwork}
     </View>
   );
 };
 
-export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
+const LiveAvatar = observer((props: ThreadAvatarProps) => {
+  const current = useThreadAvatarState(
+    (props.size ?? 96) >= 56 && !props.paused,
+  );
+  return <AvatarArt {...props} {...current} />;
+});
+
+export const ThreadAvatar: React.FC<ThreadAvatarProps> = props =>
+  props.live ? <LiveAvatar {...props} /> : <AvatarArt {...props} />;
+
+const AvatarArt: React.FC<ThreadAvatarProps> = ({
   size = 96,
   config: configProp,
   aiState = 'IDLE',
@@ -1447,7 +1708,7 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
     [rawConfig],
   );
 
-  if (size < 56) {
+  if (size < 56 || paused || config.motionSpeed === 0) {
     return (
       <StaticThreadAvatar
         size={size}
@@ -1476,6 +1737,7 @@ export const ThreadAvatar: React.FC<ThreadAvatarProps> = ({
 };
 
 const styles = StyleSheet.create({
+  standby: {opacity: 0.66},
   faceDetail: {position: 'absolute'},
   interactive: {
     minWidth: 48,

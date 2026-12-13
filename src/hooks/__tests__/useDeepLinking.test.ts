@@ -1,3 +1,4 @@
+import {avatarPresence} from '../../services/avatarPresence';
 /** Cold and warm delivery for Android links and iOS shortcut dispatch. */
 
 import {Alert, Linking} from 'react-native';
@@ -53,6 +54,21 @@ describe('useDeepLinking — cold-launch routing', () => {
   afterEach(() => {
     getInitialURLSpy.mockRestore();
     alertSpy.mockRestore();
+  });
+
+  it('pulses on notification open without changing screens', async () => {
+    const alert = jest
+      .spyOn(avatarPresence, 'openedAlert')
+      .mockImplementation(() => {});
+    try {
+      getInitialURLSpy.mockResolvedValue('taskthread://notification/open');
+      renderHook(() => useDeepLinking());
+      await Promise.resolve();
+      expect(alert).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).not.toHaveBeenCalled();
+    } finally {
+      alert.mockRestore();
+    }
   });
 
   it.each([

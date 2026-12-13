@@ -1,3 +1,4 @@
+import {avatarPresence} from '../services/avatarPresence';
 /**
  * useDeepLinking Hook
  *
@@ -153,7 +154,11 @@ export const useDeepLinking = () => {
             projectId: null,
           });
           break;
+        case 'taskthread://notification/open':
+          avatarPresence.openedAlert();
+          break;
         case 'taskthread://widget/voice':
+          avatarPresence.openedAlert();
           navigation.navigate(ROUTES.CAPTURE);
           break;
         case 'taskthread://widget/chat':

@@ -26,7 +26,7 @@ export const ActivityScreen = observer(() => {
   const approvals = usePendingApprovals();
   return (
     <ThreadPage
-      leading={<ThreadAvatar size={44} paused />}
+      leading={<ThreadAvatar live size={44} paused />}
       title="Activity"
       testID="activity-screen"
       action={

@@ -56,6 +56,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSMotionUsageDescription</key>
+	<string>Task Thread uses device tilt to move the avatar while it is visible. Motion stays on your device.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Task Thread uses your microphone for dictation and meeting recordings you start. Meeting audio is transcribed on your device. For dictation, audio is sent to your connected provider only when you explicitly choose cloud voice.</string>
 	<key>NSCameraUsageDescription</key>

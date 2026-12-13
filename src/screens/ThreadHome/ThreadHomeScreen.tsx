@@ -1,4 +1,5 @@
 import {interests as notebook} from '../../services/interests/store';
+import {PortraitDock} from '../../components/ThreadPresenceDock/PortraitDock';
 import {usePendingApprovals} from '../../hooks/usePendingApprovals';
 import React, {useState} from 'react';
 import {
@@ -48,13 +49,22 @@ import {dailyBrief, followUpTask, taskTiming} from './homeState';
 
 // Isolate high-frequency microphone and playback updates from the page and draft.
 const HomeAvatar = observer(
-  ({compact, hasAttention}: {compact: boolean; hasAttention: boolean}) => {
+  ({
+    compact,
+    hasAttention,
+    nodes,
+  }: {
+    compact: boolean;
+    hasAttention: boolean;
+    nodes: number;
+  }) => {
     const {aiState, audioAmplitude} = useThreadAvatarState();
     return (
       <AvatarStage
         avatarSize={compact ? 84 : 128}
         aiState={aiState}
         audioAmplitude={audioAmplitude}
+        nodes={nodes}
         hasAttention={hasAttention}
       />
     );
@@ -342,13 +352,19 @@ export const ThreadHomeScreen: React.FC = observer(() => {
         </View>
       }>
       <View style={styles.hero}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Personalize your Thread avatar"
-          testID="home-presence-customize"
+        <PortraitDock
+          size={compact ? 84 : 128}
+          motion={config.motionSpeed !== 0}
           onPress={() => setCustomizing(true)}>
-          <HomeAvatar compact={compact} hasAttention={pendingApprovals > 0} />
-        </Pressable>
+          <HomeAvatar
+            compact={compact}
+            hasAttention={pendingApprovals > 0}
+            nodes={
+              threadHubStore.dots.length +
+              workspaceStore.tasks.filter(t => t.status !== 'done').length
+            }
+          />
+        </PortraitDock>
         <Text
           accessibilityRole="header"
           style={{

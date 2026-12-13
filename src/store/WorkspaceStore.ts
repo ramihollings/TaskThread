@@ -1,3 +1,4 @@
+import {avatarPresence} from '../services/avatarPresence';
 import {makeAutoObservable, runInAction} from 'mobx';
 import 'react-native-get-random-values';
 import {v4 as uuidv4} from 'uuid';
@@ -155,8 +156,10 @@ export class WorkspaceStore {
           this.error = null;
           this.warning = saved?.warning ?? null;
         });
+        avatarPresence.signal('SUCCESS');
         return result;
       } catch (error) {
+        avatarPresence.signal('ERROR');
         runInAction(() => {
           this.error =
             error instanceof Error

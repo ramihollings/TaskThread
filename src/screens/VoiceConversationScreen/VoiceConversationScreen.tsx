@@ -5,7 +5,8 @@ import {Button, Text, TextInput} from 'react-native-paper';
 import {observer} from 'mobx-react';
 import {useIsFocused, useNavigation} from '@react-navigation/native';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
-import {ThreadAvatar} from '../../components/ThreadAvatar';
+import {AvatarStage} from '../../components/ThreadPresenceDock';
+import {avatarPresence} from '../../services/avatarPresence';
 import {SpeechPackPicker} from '../CaptureScreen/components/SpeechPackPicker';
 import {openWorkspaceChat} from '../../services/workspace/openWorkspaceChat';
 import {
@@ -216,6 +217,7 @@ export const VoiceConversationScreen = observer(() => {
     await conversation.reply(prompt);
     if (conversation.turns.length > before && mounted.current) {
       setDraft('');
+      if (!conversation.error) avatarPresence.signal('SUCCESS');
       return !conversation.error;
     }
     return false;
@@ -291,7 +293,7 @@ export const VoiceConversationScreen = observer(() => {
         ? 'THINKING'
         : error || conversation.error || sttStore.error
           ? 'ERROR'
-          : 'IDLE';
+          : avatarPresence.state;
   const avatarAmplitude = isListening
     ? sttStore.audioAmplitude
     : isSpeaking
@@ -309,8 +311,8 @@ export const VoiceConversationScreen = observer(() => {
       title="Talk to Thread"
       description="Review each turn or talk hands-free on this device. Export your conversation before leaving.">
       <View style={styles.avatarSection}>
-        <ThreadAvatar
-          size={handsFree ? 156 : 210}
+        <AvatarStage
+          avatarSize={handsFree ? 136 : 168}
           aiState={avatarState}
           audioAmplitude={avatarAmplitude}
         />
@@ -503,6 +505,6 @@ export const VoiceConversationScreen = observer(() => {
 });
 
 const styles = StyleSheet.create({
-  avatarSection: {alignItems: 'center', gap: 12},
+  avatarSection: {alignItems: 'center', gap: 12, overflow: 'hidden'},
   actions: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
 });

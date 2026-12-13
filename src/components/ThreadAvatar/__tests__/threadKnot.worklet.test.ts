@@ -34,6 +34,16 @@ const WORKLET_FUNCTIONS = [
 ];
 
 describe('threadKnot worklet marking', () => {
+  it('can normalize device tilt on the UI thread', () => {
+    const result = transformFileSync(
+      path.resolve(__dirname, '../FiberMotion.tsx'),
+      {
+        envName: 'production',
+        configFile: path.join(REPO_ROOT, 'babel.config.js'),
+      },
+    );
+    expect(result?.code).toContain('normalizedAxis.__workletHash');
+  });
   it('marks every helper a worklet calls with __workletHash in the production transform', () => {
     const result = transformFileSync(THREAD_KNOT, {
       envName: 'production',

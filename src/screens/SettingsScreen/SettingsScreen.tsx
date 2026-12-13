@@ -387,7 +387,7 @@ export const SettingsScreen: React.FC = observer(() => {
           {!query.trim() ? (
             <ThreadSection>
               <View style={styles.personalSummary}>
-                <ThreadAvatar size={48} paused />
+                <ThreadAvatar live size={48} paused />
                 <View style={styles.personalCopy}>
                   <Text accessibilityRole="header" variant="titleLarge">
                     Your assistant

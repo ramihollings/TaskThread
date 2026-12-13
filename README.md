@@ -89,14 +89,20 @@ Notebook supports up to 150 notes of 4,000 characters each, ten subscriptions an
 
 ## Meet your Thread
 
-Tap the avatar on Home to open **Your Thread**. Try **Greet**, **Glance** and **Spin**, then preview Curious, Playful, Zen, Energetic, Focused or Dreamy. Set the face, colors, material and weave independently. Changes save on your device. Tap **Done** to close the studio or **Reset to defaults** to start again.
+**Loop & Knot** is the default avatar. Already have a saved look? Tap the avatar on Home and choose **Your avatar → Style → Loop & Knot**. Tap the preview in **Your avatar** to cycle through all eight expressions. The other styles, eye shapes, colors, materials and weaves are still available. Appearance settings stay on this device.
+
+- **On Home**, hold the pearl to focus it. Drag it sideways to dock it left, center or right. Small lights represent open tasks and saved thoughts. An amber light means a request needs your attention.
+- **In a conversation**, the strands respond to microphone and playback levels. They tighten while Task Thread works, then brighten on success. Warm jagged strands signal a problem. Opening a voice shortcut takes you to Capture and leaves microphone control with you.
+- **At rest**, the avatar closes its eyes after 45 seconds of inactivity. Touch the screen to wake it. Large portraits respond to gentle tilt on supported devices. System reduced motion keeps expressions visible while stopping movement and tilt. Small list icons and the Android widget stay still.
+
+[See all eight expressions together](doc/screenshots/task-thread/loop-knot.png)
 
 <details>
-<summary>Watch the eight-second avatar preview</summary>
+<summary>Watch the avatar move through all eight states</summary>
 
-![Thread smiles when greeted, listens, looks upward while thinking and moves its mouth while speaking](doc/screenshots/task-thread/expressions.gif)
+![Loop and Knot moves through idle, listening, thinking, success, speaking, error, standby and touch focus](doc/screenshots/task-thread/expressions.gif)
 
-This preview uses the app’s SVG artwork and motion functions with simulated audio levels. In the app, the eyes blink, the head tilts and speech levels move the mouth. Small chat icons stay still. System reduced motion keeps state expressions visible without movement.
+This preview uses Task Thread’s SVG artwork and motion functions with simulated inputs. The app uses React Native SVG and Reanimated on Android and iOS.
 
 </details>
 

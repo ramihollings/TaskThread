@@ -33,7 +33,7 @@ export const WorkspaceHomeScreen: React.FC<Props> = observer(({route}) => {
   const [all, ...tools] = getWorkspaceDestinations(__PHONE_AGENT__);
   return (
     <ThreadPage
-      leading={<ThreadAvatar size={44} paused />}
+      leading={<ThreadAvatar live size={44} paused />}
       testID="workspace-home"
       title="Projects"
       action={

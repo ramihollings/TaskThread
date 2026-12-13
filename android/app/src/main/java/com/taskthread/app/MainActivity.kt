@@ -8,6 +8,7 @@ import com.facebook.react.defaults.DefaultReactActivityDelegate
 import com.facebook.react.uimanager.DisplayMetricsHolder
 import androidx.core.view.WindowCompat   // for edge-to-edge pre API 35
 import android.content.Intent
+import android.net.Uri
 import android.content.res.Configuration
 import android.os.Bundle
 import com.taskthread.app.share.ShareInbox
@@ -36,6 +37,7 @@ class MainActivity : ReactActivity() {
       // This fixes the "Screen fragments should never be restored" crash
       // See: https://github.com/software-mansion/react-native-screens/issues/17
       // and https://github.com/software-mansion/react-native-screens?tab=readme-ov-file#android
+      normalizeAssistantLaunch(intent)
       super.onCreate(null)
       ShareInbox.accept(this, intent)
 
@@ -44,6 +46,19 @@ class MainActivity : ReactActivity() {
       WindowCompat.enableEdgeToEdge(window)  // enable E2E pre-Android 15
     // Optional: fully transparent nav bar (can reduce contrast on 3-button nav)
     // window.isNavigationBarContrastEnforced = false
+  }
+
+  // Forward only a fixed visual cue. Never pass notification contents to JS
+  // or start the microphone from another app's intent.
+  private fun normalizeAssistantLaunch(launch: Intent?) {
+      if (launch == null || launch.data != null) return
+      val path = when {
+          launch.action == Intent.ACTION_VOICE_COMMAND -> "widget/voice"
+          launch.action == Intent.ACTION_MAIN && launch.hasExtra("google.message_id") -> "notification/open"
+          else -> return
+      }
+      launch.action = Intent.ACTION_VIEW
+      launch.data = Uri.parse("taskthread://$path")
   }
 
   override fun onConfigurationChanged(newConfig: Configuration) {
@@ -58,6 +73,7 @@ class MainActivity : ReactActivity() {
    * deep link.
    */
   override fun onNewIntent(intent: Intent) {
+      normalizeAssistantLaunch(intent)
       super.onNewIntent(intent)
       setIntent(intent)
       ShareInbox.accept(this, intent)

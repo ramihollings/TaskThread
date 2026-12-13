@@ -2,7 +2,9 @@ import {usePendingApprovals} from '../../hooks/usePendingApprovals';
 /** The Home avatar and the global quick actions sheet share live assistant state. */
 import React, {useEffect, useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
-import Svg, {Circle, Defs, Line, RadialGradient, Stop} from 'react-native-svg';
+import {FiberWings} from '../ThreadAvatar/LivingFiber';
+import {clampThreadAvatarConfig} from '../ThreadAvatar/threadKnot';
+import Svg, {Circle, Line} from 'react-native-svg';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {observer} from 'mobx-react-lite';
 import Animated, {
@@ -12,6 +14,7 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withSequence,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 
@@ -25,38 +28,19 @@ import {
 import {useAnimationGate} from '../ThreadAvatar/useAnimationGate';
 import {SuprButton, SuprThemeToggle, useSuprTheme} from '../SuprSurface';
 import {Sheet} from '../Sheet';
-import {chatSessionStore, ttsStore} from '../../store';
-import {sttStore} from '../../store/STTStore';
-import {meetingStore} from '../../store/MeetingStore';
+import {useThreadAvatarState} from '../ThreadAvatar/useThreadAvatarState';
 import {threadHubStore} from '../../store/ThreadHubStore';
 import {workspaceStore} from '../../store/WorkspaceStore';
 import {ROUTES} from '../../utils/navigationConstants';
 import type {ThoughtDot} from '../../services/firebase';
 
-function readCompanionCue() {
-  const listening =
-    Boolean(sttStore?.isListening) || meetingStore?.state === 'recording';
-  const speaking =
-    Boolean(ttsStore?.playbackState?.mode) &&
-    ttsStore.playbackState.mode !== 'idle';
-  const thinking =
-    Boolean(chatSessionStore?.isGenerating) ||
-    ['importing', 'downloading-model', 'transcribing', 'summarizing'].includes(
-      meetingStore?.state ?? '',
-    );
-  const errored = meetingStore?.state === 'error';
-
-  const cueLabel = listening
-    ? 'Listening'
-    : speaking
-      ? 'Speaking'
-      : thinking
-        ? 'Working…'
-        : errored
-          ? 'Check your last capture'
-          : null;
-  return cueLabel;
-}
+const cueLabels: Partial<Record<ThreadAiState, string>> = {
+  LISTENING: 'Listening',
+  SPEAKING: 'Speaking',
+  THINKING: 'Working…',
+  ERROR: 'Something needs your attention',
+  SUCCESS: 'Done',
+};
 
 const fallbackAvatarConfigHook = () => undefined;
 function useOptionalThreadAvatarConfig() {
@@ -67,17 +51,12 @@ function useOptionalThreadAvatarConfig() {
   return hook();
 }
 
-/**
- * Home avatar (`AvatarStage`)
- * Wraps `ThreadAvatar` with 4 kinetic state-reactive signal dots and
- * orbital/synaptic SVG rings. Used
- * on the Home screen.
- */
 export const AvatarStage: React.FC<{
   avatarSize: number;
   audioAmplitude?: number;
   aiState: ThreadAiState;
   hasAttention?: boolean;
+  nodes?: number;
   emoteSignal?: ThreadEmoteTrigger;
   onPress?: () => void;
   onLongPress?: () => void;
@@ -87,6 +66,7 @@ export const AvatarStage: React.FC<{
   audioAmplitude,
   aiState,
   hasAttention = false,
+  nodes = 0,
   emoteSignal,
   onPress,
   onLongPress,
@@ -94,7 +74,10 @@ export const AvatarStage: React.FC<{
 }) => {
   const supr = useSuprTheme();
   const avatarPrefs = useOptionalThreadAvatarConfig();
-  const config = avatarPrefs?.config;
+  const raw = avatarPrefs?.config;
+  const config = React.useMemo(() => clampThreadAvatarConfig(raw), [raw]);
+  const id = 'stage' + React.useId().replace(/[^a-z0-9]/gi, '');
+  const level = useSharedValue(0);
   const ringPadding = avatarSize >= 120 ? supr.spacing[8] : supr.spacing[4];
   const stageSize = avatarSize + ringPadding;
 
@@ -103,7 +86,15 @@ export const AvatarStage: React.FC<{
   const shouldAnimate = useAnimationGate() && config?.motionSpeed !== 0;
 
   useEffect(() => {
-    if (!shouldAnimate) {
+    const volume = Number.isFinite(audioAmplitude)
+      ? Math.min(1, Math.max(0, audioAmplitude!))
+      : 0;
+    level.value = shouldAnimate
+      ? withSpring(volume, {damping: 16, stiffness: 200})
+      : 0;
+  }, [audioAmplitude, level, shouldAnimate]);
+  useEffect(() => {
+    if (!shouldAnimate || aiState === 'STANDBY') {
       cancelAnimation(spin);
       cancelAnimation(pulse);
       spin.value = 0;
@@ -136,84 +127,40 @@ export const AvatarStage: React.FC<{
     };
   }, [aiState, pulse, shouldAnimate, spin]);
 
-  const orbitStyle = useAnimatedStyle(() => ({
-    transform: [{rotate: `${spin.value}deg`}, {scale: pulse.value}],
-  }));
-
-  const cueColor =
-    aiState === 'LISTENING'
-      ? supr.colors.success
-      : aiState === 'ERROR'
-        ? supr.colors.danger
-        : hasAttention
-          ? supr.colors.warning
-          : (config?.baseColor ?? supr.colors.brand);
-
-  const secondaryCueColor = config?.accentColor ?? supr.colors.brand;
-  const dotRadius = avatarSize >= 120 ? 3.4 : 2.3;
-
+  const orbitStyle = useAnimatedStyle(() => {
+    const wave = Math.sin((spin.value * Math.PI) / 180);
+    return {
+      transform: [
+        {translateY: wave * avatarSize * 0.02},
+        {scaleX: 1 + wave * 0.024},
+        {scaleY: pulse.value + level.value * 0.55},
+      ],
+    };
+  });
+  const width = avatarSize * 2.55;
   return (
     <View
       testID={testID}
-      style={{
-        width: stageSize,
-        height: stageSize,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}>
+      style={[quickStyles.stage, {width: avatarSize, height: stageSize}]}>
       <Animated.View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, orbitStyle]}>
-        <Svg width={stageSize} height={stageSize} viewBox="0 0 120 120">
-          <Defs>
-            <RadialGradient id="stageHalo" cx="50%" cy="50%" r="50%">
-              <Stop
-                offset="0%"
-                stopColor={cueColor}
-                stopOpacity={supr.mode === 'dark' ? 0.2 : 0.1}
-              />
-              <Stop offset="100%" stopColor={cueColor} stopOpacity={0} />
-            </RadialGradient>
-          </Defs>
-          <Circle cx="60" cy="60" r="56" fill="url(#stageHalo)" />
-          <Circle
-            cx="60"
-            cy="60"
-            r="53"
-            fill="none"
-            stroke={cueColor}
-            strokeWidth="0.85"
-            strokeOpacity={aiState === 'IDLE' ? 0.22 : 0.52}
-            strokeDasharray={aiState === 'THINKING' ? '14 8' : undefined}
-          />
-          {/* 4 Restrained Cardinal Presence Nodes */}
-          <Circle
-            cx="60"
-            cy="7"
-            r={dotRadius}
-            fill={cueColor}
-            fillOpacity={aiState === 'IDLE' ? 0.78 : 0.96}
-          />
-          <Circle
-            cx="113"
-            cy="60"
-            r={dotRadius * 0.82}
-            fill={secondaryCueColor}
-            fillOpacity={0.72}
-          />
-          <Circle
-            cx="60"
-            cy="113"
-            r={dotRadius}
-            fill={cueColor}
-            fillOpacity={aiState === 'IDLE' ? 0.78 : 0.96}
-          />
-          <Circle
-            cx="7"
-            cy="60"
-            r={dotRadius * 0.82}
-            fill={hasAttention ? supr.colors.warning : secondaryCueColor}
-            fillOpacity={hasAttention ? 0.98 : 0.72}
+        style={[
+          quickStyles.wings,
+          {width, height: avatarSize},
+          aiState === 'STANDBY' && quickStyles.resting,
+          orbitStyle,
+        ]}>
+        <Svg
+          width={width}
+          height={avatarSize}
+          viewBox="0 0 400 200"
+          preserveAspectRatio="none">
+          <FiberWings
+            id={id}
+            config={config}
+            state={aiState}
+            attention={hasAttention}
+            nodes={nodes}
           />
         </Svg>
       </Animated.View>
@@ -553,7 +500,7 @@ export const CompanionActionSheet: React.FC<{
   const [quickDot, setQuickDot] = useState('');
   const [quickFeedback, setQuickFeedback] = useState<string | null>(null);
   useEffect(() => setExpanded(false), [routeName, setExpanded]);
-  const cueLabel = readCompanionCue();
+  const cueLabel = cueLabels[useThreadAvatarState(false).aiState];
   const approvals = usePendingApprovals();
 
   const [saving, setSaving] = useState(false);
@@ -722,6 +669,9 @@ export const CompanionActionSheet: React.FC<{
 });
 
 const quickStyles = StyleSheet.create({
+  stage: {alignItems: 'center', justifyContent: 'center'},
+  wings: {position: 'absolute'},
+  resting: {opacity: 0.25},
   action: {
     minHeight: 48,
     flexDirection: 'row',

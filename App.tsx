@@ -1,5 +1,11 @@
 import * as React from 'react';
-import {StyleSheet, Text, View, useWindowDimensions} from 'react-native';
+import {
+  AppState,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 
 import {observer} from 'mobx-react';
 import {isHydrated} from 'mobx-persist-store';
@@ -40,6 +46,7 @@ import {ProjectsRoute} from './src/navigation/ProjectsRoute';
 import {privacyStore} from './src/store/PrivacyStore';
 import {workspaceStore} from './src/store/WorkspaceStore';
 import {threadHubStore} from './src/store/ThreadHubStore';
+import {avatarPresence} from './src/services/avatarPresence';
 import {workspaceSyncStore} from './src/store/WorkspaceSyncStore';
 import {
   isContentNetworkAllowed,
@@ -154,6 +161,17 @@ const App = observer(() => {
     void recordStartupStage('stores-init');
   }, []);
 
+  React.useEffect(() => {
+    avatarPresence.foreground(AppState.currentState === 'active');
+    const subscription = AppState.addEventListener('change', status =>
+      avatarPresence.foreground(status === 'active'),
+    );
+    return () => {
+      subscription.remove();
+      avatarPresence.foreground(false);
+    };
+  }, []);
+
   // Initialize locale with the current language
   React.useEffect(() => {
     initLocale(uiStore.language);
@@ -208,7 +226,9 @@ const App = observer(() => {
   }, []);
 
   return (
-    <GestureHandlerRootView style={styles.root}>
+    <GestureHandlerRootView
+      style={styles.root}
+      onTouchStart={avatarPresence.touch}>
       {__E2E__ ? <AutomationBridge /> : null}
       <SafeAreaProvider>
         <KeyboardProvider statusBarTranslucent navigationBarTranslucent>

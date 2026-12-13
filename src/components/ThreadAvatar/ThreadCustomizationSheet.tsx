@@ -112,6 +112,10 @@ const states: Array<{value: ThreadAiState; label: string}> = [
   {value: 'LISTENING', label: 'Listening'},
   {value: 'THINKING', label: 'Thinking'},
   {value: 'SPEAKING', label: 'Speaking'},
+  {value: 'SUCCESS', label: 'Success'},
+  {value: 'ERROR', label: 'Retry'},
+  {value: 'STANDBY', label: 'Standby'},
+  {value: 'FOCUS', label: 'Touch focus'},
 ];
 
 const PERSONALITY_HINTS: Record<ThreadPersonality, string> = {
@@ -190,7 +194,8 @@ export const ThreadCustomizationSheet: React.FC<
   const {width} = useWindowDimensions();
   const {updateConfig, resetConfig, saving, error} = useThreadAvatarConfig();
   const config = clampThreadAvatarConfig(configProp);
-  const [previewState, setPreviewState] = React.useState<ThreadAiState>('IDLE');
+  const [previewIndex, setPreviewIndex] = React.useState(0);
+  const {value: previewState, label: previewLabel} = states[previewIndex];
   const [showAdvanced, setShowAdvanced] = React.useState(false);
   const [emoteSignal, setEmoteSignal] = React.useState<ThreadEmoteTrigger>({
     id: 0,
@@ -290,6 +295,7 @@ export const ThreadCustomizationSheet: React.FC<
   };
 
   const close = () => {
+    setPreviewIndex(0);
     flushPendingSliders();
     setEmoteSignal({id: 0, code: 0});
     void threadAvatarPreferences.flush();
@@ -297,6 +303,7 @@ export const ThreadCustomizationSheet: React.FC<
   };
 
   const reset = () => {
+    setPreviewIndex(0);
     pendingSliderPatchRef.current = {};
     resetConfig();
     if (onChange !== updateConfig) {
@@ -428,14 +435,39 @@ export const ThreadCustomizationSheet: React.FC<
                   borderColor: supr.colors.border,
                 },
               ]}>
-              <ThreadAvatar
-                testID="thread-customization-preview-avatar"
-                size={Math.min(184, width - 80)}
-                config={config}
-                aiState={previewState}
-                emoteSignal={emoteSignal}
-                paused={!visible}
-              />
+              <Pressable
+                testID="thread-next-expression"
+                accessibilityRole="button"
+                accessibilityLabel="Preview next expression"
+                accessibilityValue={{
+                  text:
+                    previewLabel +
+                    ', ' +
+                    (previewIndex + 1) +
+                    ' of ' +
+                    states.length,
+                }}
+                onPress={() =>
+                  setPreviewIndex(index => (index + 1) % states.length)
+                }>
+                <ThreadAvatar
+                  testID="thread-customization-preview-avatar"
+                  size={Math.min(184, width - 80)}
+                  config={config}
+                  aiState={previewState}
+                  audioAmplitude={
+                    previewState === 'LISTENING' || previewState === 'SPEAKING'
+                      ? 0.65
+                      : undefined
+                  }
+                  emoteSignal={emoteSignal}
+                  paused={!visible}
+                />
+                <Text
+                  style={[styles.previewCaption, {color: supr.colors.brand}]}>
+                  {previewLabel} · Tap to preview
+                </Text>
+              </Pressable>
               <Text
                 style={[
                   styles.previewCaption,
@@ -503,6 +535,8 @@ export const ThreadCustomizationSheet: React.FC<
             <View style={styles.presets}>
               {THREAD_STYLE_PRESETS.map(preset => {
                 const isSelected =
+                  config.geometryPreset.p === preset.config.geometryPreset?.p &&
+                  config.geometryPreset.q === preset.config.geometryPreset?.q &&
                   config.baseColor === preset.config.baseColor &&
                   config.eyeStyle === preset.config.eyeStyle &&
                   config.texture === preset.config.texture &&
@@ -627,12 +661,16 @@ export const ThreadCustomizationSheet: React.FC<
                 style={styles.advancedBody}>
                 {section(
                   'Preview state',
-                  'Preview listening, thinking, or speaking.',
+                  'Choose an expression for the preview above.',
                 )}
                 <Choices
                   value={previewState}
                   options={states}
-                  onChange={value => setPreviewState(value as ThreadAiState)}
+                  onChange={value =>
+                    setPreviewIndex(
+                      states.findIndex(item => item.value === value),
+                    )
+                  }
                 />
 
                 {section('Eyes', 'Choose how your avatar looks back at you.')}

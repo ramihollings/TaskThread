@@ -33,9 +33,9 @@ import {
 import {threadAvatarPreferences} from '../avatarPreferences';
 
 describe('Thread appearance compatibility', () => {
-  it('starts new appearances and reset presets with the six-lobe Signature', () => {
-    expect(clampThreadAvatarConfig().geometryPreset).toEqual({p: 5, q: 6});
-    expect(DEFAULT_THREAD_AVATAR_CONFIG.geometryPreset).toEqual({p: 5, q: 6});
+  it('starts new appearances and reset presets with Loop & Knot', () => {
+    expect(clampThreadAvatarConfig().geometryPreset).toEqual({p: 1, q: 2});
+    expect(DEFAULT_THREAD_AVATAR_CONFIG.geometryPreset).toEqual({p: 1, q: 2});
   });
   it('preserves v1 choices and fills new physical/movement controls', () => {
     const legacy = {
@@ -201,11 +201,12 @@ describe('weave and motion controls', () => {
     expect(devotedGazeSum).toBeLessThan(wanderingGazeSum * 0.5);
   });
 
-  it('does not accelerate weave or iris speeds during THINKING', () => {
+  it('tightens and spins the knot while keeping the thinking gaze steady', () => {
     const idle = getStateParams('IDLE');
     const thinking = getStateParams('THINKING');
-    expect(thinking.rotationSpeed).toBeLessThanOrEqual(idle.rotationSpeed);
-    expect(thinking.dashSpeed).toBeLessThanOrEqual(idle.dashSpeed);
+    expect(thinking.rotationSpeed).toBeGreaterThan(idle.rotationSpeed);
+    expect(thinking.radiusScale).toBeLessThan(idle.radiusScale);
+    expect(thinking.dashSpeed).toBeGreaterThan(idle.dashSpeed);
 
     const idleSoul = advanceThreadSoul(
       {...INITIAL_THREAD_SOUL},

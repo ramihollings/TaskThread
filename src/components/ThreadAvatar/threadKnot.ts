@@ -26,7 +26,14 @@ export type ThreadTexture =
 /** 0 = none, 1 = pet/happy squint, 2 = celebratory 360 spin-hop, 3 = curious head-tilt + double-blink */
 export type ThreadEmoteCode = 0 | 1 | 2 | 3;
 export type ThreadAiState =
-  'IDLE' | 'LISTENING' | 'THINKING' | 'SPEAKING' | 'ERROR';
+  | 'IDLE'
+  | 'LISTENING'
+  | 'THINKING'
+  | 'SPEAKING'
+  | 'ERROR'
+  | 'SUCCESS'
+  | 'STANDBY'
+  | 'FOCUS';
 export interface ThreadGeometryPreset {
   p: number;
   q: number;
@@ -65,8 +72,8 @@ export const DEFAULT_THREAD_AVATAR_CONFIG: ResolvedThreadAvatarConfig = {
   pattern: 'SOLID',
   dimension: 'GLOWING_FIBERS',
   motionChaos: 0.14,
-  geometryPreset: {p: 5, q: 6},
-  baseColor: '#1456F0',
+  geometryPreset: {p: 1, q: 2},
+  baseColor: '#43E7FA',
   material: 'LUMINOUS',
   motionSpeed: 0.65,
   glow: 0.52,
@@ -76,7 +83,7 @@ export const DEFAULT_THREAD_AVATAR_CONFIG: ResolvedThreadAvatarConfig = {
   eyeStyle: 'EXPRESSIVE_PAIR',
   texture: 'LIQUID_GLASS',
   textureIntensity: 0.68,
-  accentColor: '#729AF6',
+  accentColor: '#FF8184',
   eyeSize: 1,
   eyeSpacing: 1,
   attentiveness: 0.82,
@@ -94,6 +101,7 @@ export const THREAD_MAX_SCALE = 1.08;
 export const GLOW_STRAND_WIDTH = 8;
 export const GLOW_STRAND_OPACITY = 0.12;
 export const GEOMETRY_PRESETS = [
+  {label: 'Loop & Knot', p: 1, q: 2},
   {label: 'Signature aperture', p: 5, q: 6},
   {label: 'Classic weave', p: 3, q: 5},
   {label: 'Open trefoil', p: 2, q: 3},
@@ -102,6 +110,7 @@ export const GEOMETRY_PRESETS = [
   {label: 'Infinity halo', p: 3, q: 4},
 ];
 export const THREAD_PALETTES = [
+  {label: 'Polar cyan', color: '#43E7FA'},
   {label: 'Cobalt', color: '#1456F0'},
   {label: 'Biolume Cyan', color: '#38BDF8'},
   {label: 'Glacier', color: '#B7DDF2'},
@@ -116,6 +125,7 @@ export const THREAD_PALETTES = [
   {label: 'Rose Quartz', color: '#F472B6'},
 ];
 export const THREAD_ACCENT_PALETTES = [
+  {label: 'Coral light', color: '#FF8184'},
   {label: 'Cobalt Sky', color: '#729AF6'},
   {label: 'Cyan Spark', color: '#38BDF8'},
   {label: 'Cobalt Core', color: '#1456F0'},
@@ -125,6 +135,13 @@ export const THREAD_ACCENT_PALETTES = [
   {label: 'Solar Gold', color: '#FBBF24'},
   {label: 'Rose Prism', color: '#F472B6'},
 ];
+// Existing style presets keep their original geometry and palette.
+const cobaltGlass = {
+  ...DEFAULT_THREAD_AVATAR_CONFIG,
+  baseColor: '#1456F0',
+  accentColor: '#729AF6',
+  geometryPreset: {p: 5, q: 6},
+};
 export const THREAD_STYLE_PRESETS: Array<{
   id: string;
   label: string;
@@ -132,17 +149,23 @@ export const THREAD_STYLE_PRESETS: Array<{
   config: Partial<ThreadAvatarConfig>;
 }> = [
   {
+    id: 'loop',
+    label: 'Loop & Knot',
+    description: 'A pearl core wrapped in cyan and coral light.',
+    config: {...DEFAULT_THREAD_AVATAR_CONFIG},
+  },
+  {
     id: 'supr-sentinel',
     label: 'Cobalt glass',
     description: 'Calm cobalt glass, steady gaze, and fine glowing strands.',
-    config: {...DEFAULT_THREAD_AVATAR_CONFIG},
+    config: cobaltGlass,
   },
   {
     id: 'silk',
     label: 'Pearl silk',
     description: 'Soft ivory silk strands with a calm, gentle glow.',
     config: {
-      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      ...cobaltGlass,
       baseColor: '#E9E5DF',
       accentColor: '#FFF8EB',
       personality: 'ZEN',
@@ -163,7 +186,7 @@ export const THREAD_STYLE_PRESETS: Array<{
     label: 'Champagne filament',
     description: 'Warm champagne gold strands with a soft ivory glow.',
     config: {
-      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      ...cobaltGlass,
       baseColor: '#FFE5B4',
       accentColor: '#FFF8EB',
       personality: 'CURIOUS',
@@ -179,7 +202,7 @@ export const THREAD_STYLE_PRESETS: Array<{
     label: 'Cobalt lens',
     description: 'Smooth cobalt ribbons framing a single focused iris.',
     config: {
-      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      ...cobaltGlass,
       baseColor: '#4378F3',
       accentColor: '#38BDF8',
       personality: 'CURIOUS',
@@ -201,7 +224,7 @@ export const THREAD_STYLE_PRESETS: Array<{
     label: 'Aurora companion',
     description: 'Playful mood, bright eyes, and braided cyan-cobalt strands.',
     config: {
-      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      ...cobaltGlass,
       baseColor: '#1456F0',
       accentColor: '#38BDF8',
       personality: 'PLAYFUL',
@@ -227,7 +250,7 @@ export const THREAD_STYLE_PRESETS: Array<{
     description:
       'Brushed metallic ribbons with crisp ivory highlights and calm focus.',
     config: {
-      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      ...cobaltGlass,
       baseColor: '#E8AE8B',
       dimension: 'ORIGAMI_RIBBON',
       material: 'BRUSHED',
@@ -247,7 +270,7 @@ export const THREAD_STYLE_PRESETS: Array<{
     description:
       'Deep violet glass with a glowing star center and fine shimmer.',
     config: {
-      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      ...cobaltGlass,
       baseColor: '#8B5CF6',
       accentColor: '#D7C3F1',
       personality: 'ZEN',
@@ -269,7 +292,7 @@ export const THREAD_STYLE_PRESETS: Array<{
     label: 'Glacier analyst',
     description: 'Cool glacier blue with a gentle pulse and steady gaze.',
     config: {
-      ...DEFAULT_THREAD_AVATAR_CONFIG,
+      ...cobaltGlass,
       baseColor: '#B7DDF2',
       accentColor: '#38BDF8',
       texture: 'LIQUID_GLASS',
@@ -378,7 +401,13 @@ export function getStateParams(aiState: ThreadAiState): ThreadStateParams {
     case 'LISTENING':
       return {rotationSpeed: 0.5, radiusScale: 1.035, dashSpeed: 0.8};
     case 'THINKING':
-      return {rotationSpeed: 0.35, radiusScale: 1, dashSpeed: 0.5};
+      return {rotationSpeed: 22, radiusScale: 0.84, dashSpeed: 2.8};
+    case 'FOCUS':
+      return {rotationSpeed: 2, radiusScale: 0.74, dashSpeed: 1.8};
+    case 'SUCCESS':
+      return {rotationSpeed: 4, radiusScale: 1.07, dashSpeed: 2};
+    case 'STANDBY':
+      return {rotationSpeed: 0.08, radiusScale: 0.89, dashSpeed: 0.1};
     case 'SPEAKING':
       return {rotationSpeed: 0.9, radiusScale: 1, dashSpeed: 1.2};
     case 'ERROR':
@@ -1004,6 +1033,24 @@ export function buildThreadGeometry(input: ThreadAvatarConfig): ThreadGeometry {
     geometryCache.set(key, cached);
     return cached.geometry;
   }
+  if (isLoop(cfg)) {
+    // Project three tilted orbits once. The lower half of the last strand
+    // passes in front of the pearl, the other paths travel behind it.
+    const tilt = 22 + cfg.depth * 10;
+    const minor = 38 + (cfg.density - 4) * 0.43;
+    const paths = [
+      orbit(-67, 68, minor + 4),
+      orbit(tilt, 71, minor) + orbit(180 - tilt, 71, minor, true),
+      orbit(-tilt, 71, minor, true),
+    ];
+    return rememberGeometry(key, {
+      layers: paths.map((d, i) => ({d, depth: [0.2, 0.6, 1][i]})),
+      glowD: paths.join(''),
+      radius: 71,
+      strokePadding: 10,
+      center: {x: 100, y: 100},
+    });
+  }
   const rows: Point3[][] = [];
   let radius = 0;
   let minDepth = Infinity;
@@ -1149,6 +1196,58 @@ export function buildThreadGeometry(input: ThreadAvatarConfig): ThreadGeometry {
     strokePadding: Math.max(8, getStrandStroke(cfg).strokeWidth / 2 + 1.5),
     center,
   };
+  return rememberGeometry(key, geometry);
+}
+
+export function isLoop(config: ThreadAvatarConfig) {
+  return (
+    config.dimension === 'GLOWING_FIBERS' &&
+    config.geometryPreset.p === 1 &&
+    config.geometryPreset.q === 2
+  );
+}
+
+// Split on the major axis so the seams sit at the rim and never cross the eyes.
+function orbit(angle: number, rx: number, ry: number, half = false) {
+  const t = (angle * Math.PI) / 180;
+  const point = (x: number, y: number) =>
+    [
+      100 + x * Math.cos(t) - y * Math.sin(t),
+      100 + x * Math.sin(t) + y * Math.cos(t),
+    ]
+      .map(v => v.toFixed(2))
+      .join(' ');
+  const k = 0.552285;
+  const lower =
+    'M' +
+    point(rx, 0) +
+    ' C' +
+    point(rx, ry * k) +
+    ' ' +
+    point(rx * k, ry) +
+    ' ' +
+    point(0, ry) +
+    ' S' +
+    point(-rx, ry * k) +
+    ' ' +
+    point(-rx, 0);
+  return half
+    ? lower
+    : lower +
+        ' C' +
+        point(-rx, -ry * k) +
+        ' ' +
+        point(-rx * k, -ry) +
+        ' ' +
+        point(0, -ry) +
+        ' S' +
+        point(rx, -ry * k) +
+        ' ' +
+        point(rx, 0) +
+        'Z';
+}
+
+function rememberGeometry(key: string, geometry: ThreadGeometry) {
   const characters =
     geometry.glowD.length +
     geometry.layers.reduce(

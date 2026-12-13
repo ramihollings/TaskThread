@@ -289,11 +289,11 @@ describe('foreground hands-free turns', () => {
   });
   it('cancels the active microphone immediately in the background', async () => {
     const screen = await start();
-    const change = (AppState.addEventListener as jest.Mock).mock.calls.find(
-      ([name]) => name === 'change',
-    )[1];
+    const listeners = (
+      AppState.addEventListener as jest.Mock
+    ).mock.calls.filter(([name]) => name === 'change');
     await act(async () => {
-      change('background');
+      for (const [, change] of listeners) change('background');
     });
     expect(sttStore.cancelListening).toHaveBeenCalledTimes(1);
     await pause();

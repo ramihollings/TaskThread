@@ -278,19 +278,43 @@ describe('ThreadAvatar', () => {
     expect(getByTestId('thread-optical-sphere')).toBeTruthy();
   });
 
-  it.each(['IDLE', 'LISTENING', 'THINKING', 'SPEAKING', 'ERROR'] as const)(
-    'shows the %s expression even with motion disabled',
-    state => {
-      const {getByTestId, rerender} = render(
-        <ThreadAvatar size={32} config={config} aiState={state} />,
-      );
-      expect(getByTestId('thread-expression-' + state)).toBeTruthy();
-      rerender(
-        <ThreadAvatar paused size={128} config={config} aiState={state} />,
-      );
-      expect(getByTestId('thread-expression-' + state)).toBeTruthy();
-    },
-  );
+  it('returns to the active state when a press ends', async () => {
+    const {getByTestId} = render(
+      <ThreadAvatar
+        size={128}
+        config={config}
+        aiState="LISTENING"
+        onPress={jest.fn()}
+      />,
+    );
+    await act(async () => {});
+    act(() => appState('active'));
+    const avatar = getByTestId('thread-avatar');
+    fireEvent(avatar, 'pressIn', {nativeEvent: {locationX: 75, locationY: 60}});
+    expect(getByTestId('thread-expression-FOCUS')).toBeTruthy();
+    fireEvent(avatar, 'pressOut');
+    expect(getByTestId('thread-expression-LISTENING')).toBeTruthy();
+  });
+
+  it.each([
+    'IDLE',
+    'LISTENING',
+    'THINKING',
+    'SPEAKING',
+    'ERROR',
+    'STANDBY',
+    'SUCCESS',
+    'FOCUS',
+  ] as const)('shows the %s expression even with motion disabled', state => {
+    const {getByTestId, rerender} = render(
+      <ThreadAvatar size={32} config={config} aiState={state} />,
+    );
+    expect(getByTestId('thread-expression-' + state)).toBeTruthy();
+    rerender(
+      <ThreadAvatar paused size={128} config={config} aiState={state} />,
+    );
+    expect(getByTestId('thread-expression-' + state)).toBeTruthy();
+  });
 
   it('keeps both weave layers behind the face', () => {
     const {getByTestId, getAllByTestId} = render(

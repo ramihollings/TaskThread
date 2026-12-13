@@ -26,6 +26,8 @@ export function isLocalInferenceActive(): boolean {
 }
 
 export interface UseAnimationGateOptions {
+  /** A throttled activity portrait may signal work while decorative effects pause. */
+  activeSignal?: boolean;
   /** Invoked when AppState transitions away from 'active'. */
   onBackground?: () => void;
 }
@@ -123,5 +125,10 @@ export function useAnimationGate(options?: UseAnimationGateOptions): boolean {
     };
   }, []);
 
-  return appActive && screenFocused && !reducedMotion && !inferencing;
+  return (
+    appActive &&
+    screenFocused &&
+    !reducedMotion &&
+    (!inferencing || Boolean(options?.activeSignal))
+  );
 }

@@ -170,13 +170,17 @@ export function CompanionEye({id, signal}: {id: string; signal: string}) {
 export function Expression({
   state,
   signal,
+  pearl = false,
 }: {
+  pearl?: boolean;
   state: ThreadAiState;
   signal: string;
 }) {
   return (
     <G testID={`thread-expression-${state}`}>
-      {state === 'THINKING' ? (
+      {pearl &&
+      !['SPEAKING', 'ERROR', 'SUCCESS'].includes(state) ? null : state ===
+        'THINKING' ? (
         [-9, 0, 9].map(x => (
           <Circle key={x} cx={x} cy={0} r={2.55} fill={signal} />
         ))
@@ -192,7 +196,7 @@ export function Expression({
                 : 'M-9 -3 Q0 7 9 -3'
           }
           fill="none"
-          stroke={state === 'ERROR' ? signal : '#D2FCFF'}
+          stroke={pearl || state === 'ERROR' ? signal : '#D2FCFF'}
           strokeWidth={3.8}
           strokeLinecap="round"
         />
@@ -202,7 +206,7 @@ export function Expression({
 }
 
 export function eyeLayout(config: ResolvedThreadAvatarConfig) {
-  const gap = config.eyeSpacing * 20;
+  const gap = config.eyeSpacing * 22;
   const width = Math.min(25 * config.eyeSize, (gap * 2 - 2) / 1.22);
   const height = width * 1.35;
   return {gap, width, height, top: 96 - height / 2};

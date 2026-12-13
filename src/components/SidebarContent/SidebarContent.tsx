@@ -584,7 +584,7 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
       return (
         <View style={styles.listHeader}>
           <View style={styles.identityRow}>
-            <ThreadAvatar size={40} paused />
+            <ThreadAvatar live size={40} paused />
             <View style={styles.identityCopy}>
               <Text accessibilityRole="header" style={styles.identityTitle}>
                 Your conversations

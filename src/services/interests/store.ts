@@ -1,3 +1,4 @@
+import {avatarPresence} from '../avatarPresence';
 import {v4 as uuid} from 'uuid';
 import {Buffer} from 'buffer';
 import type {Note, Snapshot} from './snapshot';
@@ -116,6 +117,12 @@ class Interests {
     }
     this.data = next;
     const result = writes.then(() => AsyncStorage.setItem(key, raw));
+    if (patch.notes || patch.saved) {
+      void result.then(
+        () => avatarPresence.signal('SUCCESS'),
+        () => avatarPresence.signal('ERROR'),
+      );
+    }
     writes = result.catch(() => {
       runInAction(() => {
         if (this.data === next) this.data = previous;

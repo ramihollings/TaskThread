@@ -1,3 +1,4 @@
+import {avatarPresence} from '../services/avatarPresence';
 import {AppState, Platform} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {makeAutoObservable, reaction, runInAction} from 'mobx';
@@ -173,6 +174,7 @@ export class WorkspaceSyncStore {
       }
       current();
       runInAction(() => {
+        avatarPresence.signal(failures.length ? 'ERROR' : 'SUCCESS');
         this.notice = failures.length
           ? 'Waiting to sync ' +
             failures.join(', ') +
@@ -182,6 +184,7 @@ export class WorkspaceSyncStore {
     } catch (error) {
       if (allowed())
         runInAction(() => {
+          avatarPresence.signal('ERROR');
           if (error instanceof SyncConflict) {
             this.conflict = error;
             this.notice =

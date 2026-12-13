@@ -1,8 +1,9 @@
+import {avatarPresence} from '../../services/avatarPresence';
 /**
  * Derives the Thread avatar's `aiState` and `audioAmplitude` from real app state.
  *
  * Priority: LISTENING (voice input) > SPEAKING (TTS playing/streaming)
- * > THINKING (a completion is generating) > ERROR > IDLE.
+ * > THINKING (loading or generating) > ERROR > transient cues or rest.
  *
  * Must be called inside an `observer` component (or another MobX
  * tracking context) — the stores are MobX observables. STTStore is
@@ -20,37 +21,38 @@ export interface ThreadAvatarState {
   audioAmplitude?: number;
 }
 
-export function useThreadAvatarState(): ThreadAvatarState {
-  if (sttStore.isListening || meetingStore.state === 'recording') {
+export function useThreadAvatarState(withAudio = true): ThreadAvatarState {
+  if (sttStore?.isListening || meetingStore?.state === 'recording') {
     return {
       aiState: 'LISTENING',
-      audioAmplitude: sttStore.isListening
-        ? sttStore.audioAmplitude
-        : undefined,
+      audioAmplitude:
+        withAudio && sttStore.isListening ? sttStore.audioAmplitude : undefined,
     };
   }
   // TTS playbackState.mode is 'idle' | 'streaming' | 'playing'.
-  if (ttsStore.playbackState.mode !== 'idle') {
+  if (ttsStore?.playbackState && ttsStore.playbackState.mode !== 'idle') {
     return {
       aiState: 'SPEAKING',
-      audioAmplitude: ttsStore.audioAmplitude,
+      audioAmplitude: withAudio ? ttsStore.audioAmplitude : undefined,
     };
   }
   if (
-    chatSessionStore.isGenerating ||
+    chatSessionStore?.isGenerating ||
+    chatSessionStore?.isPreparing ||
+    modelStore?.isContextLoading ||
     ['importing', 'downloading-model', 'transcribing', 'summarizing'].includes(
-      meetingStore.state,
+      meetingStore?.state ?? '',
     )
   ) {
     return {aiState: 'THINKING'};
   }
   if (
-    meetingStore.state === 'error' ||
+    meetingStore?.state === 'error' ||
     Boolean(uiStore?.chatWarning) ||
     Boolean(modelStore?.modelLoadError) ||
-    Boolean(sttStore.error)
+    Boolean(sttStore?.error)
   ) {
     return {aiState: 'ERROR'};
   }
-  return {aiState: 'IDLE'};
+  return {aiState: avatarPresence.state};
 }
