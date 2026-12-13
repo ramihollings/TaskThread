@@ -187,7 +187,7 @@ describe('Quick Smoke Test', () => {
         console.log('[Timing] Inference complete - timing found');
         // Extract timing from accessibility label (content-desc on Android, label on iOS)
         const attrName = driver.isAndroid ? 'content-desc' : 'label';
-        const labelText = await timingElement.getAttribute(attrName).catch(() => '');
+        const labelText = (await timingElement.getAttribute(attrName).catch(() => '')) ?? '';
         const timingMatch = labelText.match(/(\d+(?:\.\d+)?ms\/token.*TTFT)/);
         timingText = timingMatch ? timingMatch[1] : labelText.slice(-100);
         inferenceComplete = true;

@@ -33,5 +33,29 @@
     "dotenv": "^16.4.7",
     "ts-node": "^10.9.2",
     "typescript": "^5.7.2"
+  },
+  "resolutions": {
+    "form-data": "^4.0.6",
+    "shell-quote": "^1.9.0",
+    "axios": "^1.20.0",
+    "basic-ftp": "^6.2.4",
+    "body-parser": "^1.20.9",
+    "**/@appium/support/glob": "10.5.0",
+    "lodash": "^4.18.1",
+    "**/express/path-to-regexp": "^0.1.13",
+    "**/@appium/base-driver/path-to-regexp": "^8.4.0",
+    "serialize-javascript": "^7.1.3",
+    "sharp": "^0.35.5",
+    "ws": "^8.23.0",
+    "qs": "^6.16.1",
+    "morgan": "^1.12.1",
+    "moment": "^2.31.0",
+    "yaml": "^2.8.3",
+    "uuid": "^11.1.1",
+    "ajv": "^8.18.0",
+    "**/@appium/docutils/diff": "^8.0.3",
+    "on-headers": "^1.1.0",
+    "yauzl": "^3.2.1",
+    "extract-zip": "npm:@keep-lts/extract-zip@2.0.2"
   }
 }

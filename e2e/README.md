@@ -6,7 +6,7 @@ End-to-end tests using Appium + WebDriverIO for local devices and AWS Device Far
 
 ```bash
 cd e2e
-yarn install
+yarn install --frozen-lockfile
 ```
 
 ## Test Specs
@@ -470,3 +470,7 @@ Flags rows where either `pp_avg` or `tg_avg` delta exceeds `|delta%| > 15` (over
 - Preseed requires the E2E-flavor APK (see above).
 - Static IQ1_S rung is substituted with IQ2_M for Qwen3 1.7B and Gemma 3 1B — neither is published at IQ1_S by bartowski or lmstudio-community. The canonical rung label in the JSON remains `iq1_s` so reports are comparable when IQ1_S eventually ships.
 - LFM2 1.2B slot 3 is deferred: no publisher has a complete 8-quant set.
+
+## Dependency checks
+
+Use Node 22.21+ and Yarn Classic. Run `yarn typecheck`, `yarn test:analyze-tts-audio` and `yarn audit` inside this directory separately from the app. The Appium 2 tree pins several outdated HTTP, parser and archive libraries. Keep the Express 4 and Appium route parser versions separate. The Puppeteer browser installer uses the patched CommonJS fork `@keep-lts/extract-zip@2.0.2` until its upstream dependency has a fixed compatible release. Recheck these overrides on Appium or WebdriverIO upgrades.

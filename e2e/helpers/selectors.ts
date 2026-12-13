@@ -685,6 +685,15 @@ export const Selectors = {
   },
 
   // Server details sheet (edit/delete server)
+  // Legacy SettingsPage helpers target the pre-Library server form.
+  serverConfig: {
+    get addServerButton() { return byText('Add Server'); },
+    get nameInput() { return byTestId('server-name-input'); },
+    get urlInput() { return byTestId('server-details-url-input'); },
+    get apiKeyInput() { return byTestId('server-details-apikey-input'); },
+    get testButton() { return byText('Test Connection'); },
+    get saveButton() { return byTestId('save-server-button'); },
+  },
   serverDetails: {
     get urlInput(): string {
       return byTestId('server-details-url-input');

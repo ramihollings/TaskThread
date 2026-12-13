@@ -325,6 +325,7 @@ export async function waitForInferenceComplete(
       const labelText = await timingElement
         .getAttribute(attrName)
         .catch(() => '');
+      if (!labelText) return '';
       const timingMatch = labelText.match(/(\d+(?:\.\d+)?ms\/token.*TTFT)/);
       return timingMatch ? timingMatch[1] : labelText.slice(-100);
     }
