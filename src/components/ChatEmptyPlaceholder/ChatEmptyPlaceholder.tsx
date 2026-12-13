@@ -25,11 +25,7 @@ interface ChatEmptyPlaceholderProps {
 }
 
 export const ChatEmptyPlaceholder = observer(
-  ({
-    onSelectModel,
-    bottomComponentHeight,
-    hasGreeting = false,
-  }: ChatEmptyPlaceholderProps) => {
+  ({bottomComponentHeight, hasGreeting = false}: ChatEmptyPlaceholderProps) => {
     const theme = useTheme();
     const navigation = useNavigation<NavigationProp<any>>();
     const l10n = useContext(L10nContext);
@@ -39,7 +35,6 @@ export const ChatEmptyPlaceholder = observer(
     const {config: avatarConfig, updateConfig} = useThreadAvatarConfig();
     const [avatarSheetVisible, setAvatarSheetVisible] = useState(false);
 
-    const hasAvailableModels = modelStore.availableModels.length > 0;
     const hasActiveModel = modelStore.activeModelId !== undefined;
     // When the user lands here from onboarding-finish, the pal exists
     // and its defaultModel is downloading. The DownloadOverlay banner is
@@ -82,23 +77,19 @@ export const ChatEmptyPlaceholder = observer(
         };
       }
 
-      if (!hasAvailableModels) {
+      if (modelStore.isContextLoading)
         return {
-          title: l10n.components.chatEmptyPlaceholder.noModelsTitle,
-          description: l10n.components.chatEmptyPlaceholder.noModelsDescription,
-          buttonText: l10n.components.chatEmptyPlaceholder.noModelsButton,
-          onPress: () => {
-            navigation.navigate('Models');
-          },
+          title: 'Getting ready',
+          description: 'You can start typing while I get ready.',
+          buttonText: null,
+          onPress: () => {},
         };
-      }
-
       return {
-        title: l10n.components.chatEmptyPlaceholder.activateModelTitle,
+        title: 'Set up Task Thread',
         description:
-          l10n.components.chatEmptyPlaceholder.activateModelDescription,
-        buttonText: l10n.components.chatEmptyPlaceholder.activateModelButton,
-        onPress: onSelectModel,
+          'Use this device for private replies or connect a cloud service.',
+        buttonText: 'Set up assistant',
+        onPress: () => navigation.navigate('Models'),
       };
     };
 

@@ -35,6 +35,12 @@ describe('ModelsScreen', () => {
     jest.clearAllMocks();
   });
 
+  it('keeps inventory and provider management behind advanced settings', () => {
+    const {queryByTestId, getByText} = render(<ModelsScreen />);
+    expect(queryByTestId('model-source-actions')).toBeNull();
+    expect(getByText('Assistant settings')).toBeTruthy();
+  });
+
   it('renders correctly', async () => {
     const {getByTestId} = render(<ModelsScreen />);
     fireEvent.press(getByTestId('show-model-options'));
@@ -387,6 +393,7 @@ describe('ModelsScreen', () => {
       uiStore.pageStates.modelsScreen.filters = ['downloaded'];
 
       const {getByText, queryByText} = render(<ModelsScreen />);
+      fireEvent.press(getByText('Advanced settings'));
 
       await waitFor(() => {
         expect(getByText('downloaded model')).toBeTruthy();
@@ -398,6 +405,7 @@ describe('ModelsScreen', () => {
       uiStore.pageStates.modelsScreen.filters = ['hf'];
 
       const {getByText, queryByText, getAllByText} = render(<ModelsScreen />);
+      fireEvent.press(getByText('Advanced settings'));
 
       // Open the Available to Download group, since hf mocked models are not downloaded.
       const button = getByText('Available to Download');
@@ -415,6 +423,7 @@ describe('ModelsScreen', () => {
       uiStore.pageStates.modelsScreen.filters = ['grouped'];
 
       const {getByText} = render(<ModelsScreen />);
+      fireEvent.press(getByText('Advanced settings'));
 
       await waitFor(() => {
         expect(getByText('Test Model Type')).toBeTruthy();
@@ -425,6 +434,7 @@ describe('ModelsScreen', () => {
       uiStore.pageStates.modelsScreen.filters = [];
 
       const {getByText} = render(<ModelsScreen />);
+      fireEvent.press(getByText('Advanced settings'));
 
       await waitFor(() => {
         expect(getByText('Ready to Use')).toBeTruthy();
@@ -436,6 +446,7 @@ describe('ModelsScreen', () => {
       uiStore.pageStates.modelsScreen.filters = [];
 
       const {getByText, queryByText} = render(<ModelsScreen />);
+      fireEvent.press(getByText('Advanced settings'));
 
       // Not downloaded model should not be visible
       await waitFor(() => {

@@ -162,61 +162,19 @@ export const SquarePalCard: React.FC<SquarePalCardProps> = observer(
 
     // Check if pal needs a model warning
     // Only for local pals that have a default model
+    const [showDetails, setShowDetails] = React.useState(false);
     const shouldShowModelWarning =
       isLocal &&
       pal.defaultModel &&
       !modelStore.isModelAvailable(pal.defaultModel.id);
 
-    // Chat handler with 3-step pal activation logic
     const handleStartChat = async () => {
       try {
-        await activatePalAndNavigate(pal);
-      } catch (error) {
-        console.error('Error starting chat:', error);
+        await chatSessionStore.setActivePal(pal.id);
+        (navigation as any).navigate(ROUTES.CHAT);
+      } catch {
         Alert.alert('Error', 'Failed to start chat. Please try again.');
       }
-    };
-
-    // 3-step pal activation logic from ChatPalModelPickerSheet
-    const activatePalAndNavigate = async (localPal: Pal) => {
-      // Step 1: Set the pal as active
-      await chatSessionStore.setActivePal(localPal.id);
-
-      // Step 2 & 3: Handle model loading logic
-      if (localPal.defaultModel) {
-        if (!modelStore.activeModel) {
-          // Step 2: No model loaded, load the pal's default model
-          const palDefaultModel = modelStore.availableModels.find(
-            m => m.id === localPal.defaultModel?.id,
-          );
-          if (palDefaultModel) {
-            await modelStore.selectModel(palDefaultModel);
-          }
-        } else if (localPal.defaultModel.id !== modelStore.activeModelId) {
-          // Step 3: Different model loaded, ask user
-          const palDefaultModel = modelStore.availableModels.find(
-            m => m.id === localPal.defaultModel?.id,
-          );
-          if (palDefaultModel) {
-            Alert.alert(
-              'Switch Model?',
-              `Switch to "${palDefaultModel.name}" for this thread?`,
-              [
-                {text: 'Keep Current', style: 'cancel'},
-                {
-                  text: 'Switch',
-                  onPress: () => {
-                    modelStore.selectModel(palDefaultModel);
-                  },
-                },
-              ],
-            );
-          }
-        }
-      }
-
-      // Navigate to chat
-      (navigation as any).navigate(ROUTES.CHAT);
     };
 
     // Action handlers for local pals only
@@ -323,7 +281,7 @@ export const SquarePalCard: React.FC<SquarePalCardProps> = observer(
                   })()}
 
                   {/* Model Warning */}
-                  {shouldShowModelWarning && (
+                  {showDetails && shouldShowModelWarning && (
                     <View style={styles.warningContainer}>
                       <View
                         style={styles.warningIcon}
@@ -345,11 +303,26 @@ export const SquarePalCard: React.FC<SquarePalCardProps> = observer(
                   )}
                 </View>
 
-                <Text style={styles.modelLabel}>
-                  {pal.defaultModel?.name
-                    ? `Preferred model · ${pal.defaultModel.name}`
-                    : 'Uses your selected model'}
-                </Text>
+                {pal.defaultModel && (
+                  <Text
+                    style={styles.modelLabel}
+                    accessibilityRole="button"
+                    accessibilityState={{expanded: showDetails}}
+                    onPress={event => {
+                      event.stopPropagation?.();
+                      setShowDetails(!showDetails);
+                    }}>
+                    {' '}
+                    {showDetails ? 'Hide details' : 'Style details'}{' '}
+                  </Text>
+                )}
+                {showDetails && (
+                  <Text style={styles.modelLabel}>
+                    {pal.defaultModel?.name
+                      ? `Preferred model · ${pal.defaultModel.name}`
+                      : 'Uses your selected model'}
+                  </Text>
+                )}
                 {/* Footer with rating and tags */}
                 <View style={styles.footer}>
                   <View style={styles.leftFooter}>

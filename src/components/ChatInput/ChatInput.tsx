@@ -630,7 +630,7 @@ export const ChatInput = observer(
                     },
                   ]}
                   onPress={onPalBtnPress}
-                  accessibilityLabel="Select Thread"
+                  accessibilityLabel="Assistant styles and settings"
                   accessibilityRole="button">
                   <Animated.View
                     style={{

@@ -85,7 +85,7 @@ export const ActivityScreen = observer(() => {
       ) : null}
       <RecentChats onError={setNotice} />
       <ThreadSection
-        title="Captures"
+        title="Recordings and transcripts"
         trailing={
           <SuprButton
             variant="ghost"

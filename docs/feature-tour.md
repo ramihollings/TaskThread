@@ -4,7 +4,7 @@
 
 ## How it fits together
 
-Choose a **model** to power the conversation, then pick a **Thread** to give it a role, instructions and tools. **Chat** is where you work through the task. A **Pattern** starts a focused new chat from a ready-made prompt; enabled **tools** let supported models search, calculate and work with your connected services.
+Start typing on **Home**. Task Thread prepares an installed assistant or restores the connection you chose. Use **Settings → Assistant settings** for setup and advanced controls. In chat, change **Styles** to adjust instructions and tools without changing the connection. A **Pattern** starts a focused new chat from a ready-made prompt; enabled **tools** let supported models search, calculate and work with your connected services.
 
 Keep useful context in **memory**, ask a Thread with the right tools to create a tracker or planner and pin it as a **Space · Pro**, or author repeatable Android steps in **Routines · Pro**. A Thread with routine tools can list and run the routines you've created. Start with a conversation, then add the pieces your work needs.
 

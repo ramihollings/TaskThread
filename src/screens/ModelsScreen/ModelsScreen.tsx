@@ -1,3 +1,5 @@
+import {getOnboardingModelOptions} from '../../services/deviceRules/recommendations';
+import {privacyStore} from '../../store/PrivacyStore';
 import {isDraftOnlyModel} from '../../utils';
 import {ApiKeyCard} from '../SettingsScreen/ConnectedAccountsSection';
 import {getApiKeyPreset} from '../../api/providerConnect/presets';
@@ -292,6 +294,11 @@ export const ModelsScreen: React.FC = observer(() => {
       m => m.origin !== ModelOrigin.REMOTE && !isDraftOnlyModel(m),
     );
 
+  const recommended = getOnboardingModelOptions(
+    modelStore.recommendedModels ?? modelStore.models,
+    'smartchat',
+  )[0]?.model;
+  const remote = modelStore.activeModel?.origin === ModelOrigin.REMOTE;
   // useMemo uses shallow comaprison for dependencies,
   // so we use computed instead for deep comparison
   // (model state changes not-downloaded -> downloaded)
@@ -410,9 +417,9 @@ export const ModelsScreen: React.FC = observer(() => {
 
   return (
     <ThreadPage
-      title="Models"
-      description="Choose once. New chats will use your choice until you switch or turn on Auto."
-      action={<ModelsHeaderRight />}
+      title="Assistant settings"
+      description="Choose where Task Thread replies. This choice carries across new chats."
+      action={showSources ? <ModelsHeaderRight /> : undefined}
       scroll={false}
       style={styles.container}
       testID="models-screen">
@@ -434,19 +441,25 @@ export const ModelsScreen: React.FC = observer(() => {
                 <ThreadAvatar size={80} config={config} paused />
                 <View style={styles.readinessCopy}>
                   <Text variant="labelMedium" style={styles.eyebrow}>
-                    CHAT MODEL
+                    TASK THREAD
                   </Text>
                   <Text accessibilityRole="header" variant="titleLarge">
-                    {modelStore.activeModel?.name || 'Set up chat'}
+                    {modelStore.isContextLoading
+                      ? 'Getting ready'
+                      : modelStore.engine
+                        ? remote
+                          ? 'Cloud replies'
+                          : 'On-device replies'
+                        : 'Set up replies'}
                   </Text>
                   <Text style={styles.supporting}>
                     {modelStore.isContextLoading
-                      ? 'Getting your model ready…'
+                      ? 'You can continue working while I get ready.'
                       : !modelStore.engine
-                        ? 'Use a download on this device or connect a cloud provider.'
+                        ? 'Keep your conversations on this phone or use a connected provider.'
                         : modelStore.activeModel?.origin === ModelOrigin.REMOTE
                           ? `Connected through ${modelStore.activeModel.serverName || 'your provider'}`
-                          : 'Loaded on this device'}
+                          : 'Replies are generated on this phone.'}
                   </Text>
                 </View>
               </View>
@@ -461,23 +474,48 @@ export const ModelsScreen: React.FC = observer(() => {
                         Alert.alert('Could not load model', e.message),
                       )
                   }>
-                  Use {localChoice.name} on device
+                  Use on-device replies
+                </Button>
+              )}
+              {!localChoice && recommended && (
+                <Button
+                  mode="contained"
+                  disabled={modelStore.isDownloading(recommended.id)}
+                  onPress={() =>
+                    modelStore
+                      .checkSpaceAndDownload(recommended.id)
+                      .catch(() =>
+                        Alert.alert(
+                          'Download unavailable',
+                          'Check storage and your connection.',
+                        ),
+                      )
+                  }>
+                  {modelStore.isDownloading(recommended.id)
+                    ? 'Downloading…'
+                    : 'Download for offline use · ' +
+                      (recommended.size / 1024 ** 3).toFixed(1) +
+                      ' GB'}
                 </Button>
               )}
               <View style={styles.sourceActions}>
-                <Button
-                  mode="contained-tonal"
-                  icon="cloud-outline"
-                  onPress={() => setShowGrok(!showGrok)}>
-                  Grok · xAI
-                </Button>
+                {!privacyStore.localOnly && (
+                  <Button
+                    mode="contained-tonal"
+                    icon="cloud-outline"
+                    onPress={() => setShowGrok(!showGrok)}>
+                    {showGrok ? 'Hide cloud setup' : 'Connect Grok'}
+                  </Button>
+                )}
                 <Button
                   testID="show-model-options"
                   onPress={() => setShowSources(!showSources)}>
-                  {showSources ? 'Hide options' : 'Add other models'}
+                  {showSources ? 'Hide advanced settings' : 'Advanced settings'}
                 </Button>
               </View>
-              {showGrok && <ApiKeyCard preset={getApiKeyPreset('xai')!} />}
+              {showGrok && !privacyStore.localOnly && (
+                <ApiKeyCard preset={getApiKeyPreset('xai')!} />
+              )}
             </ThreadSection>
             {showSources && (
               <ThreadSection title="More ways to connect">
@@ -517,28 +555,32 @@ export const ModelsScreen: React.FC = observer(() => {
                 </View>
               </ThreadSection>
             )}
-            <Text
-              accessibilityRole="header"
-              variant="titleMedium"
-              style={styles.inventoryTitle}>
-              Your models
-            </Text>
+            {showSources && (
+              <Text
+                accessibilityRole="header"
+                variant="titleMedium"
+                style={styles.inventoryTitle}>
+                Your models
+              </Text>
+            )}
           </View>
         }
-        ListFooterComponent={<CatalogPanel />}
+        ListFooterComponent={showSources ? <CatalogPanel /> : null}
         ListEmptyComponent={
-          <ThreadSection title="Your library is ready for a model">
-            <Text style={styles.supporting}>
-              Choose a download below or connect a provider. Check the filters
-              if you already have models.
-            </Text>
-          </ThreadSection>
+          showSources ? (
+            <ThreadSection title="Your library is ready for a model">
+              <Text style={styles.supporting}>
+                Choose a download below or connect a provider. Check the filters
+                if you already have models.
+              </Text>
+            </ThreadSection>
+          ) : null
         }
         testID="flat-list"
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.listContainer}
-        data={flatListModels}
+        data={showSources ? flatListModels : []}
         keyExtractor={item => item.type}
         extraData={activeModelId}
         renderItem={renderGroupHeader}

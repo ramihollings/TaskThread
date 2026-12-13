@@ -1,3 +1,5 @@
+import {observer} from 'mobx-react';
+import {useAssistant} from '../../hooks/useAssistant';
 import React, {useCallback, useRef, useState} from 'react';
 import {Alert, ScrollView, View} from 'react-native';
 import {Text, Button, TextInput} from 'react-native-paper';
@@ -87,12 +89,13 @@ const PhoneAgentDisabledStub: React.FC = () => {
   );
 };
 
-const PhoneAgentActiveScreen: React.FC = () => {
+const PhoneAgentActiveScreen: React.FC = observer(() => {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const styles = createStyles(theme, insets);
   const [goal, setGoal] = useState('');
   const [running, setRunning] = useState(false);
+  useAssistant(!!goal.trim() && !running);
   const [logLines, setLogLines] = useState<string[]>([]);
   const [pendingQuestion, setPendingQuestion] =
     useState<PhoneAgentPendingQuestion | null>(null);
@@ -140,7 +143,7 @@ const PhoneAgentActiveScreen: React.FC = () => {
             }
             if (!engine) {
               appendLog(
-                '❌ No model loaded. Load a local model or configure a BYOK cloud model first.',
+                'Task Thread is not ready. Check Assistant settings before starting.',
               );
               return;
             }
@@ -204,7 +207,7 @@ const PhoneAgentActiveScreen: React.FC = () => {
             <Text style={styles.summaryText}>
               {running
                 ? 'The device is under agent control. Stay nearby to answer requests.'
-                : 'Requires a loaded local model or a configured cloud model. Banking and payment apps are off-limits.'}
+                : 'Task Thread uses your assistant connection. Banking and payment apps are off-limits.'}
             </Text>
           </View>
           <View style={styles.inputRow}>
@@ -309,7 +312,7 @@ const PhoneAgentActiveScreen: React.FC = () => {
       </ThreadPage>
     </SafeAreaView>
   );
-};
+});
 
 /**
  * Lane B screen. The whole module renders a stub when `__PHONE_AGENT__`

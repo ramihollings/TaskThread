@@ -43,12 +43,7 @@ import {DeviceDraftButton} from './DeviceDraftButton';
 import {RecentChats} from './RecentChats';
 import {ModelOrigin} from '../../utils/types';
 import {ROUTES} from '../../utils/navigationConstants';
-import {
-  describeReadiness,
-  dailyBrief,
-  followUpTask,
-  taskTiming,
-} from './homeState';
+import {dailyBrief, followUpTask, taskTiming} from './homeState';
 
 // Isolate high-frequency microphone and playback updates from the page and draft.
 const HomeAvatar = observer(
@@ -173,12 +168,6 @@ export const ThreadHomeScreen: React.FC = observer(() => {
   const dismissed =
     uiStore.homeDismissals?.day === day ? uiStore.homeDismissals.keys : [];
   const {meetings, tasks, error: activityError} = useThreadActivity(true);
-  const status = describeReadiness({
-    loading: modelStore.isContextLoading,
-    ready: !!modelStore.engine,
-    remote: modelStore.activeModel?.origin === ModelOrigin.REMOTE,
-    name: modelStore.activeModel?.name,
-  });
   const isPreparing = chatSessionStore.isPreparing;
   const approvals = usePendingApprovals();
   const pendingApprovals = approvals.length;
@@ -336,26 +325,23 @@ export const ThreadHomeScreen: React.FC = observer(() => {
           }}>
           What’s on your mind?
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint="Choose a model"
-          style={styles.readiness}
-          onPress={() => navigation.navigate(ROUTES.MODELS)}>
-          <Text style={{color: supr.colors.textMuted, textAlign: 'center'}}>
-            {!modelStore.engine &&
-            !modelStore.isContextLoading &&
-            modelStore.preferredChatModelId
-              ? (modelStore.availableModels.find(
-                  m => m.id === modelStore.preferredChatModelId,
-                )?.name ?? status.title)
-              : status.title}
-            {modelStore.engine &&
-            !modelStore.isContextLoading &&
-            modelStore.activeModel?.name
-              ? ' · ' + modelStore.activeModel.name
-              : ''}
+        {modelStore.engine || modelStore.isContextLoading ? (
+          <Text style={{color: supr.colors.textMuted}}>
+            {modelStore.isContextLoading
+              ? 'Getting ready'
+              : modelStore.activeModel?.origin === ModelOrigin.REMOTE
+                ? 'Cloud · ' +
+                  (modelStore.activeModel.serverName || 'Connected provider')
+                : 'On device'}
           </Text>
-        </Pressable>
+        ) : !modelStore.availableModels?.length ? (
+          <Pressable
+            accessibilityRole="button"
+            style={styles.readiness}
+            onPress={() => navigation.navigate(ROUTES.MODELS)}>
+            <Text style={{color: supr.colors.brand}}>Set up assistant</Text>
+          </Pressable>
+        ) : null}
       </View>
       <HomeComposer
         totalDots={totalDots}

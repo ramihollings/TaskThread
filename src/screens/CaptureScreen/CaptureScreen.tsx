@@ -1,3 +1,4 @@
+import {useAssistant} from '../../hooks/useAssistant';
 import React, {useEffect, useState} from 'react';
 import {Alert, AppState, Pressable, StyleSheet, Text, View} from 'react-native';
 import {observer} from 'mobx-react';
@@ -46,6 +47,7 @@ export const CaptureScreen = observer(
     const selected = store.selected;
     const target = store.summaryTarget;
     const hasText = Boolean(store.transcriptDraft.trim());
+    useAssistant(isFocused && hasText && !store.isBusy);
     const activePack =
       SPEECH_PACKS.find(item => item.id === sttStore.selectedPackId) ??
       speechPack('tiny.en');
@@ -192,7 +194,7 @@ export const CaptureScreen = observer(
       }
       const disclosed = target;
       Alert.alert(
-        'Share meeting text with your selected model?',
+        'Share meeting text with your cloud provider?',
         `The transcript will be sent to ${disclosed.label} to create a summary and action items. Audio stays on this device.`,
         [
           {text: 'Cancel', style: 'cancel'},
@@ -561,10 +563,12 @@ export const CaptureScreen = observer(
                   fontSize: supr.typography.sizes.xs.fontSize,
                   lineHeight: supr.typography.sizes.xs.lineHeight,
                 }}>
-                {target
-                  ? `Selected model: ${target.label}.`
-                  : 'Choose and load a model in Library to generate a summary.'}{' '}
-                Summaries may miss details; review agreed owners and deadlines.
+                {target?.isRemote
+                  ? 'You’ll review what goes to ' + target.label + ' first.'
+                  : target
+                    ? 'This summary stays on this device.'
+                    : 'Set up Task Thread to summarize this transcript.'}{' '}
+                Review names and deadlines before sharing.
               </Text>
               <SuprButton
                 testID="capture-summarize"
@@ -578,8 +582,10 @@ export const CaptureScreen = observer(
                   />
                 }
                 disabled={!hasText || store.isBusy}
-                onPress={summarize}>
-                Summary & action items
+                onPress={
+                  target ? summarize : () => navigation.navigate(ROUTES.MODELS)
+                }>
+                {target ? 'Summary & action items' : 'Set up assistant'}
               </SuprButton>
             </View>
             {store.summaryDraft ? (

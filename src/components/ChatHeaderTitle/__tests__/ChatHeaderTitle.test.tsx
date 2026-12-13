@@ -31,14 +31,14 @@ describe('ChatHeaderTitle', () => {
     jest.restoreAllMocks();
   });
 
-  it('renders "Chat" as a heading when no active session exists', () => {
+  it('renders "Task Thread" as a heading when no active session exists', () => {
     runInAction(() => {
       chatSessionStore.resetActiveSession();
       chatSessionStore.sessions = [];
     });
     const {getByRole, getByText} = render(<ChatHeaderTitle />);
-    expect(getByText('Chat').props.accessibilityRole).toBe('header');
-    expect(getByRole('header', {name: 'Chat'})).toBeTruthy();
+    expect(getByText('Task Thread').props.accessibilityRole).toBe('header');
+    expect(getByRole('header', {name: 'Task Thread'})).toBeTruthy();
   });
 
   it('renders session title as a heading when active session exists', () => {
@@ -60,14 +60,14 @@ describe('ChatHeaderTitle', () => {
     expect(getByRole('header', {name: 'Test Session'})).toBeTruthy();
   });
 
-  it('renders model name when active model exists', () => {
+  it('shows processing location instead of the model identifier', () => {
     runInAction(() => {
       modelStore.models = [basicModel];
       modelStore.setActiveModel(basicModel.id);
     });
 
     const {getByText} = render(<ChatHeaderTitle />);
-    expect(getByText('basic model')).toBeTruthy();
+    expect(getByText('On device')).toBeTruthy();
   });
 
   it('updates when active model changes', () => {
@@ -78,7 +78,7 @@ describe('ChatHeaderTitle', () => {
     });
 
     const {getByText, rerender} = render(<ChatHeaderTitle />);
-    expect(getByText('basic model')).toBeTruthy();
+    expect(getByText('On device')).toBeTruthy();
 
     // Change model
     runInAction(() => {
@@ -87,7 +87,7 @@ describe('ChatHeaderTitle', () => {
     });
 
     rerender(<ChatHeaderTitle />);
-    expect(getByText('downloaded model')).toBeTruthy();
+    expect(getByText('On device')).toBeTruthy();
   });
 
   it('hides the header ThreadAvatar when the chat has no messages so only ChatEmptyPlaceholder mounts one', () => {

@@ -1,6 +1,5 @@
 import React, {useRef, useContext, useEffect, useCallback} from 'react';
 import {
-  Alert,
   Dimensions,
   View,
   Pressable,
@@ -93,7 +92,7 @@ export const ChatPalModelPickerSheet = observer(
     onPalSettingsSelect,
     chatInputHeight,
   }: ChatPalModelPickerSheetProps) => {
-    const [activeTab, setActiveTab] = React.useState<Tab>('models');
+    const [activeTab, setActiveTab] = React.useState<Tab>('pals');
     const theme = useTheme();
     const {config: avatarConfig} = useThreadAvatarConfig();
     const l10n = useContext(L10nContext);
@@ -251,39 +250,10 @@ export const ChatPalModelPickerSheet = observer(
     const handlePalSelect = React.useCallback(
       async (pal: (typeof palStore.pals)[0] | undefined) => {
         await chatSessionStore.setActivePal(pal?.id);
-        if (
-          pal?.defaultModel &&
-          modelStore.activeModel &&
-          pal.defaultModel?.id !== modelStore.activeModelId
-        ) {
-          const palDefaultModel = modelStore.availableModels.find(
-            m => m.id === pal.defaultModel?.id,
-          );
-          if (palDefaultModel) {
-            Alert.alert(
-              l10n.components.chatPalModelPickerSheet.confirmationTitle,
-              t(l10n.components.chatPalModelPickerSheet.modelSwitchMessage, {
-                modelName: palDefaultModel.name,
-              }),
-              [
-                {
-                  text: l10n.components.chatPalModelPickerSheet.keepButton,
-                  style: 'cancel',
-                },
-                {
-                  text: l10n.components.chatPalModelPickerSheet.switchButton,
-                  onPress: () => {
-                    modelStore.selectModel(palDefaultModel);
-                  },
-                },
-              ],
-            );
-          }
-        }
         onPalSelect?.(pal?.id);
         onClose();
       },
-      [onPalSelect, onClose, l10n.components.chatPalModelPickerSheet],
+      [onPalSelect, onClose],
     );
 
     // "No Thread" is a proper option, not a system-default row: it is
@@ -520,10 +490,10 @@ export const ChatPalModelPickerSheet = observer(
           <ThreadAvatar size={44} config={avatarConfig} paused />
           <View style={styles.headingCopy}>
             <Text accessibilityRole="header" style={styles.title}>
-              Choose your Thread
+              Assistant settings
             </Text>
             <Text style={styles.subtitle}>
-              Pair an assistant mode with the model that fits your work.
+              Adjust how Task Thread replies. Your conversations stay here.
             </Text>
           </View>
           <TouchableOpacity

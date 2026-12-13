@@ -127,8 +127,8 @@ export const PalsScreen: React.FC = observer(() => {
                     One Thread, many ways to work
                   </Text>
                   <Text style={styles.supporting}>
-                    Your personal avatar stays with you. Each mode keeps its own
-                    instructions, tools and preferred model.
+                    Change the instructions and tools for a conversation without
+                    switching your assistant connection.
                   </Text>
                 </View>
               </View>

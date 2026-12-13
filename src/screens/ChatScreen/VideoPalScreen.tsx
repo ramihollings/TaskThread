@@ -1,3 +1,5 @@
+import {useNavigation} from '@react-navigation/native';
+import {ROUTES} from '../../utils/navigationConstants';
 import React, {useState, useCallback, useContext, useEffect} from 'react';
 import {View, StyleSheet} from 'react-native';
 import {observer} from 'mobx-react';
@@ -17,6 +19,7 @@ interface VideoPalScreenProps {
 }
 
 export const VideoPalScreen = observer(({activePal}: VideoPalScreenProps) => {
+  const navigation = useNavigation<any>();
   const theme = useTheme();
   const l10n = useContext(L10nContext);
 
@@ -119,24 +122,16 @@ export const VideoPalScreen = observer(({activePal}: VideoPalScreenProps) => {
 
   // Handle starting the camera
   const handleStartCamera = useCallback(async () => {
-    if (!modelStore.context) {
-      safeAlert(l10n.chat.modelNotLoaded, l10n.chat.pleaseLoadModel, [
-        {
-          text: l10n.common.ok,
-        },
-      ]);
-      return;
-    }
-
-    // Check if multimodal is enabled
     try {
-      if (!modelStore.activeModelCaps.visionActive) {
+      if (!modelStore.context || !modelStore.activeModelCaps.visionActive) {
         safeAlert(
-          'Multimodal Not Enabled',
-          'This model does not support image analysis. Please load a multimodal model.',
+          'Set up camera analysis',
+          'Camera analysis needs on-device vision. Open Advanced settings and choose a download with image support.',
           [
+            {text: l10n.common.cancel, style: 'cancel'},
             {
-              text: l10n.common.ok,
+              text: 'Assistant settings',
+              onPress: () => navigation.navigate(ROUTES.MODELS),
             },
           ],
         );
@@ -152,7 +147,7 @@ export const VideoPalScreen = observer(({activePal}: VideoPalScreenProps) => {
         },
       ]);
     }
-  }, [l10n]);
+  }, [l10n, navigation]);
 
   // Handle stopping the camera
   const handleStopCamera = useCallback(async () => {

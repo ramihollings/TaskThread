@@ -1,3 +1,4 @@
+import {useAssistant} from '../../hooks/useAssistant';
 import React, {useEffect, useRef, useState} from 'react';
 import {Alert, AppState, Share, StyleSheet, View} from 'react-native';
 import {Button, Text, TextInput} from 'react-native-paper';
@@ -40,6 +41,7 @@ export const VoiceConversationScreen = observer(() => {
   const navigation = useNavigation<any>();
   const isFocused = useIsFocused();
   const focused = useRef(isFocused);
+  useAssistant(isFocused, undefined, true);
   focused.current = isFocused;
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -315,9 +317,18 @@ export const VoiceConversationScreen = observer(() => {
         <Text style={secondary}>
           {modelStore.activeModel &&
           modelStore.activeModel.origin !== ModelOrigin.REMOTE
-            ? `On device · ${modelStore.activeModel.name}`
-            : 'Load a local model in Library to begin.'}
+            ? 'Speaking on this device'
+            : modelStore.isContextLoading
+              ? 'Getting ready…'
+              : 'Voice conversations need on-device replies.'}
         </Text>
+        {!modelStore.isContextLoading &&
+          (!modelStore.engine ||
+            modelStore.activeModel?.origin === ModelOrigin.REMOTE) && (
+            <Button onPress={() => navigation.navigate(ROUTES.MODELS)}>
+              Set up on-device replies
+            </Button>
+          )}
       </View>
       <ThreadSection
         title={
@@ -421,7 +432,7 @@ export const VoiceConversationScreen = observer(() => {
             <Text style={secondary}>
               {handsFreeReady()
                 ? `Replies use your local ${ttsStore.currentVoice?.name} voice.`
-                : 'For hands-free turns, load a local model, download a speech pack here and select a neural voice in Settings.'}
+                : 'Hands-free needs on-device replies, a speech pack and a neural voice.'}
             </Text>
             <Button
               disabled={busy}

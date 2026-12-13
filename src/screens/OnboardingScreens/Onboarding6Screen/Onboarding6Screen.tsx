@@ -1,4 +1,5 @@
-import React, {useEffect} from 'react';
+import {Button} from 'react-native-paper';
+import React, {useEffect, useState} from 'react';
 import {Text, View} from 'react-native';
 import {observer} from 'mobx-react';
 
@@ -85,7 +86,7 @@ export const Onboarding6Screen: React.FC = observer(() => {
           .replace('{{name}}', pal.name)
           .replace('{{size}}', sizeLabel)
       : t.screen6.cta.replace('{{name}}', pal.name);
-  const subtitle = t.screen6.subtitleTemplate.replace('{{name}}', pal.name);
+  const [details, setDetails] = useState(false);
   const {config: avatarConfig} = useThreadAvatarConfig();
   return (
     <OnboardingScaffold
@@ -98,23 +99,47 @@ export const Onboarding6Screen: React.FC = observer(() => {
             <ItalicAccentTitle title={pal.name} align="center" />
             <Text style={styles.palBody}>{palBody}</Text>
           </View>
-          <DeviceInfoChip
-            ramSuffix={t.screen6.deviceRamSuffix}
-            freeSuffix={t.screen6.deviceFreeSuffix}
-          />
           <View style={styles.options}>
-            <Text style={styles.subtitle}>{subtitle}</Text>
             <Text style={styles.subtitle}>
-              {choices.length
-                ? 'The same device-aware choices you will find in your Library. Memory fit is an estimate; you can change models later.'
+              {pickedEntry
+                ? pickedDownloaded
+                  ? 'Ready on this phone.'
+                  : 'Download ' +
+                    sizeLabel +
+                    ' once for private, offline replies.'
                 : 'Preparing recommendations for this device…'}
             </Text>
-            <ModelRadioGroup
-              options={options}
-              selectedId={selectedId}
-              recommendedBadgeLabel={t.screen6.recommended}
-              onSelect={id => uiStore.setOnboardingModelId(id)}
-            />
+            {!!choices.length && (
+              <Button
+                onPress={() => setDetails(!details)}
+                accessibilityState={{expanded: details}}>
+                {details ? 'Hide download options' : 'Review download options'}
+              </Button>
+            )}
+            {details && (
+              <>
+                <DeviceInfoChip
+                  ramSuffix={t.screen6.deviceRamSuffix}
+                  freeSuffix={t.screen6.deviceFreeSuffix}
+                />
+                <ModelRadioGroup
+                  options={options}
+                  selectedId={selectedId}
+                  recommendedBadgeLabel={t.screen6.recommended}
+                  onSelect={id => uiStore.setOnboardingModelId(id)}
+                />
+              </>
+            )}
+            {!pickedDownloaded && (
+              <Button
+                disabled={isFinishing}
+                onPress={() => {
+                  uiStore.setOnboardingModelId(null);
+                  void finish();
+                }}>
+                Set up later
+              </Button>
+            )}
           </View>
         </>
       }

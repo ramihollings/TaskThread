@@ -75,7 +75,7 @@ export const WorkspaceHomeScreen: React.FC = observer(() => {
           })}
         </ThreadSection>
       ) : null}
-      <ThreadSection title="Tools">
+      <ThreadSection title="Ways Task Thread can help">
         {tools.map(item => (
           <WorkspaceLink
             key={item.route}

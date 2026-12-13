@@ -2,7 +2,9 @@ import React, {useContext} from 'react';
 import {Alert, Keyboard, View} from 'react-native';
 
 import {observer} from 'mobx-react';
-import {Icon, useTheme} from 'react-native-paper';
+import {useNavigation} from '@react-navigation/native';
+import {ROUTES} from '../../utils/navigationConstants';
+import {useTheme} from 'react-native-paper';
 import {IconButton} from '../ui';
 
 import {
@@ -20,10 +22,10 @@ import {
 import {Menu} from '../Menu';
 import {styles} from './styles';
 
-import {chatSessionStore, modelStore, uiStore} from '../../store';
+import {chatSessionStore, uiStore} from '../../store';
 
 import {L10nContext} from '../../utils';
-import {Model, ModelOrigin} from '../../utils/types';
+
 import {t} from '../../locales';
 import {importChatSessions} from '../../utils/importUtils';
 import {
@@ -51,16 +53,10 @@ export const HeaderRight: React.FC = observer(() => {
   const closeMenu = () => setMenuVisible(false);
   const l10n = useContext(L10nContext);
 
-  const models = modelStore.availableModels;
-  const activeModelId = modelStore.activeModelId;
+  const navigation = useNavigation<any>();
   const session = chatSessionStore.sessions.find(
     s => s.id === chatSessionStore.activeSessionId,
   );
-
-  const onSelectModel = (model: Model) => {
-    modelStore.chooseForChat(model).catch(() => undefined);
-    closeMenu();
-  };
 
   const onPressGenerationSettings = () => {
     setChatGenerationSettingsVisible(true);
@@ -187,32 +183,11 @@ export const HeaderRight: React.FC = observer(() => {
           leadingIcon={() => <SettingsIcon stroke={theme.colors.primary} />}
         />
         <Menu.Item
-          disabled={models.length === 0}
-          submenu={models.map(model => (
-            <Menu.Item
-              label={
-                model.origin === ModelOrigin.REMOTE
-                  ? `${model.name} (${model.serverName})`
-                  : model.name
-              }
-              onPress={() => onSelectModel(model)}
-              key={model.id}
-              selectable
-              selected={model.id === activeModelId}
-              leadingIcon={
-                model.origin === ModelOrigin.REMOTE
-                  ? () => (
-                      <Icon
-                        source="cloud-outline"
-                        size={16}
-                        color={theme.colors.secondary}
-                      />
-                    )
-                  : undefined
-              }
-            />
-          ))}
-          label={l10n.components.headerRight.model}
+          label="Assistant settings"
+          onPress={() => {
+            closeMenu();
+            navigation.navigate(ROUTES.MODELS);
+          }}
           leadingIcon={() => <GridIcon stroke={theme.colors.primary} />}
         />
         {session?.id && (

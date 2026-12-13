@@ -1,4 +1,4 @@
-import React, {useContext, useState} from 'react';
+import React, {useState} from 'react';
 import {View} from 'react-native';
 import {observer} from 'mobx-react';
 import {Text} from 'react-native-paper';
@@ -6,7 +6,7 @@ import {Text} from 'react-native-paper';
 import {useTheme} from '../../hooks';
 import {styles} from './styles';
 import {chatSessionStore, modelStore, palStore} from '../../store';
-import {L10nContext} from '../../utils';
+import {ModelOrigin} from '../../utils/types';
 import {hasVideoCapability} from '../../utils/pal-capabilities';
 import {
   ThreadAvatar,
@@ -16,7 +16,6 @@ import {
 } from '../ThreadAvatar';
 
 export const ChatHeaderTitle: React.FC = observer(() => {
-  const l10n = useContext(L10nContext);
   const activeSessionId = chatSessionStore.activeSessionId;
   const activeSession = chatSessionStore.sessions.find(
     session => session.id === activeSessionId,
@@ -59,7 +58,7 @@ export const ChatHeaderTitle: React.FC = observer(() => {
           numberOfLines={1}
           variant="titleMedium"
           style={{color: theme.colors.onSurface}}>
-          {activeSession?.title || l10n.components.chatHeaderTitle.defaultTitle}
+          {activeSession?.title || 'Task Thread'}
         </Text>
         {activeModel?.name && (
           <Text
@@ -69,7 +68,9 @@ export const ChatHeaderTitle: React.FC = observer(() => {
               ...theme.typography.statusLabel,
               color: theme.colors.textSecondary,
             }}>
-            {activeModel?.name}
+            {activeModel.origin === ModelOrigin.REMOTE
+              ? 'Cloud · ' + (activeModel.serverName || 'Connected provider')
+              : 'On device'}
           </Text>
         )}
       </View>

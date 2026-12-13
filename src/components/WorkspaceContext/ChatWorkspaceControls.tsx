@@ -7,7 +7,7 @@ import {useTheme} from '../../hooks';
 import {ProjectPicker} from '../ProjectPicker';
 import {workspaceStore} from '../../store/WorkspaceStore';
 import {skillStore} from '../../store/SkillStore';
-import {privacyStore} from '../../store/PrivacyStore';
+
 import {documentStore} from '../../store/DocumentStore';
 import {chatSessionStore, modelStore} from '../../store';
 import {deepLinkStore} from '../../store/DeepLinkStore';
@@ -93,19 +93,9 @@ export const ChatWorkspaceControls = observer(() => {
           icon="folder-outline"
           disabled={busy}
           onPress={() => setPanel('context')}>
-          {project?.name ?? 'Context'}
+          {project?.name ?? 'Chat tools'}
           {ids.length ? ' · ' + ids.length : ''}
         </Button>
-        <Button
-          compact
-          icon="slash-forward"
-          disabled={busy}
-          onPress={() => setPanel('skills')}>
-          Skills
-        </Button>
-        {privacyStore.localOnly ? (
-          <Text variant="labelSmall">On device</Text>
-        ) : null}
       </View>
       <Modal
         visible={panel !== null}
@@ -113,7 +103,23 @@ export const ChatWorkspaceControls = observer(() => {
         presentationStyle="pageSheet"
         onRequestClose={() => setPanel(null)}>
         <View style={[styles.page, {backgroundColor: theme.colors.background}]}>
-          <Button onPress={() => setPanel(null)}>Close</Button>
+          <View style={styles.row}>
+            <Button
+              compact
+              mode={panel === 'context' ? 'contained-tonal' : 'text'}
+              onPress={() => setPanel('context')}>
+              Context
+            </Button>
+            <Button
+              compact
+              mode={panel === 'skills' ? 'contained-tonal' : 'text'}
+              onPress={() => setPanel('skills')}>
+              Skills
+            </Button>
+            <Button compact onPress={() => setPanel(null)}>
+              Close
+            </Button>
+          </View>
           <ScrollView contentContainerStyle={styles.content}>
             <Text variant="headlineMedium">
               {panel === 'skills'

@@ -108,9 +108,8 @@ describe('VideoPalScreen', () => {
       expect(alertSpy).toHaveBeenCalled();
     });
 
-    // Title should be localized "No model is loaded yet" string
     const call = (alertSpy.mock.calls[0] || []) as any[];
-    expect(call[0]).toContain('No model is loaded yet');
+    expect(call[0]).toContain('Set up camera analysis');
   });
 
   it('alerts when multimodal is not enabled even if a model is loaded', async () => {
@@ -141,9 +140,9 @@ describe('VideoPalScreen', () => {
 
     // Check the call arguments
     const callArgs = alertSpy.mock.calls[0];
-    expect(callArgs[0]).toBe('Multimodal Not Enabled');
+    expect(callArgs[0]).toBe('Set up camera analysis');
     expect(callArgs[1]).toBe(
-      'This model does not support image analysis. Please load a multimodal model.',
+      'Camera analysis needs on-device vision. Open Advanced settings and choose a download with image support.',
     );
     expect(callArgs[2]).toEqual(expect.any(Array));
   });

@@ -34,6 +34,7 @@ jest.mock(
 const renderWithI18n = (ui: React.ReactElement) => {
   return render(
     <L10nContext.Provider value={l10n.en as any}>{ui}</L10nContext.Provider>,
+    {withNavigation: true},
   );
 };
 
@@ -120,9 +121,7 @@ describe('HeaderRight', () => {
         expect(
           await findByText(l10n.en.components.headerRight.generationSettings),
         ).toBeTruthy();
-        expect(
-          await findByText(l10n.en.components.headerRight.model),
-        ).toBeTruthy();
+        expect(await findByText('Assistant settings')).toBeTruthy();
         expect(
           await findByText(l10n.en.components.headerRight.duplicateChatHistory),
         ).toBeTruthy();

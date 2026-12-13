@@ -1,3 +1,4 @@
+import {useAssistant} from '../../../hooks/useAssistant';
 import React, {useContext, useEffect, useRef, useState} from 'react';
 import {View} from 'react-native';
 import {Text, Button, Chip, HelperText} from 'react-native-paper';
@@ -65,6 +66,7 @@ export const PatternDetailSheet: React.FC<PatternDetailSheetProps> = observer(
       };
     }, [isVisible, pattern?.id]);
 
+    useAssistant(isVisible && !!pattern);
     if (!pattern) {
       return null;
     }
@@ -72,7 +74,6 @@ export const PatternDetailSheet: React.FC<PatternDetailSheetProps> = observer(
     const tp = l10n.patternsScreen;
     const canRun = patternStore.canRun(pattern);
     const isRunning = patternStore.isRunning;
-    const activeModelName = modelStore.activeModel?.name;
 
     const handleClose = () => {
       if (patternStore.isRunning) {
@@ -224,26 +225,26 @@ export const PatternDetailSheet: React.FC<PatternDetailSheetProps> = observer(
                 ))}
               </View>
             </ThreadSection>
-            <ThreadSection title="Run with your model">
-              <View style={styles.engineRow}>
-                <View style={styles.engineInfo}>
-                  <Text variant="labelSmall" style={styles.engineLabel}>
-                    {tp.detailSheet.engineLabel}
-                  </Text>
-                  <Text variant="bodyMedium" numberOfLines={1}>
-                    {activeModelName ?? tp.detailSheet.noModelSelected}
-                  </Text>
-                </View>
+            <ThreadSection title="Use with Task Thread">
+              {modelStore.engine ? (
+                <Text variant="bodyMedium">
+                  {modelStore.activeModel?.serverId
+                    ? 'Cloud · ' +
+                      (modelStore.activeModel.serverName ||
+                        'Connected provider')
+                    : 'On device'}
+                </Text>
+              ) : modelStore.isContextLoading ? (
+                <Text>Getting ready…</Text>
+              ) : (
                 <Button
-                  mode="text"
-                  compact
                   onPress={() => {
-                    handleClose();
+                    onClose();
                     navigation.navigate(ROUTES.MODELS);
                   }}>
-                  {tp.detailSheet.changeModel}
+                  Set up assistant
                 </Button>
-              </View>
+              )}
               <HelperText type="info" visible>
                 {tp.detailSheet.resultHint}
               </HelperText>

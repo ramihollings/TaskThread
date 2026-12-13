@@ -324,7 +324,7 @@ describe('ChatPalModelPickerSheet', () => {
     });
   });
 
-  it('shows model switch confirmation when pal has different default model', async () => {
+  it('keeps the current assistant connection when switching styles', async () => {
     const {getByText} = render(
       <UserContext.Provider value={user}>
         <L10nContext.Provider value={l10n.en}>
@@ -344,18 +344,8 @@ describe('ChatPalModelPickerSheet', () => {
     fireEvent.press(palItem);
 
     await waitFor(() => {
-      expect(Alert.alert).toHaveBeenCalledWith(
-        l10n.en.components.chatPalModelPickerSheet.confirmationTitle,
-        expect.stringContaining('Test Model 2'),
-        expect.arrayContaining([
-          expect.objectContaining({
-            text: l10n.en.components.chatPalModelPickerSheet.keepButton,
-          }),
-          expect.objectContaining({
-            text: l10n.en.components.chatPalModelPickerSheet.switchButton,
-          }),
-        ]),
-      );
+      expect(defaultProps.onClose).toHaveBeenCalled();
+      expect(Alert.alert).not.toHaveBeenCalled();
     });
   });
 

@@ -21,9 +21,13 @@ Use a test device. From the unzipped artifact directory run `sha256sum -c SHA256
 
 *Task Thread in light and dark mode, illustrated with sample data.*
 
+![Illustrated preview of Home, chat tools and Assistant settings.](doc/screenshots/task-thread/assistant-review.png)
+
 ### 1. Start on Home
 
-Tap **Choose how to chat** beneath the avatar. Use an installed model, download a recommended model, or open **Grok · xAI** to connect your API key and choose **Use … for chat**. Tap **Add other models** to import a file or connect another server. The app remembers your choice for new chats. Turn on **Auto** in the chat picker if you want automatic routing.
+Start typing on Home. Task Thread prepares an installed assistant when you open chat. With no setup yet, tap **Set up assistant** to download for offline use or connect Grok. You can skip the initial download and still capture ideas and manage tasks.
+
+Use **Settings → Assistant settings → Advanced settings** to manage downloads, import files or change providers. You can also reach Assistant settings from Library or the chat menu. **Chat tools** opens project context, document selection and Skills. The arrow in the composer opens **Styles** and **Advanced**, where you can turn on automatic routing. Changing a style keeps your current connection. Voice conversations require on-device replies.
 
 If a local reply starts repeating symbols, tap **Reload using CPU** in chat and resend the question. Tap **Stats** under a reply for performance details. You can save thoughts and manage tasks without loading a model.
 

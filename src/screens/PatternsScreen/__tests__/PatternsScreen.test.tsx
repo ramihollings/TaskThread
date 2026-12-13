@@ -73,7 +73,7 @@ describe('PatternsScreen task browsing', () => {
     expect(getByTestId('pattern-input')).toBeTruthy();
     expect(getByTestId('pattern-attach-button')).toBeTruthy();
     expect(getByTestId('pattern-run-button')).toBeTruthy();
-    expect(getByText('Run with your model')).toBeTruthy();
+    expect(getByText('Use with Task Thread')).toBeTruthy();
   });
 
   it('shows saved tasks in Favorites without changing Pro access', () => {

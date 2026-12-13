@@ -20,7 +20,7 @@ import {
   useSuprTheme,
 } from '../../components/SuprSurface';
 import {WorkspaceLink} from '../../navigation/WorkspaceLink';
-import {modelStore, palStore} from '../../store';
+import {palStore} from '../../store';
 import {threadHubStore} from '../../store/ThreadHubStore';
 import {skillStore} from '../../store/SkillStore';
 import {spaceStore} from '../../services/spaces/store';
@@ -177,21 +177,16 @@ export const LibraryHomeScreen: React.FC = observer(() => {
     <ThreadPage testID="library-home" title="Library">
       <View style={styles.grid}>
         <WorkspaceLink
-          title="Models"
-          icon="cube-outline"
-          description={
-            cloudVisible
-              ? 'Choose a local model or a provider.'
-              : 'Choose an on-device model.'
-          }
-          meta={`${modelStore.availableModels.length} ready`}
+          title="Assistant settings"
+          icon="tune-variant"
+          description="Privacy, connections and advanced models."
           testID={`library-link-${ROUTES.MODELS}`}
           onPress={() => navigation.navigate(ROUTES.MODELS)}
         />
         <WorkspaceLink
-          title="Assistants"
+          title="Assistant styles"
           icon="creation"
-          description="Choose how your assistant responds."
+          description="Customize how Task Thread responds."
           meta={`${palStore.pals.length} saved`}
           testID={`library-link-${ROUTES.PALS}`}
           onPress={() => navigation.navigate(ROUTES.PALS)}

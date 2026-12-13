@@ -105,10 +105,10 @@ export const OfflineReadinessPanel = observer(
           <Text style={bodyStyle}>
             Chat ·{' '}
             {activeLocal
-              ? `${active.name} selected`
+              ? 'Ready on this device'
               : models.length
-                ? `${models.length} downloaded model${models.length === 1 ? '' : 's'} — select one for chat`
-                : 'Download a chat model first'}
+                ? 'Downloaded and ready for offline use'
+                : 'Download for offline replies'}
           </Text>
           <Text style={bodyStyle}>
             Dictation & meetings ·{' '}
@@ -136,7 +136,7 @@ export const OfflineReadinessPanel = observer(
         {onOpenModels || onOpenVoice ? (
           <View style={styles.actions}>
             {onOpenModels ? (
-              <Button onPress={onOpenModels}>Choose a model</Button>
+              <Button onPress={onOpenModels}>Assistant settings</Button>
             ) : null}
             {onOpenVoice ? (
               <Button onPress={onOpenVoice}>Set up voice</Button>

@@ -8,77 +8,29 @@ Local models require downloading before offline use. Optional remote providers, 
 
 Publisher: Mr.Technology — https://mr.technology. Privacy, support, and content reports: editor@mr.technology. About can open your email app; you must send the message yourself. In-app reporting remains unavailable until an approved HTTPS receiver is configured and verified. Public privacy and terms links are unavailable until hosted; the proposed policy path is not a live policy.
 
-### Available Models
-Task Thread comes pre-configured with some popular SLMs:
+## Start a conversation
 
-- Danube 2 and 3
-- Phi
-- Gemma 2
-- Qwen
+On **Home**, type a question and tap **Continue in chat**. Review your draft before sending. Task Thread prepares an installed assistant when needed. You can also skip setup during onboarding and keep using tasks, notes and captures.
 
-Modells need to be downloaded before use. You can download and use these models directly from the app and load any other GGUF models you like!
+### Set up replies once
 
-<div style="display: flex; justify-content: center;">
-    <img src="../assets/models_page.webp" alt="Models Page" style="width: 33%;">
-</div>
+Open **Settings → Assistant settings** or use **Set up assistant** in an empty chat.
 
-## Using Task Thread
+- **On this phone** · Check the download size and tap **Download for offline use**. Open chat when it finishes. If you already have a compatible download, you can switch from cloud to **Use on-device replies**.
+- **Cloud** · Tap **Connect Grok** and enter your xAI API key. Review the offered chat option and tap **Use … for chat**. Provider charges may apply. Other services are available under **Advanced settings**.
+- **Privacy** · In **Settings → On-device workspace**, enable **Stay on this device** to block content requests to cloud services. Download the files you need before going offline.
 
-### Downloading a Model
+### Work with the same assistant
 
-- Tap the burger menu
-- Navigate to the “Models” page
-- Choose your desired model and hit download
+**Chat tools** opens Context and Skills. Pick a project, bring documents into the conversation or add a saved command. Use the arrow in the composer to change styles without switching your connection. **Activity** keeps your approvals, upcoming tasks, conversations and transcripts together. **Projects** holds your tasks, workspaces and Library.
 
+Voice conversations use on-device replies. For a cloud meeting summary you can review the destination before sharing transcript text. Recordings stay on your phone.
 
-<div style="display: flex; justify-content: center;">
-    <img src="../assets/add_model_1.webp" alt="Navigate to Models Page" style="width: 33%;">
-    <img src="../assets/add_model_2.webp" alt="Download a Model" style="width: 33%;">
-    <img src="../assets/add_model_3.webp" alt="Load a Model" style="width: 33%;">
-</div>
+### Optional advanced controls
 
-### Loading a Model
-After downloading, tap *Load* to bring the model into memory. Now you’re ready to chat!
+Open **Assistant settings → Advanced settings** to import a GGUF file, browse downloads, manage providers, or inspect individual models. The chat selector’s **Advanced** tab offers manual selection and Auto routing. Generation settings remain in the chat menu. Tap **Stats** below a reply for timing details.
 
-### Tips
-
-On iOS devices, Apple’s GPU API (Metal) is activated by default. If you experience any hiccups, try deactivating it.
-
-#### iOS Metal
-
-#### Auto Offload/Load
-
-To keep the device running smoothly, Task Thread can automatically manage memory usage:
-
-- Enable “Auto Offload/Load” on the model page (by default it is)
-- The app will offload the model when in the background
-- It’ll reload when you return (give it a few seconds for larger models)
-
-#### Advanced Settings
-
-Click the chevron icon to access advanced LLM settings like:
-
-- Temperature
-- BOS token
-- Chat template options
-- etc.
-
-<div style="display: flex;  justify-content: center;">
-    <img src="../assets/model_config_1.webp" alt="Navigate to Models Page" style="width: 33%;">
-    <img src="../assets/model_config_2.webp" alt="Download a Model" style="width: 33%;">
-    <img src="../assets/model_load.webp" alt="Load a Model" style="width: 33%;">
-</div>
-
-### Finally, Let’s Chat!
-
-Once your model is loaded, head to the “Chat” page and start conversing with the loaded model!
-
-The generation performance metric is also displayed. If interested, watch the chat bubble for real-time performance metrics: Tokens per second and Milliseconds per token.
-
-<div style="display: flex; justify-content: center;">
-    <img src="../assets/chat_1.webp" alt="Navigate to Models Page" style="width: 33%;">
-    <img src="../assets/chat_2.webp" alt="Download a Model" style="width: 33%;">
-</div>
+If a local response starts repeating symbols, try **Reload using CPU** and resend the question. Automatic offloading can free memory in the background, so getting ready again may take a few seconds.
 
 ### Copying Text
 

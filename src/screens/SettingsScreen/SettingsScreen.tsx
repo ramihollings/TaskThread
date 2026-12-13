@@ -403,6 +403,11 @@ export const SettingsScreen: React.FC = observer(() => {
                   onPress={() => setShowAvatarStudio(true)}>
                   Personalize avatar
                 </Button>
+                <Button
+                  testID="assistant-settings"
+                  onPress={() => navigation.navigate(ROUTES.MODELS)}>
+                  Assistant settings
+                </Button>
               </View>
               {avatar.error ? (
                 <Text accessibilityRole="alert" style={styles.errorText}>

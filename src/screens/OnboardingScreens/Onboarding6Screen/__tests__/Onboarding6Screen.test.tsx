@@ -1,3 +1,4 @@
+import {fireEvent} from '@testing-library/react-native';
 import React from 'react';
 import {runInAction} from 'mobx';
 import {render, waitFor} from '../../../../../jest/test-utils';
@@ -48,7 +49,9 @@ beforeEach(() => {
   });
 });
 it('uses the device-filtered Library catalog for onboarding and selects its first fit', async () => {
-  const {getByText} = renderScreen();
+  const {getByText, queryByText} = renderScreen();
+  expect(queryByText(/Device-sized model/)).toBeNull();
+  fireEvent.press(getByText('Review download options'));
   await waitFor(() => {
     expect(getByText(/Device-sized model/)).toBeTruthy();
     expect(uiStore.setOnboardingModelId).toHaveBeenCalledWith(

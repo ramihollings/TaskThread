@@ -227,6 +227,7 @@ describe('SquarePalCard', () => {
       );
 
       // Check for warning text (from l10n.components.modelNotAvailable.modelNotDownloadedShort)
+      fireEvent.press(getByText(/Style details/), {stopPropagation: jest.fn()});
       expect(getByText('Model not downloaded')).toBeTruthy();
     });
 
@@ -241,6 +242,7 @@ describe('SquarePalCard', () => {
       );
 
       expect(getByText('A helpful test assistant')).toBeTruthy();
+      fireEvent.press(getByText(/Style details/), {stopPropagation: jest.fn()});
       expect(getByText('Model not downloaded')).toBeTruthy();
     });
 
