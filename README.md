@@ -149,7 +149,7 @@ yarn typecheck
 yarn l10n:validate
 yarn verify:fonts
 yarn test --no-coverage --maxWorkers=2
-npm --prefix firebase/functions install --no-package-lock
+npm --prefix firebase/functions ci
 npm --prefix firebase/functions test
 npm --prefix firebase/functions run test:wakes
 npm --prefix firebase/rules-tests install --no-package-lock
