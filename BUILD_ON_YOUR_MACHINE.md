@@ -15,6 +15,19 @@ Install dependencies without changing the lockfile:
 yarn install --frozen-lockfile
 ```
 
+## CocoaPods and Fastlane
+
+Use Ruby 3.4.x and Git for the iOS and release tools. The lockfile was tested with Ruby 3.4.13 and Bundler 2.6.9. From the repository root, run the following commands.
+
+```sh
+gem install bundler -v 2.6.9
+BUNDLE_FROZEN=true bundle install
+bundle exec pod --version
+bundle exec fastlane --version
+```
+
+Use `bundle exec` when running these tools so they use the versions in `Gemfile.lock`. The pinned [CocoaPods Core revision](https://github.com/CocoaPods/Core/commit/b026f6c820bab79a83536907145317fc7e1b473d) allows the patched Active Support 8.0 release.
+
 ## Development
 
 No production signing credentials are needed for debug development. Start Metro, then use a connected Android device/emulator:

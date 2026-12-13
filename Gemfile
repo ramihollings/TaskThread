@@ -1,22 +1,21 @@
 source 'https://rubygems.org'
 
-# You may use http://rbenv.org/ or https://rvm.io/ to install and use this version
-ruby "3.2.3"
+ruby '~> 3.4.0'
 
-# Exclude problematic versions of cocoapods and activesupport that causes build failures.
-gem 'cocoapods', '>= 1.13', '!= 1.15.0', '!= 1.15.1'
-gem 'activesupport', '>= 6.1.7.5', '!= 7.1.0'
-gem 'xcodeproj', '< 1.26.0'
-gem 'concurrent-ruby', '< 1.3.4'
+gem 'cocoapods', '~> 1.17.0'
+# The published Core 1.17.0 gemspec excludes all patched Active Support
+# versions. Drop the upstream pin once this fix ships on RubyGems.
+gem 'cocoapods-core', git: 'https://github.com/CocoaPods/Core.git',
+                      ref: 'b026f6c820bab79a83536907145317fc7e1b473d'
+gem 'activesupport', '~> 8.0.5', '>= 8.0.5.2'
+gem 'concurrent-ruby', '~> 1.3', '>= 1.3.7'
+gem 'xcodeproj', '~> 1.28'
 
-# Ruby 3.4.0 has removed some libraries from the standard library.
 gem 'bigdecimal'
 gem 'logger'
 gem 'benchmark'
 gem 'mutex_m'
 
-
-# Fastlane
-gem "fastlane"
-gem "fastlane-plugin-versioning"
+gem 'fastlane', '~> 2.243'
+gem 'fastlane-plugin-versioning'
 gem 'fastlane-plugin-versioning_android'
