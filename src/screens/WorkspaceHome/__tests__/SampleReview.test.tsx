@@ -1,0 +1,129 @@
+import React from 'react';
+import * as Keychain from 'react-native-keychain';
+import {act, fireEvent, render} from '../../../../jest/test-utils';
+import NativeEvidencePlayer from '../../../specs/NativeEvidencePlayer';
+import {firebaseCloudClient} from '../../../services/firebase';
+import {AgreementEditor} from '../Agreements';
+
+jest.mock('../../../specs/NativeEvidencePlayer', () => ({
+  playSample: jest.fn().mockResolvedValue(null),
+  play: jest.fn(),
+}));
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.clearAllMocks();
+});
+
+const sample = () => {
+  const page = render(
+    <AgreementEditor cloud={false} uid="anon_test" onClose={jest.fn()} />,
+    {withSafeArea: true},
+  );
+  fireEvent.press(page.getByText('Try a sample review'));
+  return page;
+};
+
+it('opens a bundled example and keeps sample notes and files out of real recaps', async () => {
+  const cloud = jest.spyOn(firebaseCloudClient, 'agreement');
+  const evidence = jest.spyOn(firebaseCloudClient, 'evidence');
+  const save = jest.spyOn(Keychain, 'setGenericPassword');
+  const page = sample();
+  const press = (label: string) => fireEvent.press(page.getByText(label));
+  fireEvent(page.getByTestId('sample-label'), 'load');
+  fireEvent.press(page.getByLabelText('Enlarge proof'));
+  fireEvent.press(page.getByLabelText('Show full proof'));
+  press('Looks right');
+  expect(page.queryByText('Draft correction')).toBeNull();
+  await act(async () => {
+    fireEvent.press(page.getByLabelText('Play feedback'));
+  });
+  expect(NativeEvidencePlayer?.playSample).toHaveBeenCalledWith('A', 0);
+  press('Looks right');
+  expect(page.getByText('The designer kept the wrong symbol.')).toBeTruthy();
+  for (const [stamp, ms] of [
+    ['0:03', 2700],
+    ['0:06', 5950],
+    ['0:07', 6970],
+  ] as const) {
+    await act(async () => {
+      press(stamp);
+    });
+    expect(NativeEvidencePlayer?.playSample).toHaveBeenLastCalledWith('A', ms);
+  }
+  expect(page.getByText(/word below the waves/)).toBeTruthy();
+  press('Draft correction');
+  fireEvent.changeText(page.getByLabelText('Your reply'), 'I want the moon');
+  press('Back to review');
+  press('Take B');
+  expect(page.queryByText('Draft correction')).toBeNull();
+  press('Transcript');
+  expect(page.getByText(/pointer moves to the amber sun/)).toBeTruthy();
+  fireEvent(page.getByTestId('sample-label'), 'load');
+  press('Looks right');
+  press('Review approval');
+  expect(page.getByLabelText('Your reply').props.value).toContain('amber sun');
+  press('Back to review');
+  press('Take C');
+  press('Transcript');
+  fireEvent(page.getByTestId('sample-label'), 'load');
+  press('Ask first');
+  expect(page.getByText('Unclear')).toBeTruthy();
+  press('Draft a question');
+  expect(page.getByLabelText('Your reply').props.value).toContain(
+    'amber sun or the teal moon',
+  );
+  press('Back to review');
+  press('Take A');
+  press('Transcript');
+  fireEvent(page.getByTestId('sample-label'), 'load');
+  press('Needs edits');
+  press('Draft correction');
+  expect(page.getByLabelText('Your reply').props.value).toBe('I want the moon');
+  press('Back to review');
+  press('Start my own recap');
+  expect(page.getByLabelText('Terms').props.value).toBe('');
+  expect(page.getByLabelText('Reviewer name').props.value).toBe('');
+  expect(NativeEvidencePlayer?.play).not.toHaveBeenCalled();
+  expect(cloud).not.toHaveBeenCalled();
+  expect(evidence).not.toHaveBeenCalled();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it('blocks a match when playback fails and allows a successful retry', async () => {
+  const page = sample();
+  fireEvent.press(page.getByText('Take B'));
+  fireEvent(page.getByTestId('sample-label'), 'load');
+  (NativeEvidencePlayer?.playSample as jest.Mock).mockRejectedValueOnce(
+    new Error(),
+  );
+  const play = () =>
+    act(async () => {
+      fireEvent.press(page.getByLabelText('Play feedback'));
+    });
+  await play();
+  expect(page.getByText(/clip couldn’t play/)).toBeTruthy();
+  expect(page.getByText(/pointer moves to the amber sun/)).toBeTruthy();
+  expect(page.queryByText('Looks right')).toBeNull();
+  await play();
+  fireEvent.press(page.getByText('Looks right'));
+  expect(page.getByText('Review approval')).toBeTruthy();
+  fireEvent(page.getByTestId('sample-label'), 'error');
+  expect(page.queryByText('Review approval')).toBeNull();
+  expect(page.getByText(/label couldn’t load/)).toBeTruthy();
+});
+
+it('returns to Agreements and clears the draft when the practice session ends', () => {
+  const page = sample();
+  fireEvent.press(page.getByText('Transcript'));
+  fireEvent(page.getByTestId('sample-label'), 'load');
+  fireEvent.press(page.getByText('Needs edits'));
+  fireEvent.press(page.getByText('Draft correction'));
+  fireEvent.changeText(page.getByLabelText('Your reply'), 'temporary');
+  fireEvent.press(page.getByLabelText('Close editor'));
+  fireEvent.press(page.getByLabelText('Close editor'));
+  fireEvent.press(page.getByText('Try a sample review'));
+  expect(page.queryByText('temporary')).toBeNull();
+  expect(page.queryByText('Draft correction')).toBeNull();
+  expect(page.getByText('Transcript')).toBeTruthy();
+});

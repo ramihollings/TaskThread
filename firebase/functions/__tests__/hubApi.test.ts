@@ -107,20 +107,33 @@ const mockFirestore = {
 };
 
 jest.mock(
-  'firebase-admin',
+  'firebase-admin/app',
   () => ({
-    apps: [{options: {projectId: 'test-taskthread'}}],
+    getApps: () => [{options: {projectId: 'test-taskthread'}}],
     initializeApp: jest.fn(),
-    app: () => ({options: {projectId: 'test-taskthread'}}),
-    firestore: () => mockFirestore,
-    auth: () => ({
+    getApp: () => ({options: {projectId: 'test-taskthread'}}),
+  }),
+  {virtual: true},
+);
+jest.mock(
+  'firebase-admin/firestore',
+  () => ({getFirestore: () => mockFirestore}),
+  {virtual: true},
+);
+jest.mock(
+  'firebase-admin/auth',
+  () => ({
+    getAuth: () => ({
       verifyIdToken: jest.fn(async () => ({uid: mockAuthUid})),
     }),
-    appCheck: () => ({
+  }),
+  {virtual: true},
+);
+jest.mock(
+  'firebase-admin/app-check',
+  () => ({
+    getAppCheck: () => ({
       verifyToken: jest.fn(async () => ({})),
-    }),
-    messaging: () => ({
-      send: jest.fn(async () => 'msg_1'),
     }),
   }),
   {virtual: true},

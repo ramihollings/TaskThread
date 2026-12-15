@@ -10,12 +10,34 @@ Task Thread is a mobile AI workspace for conversations, voice notes and projects
 
 **One Android app** · `com.taskthread.app` · Android 7 or later · ARM64 test target
 
-- **Task Thread 0.41.0** is the version in this source tree. For a test install, open [Build Android test APK](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml), select a successful run for the branch you want to try and download the APK artifact under **Artifacts**. GitHub requires sign-in. Unzip it to find `TaskThread-0.41.0.apk` and `SHA256SUMS.txt`.
+- **Task Thread 0.42.0** is the version in this source tree. For a test install, open [Build Android test APK](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml), select a successful run for the branch you want to try and download the APK artifact under **Artifacts**. GitHub requires sign-in. Unzip it to find `TaskThread-0.42.0.apk` and `SHA256SUMS.txt`.
 - **Previous public test build** · [0.40.1 APK](https://github.com/ramihollings/TaskThread/releases/download/v0.40.1/TaskThread-0.40.1.apk) · [Checksum and release notes](https://github.com/ramihollings/TaskThread/releases/tag/v0.40.1). This build predates the walkthrough below.
 
 Use a test device. From the unzipped artifact directory run `sha256sum -c SHA256SUMS.txt`, then open the APK on Android. If Android reports a signature conflict, preserve your data and use a separate test device. Test builds use a development signing key. Some Google Play services, including billing and app verification, may be unavailable.
 
 ## Walkthrough
+
+### Try a review now
+
+[Open the North Pier demo](https://task-thread-e8aad.web.app/demo/) in a phone or desktop browser. No install or account is required. For an Android device, see the [test guide](docs/testing-handoff.md).
+
+### Try the North Pier review on Android
+
+Open **Projects → Agreements → Try a sample review**. On a quiet day Home also offers this example. The clips and label come with the Android build. No login, recording permission or API key is needed.
+
+1. Play ten seconds of feedback or read the transcript with pointer descriptions. Tap the delivered label to enlarge it.
+2. Choose **Looks right**, **Needs edits** or **Ask first**. Tap any timestamp to play the cue and highlight the relevant detail. Try all three takes.
+3. Edit a sample reply. It stays in memory until you leave the example. **Start my own recap** opens a blank draft.
+
+For your own work, write one term per line in **New recap** and choose **Check privately**. Compare an optional photo and record what you found. **Save private check** keeps the recap, note and decisions on this device. Select **Open device drafts** in Agreements to revisit them. If the terms change, Task Thread shows the earlier findings separately and starts a fresh checklist. See the [agreement guide](docs/agreement-evidence.md) for sharing and the optional AI pilot.
+
+### Try the North Pier review in your browser
+
+A client points to a coffee label and changes their mind. Play the clip, decide whether the revised design matches and replay the moment that explains the answer. Switch takes to see how the same words can lead to a correction, an approval or a question.
+
+The [interactive demo](firebase/hosting/public/demo/index.html) uses scripted outcomes and synthetic audio. It works without a login, API key or live AI access. Your practice notes stay in the tab until refresh. A shared demo link includes only the selected take.
+
+Run `firebase emulators:start --only hosting --project demo-taskthread` from the repository root, then open [the local demo](http://127.0.0.1:5000/demo/). Serve the directory over HTTP so the browser can load its media. The demo is separate from [private agreement reviews](docs/agreement-evidence.md).
 
 ![Illustrated example of the three tabs. Home suggests a planting date, Activity lists the next tasks and a meeting, and Projects groups the community garden work.](doc/screenshots/task-thread/walkthrough.png)
 
@@ -161,6 +183,8 @@ npm --prefix firebase/functions run test:wakes
 npm --prefix firebase/rules-tests install --no-package-lock
 npm --prefix firebase/rules-tests run test:emulators
 ```
+
+With the Hosting emulator running, `python firebase/hosting/test_demo.py` exercises the demo at phone and desktop sizes. It uses Python Playwright and Chromium. For WebKit use `DEMO_BROWSER=webkit python firebase/hosting/test_demo.py`. The tests cover every take, captions, jumps to evidence, sharing, practice notes and missing media.
 
 The emulator tests use the local `demo-taskthread` project. Install the Firebase CLI and a compatible JDK first. The tests do not deploy rules or functions.
 

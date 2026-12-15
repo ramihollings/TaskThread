@@ -4,7 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const express = require('express');
-const admin = require('firebase-admin');
+const {getAppCheck} = require('firebase-admin/app-check');
+const {getApps, deleteApp} = require('firebase-admin/app');
 const logger = require('firebase-functions/logger');
 
 const INDEX_MODULE_PATH = require.resolve('../lib/index.js');
@@ -19,6 +20,7 @@ const ENV_KEYS = [
 ];
 
 const HTTP_HANDLERS = [
+  {name: 'agreementsApi', path: '/v1/agreements'},
   {name: 'receiveReport', path: '/v1/reports'},
   {name: 'submitBenchmark', path: '/v1/benchmarks'},
   {name: 'evaluateSafety', path: '/v1/moderation/evaluate'},
@@ -35,7 +37,7 @@ function clearEnv() {
 }
 
 async function resetFirebaseApps() {
-  await Promise.all(admin.apps.map(app => app.delete()));
+  await Promise.all(getApps().map(deleteApp));
 }
 
 async function loadFunctionsModule(envOverrides = {}) {
@@ -305,7 +307,7 @@ test('native mobile clients without Origin header remain unaffected when CORS is
   let originalVerifyToken;
   try {
     const mod = await loadFunctionsModule();
-    appCheckSvc = admin.appCheck();
+    appCheckSvc = getAppCheck();
     originalVerifyToken = appCheckSvc.verifyToken;
     appCheckSvc.verifyToken = async token => {
       assert.equal(token, 'valid-native-app-check-token');

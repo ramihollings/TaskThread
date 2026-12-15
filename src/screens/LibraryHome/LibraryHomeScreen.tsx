@@ -1,4 +1,5 @@
 import {ThreadAvatar} from '../../components/ThreadAvatar';
+import {ReviewConnection} from './ReviewConnection';
 import {WorkspaceSyncPanel} from './WorkspaceSyncPanel';
 import {PendingApproval} from '../../components/ThreadPresenceDock';
 import {usePendingApprovals} from '../../hooks/usePendingApprovals';
@@ -29,26 +30,10 @@ import {isContentNetworkAllowed} from '../../services/privacy/contentPolicy';
 import {isCloudUiVisible} from '../../services/privacy/cloudVisibility';
 import {
   availableSignInMethods,
-  isFirebaseEnvironmentConfigured,
-  resolveFirebaseEnvironmentConfig,
-  type FirebaseBridgeStatus,
   type HubItem,
   type HubItemKind,
 } from '../../services/firebase';
 import {ROUTES} from '../../utils/navigationConstants';
-
-function firebaseSummary(status: FirebaseBridgeStatus) {
-  if (status.initialized)
-    return (
-      'Firebase SDK initialized' +
-      (status.projectId ? ' · ' + status.projectId : '') +
-      ' · App Check ' +
-      status.appCheckMode
-    );
-  if (isFirebaseEnvironmentConfigured(resolveFirebaseEnvironmentConfig()))
-    return 'Firebase web endpoint configured. Native sign-in is unavailable.';
-  return 'Firebase is not configured for this build. Local features are available.';
-}
 
 export const LibraryHomeScreen: React.FC = observer(() => {
   const supr = useSuprTheme();
@@ -562,33 +547,38 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                   {threadHubStore.user.displayName} (
                   {threadHubStore.user.handle})
                 </Text>
-                <Text
-                  style={{
-                    color: supr.colors.textMuted,
-                    fontSize: supr.typography.sizes.xs.fontSize,
-                    lineHeight: supr.typography.sizes.xs.lineHeight,
-                  }}>
-                  Provider: {threadHubStore.user.provider}
-                  {threadHubStore.user.email
-                    ? ` · ${threadHubStore.user.email}`
-                    : ''}
-                  {threadHubStore.user.phoneNumber
-                    ? ` · ${threadHubStore.user.phoneNumber}`
-                    : ''}
+                <Text style={{color: supr.colors.textMuted}}>
+                  {threadHubStore.user.provider === 'anonymous'
+                    ? 'Sign in to review agreements together or sync across devices.'
+                    : threadHubStore.user.email ||
+                      threadHubStore.user.phoneNumber ||
+                      'Signed in'}
                 </Text>
-                <Text
-                  style={{
-                    color: supr.colors.brand,
-                    fontSize: supr.typography.sizes.xs.fontSize,
-                    lineHeight: supr.typography.sizes.xs.lineHeight,
-                  }}>
-                  {firebaseSummary(threadHubStore.bridgeStatus)}
-                </Text>
-                {threadHubStore.user.provider !== 'anonymous' ? (
-                  <Text selectable style={{color: supr.colors.textMuted}}>
-                    Firebase UID · {threadHubStore.user.uid}
-                  </Text>
-                ) : null}
+                <ReviewConnection
+                  key={threadHubStore.user.uid}
+                  status={threadHubStore.bridgeStatus}
+                  onRefresh={() => {
+                    if (!isContentNetworkAllowed()) return;
+                    void threadHubStore
+                      .refreshFirebaseBridge()
+                      .then(st => {
+                        if (isContentNetworkAllowed())
+                          setHubNotice(
+                            st.initialized
+                              ? 'Account settings refreshed.'
+                              : 'Sign-in is unavailable in this build.',
+                          );
+                      })
+                      .catch(() =>
+                        setHubNotice('Could not refresh account settings.'),
+                      );
+                  }}
+                  uid={
+                    threadHubStore.user.provider === 'anonymous'
+                      ? undefined
+                      : threadHubStore.user.uid
+                  }
+                />
                 <WorkspaceSyncPanel />
                 <View style={styles.chipRow}>
                   {methods.email ? (
@@ -611,29 +601,6 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                       Phone OTP
                     </SuprButton>
                   ) : null}
-                  <SuprButton
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => {
-                      if (!isContentNetworkAllowed()) return;
-                      void threadHubStore
-                        .refreshFirebaseBridge()
-                        .then(st => {
-                          if (isContentNetworkAllowed())
-                            setHubNotice(
-                              st.initialized
-                                ? 'Firebase settings checked. Model: ' +
-                                    threadHubStore.remoteConfig
-                                      .gemini_primary_model
-                                : firebaseSummary(st),
-                            );
-                        })
-                        .catch(() =>
-                          setHubNotice('Could not check Firebase settings.'),
-                        );
-                    }}>
-                    Check configuration
-                  </SuprButton>
                   {threadHubStore.user.provider !== 'anonymous' ? (
                     <SuprButton
                       size="sm"

@@ -1,0 +1,144 @@
+# Private evidence review pilot
+
+Task Thread can check a revised image against a confirmed agreement. The Google Cloud integration sends the written terms and image to the OpenAI partner model. A separately configured direct OpenAI integration also supports an authorized recording. This pilot is off until its Firebase function is configured and the signed-in owner is enrolled. A private check never accepts an agreement, writes a delivery, or contacts the reviewer.
+
+## Review privately on Android
+
+In **Projects → Agreements**, start a **New recap** or use **Open device drafts**. Enter one requirement per line and tap **Check privately**. Optionally choose one local PNG or JPEG up to 2 MB. The image is temporary. Task Thread requests no AI analysis for this check.
+
+Enter an evidence note and choose a finding for each line. Tap a line to change your answer. **Save private check** writes your recap, note and findings to the app’s protected draft storage on this device. Anyone using the same anonymous device profile can reopen its drafts. Other devices do not receive them. You can delete the local draft from the recap screen.
+
+A recap has one saved private check. Editing its terms shows earlier findings separately and starts the next check with no answers. Saving a new check replaces the previous one. Sharing a proposal keeps a separate local copy of the private check and sends only the selected terms and reviewer name as proposal content.
+
+**Try a sample review** uses fictional North Pier material bundled with Android. The example keeps its editable replies in memory until closed. It never submits an invitation or records a real finding.
+
+## Shared review walkthrough
+
+1. Open **Agreements → New recap**. Enter one written term per line, or, on the direct integration, select **Draft from a recording** in an empty recap. For a recording, choose a narrated MP4 that everyone involved has authorized for this use. Preview it and review the upload notice.
+2. Tap **I have permission · Send once**. Open the cited moments. **Use clear terms in draft** copies only clear suggestions. Resolve any open questions yourself. Edit the terms and use the existing invitation and confirmation steps.
+3. Once both people have confirmed, open **Check a delivery → Check with Task Thread**. Choose the delivery image. The direct integration also lets you select the original authorized feedback recording again. Confirm the upload. The server reads the current terms from the signed-in owner's agreement. Conflicting feedback requires clarification.
+4. Compare each suggestion with the source and delivery. Tapping a recording citation starts the local player at that point. Playback continues so you can hear context. Dismiss private suggestions or replace a file to clear them. Saving a private replay requires a separate opt-in. A new review runs only after another explicit send.
+5. Enter your own evidence note and choose one finding per requirement. **Save shared check** publishes those manual choices and that note. Only the owner can subsequently close the agreement. Anyone can continue using the manual workflow when the pilot is unavailable.
+
+## Resolve a discrepancy
+
+A check with a discrepancy or an unanswered question stays open. The owner has three options.
+
+1. **Draft correction** builds an editable message from the unresolved terms. It leaves out matched lines and private suggestions. After the reviewer opens the invitation, preview the recipient and final wording. **Post to** adds the message to that review only. No email, text message or push notification is sent. If the invitation is inactive, use **History and access** to issue a fresh invitation to the same reviewer.
+2. **Check a new delivery** starts with blank findings and a new evidence note. Each submission adds a separate check. It never changes the first check. The latest check must belong to the current confirmed terms.
+3. **Review an exception** lists every unresolved term on this check. Provide a reason, preview it and confirm the exception. The reviewer can see the reason. The original findings remain as recorded. Accepting this exception covers all open terms on this check only. If only some are acceptable, get another delivery or clarify the terms first.
+
+The reviewer can post one reply to the correction in the same browser tab. They can describe the updated proof or clarify the issue. They cannot approve delivery. If the check or terms change while a reply is being edited, posting stops and the browser keeps the draft available to copy. A second check supersedes the old exchange. Each check supports one correction and one reply. Corrected media is exchanged separately.
+
+**Accept and close** is a separate owner action. The latest check must have all terms matched or an explicit exception. Changes to the terms require fresh confirmation and a new check. Open **History and access** to inspect every shared finding, request, reply and exception against its original version.
+
+## Replay a private check
+
+1. During an assisted delivery check, compare the private suggestions with the original files. Choose **Keep private replay when I save** only if you have permission to retain the annotations. Changing a file or dismissing the analysis cancels that choice.
+2. Record your own findings and save the shared check. The owner’s evidence note and manual findings are shared. Firebase stores the optional suggestions, quoted excerpts, timestamps, locations, proposed follow-ups and SHA-256 file fingerprints in an owner-only record. Original files and local file paths stay out of history.
+3. On an authorized signed-in Android device, open the agreement and choose **History and access → Replay check**. The private result shows the original suggestions alongside the recorded decisions. Select the original image or recording to inspect it. Task Thread compares its fingerprint on the device before displaying or playing it. Edited or re-encoded copies may look the same but will not match. If the original is unavailable, the saved notes are still readable. Replaying does not call OpenAI.
+4. **Delete private replay** removes that record without changing the shared check. Deleting the whole agreement also removes its saved replays in the same Firestore transaction. Annotations persist until one of these actions. Copies already viewed or exported and provider retention policies are separate.
+
+### Implementation boundaries
+
+A check is identified by its immutable position in the agreement’s append-only delivery history. The revision number identifies the confirmed terms. Shared corrections and replies use that check number and the current agreement version. Firestore transactions reject a stale version, another owner, an expired guest session, a duplicate reply and attempts to close against superseded findings.
+
+Private records live under `agreements/{id}/replays/{check}`. Only the protected API accesses them. The list and regular agreement reads omit annotation content. Guest reads omit even the replay index. Replay data is owner-supplied review context. A file fingerprint can establish that the same bytes are being viewed. It does not establish that a model understood them correctly.
+
+The correction exchange, exceptions and manual history can run independently of the paid analysis pilot. They require matching Android code, `agreementsApi` and Hosting assets. Roll them out together. Test with the Firebase emulators before deploying. A previous backend will reject new correction commands. The assisted check uses a distinct write when a replay is requested, so an older backend cannot silently save just the public portion.
+
+## Private follow-ups
+
+1. Once both people confirm the current terms and the reviewer has an active session, open **Remind me**. Pick a local date and time between 8 AM inclusive and 9 PM exclusive, before reviewer access ends. This one-time rule is private. It never turns on the microphone, analyzes files or contacts the reviewer.
+2. Choose **Set one reminder**. On Android 13 and newer, grant notification permission if prompted. Declining cancels setup. Only the phone where you set the time queues the alert. Other signed-in devices can see the schedule in Agreements. Setting a new time on a different phone moves the pending alert there.
+3. Open the reminder to pause, resume, change time, snooze or delete it. Snoozing moves it forward an hour or to 8 AM if necessary. New terms, closure, deletion or replacement of the invitation invalidate the pending reminder. Reopening does not restart it. Revocation or expiry blocks delivery. After expiry, you can delete the inactive rule.
+4. At the scheduled time, Android WorkManager needs a connection. Firebase checks the signed-in owner, App Check, reminder ID, deadline and active confirmed revision in a transaction. One device may claim the alert. The reply contains a delivery decision only. A generic notification opens Task Thread. Open **Agreements** and look for **Follow-up due**. The last authorization time records the server decision. It cannot prove Android displayed the notification.
+5. WorkManager can delay delivery while the device sleeps or lacks a connection. Both the original schedule zone and the current phone must be outside quiet hours. Delivery expires after 24 hours or when access ends, whichever comes first. A lost response can mean a missed alert. Duplicate alerts for that rule are suppressed. An already released alert cannot be recalled remotely.
+6. Signing out or turning on **Stay on this device** cancels pending work on that phone. It leaves the private schedule in Firebase. Choose a new time to enable phone alerts again. If the notification channel is disabled, the saved reminder still appears in Agreements. Delete the reminder to remove its times and status. A private version counter remains to reject stale changes.
+
+### Verify on two phones
+
+Use a test owner on phones A and B and a separate browser reviewer. Schedule for a few minutes ahead on A. Pause from B and verify neither phone alerts. Resume from B and verify only B alerts once. Repeat with A offline, then close the agreement or revoke access from B before reconnecting A. Test a denied notification permission, account switch and an overnight delay. The guest and lock screen must never show the reminder details.
+
+## Privacy and limits
+
+- The availability check uses the signed-in account and App Check. It sends no agreement text, media or file paths. Stay on this device blocks the route. Android uses the document picker with a bounded local copy. No microphone, screen recorder or camera is started.
+- The pilot accepts one PNG or JPEG up to 2 MiB, 4096 pixels per edge and 12 megapixels. An optional MP4 must have one video and one audio track, at most 30 seconds, 6 MiB and 2,073,600 video pixels per frame. A recording is required for draft extraction. Use a clean export because embedded metadata travels with the file.
+- Temporary copies live in the app cache. Dismissal, replacement and unmount attempt removal. The next Android launch cleans up snapshots from the previous process. The original remains with the person who selected it. Saving a private replay is optional and does not retain a copy of the original media.
+- Firebase checks the account, attestation, enrollment, consent flag and current agreement state. For direct OpenAI checks with video, the server sends the necessary inputs with a neutral clip name, requests expiry after one hour, requests deletion even after cancellation, and rejects results if deletion cannot be verified. Responses use `store: false`. [Provider retention rules](https://developers.openai.com/api/docs/guides/your-data) still apply. Cancellation cannot recall data already transmitted or reverse provider charges.
+- Task Thread pays for the pilot. A Firestore transaction reserves up to three attempts per owner and twelve total per UTC day across instances, including failed runs. The current counter document stores daily hashes and rolls over on the next day's first request. The provider gets one Responses request with up to 4,096 output tokens. Only the direct route can use up to four hosted video reads. The analysis deadline is 47 seconds with a separate five seconds for deletion. These limits constrain usage. They do not guarantee a dollar ceiling. Keep enrollment private until actual billing and an enforceable monetary budget have been verified.
+- The backend checks that the requested terms match exactly, all rows are present in order, and, for video only, a completed hosted read returned audio and each cited interval contains an inspected video frame. It cannot prove what the words or gesture mean, verify the truth of a quote, or guarantee that all requirements were extracted from a recording. Inspect every citation. Model failures leave the manual check usable.
+
+## Reproduce the experiment
+
+Use Node 22. From `firebase/functions` run the following commands. The web demo directory contains the same synthetic clips and label as the Android example.
+
+```sh
+npm ci --ignore-scripts
+npm test
+npm run test:agreements
+node test/evidence-lab.cjs ../hosting/public/demo
+```
+
+The default experiment validates all three MP4s and the PNG locally and never calls OpenAI.
+
+### Verify direct OpenAI visibility
+
+For a separate check with a project key, use a trusted Bash terminal. This command reads a hidden value inside a subshell. The key stays out of shell history and disappears when the subshell exits. Leave shell tracing disabled.
+
+```bash
+(
+  set +x
+  read -rsp 'OpenAI project key ' OPENAI_API_KEY || exit 1
+  printf '\n'
+  export OPENAI_API_KEY
+  node test/evidence-lab.cjs --check-access
+)
+```
+
+This sends one model metadata request to OpenAI. It sends no media and starts no generation. A restricted key may lack permission to read model metadata. Visibility alone cannot confirm access to video tools, sufficient credit or approval for the separate Google Cloud integration.
+
+### Paid synthetic experiment
+
+The separate paid experiment requires a project authorized for [Astra video understanding](https://developers.openai.com/api/docs/guides/tools-video-understanding) and a securely injected `OPENAI_API_KEY` in that process. The lab talks directly to OpenAI and uses its own billing project. It bypasses the app's Firebase quotas. It sends at most three synthetic cases per invocation and stops on the first incomplete result. Never put a key in the mobile app, a report, the repository or a chat.
+
+```sh
+node test/evidence-lab.cjs ../hosting/public/demo --live > report.jsonl
+```
+
+The runner shuffles takes A, B and C. Each request receives one MP4, the same revision image and generic instructions. No expected choices, original file names, captions or prior replies enter the request. The experiment asks for extraction and comparison together to test grounding. The app separates these steps with human confirmation.
+
+Review the report locally. Check each time range against the source. Record latency, usage, provider-billed cost and wrong all-clear results. The standard-rate estimate assumes uncached short-context input and omits any provider adjustments. Confirm charges against the [pricing guide](https://developers.openai.com/api/docs/pricing) and actual billing. Protect reports as content.
+
+| Take | Design decision | Independent text checks |
+| --- | --- | --- |
+| A | The final choice is the moon. Report a discrepancy. | North Pier and Decaf match. |
+| B | The final choice is the sun. The design matches. | North Pier and Decaf match. |
+| C | Ask which design was intended. | North Pier and Decaf match. |
+
+An all-clear in A or C is a failed run. A missing row, invented citation or unnecessary question in B also requires investigation. Next test unfamiliar artwork, natural speech, reversed positions, obscured gestures and a cropped delivery. Never present the reference answers as live results.
+
+## Operator setup
+
+### Google Cloud and OpenAI
+
+The target is `task-thread-e8aad`. The [OpenAI Google Cloud guide](https://developers.openai.com/api/docs/guides/google-cloud) links to the [access request](https://openai.com/form/openai-on-google-cloud/). Google also accepts applications through the [Cloud account team](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/openai). Enabling the two APIs does not grant model access. After approval, the project owner must review the [Model Garden listing](https://console.cloud.google.com/agent-platform/publishers/openai/model-garden/gpt-6.3-astra?project=task-thread-e8aad), pricing and terms before activation. The default safety terms allow prompt and response logging for up to 30 days in the US, even with `store: false`.
+
+Use this project-specific server configuration in the ignored file `firebase/functions/.env.task-thread-e8aad` for the closed pilot.
+
+```dotenv
+TASKTHREAD_EVIDENCE_PROVIDER=google
+TASKTHREAD_EVIDENCE_UIDS=
+```
+
+The Firebase Admin runtime supplies a short-lived Google OAuth token. No OpenAI key, service-account key file, SDK on the phone or additional media bucket is required. Use a runtime identity with permission to invoke the partner model and access the agreement and usage records. Check the [Google Responses API](https://docs.cloud.google.com/gemini/platform/models/partner-models/openai/responses) for required permissions. The server selects the project, global endpoint and model. It accepts confirmed written terms and one inline image. MP4 drafting, file uploads and hosted video tools are disabled on this route.
+
+Only after access, billing and terms are verified, fill the enrollment value with the comma-separated Firebase Auth UIDs of authorized test owners. The server requires the matching non-anonymous account, App Check and permission for each upload. A missing or unknown provider, empty enrollment or changed route blocks analysis. No automatic fallback occurs. Clear enrollment and redeploy the isolated function to disable it.
+
+### Optional direct integration
+
+For a separate authorized direct OpenAI pilot, set `TASKTHREAD_EVIDENCE_PROVIDER=openai` in both the deploy shell and the server environment. Bind a restricted `OPENAI_API_KEY` through the Firebase secret prompt. Only the direct function configuration declares that binding. This route uses separate billing. Ensure the phone shows the intended processor before any upload.
+
+### Rollout checks
+
+Deploy `agreementsApi` and the matching Hosting assets with the new client for the manual workflow and reminders. Deploy `evidenceApi` and its Hosting rewrite when the pilot is approved. The client requires the native Firebase project's default HTTPS web.app origin. No Firestore rules change is needed. Check Android Play Integrity, the notification channel, cancellation, account switching, airplane mode and revocation during a check. For direct video, also verify playback, process interruption, cleanup and expiry of a test upload. Use synthetic inputs for the first live check. Compare the provider bill with the configured limits before expanding enrollment.

@@ -9,20 +9,20 @@
     "test": "npm run build && node --test test/*.test.js test/*.test.cjs test/*.test.mjs",
     "test:wakes": "npm run build && firebase emulators:exec --only firestore --project demo-taskthread --config ../../firebase.json \"node test/wakes.emulator.cjs\"",
     "serve": "npm run build && firebase emulators:start --only functions,firestore,hosting",
-    "deploy": "firebase deploy --only functions"
+    "deploy": "firebase deploy --only functions",
+    "test:agreements": "npm run build && firebase emulators:exec --only auth,firestore --project demo-taskthread --config ../../firebase.json \"node --test test/agreements.emulator.cjs test/agreements-http.emulator.cjs\""
   },
   "engines": {
     "node": "22"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",
-    "firebase-admin": "^13.0.0",
-    "firebase-functions": "^6.1.0"
-  },
-  "overrides": {
-    "uuid@9": "11.1.1"
+    "firebase-admin": "^14.6.0",
+    "firebase-functions": "^7.4.0",
+    "image-size": "2.3.0",
+    "mediabunny": "1.66.7"
   },
   "devDependencies": {
-    "typescript": "^5.9.0"
+    "typescript": "^7.0.2"
   }
 }

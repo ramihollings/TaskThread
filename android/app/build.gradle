@@ -107,7 +107,21 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+// Bundle just the three synthetic clips. Keep the web and Android examples in sync.
+def sampleResources = layout.buildDirectory.dir("generated/res/feedbackSamples")
+def prepareFeedbackSamples = tasks.register("prepareFeedbackSamples", Sync) {
+    from(rootProject.file("../firebase/hosting/public/demo")) {
+        include "review-A.mp4", "review-B.mp4", "review-C.mp4"
+        rename { name -> "tt_" + name.toLowerCase(Locale.ROOT).replace("-", "_") }
+        into "raw"
+    }
+    into sampleResources
+}
+
+tasks.named("preBuild").configure { dependsOn(prepareFeedbackSamples) }
+
 android {
+    sourceSets.main.res.srcDir(sampleResources)
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
@@ -132,9 +146,8 @@ android {
             appAuthRedirectScheme: "taskthread",
             firebaseAppCheckDebugSecret: rawAppCheckDebugToken
         ]
-        ndk {
-            abiFilters "arm64-v8a", "x86_64"
-        }
+        // The React Native plugin sets abiFilters from reactNativeArchitectures.
+        // Adding a second list here would force emulator libraries into ARM-only builds.
     }
     externalNativeBuild {
         cmake {
@@ -170,6 +183,8 @@ android {
             buildConfigField "boolean", "USE_DEV_SUPPORT", "true"
         }
         release {
+            // Never package an App Check developer token in a distributable APK.
+            buildConfigField "String", "APP_CHECK_DEBUG_TOKEN", '""'
             signingConfig signingConfigs.release
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"

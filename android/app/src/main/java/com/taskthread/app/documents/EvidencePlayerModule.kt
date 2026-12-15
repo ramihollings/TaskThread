@@ -1,0 +1,95 @@
+package com.taskthread.app.documents
+
+import android.app.AlertDialog
+import android.net.Uri
+import android.view.WindowManager
+import android.widget.MediaController
+import android.widget.VideoView
+import com.facebook.react.bridge.LifecycleEventListener
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.module.annotations.ReactModule
+import com.taskthread.app.R
+import com.taskthread.app.specs.NativeEvidencePlayerSpec
+import java.io.File
+
+/** Only play a bundled example or a bounded local snapshot. Never send a URI to an external viewer. */
+@ReactModule(name = NativeEvidencePlayerSpec.NAME)
+class EvidencePlayerModule(private val context: ReactApplicationContext) :
+  NativeEvidencePlayerSpec(context), LifecycleEventListener {
+  private var current: AlertDialog? = null
+  override fun getName() = NativeEvidencePlayerSpec.NAME
+
+  override fun playSample(take: String, startMs: Double, promise: Promise) {
+    val resource = when (take) {
+      "A" -> R.raw.tt_review_a
+      "B" -> R.raw.tt_review_b
+      "C" -> R.raw.tt_review_c
+      else -> return promise.reject("E_PLAYBACK", "Unknown example.")
+    }
+    open(startMs, promise, privateClip = false) {
+      Uri.parse("android.resource://${context.packageName}/$resource")
+    }
+  }
+
+  override fun play(id: String, startMs: Double, promise: Promise) = open(startMs, promise, privateClip = true) {
+    require(id.matches(Regex("[0-9a-f-]{36}")))
+    val root = File(context.cacheDir, "evidence").canonicalFile
+    val clip = File(root, "$id.mp4").canonicalFile
+    require(clip.parentFile == root && clip.length() in 12L..6291456L)
+    val header = ByteArray(8)
+    require(clip.inputStream().use { it.read(header) } == 8 && String(header, 4, 4, Charsets.US_ASCII) == "ftyp")
+    Uri.fromFile(clip)
+  }
+
+  private fun open(startMs: Double, promise: Promise, privateClip: Boolean, source: () -> Uri) {
+    context.runOnUiQueueThread {
+      try {
+        val activity = checkNotNull(context.currentActivity)
+        require(!activity.isFinishing && !activity.isDestroyed && current == null)
+        require(startMs in 0.0..30000.0)
+        val uri = source()
+        val video = VideoView(activity)
+        val dialog = AlertDialog.Builder(activity)
+          .setView(video)
+          .setPositiveButton(android.R.string.ok, null)
+          .create()
+        if (privateClip) dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        // Closing before the player is prepared must not count as a successful preview.
+        var failed = true
+        dialog.setOnDismissListener {
+          video.stopPlayback()
+          context.removeLifecycleEventListener(this)
+          current = null
+          if (failed) promise.reject("E_PLAYBACK", "Cannot play this recording.")
+          else promise.resolve(null)
+        }
+        video.setMediaController(MediaController(activity))
+        video.setOnErrorListener { _, _, _ ->
+          failed = true
+          dialog.dismiss()
+          true
+        }
+        video.setOnPreparedListener { player ->
+          if (dialog.isShowing) {
+            failed = false
+            if (android.os.Build.VERSION.SDK_INT >= 26)
+              player.seekTo(startMs.toLong(), android.media.MediaPlayer.SEEK_CLOSEST)
+            else video.seekTo(startMs.toInt())
+            video.start()
+          }
+        }
+        video.setVideoURI(uri)
+        dialog.show()
+        current = dialog
+        context.addLifecycleEventListener(this)
+      } catch (_: Exception) {
+        promise.reject("E_PLAYBACK", "Cannot open this recording.")
+      }
+    }
+  }
+
+  override fun onHostResume() {}
+  override fun onHostPause() { current?.dismiss() }
+  override fun onHostDestroy() { current?.dismiss() }
+}

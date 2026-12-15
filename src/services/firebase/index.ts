@@ -13,6 +13,15 @@
  * zero content leaves the device.
  */
 
+import type {
+  EvidenceRequest,
+  EvidenceResult,
+} from '../../../firebase/functions/src/evidenceTypes';
+import {v4 as uuid} from 'uuid';
+import type {
+  OwnerCommand,
+  OwnerResult,
+} from '../../../firebase/functions/src/agreements';
 import {FIREBASE_HOSTING_ORIGIN, FIREBASE_PROJECT_ID} from '@env';
 import {
   assertContentNetworkAllowed,
@@ -205,6 +214,130 @@ export class FirebaseCloudClient {
       throw new FirebaseUnconfiguredError();
     }
     return cfg;
+  }
+
+  async verifyReviewConnection(
+    ownerUid: string,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const result = await this.ownerRequest<{verified: boolean}>(
+      ownerUid,
+      'agreements',
+      {action: 'verifyConnection'},
+      signal,
+    );
+    if (result?.verified !== true)
+      throw new Error('Shared reviews did not respond. Try again later.');
+  }
+
+  async agreement(
+    ownerUid: string,
+    command: OwnerCommand,
+    cancel?: AbortSignal,
+  ): Promise<OwnerResult> {
+    return this.ownerRequest(ownerUid, 'agreements', command, cancel);
+  }
+
+  async evidence(
+    ownerUid: string,
+    command: EvidenceRequest,
+    cancel?: AbortSignal,
+  ): Promise<EvidenceResult> {
+    const result = await this.ownerRequest<EvidenceResult>(
+      ownerUid,
+      'evidence',
+      {...command, requestId: uuid()},
+      cancel,
+    );
+    if (!Array.isArray(result?.suggestions))
+      throw new Error('Analysis unavailable.');
+    return result;
+  }
+
+  private async ownerRequest<T>(
+    ownerUid: string,
+    route: 'agreements' | 'evidence',
+    command: object,
+    cancel?: AbortSignal,
+  ): Promise<T> {
+    const purpose =
+      route === 'evidence' ? 'Checking evidence' : 'Reviewing an agreement';
+    assertContentNetworkAllowed(purpose);
+    // On a cold start, reading native status discovers the project from google-services.json.
+    const status = await this.bridge.getStatus();
+    const cfg = this.requireConfigured();
+    if (
+      !/^https:\/\/[a-z0-9.-]+$/i.test(cfg.hostingOrigin) ||
+      cfg.functionsBaseUrl !== cfg.hostingOrigin + '/v1'
+    ) {
+      throw new Error('A secure Firebase Hosting site is required.');
+    }
+    if (
+      route === 'evidence' &&
+      (!status.projectId ||
+        cfg.hostingOrigin !== 'https://' + status.projectId + '.web.app')
+    ) {
+      throw new Error('Private analysis requires the signed-in Firebase site.');
+    }
+    if (status.projectId && status.projectId !== cfg.projectId) {
+      throw new Error('The signed-in Firebase project does not match the app.');
+    }
+    if (
+      !ownerUid ||
+      status.currentUser?.uid !== ownerUid ||
+      status.currentUser.provider === 'anonymous'
+    ) {
+      throw new Error('Sign in to your Task Thread account to share.');
+    }
+    // An agreement must never fall back to an anonymous account.
+    const [token, appCheck] = await Promise.all([
+      this.bridge.getIdToken(false),
+      this.bridge.getAppCheckToken(false),
+    ]);
+    if (!token)
+      throw new Error(
+        'Could not verify your account. Sign in again and retry.',
+      );
+    if (!appCheck)
+      throw new Error(
+        'Firebase could not verify this device. Check your connection and Google Play services. Private checks still work.',
+      );
+    return withContentRequest(
+      purpose,
+      async signal => {
+        const response = await this.fetcher(
+          cfg.functionsBaseUrl + '/' + route,
+          {
+            method: 'POST',
+            signal,
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: 'Bearer ' + token,
+              'X-Firebase-AppCheck': appCheck,
+            },
+            body: JSON.stringify({...command, ownerUid}),
+          },
+        );
+        if (!response.ok) {
+          const errors: Record<number, string> = {
+            400: 'Use 1 to 20 terms. Check the fields and try again.',
+            401: 'Firebase could not verify this sign-in or device.',
+            403: 'Access unavailable. Check the active account.',
+            409: 'This version has changed. Refresh and review the latest terms.',
+            429: 'Wait a minute before trying again.',
+          };
+          throw Object.assign(
+            new Error(
+              errors[response.status] ??
+                'Could not verify the result. Refresh and try again.',
+            ),
+            {status: response.status},
+          );
+        }
+        return JSON.parse(await response.text()) as T;
+      },
+      cancel,
+    );
   }
 
   getSpacePublicUrl(spaceId: string): string {

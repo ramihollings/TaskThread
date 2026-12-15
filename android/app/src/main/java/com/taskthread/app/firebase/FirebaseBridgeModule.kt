@@ -1,6 +1,10 @@
 package com.taskthread.app.firebase
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.os.Bundle
+import android.text.format.DateFormat
+import java.util.Calendar
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.module.annotations.ReactModule
@@ -294,6 +298,44 @@ class FirebaseBridgeModule(reactContext: ReactApplicationContext) :
     }
   }
 
+  override fun pickAgreementTime(at: Double, promise: Promise) {
+    val screen = reactApplicationContext.currentActivity
+    if (screen == null) {
+      promise.resolve(0.0)
+      return
+    }
+    screen.runOnUiThread {
+      val date = Calendar.getInstance().apply { timeInMillis = at.toLong() }
+      DatePickerDialog(screen, { _, year, month, day ->
+        TimePickerDialog(screen, { _, hour, minute ->
+          date.clear()
+          date.set(year, month, day, hour, minute)
+          promise.resolve(date.timeInMillis.toDouble())
+        }, date.get(Calendar.HOUR_OF_DAY), date.get(Calendar.MINUTE), DateFormat.is24HourFormat(screen))
+          .apply { setOnCancelListener { promise.resolve(0.0) } }.show()
+      }, date.get(Calendar.YEAR), date.get(Calendar.MONTH), date.get(Calendar.DAY_OF_MONTH))
+        .apply {
+          datePicker.minDate = System.currentTimeMillis()
+          setOnCancelListener { promise.resolve(0.0) }
+        }.show()
+    }
+  }
+
+  override fun scheduleAgreementReminder(uid: String, id: String, rule: String, at: Double, promise: Promise) {
+    io.execute {
+      promise.resolve(runCatching {
+        AgreementReminderWorker.schedule(reactApplicationContext, uid, id, rule, at.toLong())
+      }.getOrDefault(false))
+    }
+  }
+
+  override fun cancelAgreementReminder(rule: String, promise: Promise) {
+    promise.resolve(runCatching {
+      AgreementReminderWorker.cancel(reactApplicationContext, rule)
+      true
+    }.getOrDefault(false))
+  }
+
   override fun signOut(promise: Promise) {
     if (!isFirebaseInitialized()) {
       promise.resolve(true)
@@ -302,6 +344,7 @@ class FirebaseBridgeModule(reactContext: ReactApplicationContext) :
     io.execute {
       try {
         FirebaseAuth.getInstance().signOut()
+        runCatching { AgreementReminderWorker.cancel(reactApplicationContext, "") }
         promise.resolve(true)
       } catch (e: Exception) {
         promise.reject("E_AUTH_SIGNOUT", e.message ?: "Sign-out failed", e)

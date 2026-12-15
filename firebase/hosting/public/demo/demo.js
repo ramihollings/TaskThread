@@ -1,0 +1,349 @@
+'use strict';
+
+// Synthetic examples only. Nothing here invokes an account, model, or review API.
+const takes = {
+  A: {
+    first: 'The pointer rests on the amber sun.',
+    change: 'The pointer moves to the teal moon.',
+    verdict: 'change',
+    title: 'The designer kept the wrong symbol.',
+    reason:
+      'The client switched from the sun to the moon. The new label still shows the sun.',
+    design: 'Use the teal moon',
+    status: 'Mismatch',
+    action: 'Draft correction',
+    draft:
+      'Please switch the sun to the teal moon. Keep “North Pier” and “Decaf” as shown.',
+    next: 'B',
+  },
+  B: {
+    first: 'The pointer rests on the teal moon.',
+    change: 'The pointer moves to the amber sun.',
+    verdict: 'match',
+    title: 'All three details match.',
+    reason:
+      'The client switched from the moon to the sun. The new label shows the sun and both requested words. Approval is up to you.',
+    design: 'Use the amber sun',
+    status: 'Matched',
+    action: 'Review approval',
+    draft:
+      'I approve this sample proof with the amber sun and the wording “North Pier Decaf”.',
+    next: 'C',
+  },
+  C: {
+    first: 'The pointer sits between the two labels.',
+    change: 'The pointer stays between the sun and the moon.',
+    verdict: 'ask',
+    title: 'The client’s choice is unclear.',
+    reason:
+      'The pointer sits between the two designs. Both text changes match, but the symbol needs confirmation.',
+    design: 'Confirm the symbol',
+    status: 'Unclear',
+    action: 'Draft a question',
+    draft:
+      'Should we use the amber sun or the teal moon on the North Pier Decaf label?',
+    next: 'A',
+  },
+};
+const byId = id => document.getElementById(id);
+const clip = byId('clip');
+const proof = byId('proof').querySelector('img');
+const modal = byId('modal');
+const buttons = document.querySelectorAll('[data-take]');
+const answers = document.querySelectorAll('[data-choice]');
+const notes = new Map();
+const hosted = ['https:', 'http:'].includes(location.protocol);
+const requested = location.hash.match(/^#take=([ABC])$/);
+let current;
+let load;
+let objectURL;
+let videoFailed = false;
+let stopAt;
+// WebKit can leave a default track disabled. Respect later viewer changes.
+clip.addEventListener(
+  'play',
+  () => {
+    if (clip.textTracks[0]) clip.textTracks[0].mode = 'showing';
+  },
+  {once: true},
+);
+
+function showPanel(id, title) {
+  clip.pause();
+  byId('modal-title').textContent = title;
+  for (const section of byId('modal-body').children)
+    section.hidden = section.id !== id;
+  modal.showModal();
+  modal.scrollTop = 0;
+}
+function openTranscript() {
+  const take = takes[current];
+  byId('lines').replaceChildren();
+  for (const [time, words, description] of [
+    [0, 'I was thinking of this one.', take.first],
+    [2.34, 'Actually, use this one instead.', take.change],
+    [
+      5.57,
+      'Keep North Pier. Change coffee to decaf.',
+      'The client is describing the wording.',
+    ],
+  ]) {
+    const row = document.createElement('button');
+    const stamp = document.createElement('span');
+    stamp.className = 'stamp';
+    stamp.textContent = '0:0' + Math.floor(time);
+    const quote = document.createElement('span');
+    const gesture = document.createElement('small');
+    gesture.textContent = description;
+    quote.append('“' + words + '”', gesture);
+    row.append(stamp, quote);
+    row.disabled = !clip.readyState || videoFailed;
+    row.onclick = () => replay(time);
+    byId('lines').append(row);
+  }
+  showPanel('words', 'Take ' + current + ' · Transcript');
+}
+function missingEvidence() {
+  const failed = videoFailed || (proof.complete && !proof.naturalWidth);
+  byId('play').disabled = !clip.readyState;
+  byId('play').hidden = videoFailed || clip.controls;
+  byId('missing').hidden = !failed;
+  byId('missing').textContent = failed
+    ? 'Check unavailable. Reload the sample to see both pieces of evidence.'
+    : '';
+  byId('media-error').hidden = !videoFailed;
+  byId('proof').disabled = proof.complete && !proof.naturalWidth;
+  for (const button of answers)
+    button.disabled = failed || !proof.complete || !clip.readyState;
+  if (failed) {
+    if (modal.open) modal.close();
+    resetReview();
+  }
+}
+function resetReview() {
+  byId('spot').hidden = true;
+  byId('cue-note').hidden = true;
+  byId('results').hidden = true;
+  byId('decide').hidden = false;
+  byId('again').hidden = true;
+  byId('review').classList.remove('revealed');
+  byId('prompt').textContent = 'What’s your call?';
+  byId('explanation').textContent = 'Choose to see the sample check.';
+}
+// These bundled examples are about 200 KB each. A local media URL lets
+// WebKit seek even on static hosts without byte-range responses.
+async function loadSample(button) {
+  load?.abort();
+  const controller = new AbortController();
+  load = controller;
+  videoFailed = false;
+  clip.removeAttribute('src');
+  clip.poster = button.dataset.poster;
+  clip.load();
+  if (objectURL) URL.revokeObjectURL(objectURL);
+  objectURL = undefined;
+  const file = button.dataset.clip;
+  if (file.startsWith('data:video/mp4;')) {
+    clip.src = file;
+    return;
+  }
+  try {
+    const response = await fetch(file, {
+      credentials: 'omit',
+      redirect: 'error',
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error('Clip unavailable');
+    const data = await response.blob();
+    if (controller.signal.aborted) return;
+    objectURL = URL.createObjectURL(data);
+    clip.src = objectURL;
+  } catch {
+    if (controller.signal.aborted) return;
+    videoFailed = true;
+    missingEvidence();
+  }
+}
+function selectTake(code) {
+  if (code === current) return;
+  clip.pause();
+  stopAt = undefined;
+  clip.controls = false;
+  byId('play').hidden = false;
+  for (const button of buttons) {
+    const selected = button.dataset.take === code;
+    button.setAttribute('aria-pressed', String(selected));
+    if (selected) loadSample(button);
+  }
+  current = code;
+  clip.setAttribute('aria-label', 'Take ' + code + ', client feedback');
+  resetReview();
+  missingEvidence();
+  if (hosted && location.hash !== '#take=' + code)
+    history.replaceState(null, '', location.pathname + '#take=' + code);
+  byId('announce').textContent =
+    'Take ' + code + ' loaded. Same words and proof, different pointer.';
+}
+function play() {
+  byId('play').hidden = true;
+  clip.controls = true;
+  const attempt = clip.play();
+  if (attempt)
+    attempt.catch(() => {
+      if (clip.error) missingEvidence();
+      else if (clip.paused && clip.controls)
+        byId('announce').textContent =
+          'Use the video controls to play the example.';
+    });
+}
+function replay(start, end, cue) {
+  if (modal.open) modal.close();
+  if (videoFailed || !clip.readyState) return openTranscript();
+  stopAt = end;
+  clip.currentTime = start;
+  play();
+  clip.focus({preventScroll: true});
+  byId('spot').hidden = !cue;
+  byId('cue-note').hidden = !cue;
+  if (cue) {
+    byId('spot').dataset.cue = cue;
+    byId('cue-note').textContent = {
+      design: takes[current].change + ' The proof shows an amber sun.',
+      brand:
+        '“Keep North Pier.” The name still curves around the top of the label.',
+      roast:
+        '“Change coffee to decaf.” The bottom of the label now reads “Decaf”.',
+    }[cue];
+  }
+  document.querySelector('.pair').scrollIntoView({block: 'center'});
+}
+clip.onloadedmetadata = missingEvidence;
+clip.ontimeupdate = () => {
+  if (stopAt && clip.currentTime >= stopAt) {
+    stopAt = undefined;
+    clip.pause();
+  }
+};
+clip.onended = () => {
+  stopAt = undefined;
+  byId('announce').textContent =
+    'Feedback finished. Choose a verdict below the proof.';
+};
+clip.onerror = () => {
+  if (!clip.error) return;
+  videoFailed = true;
+  missingEvidence();
+};
+proof.onerror = missingEvidence;
+proof.onload = missingEvidence;
+byId('play').onclick = play;
+byId('read').onclick = byId('transcript').onclick = openTranscript;
+byId('about').onclick = () => showPanel('instructions', 'How it works');
+byId('dismiss').onclick = byId('cancel').onclick = () => modal.close();
+for (const button of buttons)
+  button.onclick = () => selectTake(button.dataset.take);
+
+function displayNote() {
+  const note = notes.get(current);
+  byId('saved').textContent = note ? 'Saved in this demo only · ' + note : '';
+  byId('saved').hidden = !note;
+  byId('draft').textContent = note ? 'Edit demo note' : takes[current].action;
+}
+function reveal(choice) {
+  if (
+    !proof.complete ||
+    !proof.naturalWidth ||
+    videoFailed ||
+    !clip.readyState
+  ) {
+    byId('missing').hidden = false;
+    byId('missing').textContent =
+      'Play the feedback and load the proof before checking.';
+    return;
+  }
+  clip.pause();
+  const take = takes[current];
+  byId('prompt').textContent = take.title;
+  const guess = document.querySelector(
+    '[data-choice="' + choice + '"]',
+  ).textContent;
+  byId('explanation').textContent =
+    (choice === take.verdict
+      ? 'You got it. '
+      : 'You picked “' + guess + '”. ') + take.reason;
+  byId('design-text').textContent = take.design;
+  byId('finding').textContent = take.status;
+  byId('finding').dataset.state = take.verdict;
+  byId('next-take').querySelector('span').textContent = 'Try Take ' + take.next;
+  displayNote();
+  byId('decide').hidden = true;
+  byId('missing').hidden = true;
+  byId('results').hidden = false;
+  byId('again').hidden = false;
+  byId('review').classList.add('revealed');
+  byId('prompt').focus({preventScroll: true});
+  byId('review').scrollIntoView({block: 'nearest'});
+}
+for (const answer of answers)
+  answer.onclick = () => reveal(answer.dataset.choice);
+byId('again').onclick = () => {
+  resetReview();
+  clip.pause();
+  stopAt = undefined;
+  clip.currentTime = 0;
+  clip.controls = false;
+  byId('play').hidden = false;
+  byId('play').focus();
+};
+byId('next-take').onclick = () => {
+  selectTake(takes[current].next);
+  document.querySelector('[aria-pressed=true]').focus({preventScroll: true});
+  window.scrollTo(0, 0);
+};
+// Start just before each spoken phrase so the first word is audible.
+const segments = {design: [2.7, 5.35], brand: [5.95, 9.2], roast: [6.97, 9.2]};
+byId('decision').onclick = () => replay(...segments.design, 'design');
+byId('proof').onclick = () =>
+  showPanel('detail', 'Delivered proof · Revision 01');
+for (const button of document.querySelectorAll('button[data-cue]')) {
+  const cue = button.dataset.cue;
+  button.onclick = () => replay(...segments[cue], cue);
+}
+
+byId('draft').onclick = () => {
+  const take = takes[current];
+  byId('note').value = notes.get(current) ?? take.draft;
+  byId('draft-hint').textContent =
+    'Practice only. Nothing will be sent or approved. Avoid personal details.';
+  byId('save').disabled = false;
+  showPanel('message', take.action);
+};
+byId('note').oninput = () => {
+  byId('save').disabled = !byId('note').value.trim();
+};
+byId('save').onclick = () => {
+  const note = byId('note').value.trim();
+  if (!note) return;
+  notes.set(current, note);
+  displayNote();
+  modal.close();
+  byId('saved').scrollIntoView({block: 'nearest'});
+  byId('announce').textContent = 'Sample note saved for Take ' + current + '.';
+};
+byId('share-demo').hidden = !hosted;
+byId('share-demo').onclick = () => {
+  byId('url').value = location.origin + location.pathname + '#take=' + current;
+  byId('copy-status').textContent = '';
+  showPanel('link', 'Share Take ' + current);
+};
+byId('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(byId('url').value);
+    byId('copy-status').textContent = 'Link copied.';
+  } catch {
+    byId('url').select();
+    byId('copy-status').textContent =
+      'Select Copy on your device to copy this link.';
+  }
+};
+selectTake(requested?.[1] ?? 'A');

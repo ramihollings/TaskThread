@@ -12,10 +12,14 @@
  * 8-11. Always-On Assistant (`agentTurn`, `resolveAction`, `sweepWakes`, `dream`, `onEvent`)
  */
 
+import {AgreementError, agreementRequest} from './agreements';
 import * as crypto from 'crypto';
 import {morning, evening, nightly, runWake, type Wake} from './wakes';
 import {GoogleGenAI} from '@google/genai';
-import * as admin from 'firebase-admin';
+import {getApps, getApp, initializeApp} from 'firebase-admin/app';
+import {getAppCheck} from 'firebase-admin/app-check';
+import {getAuth} from 'firebase-admin/auth';
+import {FieldValue, getFirestore, type Query} from 'firebase-admin/firestore';
 import * as logger from 'firebase-functions/logger';
 import {setGlobalOptions} from 'firebase-functions/v2';
 import {onDocumentCreated} from 'firebase-functions/v2/firestore';
@@ -27,8 +31,8 @@ import {
 } from 'firebase-functions/v2/https';
 import {onSchedule} from 'firebase-functions/v2/scheduler';
 
-if (!admin.apps.length) {
-  admin.initializeApp();
+if (!getApps().length) {
+  initializeApp();
 }
 
 setGlobalOptions({
@@ -37,10 +41,10 @@ setGlobalOptions({
   memory: '256MiB',
 });
 
-const db = admin.firestore();
+const db = getFirestore();
 
 function getRuntimeProjectId(): string {
-  const fromAdmin = admin.apps.length ? admin.app().options.projectId : '';
+  const fromAdmin = getApps().length ? getApp().options.projectId : '';
   if (fromAdmin) {
     return fromAdmin;
   }
@@ -296,7 +300,11 @@ export function isAppCheckEnforcedByDefault(): boolean {
 
 export async function verifyRequestSecurity(
   req: Request,
-  options: {requireAuth: boolean; requireAppCheck?: boolean},
+  options: {
+    requireAuth: boolean;
+    requireAppCheck?: boolean;
+    requireAccount?: boolean;
+  },
 ): Promise<{uid: string | null; appCheckVerified: boolean}> {
   const shouldEnforceAppCheck =
     (options.requireAppCheck ?? true) && isAppCheckEnforcedByDefault();
@@ -304,7 +312,7 @@ export async function verifyRequestSecurity(
   let appCheckVerified = false;
   if (appCheckHeader) {
     try {
-      await admin.appCheck().verifyToken(appCheckHeader);
+      await getAppCheck().verifyToken(appCheckHeader);
       appCheckVerified = true;
     } catch {
       throw new SecurityHttpError(401, 'Invalid Firebase App Check token.');
@@ -321,7 +329,17 @@ export async function verifyRequestSecurity(
       throw new SecurityHttpError(401, 'Empty Bearer token.');
     }
     try {
-      const decoded = await admin.auth().verifyIdToken(token);
+      const decoded = await getAuth().verifyIdToken(
+        token,
+        !!options.requireAccount,
+      );
+      if (
+        options.requireAccount &&
+        (!decoded.firebase?.sign_in_provider ||
+          decoded.firebase.sign_in_provider === 'anonymous')
+      ) {
+        throw new Error('Sign in before sharing.');
+      }
       uid = decoded.uid;
     } catch {
       throw new SecurityHttpError(401, 'Invalid Firebase Auth token.');
@@ -332,6 +350,158 @@ export async function verifyRequestSecurity(
 
   return {uid, appCheckVerified};
 }
+
+// Guest access requires a scoped session issued after a single-use code.
+// Guest credentials travel in the POST body only. Never log the payload.
+export const agreementsApi = onRequest(
+  {cors: allowedCorsOrigins, maxInstances: 3},
+  async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      if (req.method !== 'POST') {
+        res.status(405).json({error: 'POST required.'});
+        return;
+      }
+      if (
+        !req.is('application/json') ||
+        !req.body ||
+        Array.isArray(req.body) ||
+        Buffer.byteLength(JSON.stringify(req.body)) >
+          (req.body.action === 'checkWithReplay' && !req.body.guest
+            ? 114688
+            : 16384)
+      ) {
+        res.status(400).json({error: 'Invalid agreement request.'});
+        return;
+      }
+      const guest = req.body.guest === true;
+      const uid = guest
+        ? null
+        : (
+            await verifyRequestSecurity(req, {
+              requireAuth: true,
+              requireAccount: true,
+            })
+          ).uid;
+      if (!guest && (!uid || uid !== req.body.ownerUid)) {
+        throw new SecurityHttpError(403, 'Check your signed-in account.');
+      }
+      if (!checkRateLimit('agreements', getCallerKey(req, uid), 40)) {
+        res.status(429).json({error: 'Please wait a minute and try again.'});
+        return;
+      }
+      // Reuse the full owner checks without reading any agreement or writing data.
+      if (!guest && req.body.action === 'verifyConnection') {
+        res.status(200).json({verified: true});
+        return;
+      }
+      const result = await agreementRequest(db, uid, req.body);
+      res.status(200).json(result);
+    } catch (error) {
+      if (
+        error instanceof AgreementError ||
+        error instanceof SecurityHttpError
+      ) {
+        res.status(error.status).json({error: error.message});
+        return;
+      }
+      res
+        .status(500)
+        .json({error: 'Could not complete the review. Refresh and try again.'});
+    }
+  },
+);
+
+// Separate opt-in pilot. Only the direct deployment needs an OpenAI key.
+// The caller cannot select the provider, project or host.
+export const evidenceApi = onRequest(
+  {
+    cors: false,
+    maxInstances: 2,
+    concurrency: 1,
+    timeoutSeconds: 60,
+    memory: '512MiB',
+    // Only a deliberate direct-API deployment binds an OpenAI secret.
+    secrets:
+      process.env.TASKTHREAD_EVIDENCE_PROVIDER === 'openai'
+        ? ['OPENAI_API_KEY']
+        : [],
+  },
+  async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    const cancelled = new AbortController();
+    res.once('close', () => cancelled.abort());
+    const signal = AbortSignal.any([
+      cancelled.signal,
+      AbortSignal.timeout(47000),
+    ]);
+    try {
+      if (req.method !== 'POST') {
+        res.status(405).end();
+        return;
+      }
+      if (
+        !req.is('application/json') ||
+        !req.body ||
+        Array.isArray(req.body) ||
+        (req.rawBody?.length ?? Buffer.byteLength(JSON.stringify(req.body))) >
+          11200000
+      ) {
+        throw new AgreementError(400, 'Invalid analysis request.');
+      }
+      const {uid} = await verifyRequestSecurity(req, {
+        requireAuth: true,
+        requireAccount: true,
+      });
+      if (!uid || req.body.ownerUid !== uid || req.body.guest) {
+        throw new SecurityHttpError(403, 'Owner access required.');
+      }
+      const provider = process.env.TASKTHREAD_EVIDENCE_PROVIDER;
+      const project = getRuntimeProjectId();
+      const target =
+        provider === 'google' && project
+          ? {
+              project,
+              token: async () => {
+                const credential = getApp().options.credential;
+                if (!credential)
+                  throw new AgreementError(
+                    503,
+                    'Cloud credentials unavailable.',
+                  );
+                return (await credential.getAccessToken()).access_token;
+              },
+            }
+          : provider === 'openai'
+            ? process.env.OPENAI_API_KEY
+            : undefined;
+      if (
+        !target ||
+        !process.env.TASKTHREAD_EVIDENCE_UIDS?.split(',').includes(uid)
+      ) {
+        throw new AgreementError(503, 'Private analysis is unavailable.');
+      }
+      if (!checkRateLimit('evidence', getCallerKey(req, uid), 10)) {
+        throw new AgreementError(429, 'Wait before trying again.');
+      }
+      const {evidenceJob} = await import('./evidenceJob');
+      const result = await evidenceJob(db, uid, req.body, target, signal);
+      await verifyRequestSecurity(req, {
+        requireAuth: true,
+        requireAccount: true,
+      });
+      if (!signal.aborted) res.status(200).json(result);
+      else if (!res.destroyed) res.status(504).end();
+    } catch (error) {
+      if (res.destroyed) return;
+      const status =
+        error instanceof SecurityHttpError || error instanceof AgreementError
+          ? error.status
+          : 500;
+      res.status(status).json({error: 'Could not complete private analysis.'});
+    }
+  },
+);
 
 export function sanitizeCloudGeminiModel(
   rawModel: unknown,
@@ -403,7 +573,8 @@ export async function runGeminiInteraction(options: {
 const RESTRICTED_PATTERNS: Array<{category: string; regex: RegExp}> = [
   {
     category: 'selfHarm',
-    regex: /\b(how to (commit )?suicide|kill myself|self[- ]harm instructions)\b/i,
+    regex:
+      /\b(how to (commit )?suicide|kill myself|self[- ]harm instructions)\b/i,
   },
   {
     category: 'sexual',
@@ -474,15 +645,18 @@ export const receiveReport = onRequest(
         .randomBytes(6)
         .toString('hex')}`;
 
-      await db.collection('moderation_reports').doc(receiptId).set({
-        receiptId,
-        version: 1,
-        kind,
-        data,
-        uid: sec.uid ?? null,
-        receivedAt: admin.firestore.FieldValue.serverTimestamp(),
-        status: 'open',
-      });
+      await db
+        .collection('moderation_reports')
+        .doc(receiptId)
+        .set({
+          receiptId,
+          version: 1,
+          kind,
+          data,
+          uid: sec.uid ?? null,
+          receivedAt: FieldValue.serverTimestamp(),
+          status: 'open',
+        });
 
       res.status(200).json({
         accepted: true,
@@ -510,7 +684,9 @@ export const submitBenchmark = onRequest(
           requireAuth: false,
           requireAppCheck: false,
         });
-        if (!checkRateLimit('benchmarks_read', getCallerKey(req, sec.uid), 30)) {
+        if (
+          !checkRateLimit('benchmarks_read', getCallerKey(req, sec.uid), 30)
+        ) {
           res.status(429).json({error: 'Rate limit exceeded'});
           return;
         }
@@ -625,7 +801,9 @@ export const hybridAiGenerate = onRequest(
         requireAppCheck: !sameOriginPreview,
       });
       if (!checkRateLimit('ai_generate', getCallerKey(req, sec.uid), 15)) {
-        res.status(429).json({error: 'Rate limit exceeded. Try again in a minute.'});
+        res
+          .status(429)
+          .json({error: 'Rate limit exceeded. Try again in a minute.'});
         return;
       }
 
@@ -758,7 +936,10 @@ export const spacesApi = onRequest(
         const data = snap.data() ?? {};
         if (data.visibility === 'private') {
           const members = Array.isArray(data.memberIds) ? data.memberIds : [];
-          if (!sec.uid || (data.ownerId !== sec.uid && !members.includes(sec.uid))) {
+          if (
+            !sec.uid ||
+            (data.ownerId !== sec.uid && !members.includes(sec.uid))
+          ) {
             res.status(403).json({error: 'Private Space access denied'});
             return;
           }
@@ -793,7 +974,9 @@ export const spacesApi = onRequest(
         existing.data()?.ownerId &&
         existing.data()?.ownerId !== sec.uid
       ) {
-        res.status(403).json({error: 'Only the Space owner can update this Space'});
+        res
+          .status(403)
+          .json({error: 'Only the Space owner can update this Space'});
         return;
       }
 
@@ -842,13 +1025,16 @@ export const hubApi = onRequest(
           return;
         }
         const kind = typeof req.query.kind === 'string' ? req.query.kind : null;
-        let query: admin.firestore.Query = db
+        let query: Query = db
           .collection('hub_items')
           .where('moderationStatus', '==', 'approved');
         if (kind) {
           query = query.where('kind', '==', kind);
         }
-        const snap = await query.orderBy('installsCount', 'desc').limit(50).get();
+        const snap = await query
+          .orderBy('installsCount', 'desc')
+          .limit(50)
+          .get();
         res.status(200).json({
           items: snap.docs.map(d => ({id: d.id, ...d.data()})),
         });
@@ -1160,7 +1346,10 @@ export const projectsApi = onRequest(
       await db.runTransaction(async transaction => {
         const existing = await transaction.get(docRef);
         if (existing.exists && existing.data()?.ownerId !== sec.uid) {
-          throw new SecurityHttpError(403, 'Only the Project owner can update this shared project');
+          throw new SecurityHttpError(
+            403,
+            'Only the Project owner can update this shared project',
+          );
         }
         transaction.set(docRef, record, {merge: true});
       });
@@ -1372,7 +1561,9 @@ async function loadCoreFilesForUser(uid: string): Promise<string> {
     const snap = await db.doc(`users/${uid}/core/${name}`).get();
     const content = snap.data()?.content;
     if (typeof content === 'string' && content.trim()) {
-      parts.push(`## ${name.toUpperCase()}.md\n${content.trim().slice(0, 4000)}`);
+      parts.push(
+        `## ${name.toUpperCase()}.md\n${content.trim().slice(0, 4000)}`,
+      );
     }
   }
   return parts.join('\n\n');
@@ -1389,7 +1580,7 @@ async function appendDailyNoteForUser(
   await ref.set(
     {
       date: dateKey,
-      lines: admin.firestore.FieldValue.arrayUnion(line),
+      lines: FieldValue.arrayUnion(line),
       updatedAt: Date.now(),
     },
     {merge: true},
@@ -1483,7 +1674,9 @@ export const agentTurn = onCall(
           createdAt: Date.now(),
           expiresAt: Date.now() + 15 * 60 * 1000,
         };
-        await db.doc(`users/${uid}/pendingActions/${pendingId}`).set(pendingDoc);
+        await db
+          .doc(`users/${uid}/pendingActions/${pendingId}`)
+          .set(pendingDoc);
         return {
           status: 'waiting',
           pendingId,

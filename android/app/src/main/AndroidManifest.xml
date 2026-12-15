@@ -9,6 +9,7 @@
     </queries>
 
     <!-- Permissions -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Voice input (speech-to-text): on-device Whisper + cloud fallback -->

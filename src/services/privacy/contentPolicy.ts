@@ -31,6 +31,17 @@ export function assertContentNetworkAllowed(operation: string): void {
 /** Store-only publication point; also allows isolated policy tests. */
 export function applyContentPolicy(next: ContentPolicyState): void {
   state = {...next};
+  if (state.localOnly || !state.hydrated) {
+    // Resolve the optional bridge only after the policy is set. An empty
+    // identifier cancels all pending reminders on this phone.
+    try {
+      const bridge = require('../../specs/NativeFirebaseBridge')
+        .default as typeof import('../../specs/NativeFirebaseBridge').default;
+      bridge?.cancelAgreementReminder?.('')?.catch(() => {});
+    } catch {
+      // Keep cancelling other requests if the optional bridge is unavailable.
+    }
+  }
   for (const listener of [...listeners]) {
     try {
       listener();

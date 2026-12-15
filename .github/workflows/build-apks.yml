@@ -32,6 +32,12 @@ jobs:
       - name: Install JS dependencies
         run: yarn install --frozen-lockfile
 
+      - name: Install and verify Firebase Functions
+        working-directory: firebase/functions
+        run: |
+          npm ci --ignore-scripts
+          npm test
+
       - name: Typecheck
         run: yarn typecheck
 

@@ -5,9 +5,9 @@ if (!/^127\.0\.0\.1:\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST || ''))
 process.env.GCLOUD_PROJECT = 'demo-taskthread';
 delete process.env.GOOGLE_API_KEY;
 delete process.env.GEMINI_API_KEY;
-const admin = require('firebase-admin');
+const {deleteApp, getApp} = require('firebase-admin/app');
 const {sweepWakes, dream} = require('../lib/index.js');
-const db = admin.firestore();
+const db = require('firebase-admin/firestore').getFirestore();
 const now = Date.now();
 // Use a fixed-offset zone where all three check-ins are due. Etc/GMT
 // reverses the sign, so UTC+2 is written as Etc/GMT-2.
@@ -56,4 +56,4 @@ async function seed(uid, id, enabled, version = 2) {
     console.error(e);
     process.exitCode = 1;
   })
-  .finally(() => admin.app().delete());
+  .finally(() => deleteApp(getApp()));

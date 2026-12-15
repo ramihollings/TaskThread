@@ -62,6 +62,17 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
+    // A killed process cannot run the usual editor cleanup. Only remove
+    // snapshots owned by the previous process, never a picker source.
+    val snapshots = java.io.File(cacheDir, "evidence")
+    if (snapshots.isDirectory) {
+      val started = System.currentTimeMillis()
+      kotlin.concurrent.thread(name = "EvidenceCleanup") {
+        val snapshot = Regex("[0-9a-f-]{36}[.](mp4|image)")
+        snapshots.listFiles()?.filter { snapshot.matches(it.name) && it.lastModified() < started }
+          ?.forEach { it.delete() }
+      }
+    }
     initFirebaseAppCheck()
     // Enable Adreno large buffer support on Qualcomm A7X/A8X GPUs.
     // The OpenCL backend in llama.rn self-gates on GPU family and the

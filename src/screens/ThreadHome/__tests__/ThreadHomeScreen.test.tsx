@@ -125,3 +125,12 @@ describe('preparing a conversation', () => {
     expect(chatSessionStore.resetActiveSession).toHaveBeenCalledTimes(1);
   });
 });
+
+it('offers the sample on a quiet Home and returns without starting a conversation', () => {
+  const page = render(<ThreadHomeScreen />);
+  fireEvent.press(page.getByText('Try a sample review'));
+  expect(page.getByText('Did the designer get it right?')).toBeTruthy();
+  fireEvent.press(page.getByLabelText('Close editor'));
+  expect(page.queryByText('Did the designer get it right?')).toBeNull();
+  expect(page.getByTestId('home-suggestion')).toBeTruthy();
+});

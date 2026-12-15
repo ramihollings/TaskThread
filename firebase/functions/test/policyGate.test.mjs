@@ -30,23 +30,10 @@ const fakeFirestore = {
   },
 };
 
-const fakeAdmin = {
-  apps: [{options: {projectId: 'test-project'}}],
-  initializeApp() {},
-  app() {
-    return {options: {projectId: 'test-project'}};
-  },
-  firestore: Object.assign(() => fakeFirestore, {
-    FieldValue: {
-      arrayUnion: (...args) => args,
-    },
-  }),
-};
-
 const originalLoad = Module._load;
 Module._load = function (request, parent, isMain) {
-  if (request === 'firebase-admin') {
-    return fakeAdmin;
+  if (request === 'firebase-admin/firestore' && parent.filename.endsWith('/lib/index.js')) {
+    return {getFirestore: () => fakeFirestore};
   }
   return originalLoad.call(this, request, parent, isMain);
 };

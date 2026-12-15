@@ -91,10 +91,6 @@ const mockFirestore = {
 };
 
 const mockAdmin = {
-  apps: [{options: {projectId: 'taskthread-test'}}],
-  app: () => ({options: {projectId: 'taskthread-test'}}),
-  initializeApp: () => {},
-  firestore: () => mockFirestore,
   auth: () => ({
     async verifyIdToken(token) {
       const uid = tokenToUid.get(token);
@@ -114,8 +110,10 @@ const mockAdmin = {
 // Intercept firebase-admin before loading compiled functions bundle.
 const originalLoad = Module._load;
 Module._load = function (request, parent, isMain) {
-  if (request === 'firebase-admin') {
-    return mockAdmin;
+  if (parent?.filename.endsWith('/lib/index.js')) {
+    if (request === 'firebase-admin/firestore') return {getFirestore: () => mockFirestore};
+    if (request === 'firebase-admin/auth') return {getAuth: mockAdmin.auth};
+    if (request === 'firebase-admin/app-check') return {getAppCheck: mockAdmin.appCheck};
   }
   return originalLoad.call(this, request, parent, isMain);
 };

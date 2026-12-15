@@ -1,0 +1,175 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: auto;
+  max-width: 40rem;
+  padding: 1.25rem;
+  font:
+    1rem/1.55 system-ui,
+    sans-serif;
+  background: #f5f6f3;
+  color: #122337;
+}
+header,
+footer {
+  padding: 1.2rem 0;
+  color: #525f70;
+}
+header strong {
+  color: #086454;
+}
+main {
+  background: white;
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid #dde3e3;
+  border-radius: 1.25rem;
+}
+h1 {
+  margin: 0;
+  font-size: 1.65rem;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+h2 {
+  font-size: 1.12rem;
+}
+p {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+#message:empty {
+  display: none;
+}
+#state,
+#message {
+  color: #075e53;
+  font-weight: 600;
+}
+#terms {
+  background: #eff6f4;
+  padding: 1rem;
+  border-radius: 0.65rem;
+  line-height: 1.8;
+}
+input,
+textarea,
+button {
+  font: inherit;
+  padding: 0.75rem;
+  border-radius: 0.65rem;
+  width: 100%;
+  border: 1px solid #8ca19f;
+  margin: 0.5rem 0 0;
+}
+input {
+  letter-spacing: 0.22em;
+}
+button {
+  cursor: pointer;
+  background: #066455;
+  color: white;
+  font-weight: 600;
+  border-color: transparent;
+}
+button.light {
+  background: #eef1f4;
+  color: #142537;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+:focus-visible {
+  outline: 3px solid #c97122;
+  outline-offset: 2px;
+}
+details {
+  border-top: 1px solid #dde3e3;
+  padding-top: 0.75rem;
+  margin-top: 1rem;
+}
+summary {
+  cursor: pointer;
+}
+footer {
+  font-size: 0.9rem;
+}
+
+#delivery {
+  margin-top: 1.5rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid #dde3e3;
+}
+#findings {
+  list-style: none;
+  padding: 0;
+}
+#findings li {
+  border-left: 3px solid #138069;
+  padding: 0.2rem 0.85rem;
+  margin: 0.8rem 0;
+  overflow-wrap: anywhere;
+}
+#findings strong {
+  display: block;
+  font-size: 0.84rem;
+  color: #086454;
+}
+#findings .unresolved {
+  border-color: #cc7926;
+}
+#findings .unresolved strong {
+  color: #874516;
+}
+#request,
+#resolution {
+  background: #f4f6fa;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  margin: 1rem 0;
+}
+#request h3,
+#request p {
+  font-size: 1rem;
+  margin: 0;
+}
+#request h3 {
+  margin-bottom: 0.4rem;
+}
+#reply p {
+  font-size: 0.9rem;
+  color: #525f70;
+  margin: 0.4rem 0;
+}
+#answer {
+  display: block;
+  resize: vertical;
+}
+
+#terms,
+#question,
+#resolution,
+#evidence,
+#history p {
+  white-space: pre-wrap;
+}
+#version {
+  margin-bottom: 0.6rem;
+}
+#delivery {
+  margin-top: 0.5rem;
+}
+#delivery > h3 {
+  font-size: 1rem;
+  margin: 1.5rem 0 0;
+}
+#evidence {
+  margin-top: 0.25rem;
+}
+#request {
+  background: #fff5e7;
+}
+#request h3 {
+  color: #874516;
+}

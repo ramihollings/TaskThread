@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="pearl" cx="36%" cy="25%" r="78%">
+      <stop stop-color="#fff"/><stop offset=".5" stop-color="#e5f5ff"/><stop offset=".84" stop-color="#b2c3eb"/><stop offset="1" stop-color="#967caf"/>
+    </radialGradient>
+    <linearGradient id="thread"><stop stop-color="#43eeff"/><stop offset=".48" stop-color="#b6b4ff"/><stop offset="1" stop-color="#ff8e88"/></linearGradient>
+    <symbol id="knot" viewBox="0 0 100 84">
+      <g fill="none" stroke="url(#thread)" stroke-width="3">
+        <ellipse cx="50" cy="42" rx="45" ry="21" transform="rotate(35 50 42)"/>
+        <ellipse cx="50" cy="42" rx="44" ry="23" transform="rotate(-50 50 42)"/>
+        <ellipse cx="50" cy="42" rx="48" ry="17" transform="rotate(-18 50 42)"/>
+      </g>
+      <circle cx="50" cy="42" r="26.5" fill="url(#pearl)"/>
+      <g fill="#12223a"><ellipse cx="41" cy="38" rx="3.6" ry="6"/><ellipse cx="59" cy="38" rx="3.6" ry="6"/></g>
+      <path d="M4.35 56.83a48 17 -18 0 0 91.3 -29.66" fill="none" stroke="url(#thread)" stroke-width="3.3"/>
+      <circle cx="11" cy="24" r="2.5" fill="#84f8ff"/><circle cx="88" cy="59" r="2.25" fill="#ffbeb2"/>
+    </symbol></defs><rect width="100" height="100" rx="24" fill="#101723"/><use href="#knot"/></svg>

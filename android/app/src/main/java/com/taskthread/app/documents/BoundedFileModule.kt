@@ -50,7 +50,9 @@ class BoundedFileModule(private val context: ReactApplicationContext) : NativeBo
         val outputFile = File(destination)
         val canonical = outputFile.canonicalFile
         val roots = listOf(File(context.filesDir, "documents"), File(context.filesDir, "meetings")).map {it.canonicalPath + File.separator}
-        require(outputFile.isAbsolute && roots.any {canonical.path.startsWith(it)} && canonical.parentFile?.isDirectory == true) {"Imported files must stay inside app-owned document or meeting storage."}
+        val evidence = canonical.parentFile == File(context.cacheDir, "evidence").canonicalFile &&
+          canonical.name.matches(Regex("[0-9a-f-]{36}[.](mp4|image)")) && maxBytes <= 6291456.0
+        require(outputFile.isAbsolute && (evidence || roots.any {canonical.path.startsWith(it)}) && canonical.parentFile?.isDirectory == true) {"Imported files must stay inside private app storage."}
         if (operation.cancelled) throw InterruptedException("File import cancelled.")
         val uri = Uri.parse(source)
         val input = if (uri.scheme == "content") {

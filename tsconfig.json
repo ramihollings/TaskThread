@@ -22,5 +22,5 @@
       ]
     }
   },
-  "exclude": ["node_modules", "e2e"]
+  "exclude": ["node_modules", "e2e", "firebase/functions/src", "firebase/functions/lib"]
 }

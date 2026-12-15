@@ -1,4 +1,4 @@
-import type {firestore} from 'firebase-admin';
+import type {Firestore, DocumentReference} from 'firebase-admin/firestore';
 
 export const morning = 'wake_morning_brief';
 export const evening = 'wake_evening_brief';
@@ -49,8 +49,8 @@ type Summary = {status: 'ready' | 'no-notes' | 'not-configured'; text?: string};
 type Summarize = (notes: string[]) => Promise<Summary>;
 
 export async function runWake(
-  db: firestore.Firestore,
-  ref: firestore.DocumentReference,
+  db: Firestore,
+  ref: DocumentReference,
   kind: Wake,
   now: number,
   summarize?: Summarize,

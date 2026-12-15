@@ -1,0 +1,465 @@
+import React, {useState} from 'react';
+import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {
+  SuprButton,
+  SuprInput,
+  useSuprTheme,
+} from '../../components/SuprSurface';
+import {ThreadAvatar} from '../../components/ThreadAvatar';
+import NativeEvidencePlayer from '../../specs/NativeEvidencePlayer';
+import {WorkspaceEditor} from '../ProjectsScreen/TaskEditor';
+
+const takes = {
+  A: {
+    poster: require('../../../firebase/hosting/public/demo/poster-A.jpg'),
+    start: 'The pointer rests on the amber sun.',
+    change: 'The pointer moves to the teal moon.',
+    verdict: 'Needs edits',
+    title: 'The designer kept the wrong symbol.',
+    design: 'Use the teal moon',
+    status: 'Mismatch',
+    action: 'Draft correction',
+    note: 'Please switch the sun to the teal moon. Keep “North Pier” and “Decaf” as shown.',
+  },
+  B: {
+    poster: require('../../../firebase/hosting/public/demo/poster-B.jpg'),
+    start: 'The pointer rests on the teal moon.',
+    change: 'The pointer moves to the amber sun.',
+    verdict: 'Looks right',
+    title: 'All three details match.',
+    design: 'Use the amber sun',
+    status: 'Matched',
+    action: 'Review approval',
+    note: 'I approve this sample proof with the amber sun and the wording “North Pier Decaf”.',
+  },
+  C: {
+    poster: require('../../../firebase/hosting/public/demo/poster-C.jpg'),
+    start: 'The pointer sits between the labels.',
+    change: 'The pointer stays between the sun and the moon.',
+    verdict: 'Ask first',
+    title: 'The client’s choice is unclear.',
+    design: 'Confirm the symbol',
+    status: 'Unclear',
+    action: 'Draft a question',
+    note: 'Should we use the amber sun or the teal moon on the North Pier Decaf label?',
+  },
+} as const;
+type Take = keyof typeof takes;
+const order: Take[] = ['A', 'B', 'C'];
+const choices = [
+  ['Looks right', 'check'],
+  ['Needs edits', 'pencil-outline'],
+  ['Ask first', 'message-processing-outline'],
+];
+const proof = require('../../../firebase/hosting/public/demo/revision.png');
+const s = StyleSheet.create({
+  stack: {gap: 10},
+  line: {flexDirection: 'row', alignItems: 'center', gap: 8},
+  fill: {flex: 1},
+  heading: {fontSize: 23, fontWeight: '700', letterSpacing: -0.6},
+  strong: {fontSize: 16, fontWeight: '600'},
+  small: {fontSize: 13},
+  tabs: {flexDirection: 'row', padding: 3, borderRadius: 16},
+  tab: {
+    flex: 1,
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 13,
+  },
+  frame: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    overflow: 'hidden',
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    backgroundColor: '#2f424b',
+  },
+  enlarged: {aspectRatio: 1},
+  image: {width: '100%', height: '100%', position: 'absolute', top: 0},
+  play: {
+    marginBottom: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 24,
+    backgroundColor: '#0b1422ed',
+  },
+  playText: {color: '#ffffff', fontWeight: '600'},
+  zoom: {
+    position: 'absolute',
+    right: 8,
+    bottom: 8,
+    padding: 8,
+    borderRadius: 22,
+    backgroundColor: '#0b1422ed',
+  },
+  card: {padding: 12, gap: 12, borderWidth: 1, borderRadius: 20},
+  choice: {
+    flex: 1,
+    minHeight: 62,
+    padding: 6,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 13,
+  },
+  label: {fontSize: 13, fontWeight: '600', textAlign: 'center'},
+  touch: {minHeight: 44, justifyContent: 'center'},
+  cue: {minHeight: 52, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8},
+  spot: {
+    position: 'absolute',
+    borderWidth: 2,
+    borderColor: '#75ffdd',
+    backgroundColor: '#55ffbf18',
+    borderRadius: 50,
+  },
+  symbol: {top: '30%', bottom: '26%', left: '38.5%', right: '38.5%'},
+  name: {
+    top: '22%',
+    bottom: '62%',
+    left: '37%',
+    right: '37%',
+    transform: [{rotate: '-7deg'}],
+  },
+  roast: {
+    top: '67%',
+    bottom: '23%',
+    left: '43%',
+    right: '43%',
+    transform: [{rotate: '-5deg'}],
+  },
+});
+
+type Props = {onClose: () => void; onStart: () => void};
+
+// Session-only. No draft storage, account, file permissions or cloud client.
+export function SampleReview({onClose, onStart}: Props) {
+  const [take, setTake] = useState<Take>('A');
+  const [notes, setNotes] = useState<Partial<Record<Take, string>>>({});
+  return (
+    <ReviewTake
+      key={take}
+      take={take}
+      onSelect={setTake}
+      note={notes[take] ?? takes[take].note}
+      onEdit={value => setNotes(prev => ({...prev, [take]: value}))}
+      onClose={onClose}
+      onStart={onStart}
+    />
+  );
+}
+
+function ReviewTake({
+  take,
+  onSelect,
+  note,
+  onEdit,
+  onClose,
+  onStart,
+}: Props & {
+  take: Take;
+  onSelect: (value: Take) => void;
+  note: string;
+  onEdit: (value: string) => void;
+}) {
+  const {colors: c} = useSuprTheme();
+  const ink = {color: c.text},
+    muted = {color: c.textMuted};
+  const accent = c.brand;
+  const [answer, setAnswer] = useState('');
+  const [transcript, setTranscript] = useState(false);
+  const [seen, setSeen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  const [cue, setCue] = useState<number>();
+  const [editing, setEditing] = useState(false);
+  const example = takes[take];
+  const cues = [
+    {
+      time: '0:03',
+      ms: 2700,
+      term: example.design,
+      status: example.status,
+      spot: s.symbol,
+      detail: example.change + ' The proof shows the amber sun.',
+    },
+    {
+      time: '0:06',
+      ms: 5950,
+      term: 'Keep North Pier',
+      status: 'Matched',
+      spot: s.name,
+      detail: 'The name still reads “North Pier” above the sun.',
+    },
+    {
+      time: '0:07',
+      ms: 6970,
+      term: 'Change Coffee to Decaf',
+      status: 'Matched',
+      spot: s.roast,
+      detail: 'The word below the waves now reads “Decaf”.',
+    },
+  ];
+  const play = async (time = 0) => {
+    try {
+      if (!NativeEvidencePlayer) throw new Error();
+      await NativeEvidencePlayer.playSample(take, time);
+      setFailed(false);
+      setSeen(true);
+    } catch {
+      setFailed(true);
+      setAnswer('');
+      setCue(undefined);
+      setTranscript(true);
+    }
+  };
+  const ready = seen && loaded && !failed && !missing;
+  const available = ready && !!answer;
+  const close = () => (editing ? setEditing(false) : onClose());
+  if (editing)
+    return (
+      <WorkspaceEditor
+        title="Sample reply"
+        busy={false}
+        error={null}
+        onClose={close}>
+        <Text style={[s.strong, ink]}>{example.title}</Text>
+        <SuprInput
+          label="Your reply"
+          accessibilityLabel="Your reply"
+          value={note}
+          onChangeText={onEdit}
+          maxLength={800}
+          numberOfLines={5}
+          multiline
+        />
+        <Text style={muted}>
+          Only here while this example is open. Nothing gets sent.
+        </Text>
+        <SuprButton onPress={close}>Back to review</SuprButton>
+        <SuprButton variant="ghost" onPress={() => onEdit(example.note)}>
+          Reset reply
+        </SuprButton>
+      </WorkspaceEditor>
+    );
+  return (
+    <WorkspaceEditor
+      title="Sample review"
+      busy={false}
+      error={null}
+      onClose={close}>
+      <View style={s.stack}>
+        <Text style={[s.small, {color: accent}]}>
+          NORTH PIER / LABEL REVIEW
+        </Text>
+        <Text accessibilityRole="header" style={[s.heading, ink]}>
+          Did the designer get it right?
+        </Text>
+        <Text style={muted}>Follow the pointer. Check the new label.</Text>
+        <View style={[s.tabs, {backgroundColor: c.surfaceRaised}]}>
+          {order.map(id => (
+            <Pressable
+              key={id}
+              accessibilityRole="tab"
+              accessibilityState={{selected: id === take}}
+              style={[s.tab, id === take && {backgroundColor: accent}]}
+              onPress={() => onSelect(id)}>
+              <Text
+                style={[
+                  s.label,
+                  {color: id === take ? c.brandForeground : c.text},
+                ]}>
+                Take {id}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={s.line}>
+          <Text style={[s.fill, s.strong, ink]}>Client feedback</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{expanded: transcript}}
+            style={s.touch}
+            onPress={() => {
+              setTranscript(!transcript);
+              setSeen(true);
+            }}>
+            <Text style={{color: accent}}>
+              {transcript ? 'Hide transcript' : 'Transcript'}
+            </Text>
+          </Pressable>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Play feedback"
+          style={s.frame}
+          onPress={() => play()}>
+          <Image style={s.image} source={example.poster} resizeMode="cover" />
+          <View style={[s.play, s.line]}>
+            <Icon name="play" size={19} color="#80f5da" />
+            <Text style={s.playText}>
+              {failed ? 'Retry feedback' : 'Play feedback'} · 0:10
+            </Text>
+          </View>
+        </Pressable>
+        {transcript && (
+          <View style={s.stack}>
+            <Text style={ink}>
+              0:00 “I was thinking of this one.” {example.start}
+            </Text>
+            <Text style={ink}>
+              0:02 “Actually, use this one instead.” {example.change}
+            </Text>
+            <Text style={ink}>
+              0:06 “Keep North Pier. Change coffee to decaf.”
+            </Text>
+          </View>
+        )}
+        <View style={s.line}>
+          <Text style={[s.strong, s.fill, ink]}>Delivered proof</Text>
+          <Text style={muted}>Revision 01</Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={zoom ? 'Show full proof' : 'Enlarge proof'}
+          accessibilityHint="The proof shows an amber sun with North Pier above and Decaf below."
+          onPress={() => setZoom(!zoom)}
+          style={[s.frame, zoom && s.enlarged]}>
+          <Image
+            testID="sample-label"
+            source={proof}
+            style={s.image}
+            resizeMode="cover"
+            onLoad={() => setLoaded(true)}
+            onError={() => {
+              setMissing(true);
+              setAnswer('');
+            }}
+          />
+          {available && cue !== undefined && !zoom && (
+            <View style={[s.spot, cues[cue].spot]} />
+          )}
+          <View style={s.zoom}>
+            <Icon
+              name={zoom ? 'fullscreen-exit' : 'fullscreen'}
+              size={19}
+              color="white"
+            />
+          </View>
+        </Pressable>
+        {available && cue !== undefined && (
+          <Text accessibilityLiveRegion="polite" style={ink}>
+            {cues[cue].detail}
+          </Text>
+        )}
+      </View>
+      {failed || missing ? (
+        <Text accessibilityRole="alert" style={ink}>
+          {missing
+            ? 'The label couldn’t load. Reopen the example to retry.'
+            : 'The clip couldn’t play. Read the transcript and retry playback to check this take.'}
+        </Text>
+      ) : (
+        <View
+          style={[s.card, {borderColor: c.border, backgroundColor: c.surface}]}>
+          <View style={s.line}>
+            <ThreadAvatar size={46} paused />
+            <View style={s.fill}>
+              <Text accessibilityLiveRegion="polite" style={[s.strong, ink]}>
+                {available ? example.title : 'What’s your call?'}
+              </Text>
+              <Text style={[s.small, muted]}>
+                {available
+                  ? 'You chose “' +
+                    answer +
+                    '”. ' +
+                    (example.verdict === answer
+                      ? 'That fits the evidence.'
+                      : 'Check the pointer again.')
+                  : !seen
+                    ? 'Play the clip or read the transcript first.'
+                    : !loaded
+                      ? 'Loading the label…'
+                      : 'Choose to see the sample check.'}
+              </Text>
+            </View>
+          </View>
+          {available ? (
+            <View style={s.stack}>
+              <Text style={muted}>
+                {example.change} The proof shows the sun.
+              </Text>
+              {cues.map((item, i) => (
+                <Pressable
+                  key={item.time}
+                  style={[s.cue, s.line, {borderColor: c.border}]}
+                  accessibilityRole="button"
+                  accessibilityState={{selected: cue === i}}
+                  onPress={() => {
+                    setZoom(false);
+                    setCue(i);
+                    play(item.ms);
+                  }}>
+                  <Icon name="play-circle-outline" size={20} color={accent} />
+                  <Text style={{color: accent}}>{item.time}</Text>
+                  <Text style={[s.fill, ink]}>{item.term}</Text>
+                  <Text
+                    style={[
+                      s.label,
+                      {
+                        color:
+                          item.status === 'Matched' ? c.textMuted : c.brand,
+                      },
+                    ]}>
+                    {item.status}
+                  </Text>
+                </Pressable>
+              ))}
+              <SuprButton onPress={() => setEditing(true)}>
+                {example.action}
+              </SuprButton>
+              <SuprButton
+                size="sm"
+                variant="ghost"
+                onPress={() => {
+                  setAnswer('');
+                  setCue(undefined);
+                }}>
+                Choose again
+              </SuprButton>
+            </View>
+          ) : (
+            <View style={s.line}>
+              {choices.map(([label, icon]) => (
+                <Pressable
+                  key={label}
+                  accessibilityRole="button"
+                  disabled={!ready}
+                  accessibilityState={{disabled: !ready}}
+                  style={[s.choice, {backgroundColor: c.surfaceRaised}]}
+                  onPress={() => setAnswer(label)}>
+                  <Icon
+                    name={icon}
+                    size={19}
+                    color={ready ? accent : c.textMuted}
+                  />
+                  <Text style={[s.label, ready ? ink : muted]}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </View>
+      )}
+      <Text style={[s.small, muted]}>
+        Scripted example with synthetic audio. No live AI or uploads.
+      </Text>
+      <SuprButton variant="secondary" onPress={onStart}>
+        Start my own recap
+      </SuprButton>
+    </WorkspaceEditor>
+  );
+}

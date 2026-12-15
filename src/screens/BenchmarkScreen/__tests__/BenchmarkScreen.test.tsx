@@ -121,7 +121,9 @@ describe('BenchmarkScreen', () => {
 
   describe('Benchmark Execution', () => {
     it('handles submission of benchmark results', async () => {
-      const {getByTestId} = render(<BenchmarkScreen />);
+      const {getByTestId, findByText} = render(<BenchmarkScreen />);
+      // The card renders before the asynchronous device info is available.
+      await findByText(/cores • [1-9]\d*\.\d GB/);
 
       const submitButton = getByTestId('submit-benchmark-button');
       fireEvent.press(submitButton);
@@ -225,12 +227,8 @@ describe('BenchmarkScreen', () => {
     });
 
     it('should include device info in benchmark submission', async () => {
-      const {getByTestId} = render(<BenchmarkScreen />);
-
-      // Wait for device info to be collected
-      await waitFor(() => {
-        expect(getByTestId('device-info-card')).toBeDefined();
-      });
+      const {getByTestId, findByText} = render(<BenchmarkScreen />);
+      await findByText(/cores • [1-9]\d*\.\d GB/);
 
       // Trigger benchmark submission
       const submitButton = getByTestId('submit-benchmark-button');
@@ -293,13 +291,10 @@ describe('BenchmarkScreen', () => {
         expect(submitBenchmark).toHaveBeenCalled();
       });
 
-      // wait for the dialog to be closed
-      await waitFor(
-        () => {
-          expect(queryByTestId('share-benchmark-dialog')).toBeNull();
-        },
-        {timeout: 5000},
-      );
+      // Avoid serializing the entire animated React tree on every retry.
+      await waitFor(() => {
+        expect(queryByTestId('share-benchmark-dialog') === null).toBe(true);
+      });
 
       // Verify preference was saved
       expect(uiStore.setBenchmarkShareDialogPreference).toHaveBeenCalledWith(
@@ -351,11 +346,9 @@ describe('BenchmarkScreen', () => {
         benchmarkStore.results = [mockResult, mockSubmittedResult];
       });
 
-      // wait for the dialog to be closed
-      await waitFor(
-        () => expect(queryByTestId('share-benchmark-dialog')).toBeNull(),
-        {timeout: 4000},
-      );
+      await waitFor(() => {
+        expect(queryByTestId('share-benchmark-dialog') === null).toBe(true);
+      });
 
       // Since the store is mock we need to manually set the state
       uiStore.benchmarkShareDialog.shouldShow = true;

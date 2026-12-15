@@ -41,6 +41,7 @@ import {
   formatTaskDeadline,
   parseReminder,
 } from '../../services/workspace/parseReminder';
+import {AgreementEntry} from '../WorkspaceHome/Agreements';
 import {DeviceDraftButton} from './DeviceDraftButton';
 import {RecentChats} from './RecentChats';
 import {ModelOrigin} from '../../utils/types';
@@ -134,6 +135,9 @@ const HomeComposer = observer(
             Save to Notebook
           </SuprButton>
         ) : null}
+        {draft.trim() && draft.length <= 2000 && !reminder?.title ? (
+          <AgreementEntry initial={draft.trim()} />
+        ) : null}
         {reminder?.title ? (
           <WorkspaceLink
             testID="review-reminder"
@@ -193,6 +197,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
   const supr = useSuprTheme();
   const navigation = useNavigation<any>();
   const {config, updateConfig} = useThreadAvatarConfig();
+  const [showSample, setShowSample] = useState(false);
   const [customizing, setCustomizing] = useState(false);
   const [dotsSheetVisible, setDotsSheetVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -288,7 +293,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
         workspaceStore.tasks ?? [],
         uiStore.localBriefings,
       );
-  const suggestion = [
+  const priorities = [
     pendingApprovals
       ? {
           key: 'approval-' + approvals[0].id,
@@ -321,7 +326,18 @@ export const ThreadHomeScreen: React.FC = observer(() => {
         }
       : null,
     timing === 'Upcoming' ? taskSuggestion : null,
-  ].find(item => item && !dismissed.includes(item.key));
+  ];
+  const suggestion = priorities.some(Boolean)
+    ? priorities.find(item => item && !dismissed.includes(item.key))
+    : dismissed.includes('sample-review')
+      ? null
+      : {
+          key: 'sample-review',
+          title: 'Try a sample review',
+          description: 'Check a 10-second clip. No sign-in or AI setup needed.',
+          icon: 'play-circle-outline',
+          onPress: () => setShowSample(true),
+        };
 
   return (
     <ThreadPage
@@ -380,8 +396,7 @@ export const ThreadHomeScreen: React.FC = observer(() => {
             {modelStore.isContextLoading
               ? 'Getting ready'
               : modelStore.activeModel?.origin === ModelOrigin.REMOTE
-                ? 'Cloud · ' +
-                  (modelStore.activeModel.serverName || 'Connected provider')
+                ? 'Cloud assistant'
                 : 'On device'}
           </Text>
         ) : !modelStore.availableModels?.length ? (
@@ -397,6 +412,9 @@ export const ThreadHomeScreen: React.FC = observer(() => {
         totalDots={totalDots}
         onDots={() => setDotsSheetVisible(true)}
       />
+      {showSample && (
+        <AgreementEntry sampleClose={() => setShowSample(false)} />
+      )}
       {suggestion ? (
         <View style={styles.row}>
           <View style={styles.spacer}>

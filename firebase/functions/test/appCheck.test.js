@@ -3,7 +3,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
-const admin = require('firebase-admin');
+const {getAppCheck} = require('firebase-admin/app-check');
+const {getAuth} = require('firebase-admin/auth');
+const {getFirestore} = require('firebase-admin/firestore');
 
 // Ensure env is clean before loading compiled functions
 delete process.env.ENFORCE_APP_CHECK;
@@ -16,9 +18,9 @@ const VALID_APP_CHECK_TOKEN = 'valid-app-check-token';
 const VALID_AUTH_TOKEN = 'valid-auth-token';
 
 function installAdminMocks() {
-  const appCheckSvc = admin.appCheck();
-  const authSvc = admin.auth();
-  const fakeDb = admin.firestore();
+  const appCheckSvc = getAppCheck();
+  const authSvc = getAuth();
+  const fakeDb = getFirestore();
 
   const originalVerifyAppCheck = appCheckSvc.verifyToken.bind(appCheckSvc);
   const originalVerifyIdToken = authSvc.verifyIdToken.bind(authSvc);
@@ -145,6 +147,7 @@ function invokeHttp(handler, {method = 'GET', path = '/', headers = {}, body}) {
           req.body = {};
         }
         req.header = name => req.headers[name.toLowerCase()];
+        req.is = type => req.header('content-type') === type;
         const urlObj = new URL(req.url, 'http://127.0.0.1');
         req.path = urlObj.pathname;
         req.query = Object.fromEntries(urlObj.searchParams.entries());
@@ -326,6 +329,14 @@ test('write, safety, and live AI endpoints reject missing App Check with 401 whe
         path: '/v1/hub',
         headers: {authorization: `Bearer ${VALID_AUTH_TOKEN}`},
         body: {title: 'Test', kind: 'skill'},
+      },
+      {
+        name: 'POST /v1/agreements',
+        handler: fns.agreementsApi,
+        method: 'POST',
+        path: '/v1/agreements',
+        headers: {authorization: `Bearer ${VALID_AUTH_TOKEN}`},
+        body: {action: 'list', ownerUid: 'owner-1'},
       },
       {
         name: 'POST /v1/projects',
@@ -525,6 +536,35 @@ test('callable functions agentTurn and resolveAction enforce App Check by defaul
     });
     assert.equal(resolveRes.statusCode, 401);
     assert.equal(resolveRes.body?.error?.status, 'UNAUTHENTICATED');
+  } finally {
+    restore();
+  }
+});
+
+test('agreements require a current signed-in account matching the requested owner', async () => {
+  const restore = installAdminMocks();
+  try {
+    let checkedRevocation;
+    getAuth().verifyIdToken = async (token, checkRevoked) => {
+      checkedRevocation = checkRevoked;
+      return {uid: 'owner-1', firebase: {sign_in_provider: token}};
+    };
+    for (const [provider, ownerUid, status] of [
+      ['anonymous', 'owner-1', 401],
+      ['password', 'other', 403],
+    ]) {
+      const res = await invokeHttp(fns.agreementsApi, {
+        method: 'POST',
+        path: '/v1/agreements',
+        headers: {
+          authorization: 'Bearer ' + provider,
+          'x-firebase-appcheck': VALID_APP_CHECK_TOKEN,
+        },
+        body: {action: 'list', ownerUid},
+      });
+      assert.equal(res.statusCode, status);
+      assert.equal(checkedRevocation, true);
+    }
   } finally {
     restore();
   }

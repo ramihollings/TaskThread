@@ -1,3 +1,4 @@
+import {AgreementEntry} from './Agreements';
 import {Notebook} from './Notebook';
 import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {ThreadTabs} from '../../components/ThreadTabs';
@@ -76,6 +77,7 @@ export const WorkspaceHomeScreen: React.FC<Props> = observer(({route}) => {
             icon={all.icon}
             onPress={() => navigation.navigate(all.route, {all: true})}
           />
+          <AgreementEntry />
           {recent.length ? (
             <ThreadSection title="Recent projects">
               {recent.map(project => {

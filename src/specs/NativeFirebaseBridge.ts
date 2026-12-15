@@ -25,6 +25,14 @@ export interface Spec extends TurboModule {
   sendPasswordReset(email: string): Promise<boolean>;
   getIdToken(forceRefresh: boolean): Promise<string | null>;
   getAppCheckToken(forceRefresh: boolean): Promise<string | null>;
+  pickAgreementTime(at: number): Promise<number>;
+  scheduleAgreementReminder(
+    uid: string,
+    id: string,
+    rule: string,
+    at: number,
+  ): Promise<boolean>;
+  cancelAgreementReminder(rule: string): Promise<boolean>;
   signOut(): Promise<boolean>;
   firestoreSetDoc(
     collectionPath: string,

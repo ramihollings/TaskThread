@@ -1,5 +1,17 @@
 # Test the Task Thread Android app
 
+## First device check for 0.42.0
+
+This build targets ARM64 Android phones and uses a development signing key. Use sample data. If Android reports a signature conflict, keep your existing app and use a separate test device. Uninstalling can erase private drafts.
+
+1. **Try it offline.** In airplane mode open **Projects → Agreements → Try a sample review**. Play Take A and choose **Needs edits**. Tap **0:03** to check the pointer. Take B matches. Take C needs a question. Tapping an answer never sends a message. On Android 7 the player may seek back to the beginning.
+2. **Check your own work.** Tap **Start my own recap**. Enter two terms on separate lines. Tap **Check privately**, enter a note and choose a finding for each line. Save, reopen the device draft and confirm that both decisions survived. Drafts belong to the current profile.
+3. **Check your account.** Go online. If you choose to use cloud features, turn off **Stay on this device** in Settings. Open **Projects → Library → Account** and sign in. Under **Connection details**, tap **Test shared reviews**. This checks your sign-in and Firebase App Check without sending an agreement or turning on sync.
+4. **Try sharing.** If verification succeeds, create a recap under the signed-in profile and preview it. Use a second browser for the review link and provide its temporary code separately. Suggest a change. Confirm the same wording on the phone, then check a delivery. Verify the result in the guest browser and revoke access.
+5. **Test sync separately.** On two test devices signed in to the same account, open **Projects → Library → Account → Workspace sync**. Read the data disclosure before enabling sync. Add a test task on one device and choose **Sync now** on both. Edit the task on the second device and sync in reverse. Original files and private agreement checks stay local.
+
+If device verification fails, check the connection and Google Play services. An APK installed outside Google Play may not meet Play Integrity requirements. Private checks and the [browser demo](https://task-thread-e8aad.web.app/demo/) still work. Keep Firebase protections enabled. The optional AI pilot requires separate authorization. Never paste a provider key into a review.
+
 ## Install a test build
 
 Open [Build Android test APK](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml). Choose a successful run for the branch you are testing and download its artifact. The workflow packages a single `com.taskthread.app` APK with embedded Hermes bytecode, verifies its signature and generates a SHA-256 checksum. It uses the repository test key. Leave the release tag blank to preserve an artifact without publishing a release.

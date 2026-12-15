@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <title>Review an agreement · Task Thread</title>
+    <link rel="stylesheet" href="/review.css" />
+    <script src="/review.js" defer></script>
+  </head>
+  <body>
+    <header><strong>Task Thread</strong> · Private review</header>
+    <main>
+      <h1 id="heading">Review an agreement</h1>
+      <p id="message" role="status" aria-live="polite"></p>
+      <p id="sync" role="status" aria-live="polite" hidden></p>
+      <form id="unlock" hidden>
+        <p>
+          Ask the person who invited you for the separate code. It expires in 15
+          minutes and works once.
+        </p>
+        <label for="code">8-digit code</label>
+        <input
+          id="code"
+          inputmode="numeric"
+          pattern="[0-9]{8}"
+          maxlength="8"
+          required
+          autocomplete="one-time-code" />
+        <button>Open review</button>
+      </form>
+      <section id="review" hidden>
+        <p id="state"></p>
+        <h2 id="version"></h2>
+        <p id="terms"></p>
+        <div id="actions">
+          <button id="confirm">Confirm this version</button>
+          <button id="edit" class="light">Suggest changes</button>
+          <button id="decline" class="light">Decline</button>
+        </div>
+        <form id="proposal" hidden>
+          <label for="changes">Updated terms, one per line</label>
+          <textarea id="changes" rows="6" maxlength="2000" required></textarea>
+          <p>
+            Your proposal confirms your wording. The owner must also confirm it.
+          </p>
+          <button>Confirm and propose</button>
+          <button type="button" class="light" id="cancel">Cancel</button>
+        </form>
+        <section id="delivery" hidden aria-labelledby="check-title">
+          <h2 id="check-title"></h2>
+          <div id="request" hidden>
+            <h3>Correction requested</h3>
+            <p id="question"></p>
+          </div>
+          <form id="reply" hidden>
+            <label for="answer">Reply to the owner</label>
+            <textarea
+              id="answer"
+              rows="3"
+              required
+              maxlength="800"
+              placeholder="What changed or needs clarification?"></textarea>
+            <p>Your reply stays in this review. Only the owner can close it.</p>
+            <button>Post reply</button>
+          </form>
+          <p id="resolution" hidden></p>
+          <h3>What the owner checked</h3>
+          <p id="evidence"></p>
+          <ul id="findings"></ul>
+        </section>
+        <h2 id="history-title" hidden>History</h2>
+        <div id="history"></div>
+      </section>
+      <button class="light" id="refresh" hidden>Refresh</button>
+      <button class="light" id="exit" hidden>Leave review</button>
+      <noscript>Enable JavaScript to review this invitation.</noscript>
+    </main>
+    <footer>
+      No recording or app installation required. Confirming terms records your
+      response and does not approve delivery. Leave the review to clear access
+      from this tab.
+    </footer>
+  </body>
+</html>
