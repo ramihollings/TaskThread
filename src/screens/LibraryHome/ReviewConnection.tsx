@@ -62,6 +62,19 @@ export function ReviewConnection({
       }
     }
   };
+  if (!status.initialized)
+    return (
+      <>
+        <Text style={{color: colors.textMuted}}>
+          {status.projectId
+            ? 'Firebase sign-in is unavailable. Check the connection and retry.'
+            : 'Firebase is not configured on this build. Private checks are available.'}
+        </Text>
+        <SuprButton size="sm" variant="ghost" onPress={onRefresh}>
+          Check configuration
+        </SuprButton>
+      </>
+    );
   return (
     <>
       <SuprButton
@@ -77,14 +90,10 @@ export function ReviewConnection({
       {expanded && (
         <>
           <Text style={{color: colors.textMuted}}>
-            {status.initialized
-              ? 'Firebase · ' +
-                status.projectId +
-                ' · ' +
-                (status.appCheckMode === 'play_integrity'
-                  ? 'Play Integrity'
-                  : status.appCheckMode)
-              : 'Firebase sign-in is unavailable on this build. You can still check a delivery privately.'}
+            Firebase · {status.projectId} ·{' '}
+            {status.appCheckMode === 'play_integrity'
+              ? 'Play Integrity'
+              : status.appCheckMode}
           </Text>
           <SuprButton
             size="sm"
@@ -93,7 +102,7 @@ export function ReviewConnection({
             disabled={busy}>
             Refresh account settings
           </SuprButton>
-          {uid && status.initialized && (
+          {uid && (
             <>
               <Text selectable style={{color: colors.textMuted}}>
                 Firebase UID · {uid}

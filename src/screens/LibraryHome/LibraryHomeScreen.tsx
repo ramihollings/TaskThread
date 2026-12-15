@@ -549,7 +549,9 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                 </Text>
                 <Text style={{color: supr.colors.textMuted}}>
                   {threadHubStore.user.provider === 'anonymous'
-                    ? 'Sign in to review agreements together or sync across devices.'
+                    ? threadHubStore.bridgeStatus.initialized
+                      ? 'Sign in to review agreements together or sync across devices.'
+                      : 'Working on this device'
                     : threadHubStore.user.email ||
                       threadHubStore.user.phoneNumber ||
                       'Signed in'}
