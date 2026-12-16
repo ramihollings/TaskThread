@@ -1,6 +1,6 @@
 # Test the Task Thread Android app
 
-## First device check for 0.42.0
+## First device check for 0.47.0
 
 This build targets ARM64 Android phones and uses a development signing key. Use sample data. If Android reports a signature conflict, keep your existing app and use a separate test device. Uninstalling can erase private drafts.
 
