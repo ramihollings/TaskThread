@@ -1,3 +1,4 @@
+/* eslint-env browser */
 'use strict';
 
 // Synthetic examples only. Nothing here invokes an account, model, or review API.
