@@ -1147,8 +1147,7 @@ class ModelStore {
           source: 'bundled',
           version: rules.rulesVersion,
           feedUrl: '',
-          message:
-            'Included with this app. Public catalog updates are not configured; Hugging Face discovery remains available.',
+          message: 'Using the included list while checking your preferences.',
         };
       });
       return this.resolvePresetModels(rules, signals);

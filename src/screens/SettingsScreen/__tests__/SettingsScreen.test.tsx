@@ -19,6 +19,7 @@ import * as deviceCapabilities from '../../../utils/deviceCapabilities';
 
 const render = (ui: React.ReactElement, options: any = {}) => {
   const result = baseRender(ui, {withBottomSheetProvider: true, ...options});
+  fireEvent.press(result.getByText('More settings'));
   // Behavioral tuning tests enter the redesigned folded groups first.
   [
     'Model startup',
@@ -66,6 +67,8 @@ describe('SettingsScreen', () => {
     expect(screen.queryByTestId('settings-group-app')).toBeNull();
     fireEvent.changeText(screen.getByTestId('settings-search'), '');
     expect(screen.queryByTestId('context-size-input')).toBeNull();
+    expect(screen.queryByTestId('settings-group-model-startup')).toBeNull();
+    fireEvent.press(screen.getByText('More settings'));
     fireEvent.press(screen.getByTestId('settings-group-model-startup'));
     expect(screen.getByTestId('context-size-input')).toBeTruthy();
   });

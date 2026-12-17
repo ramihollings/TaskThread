@@ -101,6 +101,7 @@ export const SettingsScreen: React.FC = observer(() => {
   const isFocused = useIsFocused();
   const navigation = useNavigation<NavigationProp<any>>();
   const [query, setQuery] = useState('');
+  const [more, setMore] = useState(false);
   const [showAvatarStudio, setShowAvatarStudio] = useState(false);
   const avatar = useThreadAvatarConfig();
   const [contextSize, setContextSize] = useState(
@@ -384,17 +385,23 @@ export const SettingsScreen: React.FC = observer(() => {
             placeholder="Search settings, models, connections…"
             accessibilityLabel="Search settings"
           />
-          {!query.trim() ? (
+          {!query.trim() ||
+          [
+            'assistant settings',
+            'avatar',
+            'models',
+            'on device',
+            'hugging face',
+            'huggingface',
+            'gguf',
+            'downloads',
+          ].some(keyword => keyword.includes(query.trim().toLowerCase())) ? (
             <ThreadSection>
               <View style={styles.personalSummary}>
                 <ThreadAvatar live size={48} paused />
                 <View style={styles.personalCopy}>
                   <Text accessibilityRole="header" variant="titleLarge">
                     Your assistant
-                  </Text>
-                  <Text style={styles.textDescription}>
-                    {patternStore.isPro ? 'Task Thread Pro' : 'Task Thread'} ·
-                    preferences saved on this device
                   </Text>
                 </View>
                 <Button
@@ -454,61 +461,102 @@ export const SettingsScreen: React.FC = observer(() => {
             <ConnectedAccountsSection embedded />
           </SettingsGroup>
 
-          {/* Composio: connect other apps (BYOK) */}
+          {/* UI Settings */}
           <SettingsGroup
             onToggle={handleOutsidePress}
             query={query}
-            title="Connected apps"
-            keywords="connections composio tools apps oauth key">
-            <ComposioSection embedded />
-          </SettingsGroup>
-
-          {/* MCP servers (one-time add-on, not Pro-gated) */}
-          <SettingsGroup
-            onToggle={handleOutsidePress}
-            query={query}
-            title="MCP servers"
-            keywords="connections mcp tools addon">
-            <McpSection embedded />
-          </SettingsGroup>
-
-          {/* Task Thread Pro subscription */}
-          <SettingsGroup
-            onToggle={handleOutsidePress}
-            query={query}
-            title={l10n.settings.proTitle}
-            keywords="subscription pro billing"
-            testID="pro-card">
+            title={l10n.settings.appSettings}
+            keywords="app appearance dark language voice speech tts navigate">
             <View style={styles.settingItemContainer}>
+              {/* Language Selection */}
               <View style={styles.switchContainer}>
                 <View style={styles.textContainer}>
-                  <Text variant="titleMedium" style={styles.textLabel}>
-                    {patternStore.isPro
-                      ? l10n.settings.proActive
-                      : l10n.settings.proInactive}
-                  </Text>
-                  <Text variant="labelSmall" style={styles.textDescription}>
-                    {l10n.settings.proDescription}
-                  </Text>
+                  <View style={styles.labelWithIconContainer}>
+                    <GlobeIcon
+                      width={20}
+                      height={20}
+                      style={styles.settingIcon}
+                      stroke={theme.colors.onSurface}
+                    />
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      {l10n.settings.language}
+                    </Text>
+                  </View>
                 </View>
-                <Button
-                  testID="pro-manage-button"
-                  mode={patternStore.isPro ? 'outlined' : 'contained'}
-                  onPress={() => {
-                    if (patternStore.isPro) {
-                      openSubscriptionManagement().catch(error =>
-                        Alert.alert(l10n.settings.proManage, String(error)),
-                      );
-                    } else {
-                      setShowPaywall(true);
-                    }
-                  }}
-                  style={styles.menuButton}>
-                  {patternStore.isPro
-                    ? l10n.settings.proManage
-                    : l10n.settings.proGoPro}
-                </Button>
+                <LanguageSelector />
               </View>
+              <Divider />
+
+              {/* Dark Mode */}
+              <LabeledSwitchRow
+                testID="dark-mode-switch"
+                label={l10n.settings.darkMode}
+                leading={
+                  <MoonIcon
+                    width={20}
+                    height={20}
+                    style={styles.settingIcon}
+                    stroke={theme.colors.onSurface}
+                  />
+                }
+                value={uiStore.colorScheme === 'dark'}
+                onValueChange={value =>
+                  uiStore.setColorScheme(value ? 'dark' : 'light')
+                }
+                style={styles.switchContainer}
+                labelStyle={styles.textLabel}
+              />
+              <Divider />
+
+              {/* Text-to-speech availability toggle */}
+              <LabeledSwitchRow
+                testID="tts-availability-switch"
+                label={l10n.settings.ttsAvailability}
+                description={l10n.settings.ttsAvailabilityDescription}
+                extraDescription={
+                  !ttsStore.deviceMeetsMemory
+                    ? l10n.settings.ttsAvailabilityLowMemoryWarning
+                    : undefined
+                }
+                leading={
+                  <VolumeOnIcon
+                    width={20}
+                    height={20}
+                    style={styles.settingIcon}
+                    stroke={theme.colors.onSurface}
+                  />
+                }
+                value={ttsStore.userTTSOverride ?? ttsStore.deviceMeetsMemory}
+                onValueChange={value => ttsStore.setUserTTSOverride(value)}
+                style={styles.switchContainer}
+                labelStyle={styles.textLabel}
+                descriptionStyle={styles.textDescription}
+              />
+
+              {/* Display Memory Usage (iOS only) */}
+              {Platform.OS === 'ios' && (
+                <>
+                  <Divider />
+                  <LabeledSwitchRow
+                    testID="display-memory-usage-switch"
+                    label={l10n.settings.displayMemoryUsage}
+                    description={l10n.settings.displayMemoryUsageDescription}
+                    leading={
+                      <CpuChipIcon
+                        width={20}
+                        height={20}
+                        style={styles.settingIcon}
+                        stroke={theme.colors.onSurface}
+                      />
+                    }
+                    value={uiStore.displayMemUsage}
+                    onValueChange={value => uiStore.setDisplayMemUsage(value)}
+                    style={styles.switchContainer}
+                    labelStyle={styles.textLabel}
+                    descriptionStyle={styles.textDescription}
+                  />
+                </>
+              )}
             </View>
           </SettingsGroup>
 
@@ -592,8 +640,78 @@ export const SettingsScreen: React.FC = observer(() => {
             </ThreadSection>
           ) : null}
 
+          {!query.trim() && (
+            <Button
+              accessibilityState={{expanded: more}}
+              icon={more ? 'chevron-up' : 'chevron-down'}
+              onPress={() => setMore(!more)}>
+              More settings
+            </Button>
+          )}
+          {/* Composio: connect other apps (BYOK) */}
+          <SettingsGroup
+            hidden={!more}
+            onToggle={handleOutsidePress}
+            query={query}
+            title="Connected apps"
+            keywords="connections composio tools apps oauth key">
+            <ComposioSection embedded />
+          </SettingsGroup>
+
+          {/* MCP servers (one-time add-on, not Pro-gated) */}
+          <SettingsGroup
+            hidden={!more}
+            onToggle={handleOutsidePress}
+            query={query}
+            title="MCP servers"
+            keywords="connections mcp tools addon">
+            <McpSection embedded />
+          </SettingsGroup>
+
+          {/* Task Thread Pro subscription */}
+          <SettingsGroup
+            hidden={!more}
+            onToggle={handleOutsidePress}
+            query={query}
+            title={l10n.settings.proTitle}
+            keywords="subscription pro billing"
+            testID="pro-card">
+            <View style={styles.settingItemContainer}>
+              <View style={styles.switchContainer}>
+                <View style={styles.textContainer}>
+                  <Text variant="titleMedium" style={styles.textLabel}>
+                    {patternStore.isPro
+                      ? l10n.settings.proActive
+                      : l10n.settings.proInactive}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    {l10n.settings.proDescription}
+                  </Text>
+                </View>
+                <Button
+                  testID="pro-manage-button"
+                  mode={patternStore.isPro ? 'outlined' : 'contained'}
+                  onPress={() => {
+                    if (patternStore.isPro) {
+                      openSubscriptionManagement().catch(error =>
+                        Alert.alert(l10n.settings.proManage, String(error)),
+                      );
+                    } else {
+                      setShowPaywall(true);
+                    }
+                  }}
+                  style={styles.menuButton}>
+                  {patternStore.isPro
+                    ? l10n.settings.proManage
+                    : l10n.settings.proGoPro}
+                </Button>
+              </View>
+            </View>
+          </SettingsGroup>
+
           {/* Model Initialization Settings */}
           <SettingsGroup
+            hidden={!more}
             onToggle={handleOutsidePress}
             query={query}
             title={l10n.settings.modelInitializationSettings}
@@ -1134,6 +1252,7 @@ export const SettingsScreen: React.FC = observer(() => {
 
           {/* Memory Settings */}
           <SettingsGroup
+            hidden={!more}
             onToggle={handleOutsidePress}
             query={query}
             title={l10n.settings.memorySettings}
@@ -1199,6 +1318,7 @@ export const SettingsScreen: React.FC = observer(() => {
 
           {/* Model Loading Settings */}
           <SettingsGroup
+            hidden={!more}
             onToggle={handleOutsidePress}
             query={query}
             title={l10n.settings.modelLoadingSettings}
@@ -1231,107 +1351,9 @@ export const SettingsScreen: React.FC = observer(() => {
             </View>
           </SettingsGroup>
 
-          {/* UI Settings */}
-          <SettingsGroup
-            onToggle={handleOutsidePress}
-            query={query}
-            title={l10n.settings.appSettings}
-            keywords="app appearance dark language voice speech tts navigate">
-            <View style={styles.settingItemContainer}>
-              {/* Language Selection */}
-              <View style={styles.switchContainer}>
-                <View style={styles.textContainer}>
-                  <View style={styles.labelWithIconContainer}>
-                    <GlobeIcon
-                      width={20}
-                      height={20}
-                      style={styles.settingIcon}
-                      stroke={theme.colors.onSurface}
-                    />
-                    <Text variant="titleMedium" style={styles.textLabel}>
-                      {l10n.settings.language}
-                    </Text>
-                  </View>
-                </View>
-                <LanguageSelector />
-              </View>
-              <Divider />
-
-              {/* Dark Mode */}
-              <LabeledSwitchRow
-                testID="dark-mode-switch"
-                label={l10n.settings.darkMode}
-                leading={
-                  <MoonIcon
-                    width={20}
-                    height={20}
-                    style={styles.settingIcon}
-                    stroke={theme.colors.onSurface}
-                  />
-                }
-                value={uiStore.colorScheme === 'dark'}
-                onValueChange={value =>
-                  uiStore.setColorScheme(value ? 'dark' : 'light')
-                }
-                style={styles.switchContainer}
-                labelStyle={styles.textLabel}
-              />
-              <Divider />
-
-              {/* Text-to-speech availability toggle */}
-              <LabeledSwitchRow
-                testID="tts-availability-switch"
-                label={l10n.settings.ttsAvailability}
-                description={l10n.settings.ttsAvailabilityDescription}
-                extraDescription={
-                  !ttsStore.deviceMeetsMemory
-                    ? l10n.settings.ttsAvailabilityLowMemoryWarning
-                    : undefined
-                }
-                leading={
-                  <VolumeOnIcon
-                    width={20}
-                    height={20}
-                    style={styles.settingIcon}
-                    stroke={theme.colors.onSurface}
-                  />
-                }
-                value={ttsStore.userTTSOverride ?? ttsStore.deviceMeetsMemory}
-                onValueChange={value => ttsStore.setUserTTSOverride(value)}
-                style={styles.switchContainer}
-                labelStyle={styles.textLabel}
-                descriptionStyle={styles.textDescription}
-              />
-
-              {/* Display Memory Usage (iOS only) */}
-              {Platform.OS === 'ios' && (
-                <>
-                  <Divider />
-                  <LabeledSwitchRow
-                    testID="display-memory-usage-switch"
-                    label={l10n.settings.displayMemoryUsage}
-                    description={l10n.settings.displayMemoryUsageDescription}
-                    leading={
-                      <CpuChipIcon
-                        width={20}
-                        height={20}
-                        style={styles.settingIcon}
-                        stroke={theme.colors.onSurface}
-                      />
-                    }
-                    value={uiStore.displayMemUsage}
-                    onValueChange={value => uiStore.setDisplayMemUsage(value)}
-                    style={styles.switchContainer}
-                    labelStyle={styles.textLabel}
-                    descriptionStyle={styles.textDescription}
-                  />
-                </>
-              )}
-            </View>
-          </SettingsGroup>
-
           {/* Internet Search */}
           <SettingsGroup
+            hidden={!more}
             onToggle={handleOutsidePress}
             query={query}
             title={l10n.settings.internetSearch.title}
@@ -1497,6 +1519,7 @@ export const SettingsScreen: React.FC = observer(() => {
 
           {/* API Settings */}
           <SettingsGroup
+            hidden={!more}
             onToggle={handleOutsidePress}
             query={query}
             title={l10n.settings.apiSettingsTitle}
@@ -1543,6 +1566,7 @@ export const SettingsScreen: React.FC = observer(() => {
           {/* Cache & Storage Settings - iOS only (for Shortcuts) */}
           {Platform.OS === 'ios' && (
             <SettingsGroup
+              hidden={!more}
               onToggle={handleOutsidePress}
               query={query}
               title={l10n.settings.cacheStorageTitle}
@@ -1638,6 +1662,7 @@ export const SettingsScreen: React.FC = observer(() => {
 
           {/* Export Options */}
           <SettingsGroup
+            hidden={!more}
             onToggle={handleOutsidePress}
             query={query}
             title={l10n.settings.exportOptions}

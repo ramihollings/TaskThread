@@ -3,8 +3,7 @@ import {refreshCatalog} from './catalog';
 import type {CatalogStatus} from './catalog';
 import type {DeviceRules} from './types';
 
-// A missing feed is deliberate: this private repository cannot serve a public
-// update URL to installed apps. Bundled recommendations work without a network.
+// Catalog updates are opt-in. The bundled list works offline.
 export async function fetchRules(
   platform: 'ios' | 'android' = Platform.OS as 'ios' | 'android',
   options: {force?: boolean; onStatus?: (status: CatalogStatus) => void} = {},

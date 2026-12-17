@@ -7,7 +7,11 @@ import React, {useEffect, useState} from 'react';
 import {Text} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {observer} from 'mobx-react';
-import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
+import {
+  MoreOptions,
+  ThreadPage,
+  ThreadSection,
+} from '../../components/ThreadScaffold';
 import {SuprButton, useSuprTheme} from '../../components/SuprSurface';
 import {WorkspaceLink} from '../../navigation/WorkspaceLink';
 import {getWorkspaceDestinations} from '../../navigation/destinations';
@@ -63,6 +67,7 @@ export const WorkspaceHomeScreen: React.FC<Props> = observer(({route}) => {
         <ProjectLibrary media={tab === 2} />
       ) : (
         <>
+          <AgreementEntry />
           <WorkspaceLink
             testID={'workspace-link-' + all.route}
             title="All projects and tasks"
@@ -77,7 +82,6 @@ export const WorkspaceHomeScreen: React.FC<Props> = observer(({route}) => {
             icon={all.icon}
             onPress={() => navigation.navigate(all.route, {all: true})}
           />
-          <AgreementEntry />
           {recent.length ? (
             <ThreadSection title="Recent projects">
               {recent.map(project => {
@@ -104,7 +108,7 @@ export const WorkspaceHomeScreen: React.FC<Props> = observer(({route}) => {
               })}
             </ThreadSection>
           ) : null}
-          <ThreadSection title="Ways Task Thread can help">
+          <MoreOptions title="Project tools">
             {tools.map(item => (
               <WorkspaceLink
                 key={item.route}
@@ -113,7 +117,7 @@ export const WorkspaceHomeScreen: React.FC<Props> = observer(({route}) => {
                 onPress={() => navigation.navigate(item.route)}
               />
             ))}
-          </ThreadSection>
+          </MoreOptions>
         </>
       )}
     </ThreadPage>

@@ -45,7 +45,8 @@ import {ErrorState} from '../../utils/errors';
 
 export const ModelsScreen: React.FC = observer(() => {
   const l10n = useContext(L10nContext);
-  const [showSources, setShowSources] = useState(false);
+  const [section, setSection] = useState<'picks' | 'manage'>();
+  const showSources = section === 'manage';
   const [showGrok, setShowGrok] = useState(false);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [hfSearchVisible, setHFSearchVisible] = useState(false);
@@ -120,8 +121,13 @@ export const ModelsScreen: React.FC = observer(() => {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await modelStore.refreshDownloadStatuses();
-    setRefreshing(false);
+    try {
+      await modelStore.refreshDownloadStatuses();
+      if (modelStore.catalogStatus?.feedUrl)
+        await modelStore.refreshModelCatalog(true);
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const handleOpenSettings = (model: Model) => {
@@ -459,7 +465,8 @@ export const ModelsScreen: React.FC = observer(() => {
                         ? 'Keep your conversations on this phone or use a connected provider.'
                         : modelStore.activeModel?.origin === ModelOrigin.REMOTE
                           ? `Connected through ${modelStore.activeModel.serverName || 'your provider'}`
-                          : 'Replies are generated on this phone.'}
+                          : modelStore.activeModel?.name ||
+                            'Replies are generated on this phone.'}
                   </Text>
                 </View>
               </View>
@@ -493,42 +500,55 @@ export const ModelsScreen: React.FC = observer(() => {
                   }>
                   {modelStore.isDownloading(recommended.id)
                     ? 'Downloading…'
-                    : 'Download for offline use · ' +
+                    : 'Download ' +
+                      recommended.name +
+                      ' · ' +
                       (recommended.size / 1024 ** 3).toFixed(1) +
                       ' GB'}
                 </Button>
               )}
               <View style={styles.sourceActions}>
-                {!privacyStore.localOnly && (
-                  <Button
-                    mode="contained-tonal"
-                    icon="cloud-outline"
-                    onPress={() => setShowGrok(!showGrok)}>
-                    {showGrok ? 'Hide cloud setup' : 'Connect Grok'}
-                  </Button>
-                )}
+                <Button
+                  mode="contained-tonal"
+                  icon="magnify"
+                  testID="hf-fab"
+                  onPress={() => setHFSearchVisible(true)}>
+                  Browse Hugging Face
+                </Button>
+                <Button
+                  testID="device-picks"
+                  onPress={() =>
+                    setSection(section === 'picks' ? undefined : 'picks')
+                  }>
+                  {section === 'picks' ? 'Hide picks' : 'Device picks'}
+                </Button>
                 <Button
                   testID="show-model-options"
-                  onPress={() => setShowSources(!showSources)}>
-                  {showSources ? 'Hide advanced settings' : 'Advanced settings'}
+                  onPress={() => {
+                    setShowGrok(false);
+                    setSection(showSources ? undefined : 'manage');
+                  }}>
+                  {showSources ? 'Done' : 'Manage models'}
                 </Button>
               </View>
-              {showGrok && !privacyStore.localOnly && (
+              {showSources && showGrok && !privacyStore.localOnly && (
                 <ApiKeyCard preset={getApiKeyPreset('xai')!} />
               )}
             </ThreadSection>
+            {section === 'picks' && <CatalogPanel />}
             {showSources && (
-              <ThreadSection title="More ways to connect">
+              <ThreadSection title="Files and connections">
                 <View
                   style={styles.sourceActions}
                   testID="model-source-actions">
-                  <Button
-                    mode="contained-tonal"
-                    icon="magnify"
-                    testID="hf-fab"
-                    onPress={() => setHFSearchVisible(true)}>
-                    Discover models
-                  </Button>
+                  {!privacyStore.localOnly && (
+                    <Button
+                      mode="contained-tonal"
+                      icon="cloud-outline"
+                      onPress={() => setShowGrok(!showGrok)}>
+                      {showGrok ? 'Hide cloud setup' : 'Connect Grok'}
+                    </Button>
+                  )}
                   <Button
                     mode="outlined"
                     icon="file-plus-outline"
@@ -565,13 +585,12 @@ export const ModelsScreen: React.FC = observer(() => {
             )}
           </View>
         }
-        ListFooterComponent={showSources ? <CatalogPanel /> : null}
         ListEmptyComponent={
           showSources ? (
             <ThreadSection title="Your library is ready for a model">
               <Text style={styles.supporting}>
-                Choose a download below or connect a provider. Check the filters
-                if you already have models.
+                Try Device picks or browse Hugging Face. If a download is
+                missing, check your filters.
               </Text>
             </ThreadSection>
           ) : null

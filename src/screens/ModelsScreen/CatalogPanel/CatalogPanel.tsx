@@ -5,7 +5,10 @@ import {observer} from 'mobx-react-lite';
 import {useNavigation} from '@react-navigation/native';
 import {modelStore} from '../../../store';
 import {ThreadSection} from '../../../components/ThreadScaffold';
-import {setCatalogFeed} from '../../../services/deviceRules/catalog';
+import {
+  setCatalogFeed,
+  taskThreadCatalog,
+} from '../../../services/deviceRules/catalog';
 import {getOnboardingModelOptions} from '../../../services/deviceRules/recommendations';
 import {useTheme} from '../../../hooks';
 import {ROUTES} from '../../../utils/navigationConstants';
@@ -23,13 +26,13 @@ export const CatalogPanel = observer(() => {
     modelStore.recommendedModels ?? modelStore.models,
     'smartchat',
   );
-  const save = async () => {
+  const save = async (source: string) => {
     if (saving) {
       return;
     }
     setSaving(true);
     try {
-      await setCatalogFeed(url);
+      await setCatalogFeed(source);
       await modelStore.refreshModelCatalog(true);
       setEditing(false);
     } catch (error) {
@@ -45,8 +48,8 @@ export const CatalogPanel = observer(() => {
   };
   return (
     <ThreadSection
-      title="A good fit for your device"
-      description="Start small, then explore. Recommendations use device memory and chip information; performance still depends on context length and available memory.">
+      title="Device picks"
+      description="Based on your phone’s memory and chip. Start small to leave room for longer chats.">
       <Text style={styles.supporting} testID="catalog-status">
         {status?.message || 'Preparing the included model catalog…'}
       </Text>
@@ -79,7 +82,15 @@ export const CatalogPanel = observer(() => {
               const work = model.isDownloaded
                 ? modelStore.chooseForChat(model)
                 : modelStore.checkSpaceAndDownload(model.id);
-              work.catch(() => {});
+              work.catch(error => {
+                if (model.isDownloaded)
+                  Alert.alert(
+                    'Load model',
+                    error instanceof Error
+                      ? error.message
+                      : 'Could not load this model. Try again.',
+                  );
+              });
             }}>
             {model.isDownloaded
               ? 'Load model'
@@ -95,10 +106,28 @@ export const CatalogPanel = observer(() => {
           loading={modelStore.catalogRefreshing}
           disabled={modelStore.catalogRefreshing || saving}
           onPress={() => {
-            modelStore.refreshModelCatalog(true).catch(() => {});
+            if (status?.feedUrl) {
+              void modelStore.refreshModelCatalog(true);
+              return;
+            }
+            Alert.alert(
+              'Enable catalog updates?',
+              'Check Task Thread’s catalog on GitHub now and when the app starts, using a daily cache. Only model metadata is fetched. Your chats stay private and downloads stay unchanged.',
+              [
+                {text: 'Cancel', style: 'cancel'},
+                {text: 'Enable', onPress: () => save(taskThreadCatalog())},
+              ],
+            );
           }}>
-          Check catalog
+          {status?.feedUrl ? 'Check catalog' : 'Enable catalog updates'}
         </Button>
+        {status?.feedUrl ? (
+          <Button
+            disabled={saving || modelStore.catalogRefreshing}
+            onPress={() => save('')}>
+            Disable updates
+          </Button>
+        ) : null}
         <Button
           icon="speedometer"
           onPress={() => navigation.navigate(ROUTES.BENCHMARK)}>
@@ -135,7 +164,7 @@ export const CatalogPanel = observer(() => {
           />
           <Button
             mode="contained-tonal"
-            onPress={save}
+            onPress={() => save(url)}
             loading={saving}
             disabled={saving}>
             Save source

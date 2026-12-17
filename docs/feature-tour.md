@@ -4,7 +4,7 @@
 
 ## How it fits together
 
-Start typing on **Home**. Task Thread prepares an installed assistant or restores the connection you chose. Use **Settings → Assistant settings** for setup and advanced controls. In chat, change **Styles** to adjust instructions and tools without changing the connection. A **Pattern** starts a focused new chat from a ready-made prompt; enabled **tools** let supported models search, calculate and work with your connected services.
+On **Home**, write one term per line and tap **Start recap**. Keep it private, or preview the terms before you invite a reviewer. **My agreements** opens your saved checks. Tap **Chat** to work on a question instead. Use **Settings → Assistant settings** for setup. In chat, change **Styles** to adjust instructions and tools without changing the connection.
 
 Keep useful context in **memory**, ask a Thread with the right tools to create a tracker or planner and pin it as a **Space · Pro**, or author repeatable Android steps in **Routines · Pro**. A Thread with routine tools can list and run the routines you've created. Start with a conversation, then add the pieces your work needs.
 
@@ -24,9 +24,9 @@ Run compatible **GGUF models on your device**, connect a cloud provider, or poin
 - Connect your own provider credentials or a compatible self-hosted endpoint.
 - Let **Auto routing** choose between your configured local and cloud models.
 - Use compatible vision models and manage their projector files for image-based conversations.
-- Get device-aware recommendations in both onboarding and Library, with RAM requirements, intended uses and language hints. Recommendations are guidance; actual performance depends on your phone.
+- Get device-aware recommendations during onboarding and in **Assistant settings → Device picks**, with RAM requirements, intended uses and language hints. Recommendations are guidance; actual performance depends on your phone.
 - Download curated models from pinned upstream revisions with expected SHA-256 verification. The catalog includes small everyday, multilingual, reasoning and coding candidates alongside larger choices for capable devices.
-- Refresh an optional HTTPS catalog source, keep a validated last-known-good copy, or use the bundled catalog offline. There is no hosted Task Thread update feed yet; new catalog candidates require review and runtime compatibility checks.
+- Opt into the Task Thread catalog on GitHub under **Device picks → Enable catalog updates**. On startup the app checks for new recommendations when the daily cache expires. **Check catalog** requests a refresh. If a check fails, Task Thread can use its last validated copy or bundled list. Downloads are unchanged. **Update source** accepts a trusted custom HTTPS feed.
 
 CPU inference and optional GPU/Hexagon backends support different devices and models. The available acceleration depends on your hardware and build.
 
@@ -168,7 +168,7 @@ Capture keeps up to 100 records. Import codecs, transcription quality, speed and
 
 The **Quick capture** Android widget opens Home, a task draft, Voice or Chat. Use Android’s **Share** sheet for text, images, documents and audio. For a screenshot, tap **Read text on device** and correct the words. Use them in an editable draft or task, or save them locally as a TXT document. Documents go to your local library and audio goes to Capture for transcription when you choose.
 
-With an Android Firebase account, use **Draft on other devices** on Home to save or retrieve one text draft. The app checks for more recent changes before saving. No draft is sent automatically.
+With an Android Firebase account, use **Home → … → Draft on other devices** to save or retrieve one text draft. The app checks for more recent changes before saving. No draft is sent automatically.
 
 ### 🔒 Make room for offline focus
 
@@ -219,7 +219,7 @@ Advanced controls vary by model and device. Start with the defaults, then experi
 
 ## Customize your assistant
 
-Tap the avatar on Home. Choose a face, personality, pattern and color palette. Use the motion controls to tune the movement. See the [animated avatar preview](../README.md#meet-your-thread).
+Tap the avatar on Home. Choose a Loop & Knot variation or tap **Shuffle**. Open **Advanced** for individual controls. See the [animated avatar preview](../README.md#meet-your-thread).
 
 ## Purchases
 

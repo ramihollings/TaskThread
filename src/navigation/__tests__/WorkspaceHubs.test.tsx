@@ -14,6 +14,8 @@ describe('workspace hubs', () => {
 
   it('opens the existing routines and memories instead of leaving registered features hidden', () => {
     const view = render(<WorkspaceHomeScreen />);
+    expect(view.queryByTestId('workspace-link-Routines')).toBeNull();
+    fireEvent.press(view.getByText('Project tools'));
     fireEvent.press(view.getByTestId('workspace-link-Routines'));
     expect(mockNavigate).toHaveBeenLastCalledWith('Routines');
     fireEvent.press(view.getByTestId('workspace-link-Memories'));
@@ -21,12 +23,13 @@ describe('workspace hubs', () => {
     expect(view.queryByTestId('workspace-link-PhoneAgent')).toBeNull();
   });
 
-  it('routes assistants, models and benchmarks to their existing feature screens', () => {
+  it('keeps specialist tools in one closed group and model management in Settings', () => {
     const view = render(<LibraryHomeScreen />);
+    expect(view.queryByTestId('library-link-Benchmark')).toBeNull();
+    fireEvent.press(view.getByText('Assistant tools'));
     fireEvent.press(view.getByTestId('library-link-Pals (experimental)'));
     expect(mockNavigate).toHaveBeenLastCalledWith('Pals (experimental)');
-    fireEvent.press(view.getByTestId('library-link-Models'));
-    expect(mockNavigate).toHaveBeenLastCalledWith('Models');
+    expect(view.queryByTestId('library-link-Models')).toBeNull();
     fireEvent.press(view.getByTestId('library-link-Benchmark'));
     expect(mockNavigate).toHaveBeenLastCalledWith('Benchmark');
     expect(view.queryByTestId('library-link-Settings')).toBeNull();

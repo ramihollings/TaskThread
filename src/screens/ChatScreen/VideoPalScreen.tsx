@@ -126,7 +126,7 @@ export const VideoPalScreen = observer(({activePal}: VideoPalScreenProps) => {
       if (!modelStore.context || !modelStore.activeModelCaps.visionActive) {
         safeAlert(
           'Set up camera analysis',
-          'Camera analysis needs on-device vision. Open Advanced settings and choose a download with image support.',
+          'Camera analysis needs on-device vision. Open Manage models and choose a download with image support.',
           [
             {text: l10n.common.cancel, style: 'cancel'},
             {

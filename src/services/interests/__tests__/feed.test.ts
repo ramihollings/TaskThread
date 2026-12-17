@@ -62,3 +62,31 @@ it('cancels previews and blocks requests in local-only mode', async () => {
   expect(native!.cancel).toHaveBeenCalled();
   await expect(readPublic(presets[0].url)).rejects.toThrow();
 });
+
+it('selects public image previews from media groups, Atom enclosures and lazy HTML', () => {
+  const sample = (media: string) =>
+    parseFeed(atom.replace('<updated>', media + '<updated>'), presets[0])[0]
+      .image;
+  expect(
+    sample(
+      '<media:group><media:content medium="video" url="https://example.com/movie"/><media:thumbnail url="/cover.webp"/></media:group>',
+    ),
+  ).toBe('https://blog.cloudflare.com/cover.webp');
+  expect(
+    sample('<link rel="enclosure" type="image/png" href="/atom.png"/>'),
+  ).toBe('https://blog.cloudflare.com/atom.png');
+  expect(
+    sample('<summary><![CDATA[<img data-src="/lazy.jpg">]]></summary>'),
+  ).toBe('https://blog.cloudflare.com/lazy.jpg');
+  expect(sample('<media:content url="javascript:alert(1)"/>')).toBe('');
+});
+
+it('cancels an in-flight image when its tab goes away', async () => {
+  applyContentPolicy({hydrated: true, localOnly: false});
+  const controller = new AbortController();
+  (native!.read as jest.Mock).mockResolvedValueOnce('late');
+  const pending = readPublic(presets[0].url, true, controller.signal);
+  controller.abort();
+  await expect(pending).rejects.toThrow();
+  expect(native!.cancel).toHaveBeenCalled();
+});

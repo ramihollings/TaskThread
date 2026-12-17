@@ -16,6 +16,8 @@ import * as React from 'react';
 import {
   DEFAULT_THREAD_AVATAR_CONFIG,
   THREAD_AVATAR_STORAGE_KEY,
+  THREAD_STYLE_PRESETS,
+  isLoop,
   type ThreadAvatarConfig,
 } from '../threadKnot';
 import {threadAvatarPreferences} from '../avatarPreferences';
@@ -64,17 +66,15 @@ describe('ThreadCustomizationSheet', () => {
     expect(change).not.toHaveBeenCalled();
   });
 
-  it('shows Style, Personality, Primary color, a collapsed Advanced expander, and Done by default', () => {
+  it('keeps custom colors and geometry behind Advanced', () => {
     const {getByText, getByTestId, queryByTestId, queryByText} = renderSheet();
 
     for (const label of [
       'Style',
-      'Champagne filament',
+      'Sunrise',
       'Pearl silk',
       'Personality',
       'Curious',
-      'Primary color',
-      'Lavender',
       'Advanced',
       'Reset to defaults',
       'Done',
@@ -90,6 +90,7 @@ describe('ThreadCustomizationSheet', () => {
     expect(queryByTestId('thread-speed-slider')).toBeNull();
     expect(queryByTestId('thread-eye-segmented')).toBeNull();
     expect(queryByText('Brushed')).toBeNull();
+    expect(queryByText('Primary color')).toBeNull();
 
     // Specialist jargon is removed
     for (const jargon of [
@@ -113,6 +114,8 @@ describe('ThreadCustomizationSheet', () => {
     ).toEqual({expanded: true});
 
     for (const label of [
+      'Primary color',
+      'Lavender',
       'Preview state',
       'Eyes',
       'Surface finish',
@@ -198,20 +201,25 @@ describe('ThreadCustomizationSheet', () => {
       expect.objectContaining({motionSpeed: 0}),
     );
   });
-  it('applies curated appearances to the shared source and supplied controlled callback', () => {
+  it('restores the same pearl and two eyes from any advanced shape in every look and shuffle', () => {
     const onChange = jest.fn();
-    const {getByTestId} = renderSheet(onChange);
-    fireEvent.press(getByTestId('thread-style-ribbon'));
-    expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({
-        dimension: 'ORIGAMI_RIBBON',
-        material: 'BRUSHED',
-      }),
-    );
-    expect(threadAvatarPreferences.getSnapshot().config).toMatchObject({
+    const {getByTestId} = renderSheet(onChange, jest.fn(), {
+      ...DEFAULT_THREAD_AVATAR_CONFIG,
       dimension: 'ORIGAMI_RIBBON',
-      material: 'BRUSHED',
+      geometryPreset: {p: 5, q: 8},
+      eyeStyle: 'STAR_CORE',
     });
+    for (const preset of THREAD_STYLE_PRESETS) {
+      fireEvent.press(getByTestId('thread-style-' + preset.id));
+      const {config} = threadAvatarPreferences.getSnapshot();
+      expect(isLoop(config)).toBe(true);
+      expect(config.eyeStyle).toBe('EXPRESSIVE_PAIR');
+      expect(onChange).toHaveBeenLastCalledWith(preset.config);
+    }
+    fireEvent.press(getByTestId('thread-randomize-button'));
+    const {config} = threadAvatarPreferences.getSnapshot();
+    expect(isLoop(config)).toBe(true);
+    expect(config.eyeStyle).toBe('EXPRESSIVE_PAIR');
   });
 
   it('updates pattern live inside Advanced and serializes the final preference when flushed', async () => {
@@ -231,12 +239,12 @@ describe('ThreadCustomizationSheet', () => {
   it('changes construction, geometry and palette without discarding compatibility fields', () => {
     const onChange = jest.fn();
     const {getByText, getByTestId} = renderSheet(onChange);
+    fireEvent.press(getByTestId('thread-advanced-expander'));
     fireEvent.press(getByText('Lavender'));
     expect(threadAvatarPreferences.getSnapshot().config.baseColor).toBe(
       '#D7C3F1',
     );
 
-    fireEvent.press(getByTestId('thread-advanced-expander'));
     fireEvent.press(getByText('Origami ribbon'));
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({dimension: 'ORIGAMI_RIBBON'}),

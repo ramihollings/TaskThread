@@ -65,7 +65,7 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     category: 'Library',
     title: 'Documents: ask a question and check its sources',
     body: [
-      'Open Library → Documents to import PDF, TXT or DOCX files. Text extraction and search run locally. PDFs retain page numbers; TXT and DOCX use a text section. For a scanned page without selectable text, share a screenshot on Android and choose Read text on device.',
+      'Open Projects → Files → Manage documents to import PDF, TXT or DOCX files. Text extraction and search run locally. PDFs retain page numbers; TXT and DOCX use a text section. For a scanned page without selectable text, share a screenshot on Android and choose Read text on device.',
       'Ask a specific question about a selected document, or request a partial overview of sampled excerpts. Search uses text matching, not semantic embeddings. No match means there is no supporting excerpt. Open Context used beneath a reply to inspect exactly what was supplied and return to its source page; a citation does not guarantee a correct answer.',
       'The library allows 100 documents, 20 MiB per file, 500 MiB of originals, 500 PDF pages and one million extracted characters per document. The loaded model has a separate context limit, so it receives only selected excerpts. Removing a source does not erase excerpts already saved in conversation history.',
     ].join('\n\n'),
@@ -75,7 +75,7 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     category: 'Library',
     title: 'Skills: reuse a brief with a /command',
     body: [
-      'Open Library → Skills to create reusable instructions, choose a starting template, or preview an imported SKILL.md. Give the skill a unique command. In chat, the Skills button inserts /command at the start of your draft while retaining your text.',
+      'Open Projects → Library → Assistant tools → Skills to create reusable instructions, choose a starting template, or preview an imported SKILL.md. Give the skill a unique command. In chat, the Skills button inserts /command at the start of your draft while retaining your text.',
       'A skill is used only when you explicitly invoke its command for a turn. It cannot install tools, execute scripts or grant permissions. Context used shows the instructions supplied. A long skill may need a larger model context window; shorten it if the app cannot fit the complete instructions.',
     ].join('\n\n'),
   },
@@ -86,7 +86,7 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     body: [
       'Settings → On-device workspace shows downloaded chat, Whisper and spoken-reply readiness. Turn on Stay on this device to pause content connections, including cloud chat/transcription, web tools, connected apps and remote message images. Auto routing cannot select cloud replies in this mode.',
       'Download a compatible model and any speech packs before going offline. Downloaded Kitten, Kokoro and Supertonic voices run locally. System voices pause because their network eligibility cannot be verified. Model and voice downloads, catalog checks, sign-in, purchases and explicit exports are separate network/sharing actions. This control is not airplane mode and does not control device backups.',
-      'Library → Models uses a bundled, device-filtered recommendation catalog. An optional HTTPS Update source can supply reviewed metadata; there is no hosted Task Thread feed yet. Checks retain a validated last-good catalog. Catalog recommendations do not guarantee that a model will fit or perform well on every phone.',
+      'Settings → Assistant settings → Device picks suggests models for your phone. Enable catalog updates to check GitHub for new recommendations. Check catalog refreshes the list on demand. Your downloads stay in place. Use Browse Hugging Face to search for other GGUF files. Check memory and compatibility before downloading.',
     ].join('\n\n'),
   },
   {
@@ -97,7 +97,7 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
       'Open Capture → Talk to Thread for a local voice conversation. Review each turn, or choose Start hands-free with a loaded local model, a speech pack and a neural voice. Pause to get a reply. Listening resumes after playback. Stop at any time or leave the screen. Export up to six turns or open an editable chat draft to keep them.',
       'Add the Android Quick capture widget to open Home, Task, Voice or Chat. You can also share text, images, documents or audio into Task Thread. For a PNG, JPEG or WebP screenshot, choose Read text on device. Correct the words before opening a draft, creating a task or saving a TXT document.',
       'Shared files go to a temporary inbox that holds five items and up to 512 MiB of files. Copies are removed after use or dismissal. The inbox clears expired items on the next check after 24 hours. You choose when to transcribe shared audio.',
-      'For ongoing Android workspace sync, sign in on both phones with the same account and choose Enable workspace sync under Library → Account on each phone. Edits and deletions sync. To share only a draft, sign in with the same Firebase account and tap Draft on other devices on Home. Save up to 4,000 characters. Load the text on another phone and append it to any existing Home draft. If a newer copy is available, reload it before saving again.',
+      'For ongoing Android workspace sync, sign in on both phones with the same account and choose Enable workspace sync under Library → Account on each phone. Edits and deletions sync. To share only a draft, sign in with the same Firebase account and tap Home → … → Draft on other devices. Save up to 4,000 characters. Load the text on another phone and append it to any existing Home draft. If a newer copy is available, reload it before saving again.',
     ].join('\n\n'),
   },
   {
@@ -118,10 +118,11 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     category: 'Start here',
     title: 'Getting started with Task Thread',
     body: [
-      'Task Thread is a pocket AI workspace for turning ideas into useful work. Write, learn, plan, and explore with Threads, models, and tools you choose.',
-      'Open chat and Task Thread prepares an installed assistant or restores your saved connection. If nothing is ready, tap Set up assistant. For manual control open Settings → Assistant settings → Advanced settings.',
-      'A Thread is a personality with a job: Pip for everyday questions, Codie for code, Mentor for learning, Echo for roleplay, and Writer for writing. Each chat remembers its own Thread, so you can have a coding chat with Codie and a writing chat with Writer at the same time.',
-      'You can also ask Task Thread to do things, not just answer questions: run one of the 100 Patterns (ready-made prompts for common jobs), record a Routine that repeats taps for you, or describe a tracker and get a pinned Space. Those are covered in their own articles below.',
+      'On Home, write one term per line and tap Start recap. Check privately lets you record a finding for each term. Use My agreements → Open device drafts to return. Try a sample review plays a ten-second example without signing in.',
+      'To get feedback, sign in under Projects → Library → Account. Open a recap and tap Invite a reviewer. Check the preview before sharing. Private drafts stay in the profile that saved them.',
+      'For questions, tap Chat and review your text before sending. Task Thread prepares an installed assistant or restores a connection. Use Settings → Assistant settings to set up replies or Manage models for downloads and connections.',
+      'In Activity → Feed follow a topic or publisher. Tap Show image to request a preview, or turn on Load story images in Sources. Feed and Ideas can request images from publishers for the first three stories. Stay on this device pauses these requests.',
+      'Find Patterns, Spaces, Memories and Routines in Projects → Project tools. Tap the Home avatar to try six Loop & Knot styles.',
     ].join('\n\n'),
   },
   {
@@ -210,7 +211,7 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     title: 'Troubleshooting: crashes, memory, downloads, cloud replies',
     body: [
       'App will not start or crashes: First, try closing the app fully and opening it again. If it crashes during startup, the loading screen shows a line like "Last launch reached: chat-mounted" — that is the startup diagnostic, and it tells you how far the app got before it stopped. App Info in the menu shows both this launch and the previous launch. If you report a crash, include those two lines and the app version shown there.',
-      'Memory is not working: Check Settings → Memory. Memory consolidation needs to be on for the app to turn chats into durable notes. If it is on and nothing is being remembered, check the Memories screen to see what was saved, and make sure you are not expecting cloud consolidation — that is a separate switch, off by default, and it only helps if a cloud provider is connected.',
+      'Memory is not working: Check Settings → Assistant memory. Memory consolidation needs to be on for the app to turn chats into durable notes. If it is on and nothing is being remembered, check the Memories screen to see what was saved, and make sure you are not expecting cloud consolidation — that is a separate switch, off by default, and it only helps if a cloud provider is connected.',
       'Model download is stuck: Downloads need Wi-Fi (or mobile data you allow) and free storage — models are roughly 1–3 GB each. Open the Models screen to see the download\u2019s progress; you can stop it there and start it again. If a download keeps failing, check you have enough free space, then try again on a stable connection. The download banner at the top of the screen takes you straight to the Models screen.',
       'Cloud replies are failing: If replies say "No cloud connected", add a provider key in Settings under Connected accounts. If a provider is connected but replies fail, check that the key is still valid and that your internet connection works. The error message may explain the cause. To continue on-device, select a compatible local model that is downloaded and loaded.',
       'Something else looks wrong: Note exactly what you tapped and what you saw, then check this help screen\u2019s article for that feature. If the app shows an error message, the message itself is the most useful thing to keep — it usually names the cause.',

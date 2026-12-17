@@ -28,6 +28,7 @@ import {
 import {DeliveryChecklist} from './DeliveryChecklist';
 import {SampleReview} from './SampleReview';
 import {EvidenceReview} from './EvidenceReview';
+import {MoreOptions} from '../../components/ThreadScaffold';
 import {WorkspaceLink} from '../../navigation/WorkspaceLink';
 import {firebaseCloudClient} from '../../services/firebase';
 import {isCloudUiVisible} from '../../services/privacy/cloudVisibility';
@@ -65,16 +66,33 @@ function status(item: OwnerView) {
 }
 
 export const AgreementEntry = observer(
-  ({initial, sampleClose}: {initial?: string; sampleClose?: () => void}) => {
+  ({
+    initial,
+    onClose,
+    compact,
+    sample,
+  }: {
+    initial?: string;
+    onClose?: () => void;
+    compact?: boolean;
+    sample?: boolean;
+  }) => {
     const [open, setOpen] = useState(false);
     const user = threadHubStore.user;
     const cloud = isCloudUiVisible() && user?.provider !== 'anonymous';
     const start = () => setOpen(true);
     return (
       <>
-        {sampleClose ? null : initial !== undefined ? (
+        {onClose ? null : initial !== undefined ? (
+          <SuprButton
+            testID="start-recap"
+            disabled={initial.length > 2000}
+            onPress={start}>
+            Start recap
+          </SuprButton>
+        ) : compact ? (
           <SuprButton size="sm" variant="ghost" onPress={start}>
-            Review as agreement
+            My agreements
           </SuprButton>
         ) : (
           <WorkspaceLink
@@ -84,14 +102,14 @@ export const AgreementEntry = observer(
             onPress={start}
           />
         )}
-        {(open || !!sampleClose) && (
+        {(open || !!onClose) && (
           <AgreementEditor
             key={user.uid + String(cloud)}
             uid={user.uid}
             cloud={cloud}
             initial={initial}
-            startWithSample={!!sampleClose}
-            onClose={sampleClose ?? (() => setOpen(false))}
+            startWithSample={sample}
+            onClose={onClose ?? (() => setOpen(false))}
           />
         )}
       </>
@@ -115,7 +133,7 @@ export function AgreementEditor({
   const {colors} = useSuprTheme();
   const {busy, error, perform, setError} = useWorkspaceOperation();
   const [draft, setDraft] = useState<Draft | null>(() =>
-    initial ? {id: uuid(), terms: initial, reviewer: ''} : null,
+    initial !== undefined ? {id: uuid(), terms: initial, reviewer: ''} : null,
   );
   const [sample, setSample] = useState(startWithSample);
   const [preview, setPreview] = useState(false);
@@ -491,40 +509,50 @@ export function AgreementEditor({
             setChecking(true);
             setError(null);
           })}
-        {!item && (
-          <SuprInput
-            label={
-              cloud ? 'Reviewer name for sharing' : 'Reviewer name (optional)'
-            }
-            accessibilityLabel="Reviewer name"
-            value={draft.reviewer}
-            onChangeText={reviewer => setDraft({...draft, reviewer})}
-            editable={!busy}
-            maxLength={80}
-          />
-        )}
         {!item &&
           btn(
             'Save on this device',
             () => perform(() => save(draft)),
-            !cloud,
+            true,
             invalid,
           )}
-        {cloud ? (
+        {item ? (
+          cloud &&
           btn(
             'Preview for review',
             () => setPreview(true),
             true,
             invalid ||
               !draft.reviewer.trim() ||
-              terms.join('\n') === (item && latest(item).terms),
+              terms.join('\n') === latest(item).terms,
           )
         ) : (
-          <Text style={hint}>
-            To invite someone, save your draft first. Allow cloud features in
-            Settings, then sign in under Projects → Library → Account. Your
-            device drafts stay in the profile that saved them.
-          </Text>
+          <MoreOptions title={cloud ? 'Invite a reviewer' : 'Reviewer details'}>
+            <SuprInput
+              label={
+                cloud ? 'Reviewer name for sharing' : 'Reviewer name (optional)'
+              }
+              accessibilityLabel="Reviewer name"
+              value={draft.reviewer}
+              onChangeText={reviewer => setDraft({...draft, reviewer})}
+              editable={!busy}
+              maxLength={80}
+            />
+            {cloud ? (
+              btn(
+                'Preview for review',
+                () => setPreview(true),
+                false,
+                invalid || !draft.reviewer.trim(),
+              )
+            ) : (
+              <Text style={hint}>
+                To share, sign in under Projects → Library → Account with cloud
+                features enabled. Private drafts stay in the profile that saved
+                them.
+              </Text>
+            )}
+          </MoreOptions>
         )}
         {!item &&
           drafts.some(d => d.id === draft.id) &&

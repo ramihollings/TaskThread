@@ -156,7 +156,7 @@ describe('persistent workspace navigation', () => {
       'Local + Cloud',
     );
   });
-  it('keeps Library and Settings available from quick actions', () => {
+  it('focuses quick actions on capture and opens a blank private recap', () => {
     const mockNavigate = jest.fn();
     const view = render(
       <AppNavigationShell routeName="Thread" onNavigate={mockNavigate}>
@@ -164,11 +164,13 @@ describe('persistent workspace navigation', () => {
       </AppNavigationShell>,
     );
     fireEvent.press(view.getByTestId('quick-actions'));
-    fireEvent.press(view.getByText('Library'));
-    expect(mockNavigate).toHaveBeenCalledWith('Library');
-    fireEvent.press(view.getByTestId('quick-actions'));
-    fireEvent.press(view.getByText('Settings'));
-    expect(mockNavigate).toHaveBeenCalledWith('Settings');
+    expect(view.queryByText('Library')).toBeNull();
+    expect(view.queryByText('Settings')).toBeNull();
+    expect(view.queryByText('Personalize avatar')).toBeNull();
+    fireEvent.press(view.getByText('Start recap'));
+    expect(view.getByLabelText('Terms').props.value).toBe('');
+    expect(view.queryByTestId('companion-action-sheet')).toBeNull();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
   it('omits ThreadPresenceDock and hides the attention pill when idle', () => {
     const view = render(
@@ -218,7 +220,7 @@ describe('persistent workspace navigation', () => {
     expect(view.getByTestId('companion-approve-act_1')).toBeTruthy();
     expect(view.getByTestId('companion-decline-act_1')).toBeTruthy();
     expect(view.getByTestId('companion-quick-dot-input')).toBeTruthy();
-    expect(view.getByTestId('companion-style-avatar')).toBeTruthy();
+    expect(view.getByTestId('quick-recap')).toBeTruthy();
   });
 
   it('renders the attention pill when a background agent task is running', () => {
@@ -244,6 +246,6 @@ describe('persistent workspace navigation', () => {
     fireEvent(view.getByTestId('destination-Thread'), 'longPress');
     expect(view.getByTestId('companion-action-sheet')).toBeTruthy();
     expect(view.getByTestId('companion-quick-dot-input')).toBeTruthy();
-    expect(view.getByTestId('companion-style-avatar')).toBeTruthy();
+    expect(view.getByTestId('quick-recap')).toBeTruthy();
   });
 });

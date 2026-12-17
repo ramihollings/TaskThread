@@ -4,7 +4,7 @@ Task Thread can check a revised image against a confirmed agreement. The Google 
 
 ## Review privately on Android
 
-In **Projects → Agreements**, start a **New recap** or use **Open device drafts**. Enter one requirement per line and tap **Check privately**. Optionally choose one local PNG or JPEG up to 2 MB. The image is temporary. Task Thread requests no AI analysis for this check.
+Choose **Start recap** on Home. To reopen prior work, use **My agreements → Open device drafts**. In 0.47.0, open **Projects → Overview → Agreements** instead. Enter one requirement per line and tap **Check privately**. Optionally choose one local PNG or JPEG up to 2 MB. The image is temporary. Task Thread requests no AI analysis for this check.
 
 Enter an evidence note and choose a finding for each line. Tap a line to change your answer. **Save private check** writes your recap, note and findings to the app’s protected draft storage on this device. Anyone using the same anonymous device profile can reopen its drafts. Other devices do not receive them. You can delete the local draft from the recap screen.
 
@@ -15,7 +15,7 @@ A recap has one saved private check. Editing its terms shows earlier findings se
 ## Shared review walkthrough
 
 1. Open **Agreements → New recap**. Enter one written term per line, or, on the direct integration, select **Draft from a recording** in an empty recap. For a recording, choose a narrated MP4 that everyone involved has authorized for this use. Preview it and review the upload notice.
-2. Tap **I have permission · Send once**. Open the cited moments. **Use clear terms in draft** copies only clear suggestions. Resolve any open questions yourself. Edit the terms and use the existing invitation and confirmation steps.
+2. For a recording, tap **I have permission · Send once** and open the cited moments. **Use clear terms in draft** copies only clear suggestions. Resolve open questions yourself. For both written and recorded terms, open **Invite a reviewer**, enter a name and tap **Preview for review**. In 0.47.0 the name field is already visible. Check the terms and recipient before you confirm. Send the link and temporary code separately.
 3. Once both people have confirmed, open **Check a delivery → Check with Task Thread**. Choose the delivery image. The direct integration also lets you select the original authorized feedback recording again. Confirm the upload. The server reads the current terms from the signed-in owner's agreement. Conflicting feedback requires clarification.
 4. Compare each suggestion with the source and delivery. Tapping a recording citation starts the local player at that point. Playback continues so you can hear context. Dismiss private suggestions or replace a file to clear them. Saving a private replay requires a separate opt-in. A new review runs only after another explicit send.
 5. Enter your own evidence note and choose one finding per requirement. **Save shared check** publishes those manual choices and that note. Only the owner can subsequently close the agreement. Anyone can continue using the manual workflow when the pilot is unavailable.

@@ -42,7 +42,17 @@ export function validateFeedUrl(value: string): string {
   return url.toString();
 }
 
-// A feed is optional until a publisher-owned public endpoint is available.
+// Opt-in only. The app validates the platform, runtime, version and immutable file identities.
+export function taskThreadCatalog(
+  platform: CatalogPlatform = Platform.OS === 'ios' ? 'ios' : 'android',
+) {
+  return (
+    'https://raw.githubusercontent.com/ramihollings/TaskThread/main/src/store/bundledDeviceRules/rules.' +
+    platform +
+    '.json'
+  );
+}
+
 // Never send personal content, HF tokens or provider credentials to this URL.
 export async function getCatalogFeed(): Promise<string> {
   const value = await AsyncStorage.getItem(CONFIG_KEY);
@@ -185,8 +195,7 @@ async function loadCatalog({
       source: 'bundled',
       version: bundled.rulesVersion,
       feedUrl: '',
-      message:
-        'Included with this app. Public catalog updates are not configured; Hugging Face discovery remains available.',
+      message: 'Using the included list. Catalog updates are off.',
     },
   };
   let url: string;
@@ -260,7 +269,7 @@ async function loadCatalog({
         status: {
           ...result.status,
           checkedAt,
-          message: 'Catalog checked; no changes.',
+          message: 'Your recommendations are up to date.',
         },
       };
     }
@@ -305,7 +314,9 @@ async function loadCatalog({
         checkedAt,
         feedUrl: url,
         message:
-          'Updated recommendations. Device fit is an estimate; benchmark before relying on performance.',
+          versionOrder === 0
+            ? 'Your recommendations are up to date.'
+            : 'Updated recommendations. Your downloads are unchanged.',
       },
     };
   } catch (error) {

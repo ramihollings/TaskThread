@@ -12,7 +12,7 @@ import {
 
 import {ModelsScreen} from '../ModelsScreen';
 
-import {modelStore, uiStore} from '../../../store';
+import {modelStore, uiStore, hfStore} from '../../../store';
 import {
   basicModel,
   downloadedModel,
@@ -35,7 +35,7 @@ describe('ModelsScreen', () => {
     jest.clearAllMocks();
   });
 
-  it('keeps inventory and provider management behind advanced settings', () => {
+  it('keeps inventory and provider management behind Manage models', () => {
     const {queryByTestId, getByText} = render(<ModelsScreen />);
     expect(queryByTestId('model-source-actions')).toBeNull();
     expect(getByText('Assistant settings')).toBeTruthy();
@@ -61,26 +61,19 @@ describe('ModelsScreen', () => {
     expect(modelStore.refreshDownloadStatuses).toHaveBeenCalled();
   });
 
-  it('opens HF model search when the Discover models is pressed', async () => {
-    const {getByTestId} = render(<ModelsScreen />);
-    fireEvent.press(getByTestId('show-model-options'));
+  it('opens live Hugging Face search without expanding model management', async () => {
+    const {getByTestId, getByText, queryByTestId} = render(<ModelsScreen />);
+    expect(getByText('Browse Hugging Face')).toBeTruthy();
+    expect(queryByTestId('model-source-actions')).toBeNull();
 
-    // Wait for the FAB group to open and its children to be accessible
-    await waitFor(() => {
-      const hfFab = getByTestId('hf-fab', {includeHiddenElements: true});
-      expect(hfFab).toBeTruthy();
-    });
-    const hfFab = getByTestId('hf-fab', {includeHiddenElements: true});
-
-    await act(async () => {
-      fireEvent.press(hfFab);
-    });
-
-    // Verify HFModelSearch is rendered
-    await waitFor(() => {
-      const hfModelSearch = getByTestId('hf-model-search-view');
-      expect(hfModelSearch).toBeTruthy();
-    });
+    fireEvent.press(getByTestId('hf-fab'));
+    expect(getByTestId('hf-model-search-view')).toBeTruthy();
+    fireEvent.press(getByText('Qwen3-0.6B'));
+    await act(async () => jest.advanceTimersByTime(500));
+    expect(hfStore.setSearchQuery).toHaveBeenLastCalledWith(
+      'bartowski/Qwen_Qwen3-0.6B-GGUF',
+    );
+    expect(hfStore.fetchModels).toHaveBeenCalled();
   });
 
   it('adds a local model when the Import local file is pressed', async () => {
@@ -393,7 +386,7 @@ describe('ModelsScreen', () => {
       uiStore.pageStates.modelsScreen.filters = ['downloaded'];
 
       const {getByText, queryByText} = render(<ModelsScreen />);
-      fireEvent.press(getByText('Advanced settings'));
+      fireEvent.press(getByText('Manage models'));
 
       await waitFor(() => {
         expect(getByText('downloaded model')).toBeTruthy();
@@ -405,7 +398,7 @@ describe('ModelsScreen', () => {
       uiStore.pageStates.modelsScreen.filters = ['hf'];
 
       const {getByText, queryByText, getAllByText} = render(<ModelsScreen />);
-      fireEvent.press(getByText('Advanced settings'));
+      fireEvent.press(getByText('Manage models'));
 
       // Open the Available to Download group, since hf mocked models are not downloaded.
       const button = getByText('Available to Download');
@@ -423,7 +416,7 @@ describe('ModelsScreen', () => {
       uiStore.pageStates.modelsScreen.filters = ['grouped'];
 
       const {getByText} = render(<ModelsScreen />);
-      fireEvent.press(getByText('Advanced settings'));
+      fireEvent.press(getByText('Manage models'));
 
       await waitFor(() => {
         expect(getByText('Test Model Type')).toBeTruthy();
@@ -434,7 +427,7 @@ describe('ModelsScreen', () => {
       uiStore.pageStates.modelsScreen.filters = [];
 
       const {getByText} = render(<ModelsScreen />);
-      fireEvent.press(getByText('Advanced settings'));
+      fireEvent.press(getByText('Manage models'));
 
       await waitFor(() => {
         expect(getByText('Ready to Use')).toBeTruthy();
@@ -446,7 +439,7 @@ describe('ModelsScreen', () => {
       uiStore.pageStates.modelsScreen.filters = [];
 
       const {getByText, queryByText} = render(<ModelsScreen />);
-      fireEvent.press(getByText('Advanced settings'));
+      fireEvent.press(getByText('Manage models'));
 
       // Not downloaded model should not be visible
       await waitFor(() => {

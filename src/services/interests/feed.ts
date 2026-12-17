@@ -116,18 +116,29 @@ export function parseFeed(xml: string, source: Source) {
     const title = plain(raw(entry.title)).slice(0, 180);
     if (!title || !url || url === source.url) continue;
     const body = raw(entry.description || entry.summary || entry.content);
-    const media = [
-      ...list(entry['media:thumbnail']),
-      ...list(entry['media:content']),
-      ...list(entry.enclosure),
-    ].find(m => !m['@_type'] || m['@_type'].startsWith('image/'));
-    const image = safe(
-      raw(media?.['@_url']) ||
-        /<img\b[^>]*?\bsrc=["']([^"']+)/i.exec(
+    const media = [entry, ...list(entry['media:group'])].flatMap(group => [
+      ...list(group['media:content']),
+      ...list(group['media:thumbnail']),
+      ...list(group.enclosure),
+      ...list(group.link).filter(
+        m => m['@_rel'] === 'enclosure' && m['@_type']?.startsWith('image/'),
+      ),
+    ]);
+    const image =
+      media
+        .filter(
+          m =>
+            (!m['@_type'] || m['@_type'].startsWith('image/')) &&
+            (!m['@_medium'] || m['@_medium'] === 'image'),
+        )
+        .map(m => safe(raw(m['@_url'] || m['@_href']), url))
+        .find(Boolean) ||
+      safe(
+        /<img\b[^>]*?\s(?:data-)?src\s*=\s*["']([^"']+)/i.exec(
           body + raw(entry['content:encoded']),
         )?.[1],
-      url,
-    );
+        url,
+      );
     const summary = plain(body);
     items.push({
       title,

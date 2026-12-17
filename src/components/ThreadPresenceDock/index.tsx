@@ -20,13 +20,12 @@ import Animated, {
 
 import {
   ThreadAvatar,
-  ThreadCustomizationSheet,
   useThreadAvatarConfig,
   type ThreadAiState,
   type ThreadEmoteTrigger,
 } from '../ThreadAvatar';
 import {useAnimationGate} from '../ThreadAvatar/useAnimationGate';
-import {SuprButton, SuprThemeToggle, useSuprTheme} from '../SuprSurface';
+import {SuprButton, useSuprTheme} from '../SuprSurface';
 import {Sheet} from '../Sheet';
 import {useThreadAvatarState} from '../ThreadAvatar/useThreadAvatarState';
 import {threadHubStore} from '../../store/ThreadHubStore';
@@ -488,15 +487,11 @@ export {ThreadAttentionPill} from './ThreadAttentionPill';
 export const CompanionActionSheet: React.FC<{
   routeName: string;
   onNavigate: (route: string) => void;
+  onRecap: () => void;
   expanded: boolean;
   setExpanded: (open: boolean) => void;
-}> = observer(({routeName, onNavigate, expanded, setExpanded}) => {
+}> = observer(({routeName, onNavigate, expanded, setExpanded, onRecap}) => {
   const supr = useSuprTheme();
-  const avatarPrefs = useOptionalThreadAvatarConfig();
-  const config = avatarPrefs?.config;
-  const updateConfig = avatarPrefs?.updateConfig ?? (() => undefined);
-
-  const [customizing, setCustomizing] = useState(false);
   const [quickDot, setQuickDot] = useState('');
   const [quickFeedback, setQuickFeedback] = useState<string | null>(null);
   useEffect(() => setExpanded(false), [routeName, setExpanded]);
@@ -531,140 +526,121 @@ export const CompanionActionSheet: React.FC<{
   };
 
   return (
-    <>
-      <Sheet
-        isVisible={expanded}
-        title="Quick actions"
-        onClose={() => setExpanded(false)}
-        snapPoints={['65%', '92%']}>
-        {expanded ? (
-          <Sheet.ScrollView
-            testID="companion-action-sheet"
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{
-              padding: supr.spacing[4],
-              gap: supr.spacing[3],
+    <Sheet
+      isVisible={expanded}
+      title="Quick actions"
+      onClose={() => setExpanded(false)}
+      snapPoints={['65%', '92%']}>
+      {expanded ? (
+        <Sheet.ScrollView
+          testID="companion-action-sheet"
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            padding: supr.spacing[4],
+            gap: supr.spacing[3],
+          }}>
+          {cueLabel ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{color: supr.colors.text}}>
+              {cueLabel}
+            </Text>
+          ) : null}
+          {approvals.map(action => (
+            <PendingApproval
+              key={action.id}
+              action={action}
+              onFeedback={setQuickFeedback}
+            />
+          ))}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: supr.spacing[2],
             }}>
-            {cueLabel ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                style={{color: supr.colors.text}}>
-                {cueLabel}
-              </Text>
-            ) : null}
-            {approvals.map(action => (
-              <PendingApproval
-                key={action.id}
-                action={action}
-                onFeedback={setQuickFeedback}
-              />
-            ))}
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: supr.spacing[2],
+            <Sheet.TextInput
+              testID="companion-quick-dot-input"
+              accessibilityLabel="Quick thought"
+              placeholderTextColor={supr.colors.textMuted}
+              style={{flex: 1, minHeight: 48, color: supr.colors.text}}
+              placeholder="Save a thought, #tag or @task"
+              editable={!saving}
+              value={quickDot}
+              onChangeText={setQuickDot}
+              onSubmitEditing={() => {
+                void handleQuickCapture();
+              }}
+            />
+            <SuprButton
+              size="md"
+              variant="primary"
+              disabled={saving || !quickDot.trim()}
+              onPress={() => {
+                void handleQuickCapture();
               }}>
-              <Sheet.TextInput
-                testID="companion-quick-dot-input"
-                accessibilityLabel="Quick thought"
-                placeholderTextColor={supr.colors.textMuted}
-                style={{flex: 1, minHeight: 48, color: supr.colors.text}}
-                placeholder="Save a thought, #tag or @task"
-                editable={!saving}
-                value={quickDot}
-                onChangeText={setQuickDot}
-                onSubmitEditing={() => {
-                  void handleQuickCapture();
-                }}
-              />
-              <SuprButton
-                size="md"
-                variant="primary"
-                disabled={saving || !quickDot.trim()}
-                onPress={() => {
-                  void handleQuickCapture();
-                }}>
-                Save
-              </SuprButton>
-            </View>
+              Save
+            </SuprButton>
+          </View>
 
-            {quickFeedback ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                style={{
-                  color: supr.colors.brand,
-                  fontSize: supr.typography.sizes.xs.fontSize,
-                  lineHeight: supr.typography.sizes.xs.lineHeight,
-                }}>
-                {quickFeedback}
-              </Text>
-            ) : null}
+          {quickFeedback ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{
+                color: supr.colors.brand,
+                fontSize: supr.typography.sizes.xs.fontSize,
+                lineHeight: supr.typography.sizes.xs.lineHeight,
+              }}>
+              {quickFeedback}
+            </Text>
+          ) : null}
 
-            <View>
-              {[
-                [ROUTES.CAPTURE, 'Capture', 'microphone-outline'],
-                [ROUTES.CHAT, 'Chat', 'chat-outline'],
-                [ROUTES.PATTERNS, 'Patterns', 'creation'],
-                [ROUTES.LIBRARY, 'Library', 'bookshelf'],
-                [ROUTES.SETTINGS, 'Settings', 'tune-variant'],
-              ]
-                .filter(([route]) => route !== routeName)
-                .map(([route, label, icon]) => (
-                  <Pressable
-                    key={route}
-                    accessibilityRole="button"
-                    accessibilityLabel={label}
-                    onPress={() => {
-                      setExpanded(false);
-                      onNavigate(route);
-                    }}
-                    style={({pressed}) => [
-                      quickStyles.action,
-                      {
-                        backgroundColor: pressed
-                          ? supr.colors.surfaceRaised
-                          : 'transparent',
-                      },
-                    ]}>
-                    <Icon name={icon} size={21} color={supr.colors.brand} />
-                    <Text
-                      style={[quickStyles.label, {color: supr.colors.text}]}>
-                      {label}
-                    </Text>
-                    <Icon
-                      name="chevron-right"
-                      size={18}
-                      color={supr.colors.textMuted}
-                    />
-                  </Pressable>
-                ))}
-            </View>
-            <View style={quickStyles.action}>
-              <SuprButton
-                testID="companion-style-avatar"
-                variant="ghost"
-                onPress={() => {
-                  setExpanded(false);
-                  setCustomizing(true);
-                }}>
-                Personalize avatar
-              </SuprButton>
-              <SuprThemeToggle />
-            </View>
-          </Sheet.ScrollView>
-        ) : null}
-      </Sheet>
-
-      {typeof ThreadCustomizationSheet === 'function' && config ? (
-        <ThreadCustomizationSheet
-          visible={customizing}
-          config={config}
-          onChange={updateConfig}
-          onClose={() => setCustomizing(false)}
-        />
+          <SuprButton
+            testID="quick-recap"
+            onPress={() => {
+              setExpanded(false);
+              onRecap();
+            }}>
+            Start recap
+          </SuprButton>
+          <View>
+            {[
+              [ROUTES.CAPTURE, 'Capture', 'microphone-outline'],
+              [ROUTES.CHAT, 'Chat', 'chat-outline'],
+            ]
+              .filter(([route]) => route !== routeName)
+              .map(([route, label, icon]) => (
+                <Pressable
+                  key={route}
+                  accessibilityRole="button"
+                  accessibilityLabel={label}
+                  onPress={() => {
+                    setExpanded(false);
+                    onNavigate(route);
+                  }}
+                  style={({pressed}) => [
+                    quickStyles.action,
+                    {
+                      backgroundColor: pressed
+                        ? supr.colors.surfaceRaised
+                        : 'transparent',
+                    },
+                  ]}>
+                  <Icon name={icon} size={21} color={supr.colors.brand} />
+                  <Text style={[quickStyles.label, {color: supr.colors.text}]}>
+                    {label}
+                  </Text>
+                  <Icon
+                    name="chevron-right"
+                    size={18}
+                    color={supr.colors.textMuted}
+                  />
+                </Pressable>
+              ))}
+          </View>
+        </Sheet.ScrollView>
       ) : null}
-    </>
+    </Sheet>
   );
 });
 

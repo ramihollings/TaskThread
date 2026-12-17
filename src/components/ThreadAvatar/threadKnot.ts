@@ -135,174 +135,71 @@ export const THREAD_ACCENT_PALETTES = [
   {label: 'Solar Gold', color: '#FBBF24'},
   {label: 'Rose Prism', color: '#F472B6'},
 ];
-// Existing style presets keep their original geometry and palette.
-const cobaltGlass = {
-  ...DEFAULT_THREAD_AVATAR_CONFIG,
-  baseColor: '#1456F0',
-  accentColor: '#729AF6',
-  geometryPreset: {p: 5, q: 6},
-};
-export const THREAD_STYLE_PRESETS: Array<{
-  id: string;
-  label: string;
-  description: string;
-  config: Partial<ThreadAvatarConfig>;
-}> = [
-  {
-    id: 'loop',
-    label: 'Loop & Knot',
-    description: 'A pearl core wrapped in cyan and coral light.',
-    config: {...DEFAULT_THREAD_AVATAR_CONFIG},
-  },
-  {
-    id: 'supr-sentinel',
-    label: 'Cobalt glass',
-    description: 'Calm cobalt glass, steady gaze, and fine glowing strands.',
-    config: cobaltGlass,
-  },
-  {
-    id: 'silk',
-    label: 'Pearl silk',
-    description: 'Soft ivory silk strands with a calm, gentle glow.',
-    config: {
-      ...cobaltGlass,
-      baseColor: '#E9E5DF',
-      accentColor: '#FFF8EB',
-      personality: 'ZEN',
-      eyeStyle: 'EXPRESSIVE_PAIR',
-      texture: 'SILK_WEAVE',
-      textureIntensity: 0.76,
-      material: 'SATIN',
-      density: 20,
-      glow: 0.34,
-      strandWidth: 0.78,
-      motionSpeed: 0.48,
-      attentiveness: 0.9,
-      coreDepth: 0.88,
-    },
-  },
-  {
-    id: 'signature',
-    label: 'Champagne filament',
-    description: 'Warm champagne gold strands with a soft ivory glow.',
-    config: {
-      ...cobaltGlass,
-      baseColor: '#FFE5B4',
-      accentColor: '#FFF8EB',
-      personality: 'CURIOUS',
-      eyeStyle: 'EXPRESSIVE_PAIR',
-      texture: 'LIQUID_GLASS',
-      textureIntensity: 0.65,
-      glow: 0.45,
-      attentiveness: 0.85,
-    },
-  },
-  {
-    id: 'supr-origami',
-    label: 'Cobalt lens',
-    description: 'Smooth cobalt ribbons framing a single focused iris.',
-    config: {
-      ...cobaltGlass,
-      baseColor: '#4378F3',
-      accentColor: '#38BDF8',
-      personality: 'CURIOUS',
-      eyeStyle: 'SOUL_IRIS',
-      texture: 'LIQUID_GLASS',
-      textureIntensity: 0.8,
-      dimension: 'ORIGAMI_RIBBON',
-      material: 'LUMINOUS',
-      density: 8,
-      strandWidth: 1.02,
-      depth: 0.88,
-      glow: 0.58,
-      motionSpeed: 0.62,
-      coreDepth: 0.9,
-    },
-  },
-  {
-    id: 'aurora',
-    label: 'Aurora companion',
-    description: 'Playful mood, bright eyes, and braided cyan-cobalt strands.',
-    config: {
-      ...cobaltGlass,
-      baseColor: '#1456F0',
-      accentColor: '#38BDF8',
-      personality: 'PLAYFUL',
-      eyeStyle: 'EXPRESSIVE_PAIR',
-      texture: 'SILK_WEAVE',
-      textureIntensity: 0.8,
-      pattern: 'BRAIDED',
-      material: 'LUMINOUS',
-      density: 18,
-      glow: 0.68,
-      strandWidth: 0.92,
-      depth: 0.82,
-      motionSpeed: 0.88,
-      motionChaos: 0.28,
-      eyeSize: 1.08,
-      eyeSpacing: 1.04,
-      attentiveness: 0.78,
-    },
-  },
-  {
-    id: 'ribbon',
-    label: 'Anodized ribbon',
-    description:
-      'Brushed metallic ribbons with crisp ivory highlights and calm focus.',
-    config: {
-      ...cobaltGlass,
-      baseColor: '#E8AE8B',
-      dimension: 'ORIGAMI_RIBBON',
-      material: 'BRUSHED',
-      texture: 'BRUSHED_ALLOY',
-      textureIntensity: 0.8,
-      accentColor: '#FFF8EB',
-      density: 6,
-      strandWidth: 1.08,
-      depth: 0.88,
-      glow: 0.26,
-      attentiveness: 0.88,
-    },
-  },
-  {
-    id: 'stardust-oracle',
-    label: 'Harmonic prism',
-    description:
-      'Deep violet glass with a glowing star center and fine shimmer.',
-    config: {
-      ...cobaltGlass,
-      baseColor: '#8B5CF6',
-      accentColor: '#D7C3F1',
-      personality: 'ZEN',
-      eyeStyle: 'STAR_CORE',
-      texture: 'STARDUST_GRAIN',
-      textureIntensity: 0.78,
-      geometryPreset: {p: 5, q: 8},
-      density: 16,
-      glow: 0.64,
-      strandWidth: 0.84,
-      depth: 0.84,
-      motionSpeed: 0.58,
-      motionChaos: 0.2,
-      coreDepth: 0.92,
-    },
-  },
-  {
-    id: 'signal',
-    label: 'Glacier analyst',
-    description: 'Cool glacier blue with a gentle pulse and steady gaze.',
-    config: {
-      ...cobaltGlass,
-      baseColor: '#B7DDF2',
-      accentColor: '#38BDF8',
-      texture: 'LIQUID_GLASS',
-      pattern: 'DATA_STREAM',
-      density: 14,
-      motionSpeed: 0.78,
-      motionChaos: 0.22,
-      attentiveness: 0.92,
-    },
-  },
+// Every everyday look has the same pearl, eyes and three orbital strands.
+// Applying one also clears any custom shape left over from the studio.
+const look = (
+  id: string,
+  label: string,
+  description: string,
+  variation: Partial<
+    Pick<
+      ResolvedThreadAvatarConfig,
+      | 'baseColor'
+      | 'accentColor'
+      | 'motionSpeed'
+      | 'personality'
+      | 'glow'
+      | 'density'
+      | 'texture'
+      | 'strandWidth'
+    >
+  > = {},
+) => ({
+  id,
+  label,
+  description,
+  config: {...DEFAULT_THREAD_AVATAR_CONFIG, ...variation},
+});
+
+export const THREAD_STYLE_PRESETS = [
+  look('loop', 'Loop & Knot', 'Cyan and coral', {}),
+  look('supr-sentinel', 'Cobalt glass', 'Sapphire and sky', {
+    baseColor: '#1456F0',
+    accentColor: '#74DAFF',
+    personality: 'FOCUSED',
+    glow: 0.64,
+    motionSpeed: 0.54,
+  }),
+  look('aurora', 'Aurora', 'Mint and violet', {
+    baseColor: '#32E4B4',
+    accentColor: '#986BFF',
+    personality: 'PLAYFUL',
+    density: 18,
+    glow: 0.66,
+    motionSpeed: 0.83,
+  }),
+  look('silk', 'Pearl silk', 'Ice and lavender', {
+    baseColor: '#89CEED',
+    accentColor: '#CA9AEE',
+    personality: 'ZEN',
+    texture: 'SILK_WEAVE',
+    motionSpeed: 0.44,
+    strandWidth: 0.8,
+  }),
+  look('signature', 'Sunrise', 'Gold and rose', {
+    baseColor: '#FFAF43',
+    accentColor: '#F45992',
+    personality: 'ENERGETIC',
+    motionSpeed: 0.84,
+    glow: 0.6,
+  }),
+  look('dusk', 'Dusk', 'Indigo and peach', {
+    baseColor: '#716CFF',
+    accentColor: '#FFA87B',
+    personality: 'DREAMY',
+    motionSpeed: 0.49,
+    density: 14,
+  }),
 ];
 
 const bounded = (value: unknown, min: number, max: number, fallback: number) =>

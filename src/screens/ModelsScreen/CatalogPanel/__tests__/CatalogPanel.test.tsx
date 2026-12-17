@@ -8,6 +8,7 @@ import {CatalogPanel} from '../CatalogPanel';
 
 jest.mock('../../../../services/deviceRules/catalog', () => ({
   setCatalogFeed: jest.fn(),
+  taskThreadCatalog: () => 'https://catalog.example/official.json',
 }));
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
@@ -28,8 +29,7 @@ beforeEach(() => {
       source: 'bundled',
       version: '2026-11-16.1',
       feedUrl: '',
-      message:
-        'Included with this app. Public catalog updates are not configured.',
+      message: 'Using the included list. Catalog updates are off.',
     };
   });
 });
@@ -40,12 +40,16 @@ afterAll(() => {
     modelStore.catalogStatus = original.status;
   });
 });
-it('reports bundled provenance, manually refreshes and opens the existing benchmark screen', () => {
+it('opts into the official feed only on confirmation and keeps benchmarks available', async () => {
+  const confirm = jest.spyOn(Alert, 'alert');
   const screen = render(<CatalogPanel />);
-  expect(
-    screen.getByText(/Public catalog updates are not configured/),
-  ).toBeTruthy();
-  fireEvent.press(screen.getByText('Check catalog'));
+  expect(screen.getByText(/Catalog updates are off/)).toBeTruthy();
+  fireEvent.press(screen.getByText('Enable catalog updates'));
+  expect(setCatalogFeed).not.toHaveBeenCalled();
+  await confirm.mock.calls[0][2]![1].onPress!();
+  expect(setCatalogFeed).toHaveBeenCalledWith(
+    'https://catalog.example/official.json',
+  );
   expect(modelStore.refreshModelCatalog).toHaveBeenCalledWith(true);
   fireEvent.press(screen.getByText('Measure performance'));
   expect(mockNavigate).toHaveBeenCalledWith('Benchmark');

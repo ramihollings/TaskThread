@@ -8,7 +8,11 @@ import {View, Text, Image, Linking, StyleSheet} from 'react-native';
 import {observer} from 'mobx-react';
 import {useNavigation} from '@react-navigation/native';
 import {ThreadSearch} from '../../components/ThreadTabs';
-import {SuprButton, useSuprTheme} from '../../components/SuprSurface';
+import {
+  SuprButton,
+  SuprSwitch,
+  useSuprTheme,
+} from '../../components/SuprSurface';
 import {ThreadSection} from '../../components/ThreadScaffold';
 import {WorkspaceLink} from '../../navigation/WorkspaceLink';
 import {chatSessionStore} from '../../store';
@@ -23,32 +27,43 @@ import {Story, follow, presets, Source} from '../../services/interests/feed';
 import type {useThreadActivity} from './useThreadActivity';
 import {formatTaskDeadline} from '../../services/workspace/parseReminder';
 
-function Preview({url}: {url: string}) {
-  const [uri, set] = useState('');
-  const [busy, loading] = useState(false);
-  const [error, failed] = useState(false);
-  return uri ? (
+// Only the visible tab can start a request. The native reader bounds image
+// size and checks redirects. Never pass a remote URL to React Native Image.
+function Preview({url, automatic}: {url: string; automatic: boolean}) {
+  const [uri, setUri] = useState('');
+  const [attempt, retry] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const requested = automatic || attempt > 0;
+  useEffect(() => {
+    if (!requested) return;
+    const controller = new AbortController();
+    setFailed(false);
+    readPublic(url, true, controller.signal)
+      .then(image => {
+        if (!controller.signal.aborted) setUri(image);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, [url, requested, attempt]);
+  return requested && uri && !failed ? (
     <Image
       accessibilityLabel="Story preview"
       style={styles.image}
       source={{uri}}
+      onError={() => {
+        setUri('');
+        setFailed(true);
+      }}
     />
   ) : (
     <SuprButton
       size="sm"
       variant="secondary"
-      disabled={busy}
-      onPress={async () => {
-        loading(true);
-        try {
-          set(await readPublic(url, true));
-        } catch {
-          failed(true);
-        } finally {
-          loading(false);
-        }
-      }}>
-      {busy ? 'Loading…' : error ? 'Retry image' : 'Show image'}
+      disabled={requested && !failed}
+      onPress={() => retry(n => n + 1)}>
+      {failed ? 'Retry image' : requested ? 'Loading…' : 'Show image'}
     </SuprButton>
   );
 }
@@ -65,6 +80,8 @@ export const InterestPanel = observer(
       subscribeContentPolicy,
       isContentNetworkAllowed,
     );
+    const focused = useScreenVisible();
+    const [moreTopics, setMoreTopics] = useState(false);
     const [topic, focus] = useState('');
     const [query, input] = useState('');
     const [manage, edit] = useState(false);
@@ -78,6 +95,7 @@ export const InterestPanel = observer(
     }, []);
     useEffect(() => {
       if (
+        focused &&
         !ideas &&
         ready &&
         allowed &&
@@ -85,7 +103,7 @@ export const InterestPanel = observer(
         Date.now() - updated > 1800000
       )
         void feed.refresh();
-    }, [ready, allowed, ideas, sources.length, updated]);
+    }, [ready, focused, allowed, ideas, sources.length, updated]);
     const discuss = (s: Story) => {
       if (chatSessionStore.isGenerating || chatSessionStore.isPreparing) {
         tell('Finish the current reply before starting a discussion.');
@@ -176,9 +194,10 @@ export const InterestPanel = observer(
         ],
       );
     };
+    const selected = sources.find(s => s.url === topic);
     const visible = saved
       ? bookmarks
-      : topic
+      : selected
         ? stories.filter(s => s.source.url === topic)
         : personal
           ? ranked
@@ -188,7 +207,18 @@ export const InterestPanel = observer(
     );
     const task = tasks[0];
     const setup = manage || !sources.length;
-    const focused = useScreenVisible();
+    const autoImages = feed.data.autoImages === true;
+    const availableTopics = presets.filter(
+      p => !sources.some(s => s.url === p.url),
+    );
+    const preview = (s: Story, index: number) =>
+      focused && allowed && s.image ? (
+        <Preview
+          key={s.image}
+          url={s.image}
+          automatic={autoImages && index < 3}
+        />
+      ) : null;
     useEffect(() => {
       if (ideas) void reviews.load();
     }, [ideas]);
@@ -200,6 +230,10 @@ export const InterestPanel = observer(
             Date.now(),
           )
         : undefined;
+    const suggestions = (bookmarks.length ? bookmarks : headlines).slice(
+      0,
+      revisitNote ? 1 : 2,
+    );
     const revisitId = revisitNote?.note.id;
     useEffect(() => {
       if (revisitId) reviews.shown(revisitId, Date.now());
@@ -286,16 +320,20 @@ export const InterestPanel = observer(
                 </SuprButton>
               </View>
             ) : null}
-            {bookmarks.slice(0, revisitNote ? 1 : 2).map(s => (
-              <WorkspaceLink
-                key={s.url}
-                title={s.title}
-                description="Explore what this saved story means for your plans."
-                icon="message-outline"
-                onPress={() => discuss(s)}
-              />
+            {suggestions.map((s, index) => (
+              <View key={s.url}>
+                {preview(s, index)}
+                <WorkspaceLink
+                  title={s.title}
+                  description={
+                    s.source.name + ' · Discuss how this affects your plans.'
+                  }
+                  icon="message-outline"
+                  onPress={() => discuss(s)}
+                />
+              </View>
             ))}
-            {!task && !pending && !bookmarks.length && !revisitNote ? (
+            {!task && !pending && !suggestions.length && !revisitNote ? (
               <WorkspaceLink
                 title="What’s on your mind?"
                 description="Record a thought, add a task or save a story to get suggestions here."
@@ -306,46 +344,63 @@ export const InterestPanel = observer(
           </ThreadSection>
         ) : (
           <>
-            <View style={styles.row}>
-              <SuprButton
-                size="sm"
-                variant={!saved && personal ? 'secondary' : 'ghost'}
-                onPress={() => {
-                  filter(false);
-                  personalize(true);
-                }}>
-                For you
-              </SuprButton>
-              <SuprButton
-                size="sm"
-                variant={saved || personal ? 'ghost' : 'secondary'}
-                onPress={() => {
-                  filter(false);
-                  personalize(false);
-                }}>
-                Latest
-              </SuprButton>
-              <SuprButton
-                size="sm"
-                variant={saved ? 'secondary' : 'ghost'}
-                onPress={() => filter(true)}>
-                {'Saved · ' + bookmarks.length}
-              </SuprButton>
-              {sources.length ? (
+            {sources.length || bookmarks.length ? (
+              <View style={styles.row}>
                 <SuprButton
                   size="sm"
-                  variant="ghost"
-                  onPress={() => edit(!manage)}>
-                  {manage ? 'Done' : 'Sources'}
+                  variant={
+                    !saved && !selected && personal ? 'secondary' : 'ghost'
+                  }
+                  onPress={() => {
+                    filter(false);
+                    focus('');
+                    edit(false);
+                    personalize(true);
+                  }}>
+                  For you
                 </SuprButton>
-              ) : null}
-            </View>
+                <SuprButton
+                  size="sm"
+                  variant={
+                    saved || selected || personal ? 'ghost' : 'secondary'
+                  }
+                  onPress={() => {
+                    filter(false);
+                    focus('');
+                    edit(false);
+                    personalize(false);
+                  }}>
+                  Latest
+                </SuprButton>
+                <SuprButton
+                  size="sm"
+                  variant={saved ? 'secondary' : 'ghost'}
+                  onPress={() => {
+                    filter(true);
+                    edit(false);
+                  }}>
+                  {'Saved · ' + bookmarks.length}
+                </SuprButton>
+                {sources.length ? (
+                  <SuprButton
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => edit(!manage)}>
+                    {manage ? 'Done' : 'Sources'}
+                  </SuprButton>
+                ) : null}
+              </View>
+            ) : null}
             {!allowed ? (
               <Text style={muted}>
-                Offline mode · You can still read saved stories.
+                Saved stories are available offline. To follow a feed, turn off
+                Stay on this device in Settings → On-device workspace.
               </Text>
             ) : null}
-            {ready && setup && (!saved || manage) ? (
+            {ready &&
+            setup &&
+            (allowed || sources.length > 0) &&
+            (!saved || manage) ? (
               <ThreadSection title="Follow your interests">
                 {allowed ? (
                   <>
@@ -358,6 +413,22 @@ export const InterestPanel = observer(
                       Topics go to Google News. Feed addresses load directly
                       from publishers. Sync is optional in Library.
                     </Text>
+                    <SuprSwitch
+                      checked={autoImages}
+                      onCheckedChange={value => {
+                        void feed
+                          .update({autoImages: value})
+                          .catch(() =>
+                            tell('Could not save your image preference.'),
+                          );
+                      }}
+                      label="Load story images"
+                      accessibilityLabel="Load story images"
+                    />
+                    <Text style={muted}>
+                      Automatically request previews from image hosts for the
+                      first three stories in Feed and Ideas.
+                    </Text>
                     {query.trim() ? (
                       <SuprButton
                         disabled={feed.busy}
@@ -366,8 +437,8 @@ export const InterestPanel = observer(
                       </SuprButton>
                     ) : (
                       <View style={styles.row}>
-                        {presets
-                          .filter(p => !sources.some(s => s.url === p.url))
+                        {availableTopics
+                          .slice(0, moreTopics ? undefined : 4)
                           .map(p => (
                             <SuprButton
                               size="sm"
@@ -378,42 +449,56 @@ export const InterestPanel = observer(
                               {'+ ' + p.name}
                             </SuprButton>
                           ))}
+                        {availableTopics.length > 4 && (
+                          <SuprButton
+                            size="sm"
+                            variant="ghost"
+                            onPress={() => setMoreTopics(!moreTopics)}>
+                            {moreTopics ? 'Fewer topics' : 'More topics'}
+                          </SuprButton>
+                        )}
                       </View>
                     )}
                   </>
                 ) : null}
                 {sources.map(s => (
-                  <SuprButton
-                    key={s.url}
-                    variant="outline"
-                    disabled={feed.busy}
-                    onPress={() => {
-                      focus('');
-                      feed.remove(s.url);
-                    }}>
-                    {'Unfollow ' + s.name}
-                  </SuprButton>
+                  <View key={s.url} style={styles.row}>
+                    <SuprButton
+                      size="sm"
+                      variant="secondary"
+                      onPress={() => {
+                        focus(s.url);
+                        filter(false);
+                        edit(false);
+                      }}>
+                      {s.name}
+                    </SuprButton>
+                    <SuprButton
+                      size="sm"
+                      variant="ghost"
+                      accessibilityLabel={'Unfollow ' + s.name}
+                      disabled={feed.busy}
+                      onPress={() => {
+                        focus('');
+                        if (sources.length === 1) edit(false);
+                        feed.remove(s.url);
+                      }}>
+                      Unfollow
+                    </SuprButton>
+                  </View>
                 ))}
               </ThreadSection>
             ) : null}
-            {!saved && !manage && sources.length > 1 ? (
-              <View style={styles.row}>
-                {sources.map(s => (
-                  <SuprButton
-                    key={s.url}
-                    size="sm"
-                    variant={topic === s.url ? 'primary' : 'outline'}
-                    onPress={() => focus(topic === s.url ? '' : s.url)}>
-                    {s.name}
-                  </SuprButton>
-                ))}
-              </View>
-            ) : null}
+            {!saved && !manage && selected && (
+              <SuprButton size="sm" variant="outline" onPress={() => focus('')}>
+                {'Clear filter · ' + selected.name}
+              </SuprButton>
+            )}
             {feed.busy ? (
               <Text accessibilityLiveRegion="polite" style={muted}>
                 Updating feed…
               </Text>
-            ) : allowed && !saved && sources.length ? (
+            ) : allowed && !manage && !saved && sources.length ? (
               <SuprButton variant="ghost" onPress={() => feed.refresh()}>
                 Refresh
               </SuprButton>
@@ -423,60 +508,59 @@ export const InterestPanel = observer(
                 Save a story to keep its excerpt here offline.
               </Text>
             ) : null}
-            {visible.slice(0, limit).map(s => (
-              <View
-                key={s.url}
-                style={[styles.story, {borderColor: colors.border}]}>
-                <Text style={muted}>
-                  {s.source.name +
-                    (s.date
-                      ? ' · ' + new Date(s.date).toLocaleDateString()
-                      : '')}
-                </Text>
-                <Text style={[styles.title, {color: colors.text}]}>
-                  {s.title}
-                </Text>
-                {s.summary ? (
-                  <Text
-                    numberOfLines={5}
-                    style={[styles.body, {color: colors.text}]}>
-                    {s.summary}
+            {!manage &&
+              visible.slice(0, limit).map((s, index) => (
+                <View
+                  key={s.url}
+                  style={[styles.story, {borderColor: colors.border}]}>
+                  <Text style={muted}>
+                    {s.source.name +
+                      (s.date
+                        ? ' · ' + new Date(s.date).toLocaleDateString()
+                        : '')}
                   </Text>
-                ) : null}
-                {allowed && s.image ? (
-                  <Preview key={s.image} url={s.image} />
-                ) : null}
-                <View style={styles.row}>
-                  <SuprButton
-                    variant="secondary"
-                    size="sm"
-                    onPress={() => discuss(s)}>
-                    Discuss
-                  </SuprButton>
-                  <SuprButton
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => feed.toggle(s)}>
-                    {bookmarks.some(b => b.url === s.url)
-                      ? '♥ Saved'
-                      : '♡ Save'}
-                  </SuprButton>
-                  {allowed ? (
+                  <Text style={[styles.title, {color: colors.text}]}>
+                    {s.title}
+                  </Text>
+                  {s.summary ? (
+                    <Text
+                      numberOfLines={5}
+                      style={[styles.body, {color: colors.text}]}>
+                      {s.summary}
+                    </Text>
+                  ) : null}
+                  {preview(s, index)}
+                  <View style={styles.row}>
+                    <SuprButton
+                      variant="secondary"
+                      size="sm"
+                      onPress={() => discuss(s)}>
+                      Discuss
+                    </SuprButton>
                     <SuprButton
                       variant="ghost"
                       size="sm"
-                      onPress={() =>
-                        Linking.openURL(s.url).catch(() =>
-                          tell('Could not open the article.'),
-                        )
-                      }>
-                      Open ↗
+                      onPress={() => feed.toggle(s)}>
+                      {bookmarks.some(b => b.url === s.url)
+                        ? '♥ Saved'
+                        : '♡ Save'}
                     </SuprButton>
-                  ) : null}
+                    {allowed ? (
+                      <SuprButton
+                        variant="ghost"
+                        size="sm"
+                        onPress={() =>
+                          Linking.openURL(s.url).catch(() =>
+                            tell('Could not open the article.'),
+                          )
+                        }>
+                        Open ↗
+                      </SuprButton>
+                    ) : null}
+                  </View>
                 </View>
-              </View>
-            ))}
-            {visible.length > limit ? (
+              ))}
+            {!manage && visible.length > limit ? (
               <SuprButton variant="outline" onPress={() => show(limit + 8)}>
                 More stories
               </SuprButton>

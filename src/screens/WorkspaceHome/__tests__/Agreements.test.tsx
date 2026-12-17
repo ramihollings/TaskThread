@@ -72,6 +72,8 @@ it('publishes only after preview and keeps the one-time code out of the share sh
     .spyOn(Share, 'share')
     .mockResolvedValue({action: 'sharedAction'});
   const page = editor(true, 'Replace cabinets');
+  expect(page.queryByLabelText('Reviewer name')).toBeNull();
+  fireEvent.press(page.getByText('Invite a reviewer'));
   fireEvent.changeText(page.getByLabelText('Reviewer name'), 'David');
   fireEvent.press(page.getByText('Preview for review'));
   expect(service).not.toHaveBeenCalled();
@@ -467,6 +469,7 @@ it('publishes only chosen terms, preserves a device check, and still displays th
   const page = editor();
   fireEvent.press(page.getByText('Open device drafts'));
   fireEvent.press(await page.findByText('Private draft · Check saved'));
+  fireEvent.press(page.getByText('Invite a reviewer'));
   fireEvent.press(page.getByText('Preview for review'));
   expect(page.queryByText(check.note)).toBeNull();
   fireEvent.press(page.getByText('Confirm and create invitation'));

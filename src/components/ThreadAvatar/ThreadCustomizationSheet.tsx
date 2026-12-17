@@ -29,7 +29,6 @@ import {
   type ThreadAvatarConfig,
   type ThreadEmoteCode,
   type ThreadEyeStyle,
-  type ThreadPattern,
   type ThreadPersonality,
   type ThreadTexture,
 } from './threadKnot';
@@ -42,19 +41,6 @@ export interface ThreadCustomizationSheetProps {
 }
 
 const SLIDER_DEBOUNCE_MS = 120;
-
-const HARMONIC_COLOR_PAIRS: ReadonlyArray<{base: string; accent: string}> = [
-  {base: '#1456F0', accent: '#729AF6'},
-  {base: '#1456F0', accent: '#38BDF8'},
-  {base: '#38BDF8', accent: '#729AF6'},
-  {base: '#B7DDF2', accent: '#38BDF8'},
-  {base: '#E9E5DF', accent: '#FFF8EB'},
-  {base: '#FFE5B4', accent: '#FFF8EB'},
-  {base: '#D7C3F1', accent: '#8B5CF6'},
-  {base: '#8B5CF6', accent: '#F472B6'},
-  {base: '#34D399', accent: '#38BDF8'},
-  {base: '#E8AE8B', accent: '#FFF8EB'},
-];
 
 const Choices = ({
   value,
@@ -249,52 +235,14 @@ export const ThreadCustomizationSheet: React.FC<
   };
 
   const harmonizeCompanion = () => {
-    const pick = <T,>(items: readonly T[]): T =>
-      items[Math.floor(Math.random() * items.length)];
-    const eyes: ThreadEyeStyle[] = [
-      'EXPRESSIVE_PAIR',
-      'EXPRESSIVE_PAIR',
-      'SOUL_IRIS',
-      'STAR_CORE',
-    ];
-    const textures: ThreadTexture[] = [
-      'LIQUID_GLASS',
-      'SILK_WEAVE',
-      'STARDUST_GRAIN',
-      'BRUSHED_ALLOY',
-      'BIO_PLASMA',
-    ];
-    const patterns: ThreadPattern[] = [
-      'SOLID',
-      'BRAIDED',
-      'DASHED',
-      'DATA_STREAM',
-    ];
-    const geo = pick(GEOMETRY_PRESETS);
-    const pair = pick(HARMONIC_COLOR_PAIRS);
-    const ribbon = Math.random() > 0.74;
-    applyLook({
-      personality: pick(THREAD_PERSONALITIES),
-      eyeStyle: pick(eyes),
-      texture: pick(textures),
-      textureIntensity: Number((0.55 + Math.random() * 0.35).toFixed(2)),
-      baseColor: pair.base,
-      accentColor: pair.accent,
-      dimension: ribbon ? 'ORIGAMI_RIBBON' : 'GLOWING_FIBERS',
-      pattern: pick(patterns),
-      geometryPreset: {p: geo.p, q: geo.q},
-      density: ribbon ? 8 : 14 + Math.floor(Math.random() * 8),
-      glow: Number((0.4 + Math.random() * 0.4).toFixed(2)),
-      motionSpeed: Number((0.5 + Math.random() * 0.55).toFixed(2)),
-      motionChaos: Number((0.12 + Math.random() * 0.28).toFixed(2)),
-      eyeSize: Number((0.92 + Math.random() * 0.22).toFixed(2)),
-      eyeSpacing: Number((0.94 + Math.random() * 0.16).toFixed(2)),
-      attentiveness: Number((0.72 + Math.random() * 0.24).toFixed(2)),
-      coreDepth: Number((0.76 + Math.random() * 0.2).toFixed(2)),
-    });
+    const otherLooks = THREAD_STYLE_PRESETS.filter(
+      preset => preset.config.baseColor !== config.baseColor,
+    );
+    applyLook(otherLooks[Math.floor(Math.random() * otherLooks.length)].config);
   };
 
   const close = () => {
+    setShowAdvanced(false);
     setPreviewIndex(0);
     flushPendingSliders();
     setEmoteSignal({id: 0, code: 0});
@@ -506,38 +454,14 @@ export const ThreadCustomizationSheet: React.FC<
               </View>
             </View>
 
-            <View
-              style={styles.personality}
-              testID="thread-personality-segmented">
-              {section(
-                'Personality',
-                config.motionSpeed === 0
-                  ? 'Motion is paused. Raise Movement speed in Advanced to preview.'
-                  : PERSONALITY_HINTS[config.personality],
-              )}
-              <Choices
-                value={config.personality}
-                options={personalities}
-                onChange={value => {
-                  const personality = value as ThreadPersonality;
-                  update({personality});
-                  if (personality === 'CURIOUS') fireEmote(3);
-                  else if (
-                    personality === 'PLAYFUL' ||
-                    personality === 'ENERGETIC'
-                  )
-                    fireEmote(1);
-                }}
-              />
-            </View>
-
-            {section('Style', 'Choose a complete look and motion preset.')}
+            {section('Style')}
             <View style={styles.presets}>
               {THREAD_STYLE_PRESETS.map(preset => {
                 const isSelected =
                   config.geometryPreset.p === preset.config.geometryPreset?.p &&
                   config.geometryPreset.q === preset.config.geometryPreset?.q &&
                   config.baseColor === preset.config.baseColor &&
+                  config.accentColor === preset.config.accentColor &&
                   config.eyeStyle === preset.config.eyeStyle &&
                   config.texture === preset.config.texture &&
                   config.dimension === preset.config.dimension;
@@ -604,10 +528,31 @@ export const ThreadCustomizationSheet: React.FC<
               })}
             </View>
 
-            {section('Primary color')}
-            {paletteGrid('baseColor', THREAD_PALETTES)}
+            <View
+              style={styles.personality}
+              testID="thread-personality-segmented">
+              {section(
+                'Personality',
+                config.motionSpeed === 0
+                  ? 'Motion is paused. Raise Movement speed in Advanced to preview.'
+                  : PERSONALITY_HINTS[config.personality],
+              )}
+              <Choices
+                value={config.personality}
+                options={personalities}
+                onChange={value => {
+                  const personality = value as ThreadPersonality;
+                  update({personality});
+                  if (personality === 'CURIOUS') fireEmote(3);
+                  else if (
+                    personality === 'PLAYFUL' ||
+                    personality === 'ENERGETIC'
+                  )
+                    fireEmote(1);
+                }}
+              />
+            </View>
 
-            {/* 4. Progressive disclosure: Advanced expander */}
             <Pressable
               testID="thread-advanced-expander"
               accessibilityRole="button"
@@ -756,6 +701,8 @@ export const ThreadCustomizationSheet: React.FC<
                   'Strength of the surface texture',
                 )}
 
+                {section('Primary color')}
+                {paletteGrid('baseColor', THREAD_PALETTES)}
                 {section(
                   'Accent color',
                   'Secondary highlight color for the glow and rim.',
@@ -1052,10 +999,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   presetOrbDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 1.5,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 4,
   },
   presetLabel: {
     flex: 1,

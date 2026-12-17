@@ -1,3 +1,8 @@
+import * as feedStore from '../../../services/interests/store';
+import {
+  applyContentPolicy,
+  isContentNetworkAllowed,
+} from '../../../services/privacy/contentPolicy';
 import {AppState} from 'react-native';
 import {interests} from '../../../services/interests/store';
 import React from 'react';
@@ -55,7 +60,7 @@ afterEach(() => {
 it('carries a Home thought into the editable chat without replacing a saved draft', () => {
   const view = render(<ThreadHomeScreen />);
   fireEvent.changeText(view.getByTestId('home-draft'), 'Plan my week');
-  fireEvent.press(view.getByText('Continue in chat'));
+  fireEvent.press(view.getByText('Chat'));
   expect(mockNavigate).toHaveBeenCalledWith('Chat');
   expect(deepLinkStore.pendingMessage?.trim()).toBe('Plan my week');
   expect(deepLinkStore.pendingMessageMode).toBe('prepend');
@@ -142,6 +147,8 @@ it('lets users find older thoughts and read the entire saved text', () => {
   );
   try {
     const view = render(<ThreadHomeScreen />);
+    expect(view.queryByTestId('home-connected-dots')).toBeNull();
+    fireEvent.press(view.getByTestId('home-more'));
     fireEvent.press(view.getByTestId('home-connected-dots'));
     expect(view.queryByText('Pinned idea 13')).toBeNull();
     fireEvent.press(view.getByTestId('dots-more'));
@@ -217,4 +224,59 @@ it('surfaces a dormant launch note only inside Ideas and respects a pause', asyn
   fireEvent.press(screen.getByText('Today'));
   fireEvent.press(screen.getByText('Ideas'));
   expect(screen.queryByText(note.text)).toBeNull();
+});
+
+it('only loads previews by consent and cancels them on exit and offline mode', async () => {
+  const oldPolicy = isContentNetworkAllowed();
+  await interests.load();
+  const previous = interests.data;
+  const source = {name: 'Space', url: 'https://example.org/feed'};
+  const stories = Array.from({length: 4}, (_, i) => ({
+    source,
+    title: 'Launch ' + i,
+    date: Date.now() - i,
+    summary: '',
+    url: 'https://example.org/' + i,
+    image: 'https://example.org/' + i + '.jpg',
+  }));
+  const read = jest
+    .spyOn(feedStore, 'readPublic')
+    .mockImplementation(() => new Promise<string>(() => {}));
+  const allow = (value: boolean) =>
+    act(() => applyContentPolicy({hydrated: true, localOnly: !value}));
+  try {
+    allow(true);
+    await interests.update({
+      stories,
+      sources: [source],
+      saved: [],
+      notes: [],
+      updated: Date.now(),
+      autoImages: false,
+    });
+    const view = render(<ActivityScreen />);
+    fireEvent.press(view.getByText('Feed'));
+    expect(view.getAllByText('Show image')).toHaveLength(4);
+    expect(read).not.toHaveBeenCalled();
+    fireEvent.press(view.getByText('Sources'));
+    fireEvent.press(view.getByLabelText('Load story images'));
+    expect(interests.snapshot()).not.toHaveProperty('autoImages');
+    fireEvent.press(view.getByText('Done'));
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(view.getAllByText('Show image')).toHaveLength(1);
+    fireEvent.press(view.getByText('Ideas'));
+    expect(
+      read.mock.calls.slice(0, 3).every(([, , signal]) => signal?.aborted),
+    ).toBe(true);
+    expect(read).toHaveBeenCalledTimes(5);
+    allow(false);
+    expect(read.mock.calls.every(([, , signal]) => signal?.aborted)).toBe(true);
+    fireEvent.press(view.getByText('Feed'));
+    expect(view.queryByText('Show image')).toBeNull();
+    expect(read).toHaveBeenCalledTimes(5);
+    view.unmount();
+  } finally {
+    allow(oldPolicy);
+    await interests.update({autoImages: undefined, ...previous});
+  }
 });

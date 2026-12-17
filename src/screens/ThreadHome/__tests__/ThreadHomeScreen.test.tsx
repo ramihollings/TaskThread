@@ -73,6 +73,8 @@ describe('personal Thread home', () => {
   it('opens Connected Dots in a bottom sheet from the compact launch bar', () => {
     const view = render(<ThreadHomeScreen />);
     expect(view.queryByTestId('home-dot-input')).toBeNull();
+    expect(view.queryByTestId('home-connected-dots')).toBeNull();
+    fireEvent.press(view.getByTestId('home-more'));
     fireEvent.press(view.getByTestId('home-connected-dots'));
     expect(view.getByTestId('home-dot-input')).toBeTruthy();
     expect(view.getByTestId('home-dot-capture')).toBeTruthy();
@@ -133,4 +135,21 @@ it('offers the sample on a quiet Home and returns without starting a conversatio
   fireEvent.press(page.getByLabelText('Close editor'));
   expect(page.queryByText('Did the designer get it right?')).toBeNull();
   expect(page.getByTestId('home-suggestion')).toBeTruthy();
+});
+
+it('starts an empty recap on Home and carries dated terms into a private review without opening Chat', () => {
+  const page = render(<ThreadHomeScreen />);
+  fireEvent.press(page.getByText('Start recap'));
+  expect(page.getByLabelText('Terms').props.value).toBe('');
+  fireEvent.press(page.getByLabelText('Close editor'));
+  const terms = 'Deliver tomorrow at 3 pm\nKeep the original sign';
+  fireEvent.changeText(page.getByTestId('home-draft'), terms);
+  fireEvent.press(page.getByText('Start recap'));
+  expect(page.getByLabelText('Terms').props.value).toBe(terms);
+  fireEvent.press(page.getByText('Check privately'));
+  expect(page.getByText('Keep the original sign')).toBeTruthy();
+  fireEvent.press(page.getByLabelText('Close editor'));
+  expect(page.getByTestId('home-draft').props.value).toBe(terms);
+  fireEvent.press(page.getByText('My agreements'));
+  expect(page.getByText('Open device drafts')).toBeTruthy();
 });

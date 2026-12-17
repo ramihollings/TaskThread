@@ -142,7 +142,7 @@ describe('VideoPalScreen', () => {
     const callArgs = alertSpy.mock.calls[0];
     expect(callArgs[0]).toBe('Set up camera analysis');
     expect(callArgs[1]).toBe(
-      'Camera analysis needs on-device vision. Open Advanced settings and choose a download with image support.',
+      'Camera analysis needs on-device vision. Open Manage models and choose a download with image support.',
     );
     expect(callArgs[2]).toEqual(expect.any(Array));
   });

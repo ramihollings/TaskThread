@@ -3,6 +3,13 @@ import {Theme} from '../../../../utils/types';
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
+    shortcuts: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 16,
+    },
     resultCard: {
       padding: 18,
       borderRadius: 22,

@@ -9,18 +9,19 @@ export const SettingsGroup: React.FC<{
   title: string;
   keywords: string;
   query: string;
+  hidden?: boolean;
   testID?: string;
   onToggle?: () => void;
   children: React.ReactNode;
-}> = ({title, keywords, query, testID, onToggle, children}) => {
+}> = ({title, keywords, query, hidden, testID, onToggle, children}) => {
   const [expanded, setExpanded] = useState(false);
   const [collapsedSearch, setCollapsedSearch] = useState<string | null>(null);
   const [hasOpened, setHasOpened] = useState(false);
   const theme = useTheme();
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = terms.every(term =>
-    `${title} ${keywords}`.toLowerCase().includes(term),
-  );
+  const matches =
+    (!hidden || terms.length > 0) &&
+    terms.every(term => `${title} ${keywords}`.toLowerCase().includes(term));
   const open = matches && (terms.length ? collapsedSearch !== query : expanded);
   const groupId = title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   useEffect(() => {

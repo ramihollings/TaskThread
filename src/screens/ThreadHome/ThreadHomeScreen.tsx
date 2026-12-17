@@ -78,6 +78,7 @@ const HomeComposer = observer(
     const navigation = useNavigation<any>();
     const supr = useSuprTheme();
     const [draft, setDraft] = useState('');
+    const [more, setMore] = useState(false);
     const [saving, setSaving] = useState(false);
     const [feedback, setFeedback] = useState('');
     const saveNote = async () => {
@@ -115,8 +116,8 @@ const HomeComposer = observer(
             setFeedback('');
           }}
           multiline
-          accessibilityLabel="Chat draft"
-          placeholder="Ask a question or plan a reminder…"
+          accessibilityLabel="Recap or question"
+          placeholder="Write one term per line, or ask a question…"
           inputStyle={styles.input}
         />
         {feedback ? (
@@ -126,17 +127,10 @@ const HomeComposer = observer(
             {feedback}
           </Text>
         ) : null}
-        {draft.trim() && draft.trim().length <= 4000 ? (
-          <SuprButton
-            size="sm"
-            variant="ghost"
-            disabled={saving}
-            onPress={saveNote}>
-            Save to Notebook
-          </SuprButton>
-        ) : null}
-        {draft.trim() && draft.length <= 2000 && !reminder?.title ? (
-          <AgreementEntry initial={draft.trim()} />
+        {draft.trim().length > 2000 ? (
+          <Text style={{color: supr.colors.textMuted}}>
+            Recaps can use up to 2,000 characters. Chat can use the full text.
+          </Text>
         ) : null}
         {reminder?.title ? (
           <WorkspaceLink
@@ -167,27 +161,55 @@ const HomeComposer = observer(
               color={supr.colors.text}
             />
           </Pressable>
-          <DeviceDraftButton
-            draft={draft}
-            onUse={text =>
-              setDraft(current => (current ? current + '\n\n' + text : text))
-            }
-          />
-          <SuprButton
-            testID="home-connected-dots"
-            variant="ghost"
-            size="sm"
-            onPress={onDots}>
-            {totalDots ? 'Dots (' + totalDots + ')' : 'Dots'}
-          </SuprButton>
+          <Pressable
+            testID="home-more"
+            accessibilityLabel="More capture options"
+            accessibilityRole="button"
+            accessibilityState={{expanded: more}}
+            onPress={() => setMore(!more)}
+            style={styles.iconButton}>
+            <Icon
+              name={more ? 'chevron-up' : 'dots-horizontal'}
+              size={22}
+              color={supr.colors.text}
+            />
+          </Pressable>
           <View style={styles.spacer} />
           <SuprButton
             testID="home-new-chat"
+            variant="ghost"
             disabled={chatSessionStore.isPreparing}
             onPress={openChat}>
-            {draft.trim() ? 'Continue in chat' : 'New chat'}
+            Chat
           </SuprButton>
+          <AgreementEntry initial={draft.trim()} />
         </View>
+        {more && (
+          <View style={styles.actionsRow}>
+            {draft.trim() && draft.trim().length <= 4000 ? (
+              <SuprButton
+                size="sm"
+                variant="ghost"
+                disabled={saving}
+                onPress={saveNote}>
+                Save to Notebook
+              </SuprButton>
+            ) : null}
+            <SuprButton
+              testID="home-connected-dots"
+              variant="ghost"
+              size="sm"
+              onPress={onDots}>
+              {totalDots ? 'Dots (' + totalDots + ')' : 'Dots'}
+            </SuprButton>
+            <DeviceDraftButton
+              draft={draft}
+              onUse={text =>
+                setDraft(current => (current ? current + '\n\n' + text : text))
+              }
+            />
+          </View>
+        )}
       </SuprCard>
     );
   },
@@ -389,16 +411,15 @@ export const ThreadHomeScreen: React.FC = observer(() => {
             fontWeight: supr.typography.weights.semibold,
             textAlign: 'center',
           }}>
-          What’s on your mind?
+          What did you agree on?
         </Text>
-        {modelStore.engine || modelStore.isContextLoading ? (
-          <Text style={{color: supr.colors.textMuted}}>
-            {modelStore.isContextLoading
-              ? 'Getting ready'
-              : modelStore.activeModel?.origin === ModelOrigin.REMOTE
-                ? 'Cloud assistant'
-                : 'On device'}
-          </Text>
+        <Text style={[styles.subhead, {color: supr.colors.textMuted}]}>
+          {modelStore.activeModel?.origin === ModelOrigin.REMOTE
+            ? 'Recaps start privately · Chat uses cloud AI'
+            : 'Start privately. Share only when you’re ready.'}
+        </Text>
+        {modelStore.isContextLoading ? (
+          <Text style={{color: supr.colors.textMuted}}>Getting ready</Text>
         ) : !modelStore.availableModels?.length ? (
           <Pressable
             accessibilityRole="button"
@@ -412,8 +433,19 @@ export const ThreadHomeScreen: React.FC = observer(() => {
         totalDots={totalDots}
         onDots={() => setDotsSheetVisible(true)}
       />
+      <View style={[styles.actionsRow, styles.center]}>
+        <AgreementEntry compact />
+        {priorities.some(Boolean) && (
+          <SuprButton
+            variant="ghost"
+            size="sm"
+            onPress={() => setShowSample(true)}>
+            Try a sample review
+          </SuprButton>
+        )}
+      </View>
       {showSample && (
-        <AgreementEntry sampleClose={() => setShowSample(false)} />
+        <AgreementEntry sample onClose={() => setShowSample(false)} />
       )}
       {suggestion ? (
         <View style={styles.row}>
@@ -661,6 +693,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   search: {minHeight: 48, paddingHorizontal: 12, borderRadius: 12},
+  center: {justifyContent: 'center'},
+  subhead: {textAlign: 'center'},
   hero: {alignItems: 'center', gap: 4},
   readiness: {minHeight: 44, justifyContent: 'center'},
   input: {

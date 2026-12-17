@@ -2,7 +2,7 @@
 
 ![Task Thread with its smiling blue companion inside a woven halo](doc/screenshots/task-thread/task-thread.png)
 
-Task Thread is a mobile AI workspace for conversations, voice notes and projects. Run a model on your phone or connect a provider. **Home suggests one next step** based on what’s waiting, from an approval request to a recording you haven’t transcribed.
+Task Thread helps you remember what you agreed on and check what arrived. Write a private recap, invite someone to correct it if you choose, then compare the delivery with each term. You can start without an account, a recording or an AI model.
 
 [Android builds](#get-task-thread) · [Walkthrough](#walkthrough) · [Avatar](#meet-your-thread) · [Feature guide](docs/feature-tour.md) · [Build from source](#build-from-source)
 
@@ -10,12 +10,14 @@ Task Thread is a mobile AI workspace for conversations, voice notes and projects
 
 **One Android app** · `com.taskthread.app` · Android 7 or later · ARM64 test target
 
-- **Task Thread 0.47.0** is the version in this source tree. For a test install, open [Build Android test APK](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml), select a successful run for the branch you want to try and download the APK artifact under **Artifacts**. GitHub requires sign-in. Unzip it to find `TaskThread-0.47.0.apk` and `SHA256SUMS.txt`.
+- **Task Thread 0.47.0** is the Android test baseline. For a test install, open [Build Android test APK](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml), select a successful run for the branch you want to try and download the APK artifact under **Artifacts**. GitHub requires sign-in. Unzip it to find `TaskThread-0.47.0.apk` and `SHA256SUMS.txt`.
 - **Previous public test build** · [0.40.1 APK](https://github.com/ramihollings/TaskThread/releases/download/v0.40.1/TaskThread-0.40.1.apk) · [Checksum and release notes](https://github.com/ramihollings/TaskThread/releases/tag/v0.40.1). This build predates the walkthrough below.
 
 Use a test device. From the unzipped artifact directory run `sha256sum -c SHA256SUMS.txt`, then open the APK on Android. If Android reports a signature conflict, preserve your data and use a separate test device. Test builds use a development signing key. Some Google Play services, including billing and app verification, may be unavailable.
 
 ## Walkthrough
+
+**Testing 0.47.0?** Follow the [phone checklist](docs/testing-handoff.md#first-device-check-for-0470). Agreements are under **Projects → Overview → Agreements**. The new Home, menus, avatar variations, catalog controls and automatic image previews described below are changes since that build.
 
 ### Try a review now
 
@@ -23,7 +25,7 @@ Use a test device. From the unzipped artifact directory run `sha256sum -c SHA256
 
 ### Try the North Pier review on Android
 
-Open **Projects → Agreements → Try a sample review**. On a quiet day Home also offers this example. The clips and label come with the Android build. No login, recording permission or API key is needed.
+Open **Home → Try a sample review** or **Projects → Overview → Agreements → Try a sample review**. The clips and label come with the Android build. No login, recording permission or API key is needed.
 
 1. Play ten seconds of feedback or read the transcript with pointer descriptions. Tap the delivered label to enlarge it.
 2. Choose **Looks right**, **Needs edits** or **Ask first**. Tap any timestamp to play the cue and highlight the relevant detail. Try all three takes.
@@ -47,21 +49,21 @@ Run `firebase emulators:start --only hosting --project demo-taskthread` from the
 
 ### 1. Start on Home
 
-Start typing on Home. Task Thread prepares an installed assistant when you open chat. With no setup yet, tap **Set up assistant** to download for offline use or connect Grok. You can skip the initial download and still capture ideas and manage tasks.
+Write two lines on Home, for example “Use the blue label” and “Ship by Friday”. Tap **Start recap** and choose **Check privately**. To return to saved checks, open **My agreements → Open device drafts**. Use **Chat** for a question. Opening a draft does not send it.
 
-Use **Settings → Assistant settings → Advanced settings** to manage downloads, import files or change providers. You can also reach Assistant settings from Library or the chat menu. **Chat tools** opens project context, document selection and Skills. The arrow in the composer opens **Styles** and **Advanced**, where you can turn on automatic routing. Changing a style keeps your current connection. Voice conversations require on-device replies.
+Open **Settings → Assistant settings**. **Device picks** recommends models for this phone. **Enable catalog updates** checks the Task Thread list on GitHub now and on startup when the daily cache expires. **Check catalog** refreshes it on demand. Your downloads stay unchanged. **Browse Hugging Face** searches live GGUF listings. File size, memory needs and runtime support vary. **Manage models** is where you import files or change providers. Search Settings for advanced controls or expand **More settings**.
 
 If a local reply starts repeating symbols, tap **Reload using CPU** in chat and resend the question. Tap **Stats** under a reply for performance details. You can save thoughts and manage tasks without loading a model.
 
-Try typing *“Help me turn my notes into a plan for the community garden.”* Tap **Continue in chat**, review the draft, then send it. Use the history icon on Home to find, pin, rename or export conversations.
+Try typing *“Help me turn my notes into a plan for the community garden.”* Tap **Chat**, review the draft, then send it. Use the history icon on Home to find, pin, rename or export conversations.
 
 For a deadline, type *“Call Sam tomorrow at 3 pm”* and tap **Review reminder**. Check the title and local time. **Save task** adds it to your list. On Android, **Save and open Calendar** also opens an event draft. Choose an alert and save it in Calendar to get a notification. Date recognition currently understands English and skips recurring requests.
 
 ### 2. Capture an idea
 
-Open **Home → Dots**, enter *“Ask the garden club about seed trays #garden”* and tap **Connect**. Select a tag to see related thoughts. Search appears once you have more than three Dots.
+Open **Home → … → Dots**, enter *“Ask the garden club about seed trays #garden”* and tap **Connect**. Select a tag to see related thoughts. Search appears once you have more than three Dots.
 
-For a meeting, tap the microphone or **Activity → Capture**. Record with everyone’s permission or import audio. Review the transcript and summary, then choose which suggested actions to turn into tasks.
+For a meeting, tap the microphone or **+ → Capture**. Record with everyone’s permission or import audio. Review the transcript and summary, then choose which suggested actions to turn into tasks.
 
 On Android, add **Task Thread → Quick capture** from the launcher’s widget picker. Tap **Task**, **Voice** or **Chat** to open the corresponding screen. Nothing starts recording or sends a message.
 
@@ -73,7 +75,7 @@ For a conversation, go to **Capture → Talk to Thread**. Review each turn manua
 
 Open **Projects → All projects and tasks → New project**. Name it *Community garden* and tap **Create project**. Select the project, choose **Add task**, enter *Choose a planting date*, set a due date and tap **Save task**.
 
-Use **Projects → Library** for models, assistants, skills, documents and benchmarks. The Projects tab also holds Patterns, Spaces, Memories and Routines.
+Open **Projects → Library** for your account and **Assistant tools** for styles, skills and benchmarks. Find Patterns, Spaces, Memories and Routines in **Projects → Project tools**. Manage documents from **Projects → Files**.
 
 In **Memories**, type `[[` at the end of a note and choose another note to link. Open **Connections** to see both directions of a link and suggestions from shared topics or the same chat. Project memories stay within their project.
 
@@ -83,12 +85,12 @@ In **Memories**, type `[[` at the end of a note and choose another note to link.
 
 Tap **+** or hold the **Home** tab to open **Quick actions**. A status pill appears while background work is running or a request needs a decision. Review the action and expiry time before choosing **Approve** or **Decline**.
 
-On signed-in Android phones with Firebase configured, tap **Draft on other devices** beside the microphone. Choose **Save to Firebase** to share up to 4,000 characters. On your other phone, open the same control to review the text and use it on Home. If you already have a draft, the new text is appended. Replacing or clearing the saved copy requires confirmation.
+On signed-in Android phones with Firebase configured, tap **Home → … → Draft on other devices**. Choose **Save to Firebase** to share up to 4,000 characters. On your other phone, open the same control to review the text and use it on Home. If you already have a draft, the new text is appended. Replacing or clearing the saved copy requires confirmation.
 
 ### 5. Follow a story and turn it into a next step
 
 1. Open **Activity → Feed** on Android. Choose a publisher, enter a topic for Google News, or paste a public HTTPS RSS or Atom feed URL. Use **Sources** to change your list. Choose up to ten sources.
-2. Tap **Show image** to request a preview from its host. **Save** keeps the excerpt offline. **Discuss** opens a draft with the headline, excerpt and link for you to review before sending.
+2. Tap **Show image** when a publisher supplies a preview. To request available images for the first three stories automatically, enable **Load story images** during setup or in **Sources**. This applies to Feed and Ideas on this phone. Image hosts receive requests. **Save** keeps the excerpt offline. **Discuss** opens an editable draft with the headline, excerpt and link.
 3. Check **Activity → Ideas** for suggestions based on open tasks, unfinished recordings and saved stories. Approvals stay visible across Activity.
 4. Open **Projects → Files** to search imported documents and spaces. **Media** shows recordings and local images from up to 100 recent image messages. Tap an image to return to its conversation.
 
@@ -98,7 +100,7 @@ On signed-in Android phones with Firebase configured, tap **Draft on other devic
 
 ![Illustration of automatic Notebook groups, a note connected to a memory and task, and an older note suggested in Ideas.](doc/screenshots/task-thread/notebook.png)
 
-1. Type a thought on **Home** and tap **Save to Notebook**, or share a link or text from Android. When you share an image, review the extracted text before saving it. Only the reviewed text goes into Notebook.
+1. Type a thought on **Home** and tap **… → Save to Notebook**, or share a link or text from Android. When you share an image, review the extracted text before saving it. Only the reviewed text goes into Notebook.
 2. Open **Projects → Notebook**. A single row groups notes and saved stories by tags, recurring words, subjects and websites. Tap a group to filter and tap it again to clear. The groups update when you edit or delete items. Adding your own `#tags` is optional.
 3. Search across notes, saved stories, general memories and the titles of documents, projects, spaces, open tasks and recordings. Document passage search starts at three characters. Exact matches appear first. Search for `#garden` to match that tag precisely.
 4. Tap a note or saved story to see up to three **Related** items and why they match. Follow a link to open its source. In a note you can also edit, delete, or open an HTTPS link. Use **Discuss** or ask about up to five search results to prepare an editable chat draft. General memories can be opened for review but are excluded from these drafts. Project-specific memories stay out of Notebook.
@@ -111,7 +113,7 @@ Notebook supports up to 150 notes of 4,000 characters each, ten subscriptions an
 
 ## Meet your Thread
 
-**Loop & Knot** is the default avatar. Already have a saved look? Tap the avatar on Home and choose **Your avatar → Style → Loop & Knot**. Tap the preview in **Your avatar** to cycle through all eight expressions. The other styles, eye shapes, colors, materials and weaves are still available. Appearance settings stay on this device.
+Tap the avatar on Home to choose **Loop & Knot**, **Cobalt glass**, **Aurora**, **Pearl silk**, **Sunrise** or **Dusk**. The six looks share a pearl, two eyes and orbiting threads. **Shuffle** stays within that family. Tap the preview to cycle through eight expressions. **Advanced** keeps the individual controls. Your existing custom look stays on this device until you change it.
 
 - **On Home**, hold the pearl to focus it. Drag it sideways to dock it left, center or right. Small lights represent open tasks and saved thoughts. An amber light means a request needs your attention.
 - **In a conversation**, the strands respond to microphone and playback levels. They tighten while Task Thread works, then brighten on success. Warm jagged strands signal a problem. Opening a voice shortcut takes you to Capture and leaves microphone control with you.

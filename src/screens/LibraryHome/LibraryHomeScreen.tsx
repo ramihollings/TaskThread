@@ -9,7 +9,11 @@ import {useNavigation} from '@react-navigation/native';
 import {observer} from 'mobx-react';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
-import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
+import {
+  MoreOptions,
+  ThreadPage,
+  ThreadSection,
+} from '../../components/ThreadScaffold';
 import {
   SuprButton,
   SuprCard,
@@ -40,7 +44,7 @@ export const LibraryHomeScreen: React.FC = observer(() => {
   const navigation = useNavigation<any>();
   const [activeDeckTab, setActiveDeckTab] = useState<
     'hub' | 'assistant' | 'account'
-  >('hub');
+  >('account');
   const [hubKind, setHubKind] = useState<HubItemKind | 'all'>('all');
   const [hubQuery, setHubQuery] = useState('');
   const [hubNotice, setHubNotice] = useState<string | null>(null);
@@ -165,63 +169,48 @@ export const LibraryHomeScreen: React.FC = observer(() => {
       leading={<ThreadAvatar live size={44} paused />}
       title="Library">
       <View style={styles.grid}>
-        <WorkspaceLink
-          title="Assistant settings"
-          icon="tune-variant"
-          description="Privacy, connections and advanced models."
-          testID={`library-link-${ROUTES.MODELS}`}
-          onPress={() => navigation.navigate(ROUTES.MODELS)}
-        />
-        <WorkspaceLink
-          title="Assistant styles"
-          icon="creation"
-          description="Customize how Task Thread responds."
-          meta={`${palStore.pals.length} saved`}
-          testID={`library-link-${ROUTES.PALS}`}
-          onPress={() => navigation.navigate(ROUTES.PALS)}
-        />
-        <WorkspaceLink
-          title="Skills"
-          icon="slash-forward"
-          description="Insert saved instructions with a /command."
-          testID={`library-link-${ROUTES.SKILLS}`}
-          onPress={() => navigation.navigate(ROUTES.SKILLS)}
-        />
-        <WorkspaceLink
-          title="Documents"
-          icon="file-document-outline"
-          description="Ask questions about your files."
-          testID={`library-link-${ROUTES.DOCUMENTS}`}
-          onPress={() => navigation.navigate(ROUTES.DOCUMENTS)}
-        />
-        <WorkspaceLink
-          title="Benchmarks"
-          icon="speedometer"
-          description="Compare token speed across models on your phone."
-          testID={`library-link-${ROUTES.BENCHMARK}`}
-          onPress={() => navigation.navigate(ROUTES.BENCHMARK)}
-        />
+        <MoreOptions title="Assistant tools">
+          <WorkspaceLink
+            title="Assistant styles"
+            icon="creation"
+            description="Customize how Task Thread responds."
+            meta={`${palStore.pals.length} saved`}
+            testID={`library-link-${ROUTES.PALS}`}
+            onPress={() => navigation.navigate(ROUTES.PALS)}
+          />
+          <WorkspaceLink
+            title="Skills"
+            icon="slash-forward"
+            description="Insert saved instructions with a /command."
+            testID={`library-link-${ROUTES.SKILLS}`}
+            onPress={() => navigation.navigate(ROUTES.SKILLS)}
+          />
+          <WorkspaceLink
+            title="Benchmarks"
+            icon="speedometer"
+            description="Compare token speed across models on your phone."
+            testID={`library-link-${ROUTES.BENCHMARK}`}
+            onPress={() => navigation.navigate(ROUTES.BENCHMARK)}
+          />
+        </MoreOptions>
       </View>
 
       {cloudVisible ? (
         /* Consolidated Tabbed Cloud, Hub & Always-On Assistant Deck */
-        <ThreadSection
-          index={1}
-          title="Connected services"
-          description="Browse shared tools, schedule check-ins or manage your account.">
+        <ThreadSection index={1} title="Connected services">
           <SuprTabs
             value={activeDeckTab}
             onValueChange={val =>
               setActiveDeckTab(val as 'hub' | 'assistant' | 'account')
             }>
             <SuprTabsList>
-              <SuprTabsTrigger value="hub" label="Hub" />
+              <SuprTabsTrigger value="account" label="Account" />
               <SuprTabsTrigger
                 value="assistant"
                 label="Assistant"
                 badge={pendingCount}
               />
-              <SuprTabsTrigger value="account" label="Account" />
+              <SuprTabsTrigger value="hub" label="Hub" />
             </SuprTabsList>
           </SuprTabs>
 

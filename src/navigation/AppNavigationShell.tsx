@@ -17,6 +17,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
+import {AgreementEntry} from '../screens/WorkspaceHome/Agreements';
 import {ROUTES} from '../utils/navigationConstants';
 import {DownloadOverlay} from '../components/DownloadOverlay';
 import {useSuprTheme} from '../components/SuprSurface';
@@ -147,6 +148,7 @@ export const AppNavigationShell: React.FC<{
     ROUTES.LIBRARY,
   ].some(route => route === routeName);
 
+  const [recap, setRecap] = useState(false);
   const [trayOpen, setTrayOpen] = useState(false);
   const openActions = () => {
     Keyboard.dismiss();
@@ -239,7 +241,9 @@ export const AppNavigationShell: React.FC<{
         <DownloadOverlay />
       </View>
       {!rail && !keyboardVisible ? navigation : null}
+      {recap && <AgreementEntry initial="" onClose={() => setRecap(false)} />}
       <CompanionActionSheet
+        onRecap={() => setRecap(true)}
         expanded={trayOpen}
         setExpanded={setTrayOpen}
         routeName={routeName}

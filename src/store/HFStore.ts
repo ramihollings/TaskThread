@@ -30,6 +30,7 @@ class HFStore {
   private lastFetchedNextLink: string | null = null;
   private lastFetchMoreAttempt: number = 0;
   private consecutiveSmallResults: number = 0;
+  private searchVersion = 0;
   searchQuery = '';
   queryFilter = 'gguf,conversational';
   queryFull = true;
@@ -293,6 +294,8 @@ class HFStore {
 
   // Fetch the models from the Hugging Face API
   async fetchModels() {
+    // Discard slower responses from previous searches, including pagination.
+    const version = ++this.searchVersion;
     this.isLoading = true;
     this.error = null;
 
@@ -317,13 +320,15 @@ class HFStore {
         authToken: authToken,
       });
 
-      let processedModels = processHFSearchResults(models);
+      if (version !== this.searchVersion) return;
+      const processedModels = processHFSearchResults(models);
 
       runInAction(() => {
         this.models = processedModels;
         this.nextPageLink = nextLink;
       });
     } catch (error) {
+      if (version !== this.searchVersion) return;
       runInAction(() => {
         this.isLoading = false;
         this.nextPageLink = null;
@@ -335,13 +340,14 @@ class HFStore {
       });
     } finally {
       runInAction(() => {
-        this.isLoading = false;
+        if (version === this.searchVersion) this.isLoading = false;
       });
     }
   }
 
   // Fetch the next page of models
   async fetchMoreModels() {
+    const version = this.searchVersion;
     console.log('fetchMoreModels called');
     if (!this.nextPageLink || this.isLoading) {
       return;
@@ -373,7 +379,8 @@ class HFStore {
         authToken: authToken,
       });
 
-      let processedModels = processHFSearchResults(models);
+      if (version !== this.searchVersion) return;
+      const processedModels = processHFSearchResults(models);
 
       runInAction(() => {
         // Track consecutive small results for pagination protection
@@ -389,12 +396,13 @@ class HFStore {
         this.nextPageLink = nextLink;
       });
     } catch (error) {
+      if (version !== this.searchVersion) return;
       runInAction(() => {
         this.error = createErrorState(error, 'search', 'huggingface');
       });
     } finally {
       runInAction(() => {
-        this.isLoading = false;
+        if (version === this.searchVersion) this.isLoading = false;
       });
     }
   }

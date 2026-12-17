@@ -14,11 +14,13 @@ jest.mock('@react-native-async-storage/async-storage', () => {
   };
 });
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import iosRaw from '../../../store/bundledDeviceRules/rules.ios.json';
 import androidRaw from '../../../store/bundledDeviceRules/rules.android.json';
 import {
   CATALOG_TTL_MS,
   compareCatalogVersions,
   getCatalogFeed,
+  taskThreadCatalog,
   refreshCatalog,
   setCatalogFeed,
   validateCatalog,
@@ -101,7 +103,7 @@ it('caches validated data, honors TTL and explicitly bypasses it on refresh', as
   expect(fetchMock).toHaveBeenCalledTimes(1);
   fetchMock.mockResolvedValue(response(null, {status: 304}));
   const result = await refreshCatalog({platform: 'android', force: true});
-  expect(result.status.message).toContain('no changes');
+  expect(result.status.message).toContain('up to date');
   expect(fetchMock.mock.calls[1][1]).toMatchObject({
     headers: {'If-None-Match': 'v1'},
     credentials: 'omit',
@@ -186,4 +188,26 @@ it('serializes a source change while a refresh is pending without deadlock', asy
   expect((await refreshCatalog({platform: 'android'})).status.source).toBe(
     'bundled',
   );
+});
+
+it('accepts each published Task Thread catalog with no need for a user-entered URL', async () => {
+  for (const platform of ['android', 'ios'] as const) {
+    const feed = taskThreadCatalog(platform);
+    expect(feed).toBe(
+      'https://raw.githubusercontent.com/ramihollings/TaskThread/main/src/store/bundledDeviceRules/rules.' +
+        platform +
+        '.json',
+    );
+    await setCatalogFeed(feed);
+    fetchMock.mockResolvedValueOnce(
+      response(platform === 'android' ? androidRaw : iosRaw, {url: feed}),
+    );
+    const {status} = await refreshCatalog({platform, force: true});
+    expect(status.source).toBe('network');
+    expect(status.message).toMatch(/up to date/);
+    expect(fetchMock).toHaveBeenCalledWith(
+      feed,
+      expect.objectContaining({credentials: 'omit'}),
+    );
+  }
 });

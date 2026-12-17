@@ -40,7 +40,7 @@ export const SearchView = observer(
 
     const styles = createStyles(theme);
     const {config} = useThreadAvatarConfig();
-    const [searchQuery, setSearchQuery] = useState('');
+    const [searchQuery, setSearchQuery] = useState(hfStore.searchQuery || '');
     const lastOnEndReachedCall = useRef<number>(0);
 
     const handleSearchChange = (query: string) => {
@@ -206,6 +206,26 @@ export const SearchView = observer(
           }}
           testID="enhanced-search-bar"
         />
+        <View style={styles.shortcuts}>
+          {!searchQuery &&
+            [
+              ['SmolLM2-360M', 'unsloth/SmolLM2-360M-Instruct-GGUF'],
+              ['Qwen3-0.6B', 'bartowski/Qwen_Qwen3-0.6B-GGUF'],
+              ['LFM2.5-1.2B', 'LiquidAI/LFM2.5-1.2B-Instruct-GGUF'],
+            ].map(([name, repo]) => (
+              <Chip key={repo} compact onPress={() => handleSearchChange(repo)}>
+                {name}
+              </Chip>
+            ))}
+          <Button
+            testID="hf-refresh"
+            icon="refresh"
+            compact
+            disabled={hfStore.isLoading || searchQuery !== hfStore.searchQuery}
+            onPress={() => hfStore.fetchModels()}>
+            Refresh
+          </Button>
+        </View>
         <BottomSheetFlatList
           data={hfStore.models}
           keyExtractor={(item: HuggingFaceModel) => item.id}

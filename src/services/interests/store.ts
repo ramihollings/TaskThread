@@ -12,22 +12,27 @@ import {
 import {Source, Story, merge, parseFeed} from './feed';
 
 let seq = 0;
-export function readPublic(url: string, image = false) {
-  return withContentRequest('Interest feed', async signal => {
-    const id = String(++seq);
-    if (!native) throw Error('Feed unavailable');
-    const cancel = () => native?.cancel(id);
-    signal.addEventListener('abort', cancel);
-    try {
-      return await native.read(id, url, image);
-    } finally {
-      signal.removeEventListener('abort', cancel);
-    }
-  });
+export function readPublic(url: string, image = false, parent?: AbortSignal) {
+  return withContentRequest(
+    'Interest feed',
+    async signal => {
+      const id = String(++seq);
+      if (!native) throw Error('Feed unavailable');
+      const cancel = () => native?.cancel(id);
+      signal.addEventListener('abort', cancel);
+      try {
+        return await native.read(id, url, image);
+      } finally {
+        signal.removeEventListener('abort', cancel);
+      }
+    },
+    parent,
+  );
 }
 
 const key = 'thread.feed.v1';
 type Data = {
+  autoImages?: boolean; // This device only. Never sync preview preferences or bytes.
   notes: Note[];
   sources: Source[];
   stories: Story[];

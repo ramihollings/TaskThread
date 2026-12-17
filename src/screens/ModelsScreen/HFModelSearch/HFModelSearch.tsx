@@ -28,6 +28,7 @@ export const HFModelSearch: React.FC<HFModelSearchProps> = observer(
     // Clear state when closed
     useEffect(() => {
       if (!visible) {
+        setDetailsVisible(false);
         setSelectedModel(null);
       }
     }, [visible]);
@@ -53,7 +54,8 @@ export const HFModelSearch: React.FC<HFModelSearchProps> = observer(
       if (visible) {
         handleSearchChange(hfStore.searchQuery);
       }
-    }, [handleSearchChange, visible]);
+      return () => debouncedSearch.cancel();
+    }, [debouncedSearch, handleSearchChange, visible]);
 
     const handleModelSelect = async (model: HuggingFaceModel) => {
       setSelectedModel(model);
@@ -61,7 +63,9 @@ export const HFModelSearch: React.FC<HFModelSearchProps> = observer(
       await hfStore.fetchModelData(model.id);
       const updatedModel = hfStore.getModelById(model.id);
       if (updatedModel) {
-        setSelectedModel({...updatedModel});
+        setSelectedModel(current =>
+          current?.id === model.id ? {...updatedModel} : current,
+        );
       }
     };
 
@@ -75,7 +79,7 @@ export const HFModelSearch: React.FC<HFModelSearchProps> = observer(
     return (
       <>
         <Sheet
-          title="Discover models"
+          title="Hugging Face · GGUF"
           isVisible={visible}
           snapPoints={['92%']}
           enableDynamicSizing={false}

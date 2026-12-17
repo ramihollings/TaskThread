@@ -83,6 +83,8 @@ it('opens a bundled example and keeps sample notes and files out of real recaps'
   press('Back to review');
   press('Start my own recap');
   expect(page.getByLabelText('Terms').props.value).toBe('');
+  expect(page.queryByLabelText('Reviewer name')).toBeNull();
+  press('Reviewer details');
   expect(page.getByLabelText('Reviewer name').props.value).toBe('');
   expect(NativeEvidencePlayer?.play).not.toHaveBeenCalled();
   expect(cloud).not.toHaveBeenCalled();

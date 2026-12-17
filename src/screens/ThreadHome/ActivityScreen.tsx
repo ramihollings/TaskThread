@@ -28,14 +28,7 @@ export const ActivityScreen = observer(() => {
     <ThreadPage
       leading={<ThreadAvatar live size={44} paused />}
       title="Activity"
-      testID="activity-screen"
-      action={
-        <SuprButton
-          variant="secondary"
-          onPress={() => navigation.navigate(ROUTES.CAPTURE)}>
-          Capture
-        </SuprButton>
-      }>
+      testID="activity-screen">
       {error ? (
         <Text accessibilityRole="alert" style={{color: colors.danger}}>
           {error}

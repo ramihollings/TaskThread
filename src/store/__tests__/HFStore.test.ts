@@ -73,6 +73,25 @@ describe('HFStore', () => {
     });
   });
 
+  it('keeps the latest search even if a previous page returns late', async () => {
+    hfStore.nextPageLink = 'older-page';
+    let finish!: (v: unknown) => void;
+    (fetchModels as jest.Mock)
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            finish = resolve;
+          }),
+      )
+      .mockResolvedValueOnce({models: [mockHFModel2], nextLink: null});
+    const old = hfStore.fetchMoreModels();
+    hfStore.setSearchQuery('new query');
+    await hfStore.fetchModels();
+    finish({models: [mockHFModel1], nextLink: 'old'});
+    await old;
+    expect(hfStore.models.map(m => m.id)).toEqual([mockHFModel2.id]);
+    expect(hfStore.nextPageLink).toBeNull();
+  });
   describe('fetchMoreModels', () => {
     it('should not fetch if nextPageLink is null', async () => {
       hfStore.nextPageLink = null;
