@@ -8,7 +8,11 @@ Choose **Start recap** on Home. To reopen prior work, use **My agreements → Op
 
 Enter an evidence note and choose a finding for each line. Tap a line to change your answer. **Save private check** writes your recap, note and findings to the app’s protected draft storage on this device. Anyone using the same anonymous device profile can reopen its drafts. Other devices do not receive them. You can delete the local draft from the recap screen.
 
-A recap has one saved private check. Editing its terms shows earlier findings separately and starts the next check with no answers. Saving a new check replaces the previous one. Sharing a proposal keeps a separate local copy of the private check and sends only the selected terms and reviewer name as proposal content.
+A recap keeps its latest saved private check and up to five earlier checks. Editing terms starts a fresh checklist and preserves earlier findings. While editing, **Split into … checks** proposes one term per line. **Undo split** restores the paragraph. Local text hints flag possible changes to prices, dates and quantities, plus missing years and dollar currencies.
+
+**Draft follow-up** uses the unresolved terms. **Draft thank-you** appears when everything matches. Neither includes the private evidence note. You can edit the message before opening the system share sheet. Home can surface unfinished reviews when no higher priority action is waiting.
+
+Sharing a proposal keeps a separate local copy of the private check and sends only the selected terms and reviewer name as proposal content.
 
 **Try a sample review** uses fictional North Pier material bundled with Android. The example keeps its editable replies in memory until closed. It never submits an invitation or records a real finding.
 

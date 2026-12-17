@@ -239,11 +239,12 @@ def prices(page):
 
 def verify():
     with sync_playwright() as tool:
+        proxy = {"server": os.environ["REVIEW_PROXY"]} if os.getenv("REVIEW_PROXY") else None
         if os.getenv("DEMO_BROWSER") == "webkit":
-            browser = tool.webkit.launch()
+            browser = tool.webkit.launch(proxy=proxy)
         else:
-            browser = tool.chromium.launch(executable_path=shutil.which("chromium"))
-        client = tool.request.new_context()
+            browser = tool.chromium.launch(proxy=proxy, executable_path=shutil.which("chromium"))
+        client = tool.request.new_context(proxy=proxy)
         for path in ("/", "/index.html"):
             response = client.get(ORIGIN + path)
             assert response.ok

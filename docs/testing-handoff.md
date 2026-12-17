@@ -1,5 +1,21 @@
 # Test the Task Thread Android app
 
+## First device check for 0.48.0
+
+[Build 4008 on GitHub](https://github.com/ramihollings/TaskThread/actions/runs/50180421654) · ARM64 Android 7 or newer. The APK and 0.47.0 test build share a signing certificate. Use the Android update prompt to preserve drafts. If installation fails, keep the old app installed and record the error.
+
+APK SHA-256 is `b9e189ca596b48f3f4bbc460361558d481c39cad192d1e751fac3b8a921b8815`.
+
+1. **Check the update.** On upgrade, verify that a saved draft and your working local model remain available. **Start privately** appears on a new install. Home should offer **My agreements** and access to a sample review.
+2. **Go offline.** On Home, paste “Print 500 copies. Deliver by January 15. Keep the total at $4,500.” Tap **Start recap**. Check the year and currency prompts, split and undo. Set January 15, 2027 and USD 4,500 before continuing.
+3. **Test a real mismatch.** Tap **Check privately**. In **Delivery and evidence**, enter “500 copies. January 15, 2027. Invoice USD 4,950. Private note XYZ.” Look for a price hint. Mark the first two terms **Matched** and the last **Discrepancy**. Save.
+4. **Test privacy.** Reopen the check from Home or **My agreements → Open device drafts**. Choose **Draft follow-up**. Confirm the reply omits XYZ and the matched terms. Edit, open the share sheet and cancel. Nothing should send automatically.
+5. **Try a revision.** Edit the private check, correct the total and mark everything matched. Save, reopen and inspect **Previous checks**. Confirm **Draft thank-you** is available. Use a different profile to check draft isolation.
+6. **Try video.** In the sample review, play each take. A needs edits, B matches and C needs clarification. Check captions, timestamp replay and the delivered image. In the [browser](https://task-thread-e8aad.web.app/#new), try a clip you have permission to use. Mark a moment, type a requirement and replay it beside the delivery.
+7. **Check connection and sync separately.** Use the account, guest review and two-device tests below with sample data. Private checks are device-only. Live model access requires separate enrollment.
+
+Report the phone model, Android version, fresh install or upgrade, and the first step that behaved differently. Omit private notes, login codes and keys.
+
 ## First device check for 0.47.0
 
 This build targets ARM64 Android phones and uses a development signing key. Use sample data. If Android reports a signature conflict, keep your existing app and use a separate test device. Uninstalling can erase private drafts.

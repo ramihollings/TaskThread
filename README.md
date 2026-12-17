@@ -1,6 +1,10 @@
 # Task Thread
 
-![Task Thread with its smiling blue companion inside a woven halo](doc/screenshots/task-thread/task-thread.png)
+**Check the work before you sign off.**
+
+[Try Task Thread](https://task-thread-e8aad.web.app/) · [Bring your own brief](https://task-thread-e8aad.web.app/#new) · [Video example](https://task-thread-e8aad.web.app/demo/) · [Product Hunt kit](docs/product-hunt.md)
+
+[![A print brief for USD 4,500 and an invoice for USD 4,950 in Task Thread](firebase/hosting/public/cover.png)](https://task-thread-e8aad.web.app/)
 
 Task Thread helps you remember what you agreed on and check what arrived. Write a private recap, invite someone to correct it if you choose, then compare the delivery with each term. You can start without an account, a recording or an AI model.
 
@@ -10,34 +14,37 @@ Task Thread helps you remember what you agreed on and check what arrived. Write 
 
 **One Android app** · `com.taskthread.app` · Android 7 or later · ARM64 test target
 
-- **Task Thread 0.47.0** is the Android test baseline. For a test install, open [Build Android test APK](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml), select a successful run for the branch you want to try and download the APK artifact under **Artifacts**. GitHub requires sign-in. Unzip it to find `TaskThread-0.47.0.apk` and `SHA256SUMS.txt`.
-- **Previous public test build** · [0.40.1 APK](https://github.com/ramihollings/TaskThread/releases/download/v0.40.1/TaskThread-0.40.1.apk) · [Checksum and release notes](https://github.com/ramihollings/TaskThread/releases/tag/v0.40.1). This build predates the walkthrough below.
+- **Task Thread 0.48.0** · Android build 4008 · [GitHub Actions run](https://github.com/ramihollings/TaskThread/actions/runs/50180421654) · [Download the test artifact](https://github.com/ramihollings/TaskThread/actions/runs/50180421654/artifacts/17177071982). Sign in to GitHub and unzip the artifact to find `TaskThread-0.48.0.apk` and `SHA256SUMS.txt`. This temporary artifact was built from [123809f](https://github.com/ramihollings/TaskThread/commit/123809f28aa393ad0cb90f412ea549b50be86867).
+- [Earlier releases](https://github.com/ramihollings/TaskThread/releases) remain available. The current walkthrough describes the 0.48.0 test build and live web workspace.
 
 Use a test device. From the unzipped artifact directory run `sha256sum -c SHA256SUMS.txt`, then open the APK on Android. If Android reports a signature conflict, preserve your data and use a separate test device. Test builds use a development signing key. Some Google Play services, including billing and app verification, may be unavailable.
 
 ## Walkthrough
 
-**Testing 0.47.0?** Follow the [phone checklist](docs/testing-handoff.md#first-device-check-for-0470). Agreements are under **Projects → Overview → Agreements**. The new Home, menus, avatar variations, catalog controls and automatic image previews described below are changes since that build.
+### Check a delivery in the browser
 
-### Try a review now
+1. [Open the print order](https://task-thread-e8aad.web.app/) and choose **Check delivery**. Compare the USD 4,500 request with the USD 4,950 invoice.
+2. Choose **Needs a fix** for price. Confirm the other items after checking them. Open **Review decisions** to change a finding. Edit the reply, copy it or save a private text record.
+3. Choose **Check another delivery** to compare a revision. Earlier rounds stay in this tab. Save before closing or reloading. The text export omits photos and video.
+4. [Use your own brief](https://task-thread-e8aad.web.app/#new). Paste text or import a .txt or .md document. Add a delivery note or photo. With permission, attach an existing MP4 or WebM feedback clip and use **Mark this moment** to timestamp a requirement. Adjust the lines, then choose **Compare checks**. Replay a timestamp while reviewing the delivery.
 
-[Open the North Pier demo](https://task-thread-e8aad.web.app/demo/) in a phone or desktop browser. No install or account is required. For an Android device, see the [test guide](docs/testing-handoff.md).
+Local text rules flag possible changes to prices, dates and quantities. Formatting can cause false alerts. Review images, recordings and wording yourself. The browser workspace has no account requirement and sends no review content to a server.
 
 ### Try the North Pier review on Android
 
-Open **Home → Try a sample review** or **Projects → Overview → Agreements → Try a sample review**. The clips and label come with the Android build. No login, recording permission or API key is needed.
+On a fresh install choose **Start privately**. For upgrades, follow the [0.48.0 phone checklist](docs/testing-handoff.md#first-device-check-for-0480). Open **Home → Try a sample review** or **Projects → Overview → Agreements → Try a sample review**. The clips and label come with the Android build. No login, recording permission or API key is needed.
 
 1. Play ten seconds of feedback or read the transcript with pointer descriptions. Tap the delivered label to enlarge it.
 2. Choose **Looks right**, **Needs edits** or **Ask first**. Tap any timestamp to play the cue and highlight the relevant detail. Try all three takes.
 3. Edit a sample reply. It stays in memory until you leave the example. **Start my own recap** opens a blank draft.
 
-For your own work, write one term per line in **New recap** and choose **Check privately**. Compare an optional photo and record what you found. **Save private check** keeps the recap, note and decisions on this device. Select **Open device drafts** in Agreements to revisit them. If the terms change, Task Thread shows the earlier findings separately and starts a fresh checklist. See the [agreement guide](docs/agreement-evidence.md) for sharing and the optional AI pilot.
+For your own work, paste the brief on Home and choose **Start recap**. Split it into checks, adjust each line and choose **Check privately**. Compare an optional photo and record what you found. **Save private check** keeps the recap, note and decisions on this device. Choose **Draft follow-up** or **Draft thank-you** to prepare a reply. Use **My agreements → Open device drafts** to revisit your work. A recap can keep the latest check and up to five previous checks. If the terms change, Task Thread shows the earlier findings separately and starts a fresh checklist. See the [agreement guide](docs/agreement-evidence.md) for sharing and the optional AI pilot.
 
 ### Try the North Pier review in your browser
 
 A client points to a coffee label and changes their mind. Play the clip, decide whether the revised design matches and replay the moment that explains the answer. Switch takes to see how the same words can lead to a correction, an approval or a question.
 
-The [interactive demo](firebase/hosting/public/demo/index.html) uses scripted outcomes and synthetic audio. It works without a login, API key or live AI access. Your practice notes stay in the tab until refresh. A shared demo link includes only the selected take.
+The [interactive demo](firebase/hosting/public/demo/index.html) uses scripted outcomes and synthetic audio. It works without a login, API key or live AI access. Your practice notes stay in the tab until refresh. A shared demo link includes only the selected take. Choose **Open this example as a checklist** to edit the sample notes and replay marked moments beside the delivery.
 
 Run `firebase emulators:start --only hosting --project demo-taskthread` from the repository root, then open [the local demo](http://127.0.0.1:5000/demo/). Serve the directory over HTTP so the browser can load its media. The demo is separate from [private agreement reviews](docs/agreement-evidence.md).
 
@@ -186,7 +193,7 @@ npm --prefix firebase/rules-tests install --no-package-lock
 npm --prefix firebase/rules-tests run test:emulators
 ```
 
-With the Hosting emulator running, `python firebase/hosting/test_demo.py` exercises the demo at phone and desktop sizes. It uses Python Playwright and Chromium. For WebKit use `DEMO_BROWSER=webkit python firebase/hosting/test_demo.py`. The tests cover every take, captions, jumps to evidence, sharing, practice notes and missing media.
+With the Hosting emulator running, `python firebase/hosting/test_review.py` checks the private review at four viewport sizes. Run `python firebase/hosting/test_demo.py` to exercise the demo at phone and desktop sizes. It uses Python Playwright and Chromium. For WebKit use `DEMO_BROWSER=webkit python firebase/hosting/test_demo.py`. The tests cover every take, captions, jumps to evidence, sharing, practice notes and missing media.
 
 The emulator tests use the local `demo-taskthread` project. Install the Firebase CLI and a compatible JDK first. The tests do not deploy rules or functions.
 
