@@ -1,3 +1,4 @@
+import {reference} from '../../../firebase/hosting/public/recap';
 import React, {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -60,7 +61,7 @@ export function DeliveryChecklist({
         value={note}
         onChangeText={onNote}
         editable={!disabled}
-        placeholder="What arrived? Which details support your decision?"
+        placeholder="Paste a delivery note or describe what you see…"
       />
       <Text style={[styles.heading, ink]} accessibilityLiveRegion="polite">
         {reviewed} of {terms.length} reviewed
@@ -94,36 +95,45 @@ export function DeliveryChecklist({
             />
           </Pressable>
           {current === i && (
-            <View style={styles.options}>
-              {outcomes.map(f => {
-                const selected = findings[i] === f;
-                return (
-                  <Pressable
-                    key={f}
-                    accessibilityRole="button"
-                    accessibilityState={{selected}}
-                    style={[
-                      styles.option,
-                      {
-                        backgroundColor: selected
-                          ? colors.brand
-                          : colors.surfaceRaised,
-                      },
-                    ]}
-                    disabled={disabled}
-                    onPress={() => {
-                      onDecide(
-                        terms.map((_, k) => (k === i ? f : findings[k])),
-                      );
-                      setEditing(undefined);
-                    }}>
-                    <Text
-                      style={selected ? {color: colors.brandForeground} : ink}>
-                      {f}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+            <View style={styles.stack}>
+              {note.trim() ? (
+                <Text style={muted} accessibilityLiveRegion="polite">
+                  {reference(term, note)}
+                </Text>
+              ) : null}
+              <View style={styles.options}>
+                {outcomes.map(f => {
+                  const selected = findings[i] === f;
+                  return (
+                    <Pressable
+                      key={f}
+                      accessibilityRole="button"
+                      accessibilityState={{selected}}
+                      style={[
+                        styles.option,
+                        {
+                          backgroundColor: selected
+                            ? colors.brand
+                            : colors.surfaceRaised,
+                        },
+                      ]}
+                      disabled={disabled}
+                      onPress={() => {
+                        onDecide(
+                          terms.map((_, k) => (k === i ? f : findings[k])),
+                        );
+                        setEditing(undefined);
+                      }}>
+                      <Text
+                        style={
+                          selected ? {color: colors.brandForeground} : ink
+                        }>
+                        {f}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
           )}
         </View>

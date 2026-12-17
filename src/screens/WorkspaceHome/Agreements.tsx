@@ -1,6 +1,12 @@
 import React, {useEffect, useState} from 'react';
 import {Alert, AppState, Share, StyleSheet, Text, View} from 'react-native';
-import * as Keychain from 'react-native-keychain';
+import {
+  lines as termsOf,
+  organize,
+  questions,
+} from '../../../firebase/hosting/public/recap';
+import {readDrafts, writeDrafts, type Draft} from './privateDrafts';
+import {ReviewReply} from './ReviewReply';
 import {v4 as uuid} from 'uuid';
 import {observer} from 'mobx-react-lite';
 import type {
@@ -39,13 +45,6 @@ import {
 } from '../ProjectsScreen/TaskEditor';
 
 const styles = StyleSheet.create({finding: {gap: 8}});
-type DeviceCheck = {terms: string; findings: Finding[]; note: string};
-type Draft = {id: string; terms: string; reviewer: string; check?: DeviceCheck};
-const termsOf = (text: string) =>
-  text
-    .split('\n')
-    .map(s => s.trim())
-    .filter(Boolean);
 const latest = (item: OwnerView) => item.history[item.history.length - 1];
 function status(item: OwnerView) {
   if (item.closedAt) return 'Closed by you';
@@ -70,11 +69,13 @@ export const AgreementEntry = observer(
     initial,
     onClose,
     compact,
+    resume,
     sample,
   }: {
     initial?: string;
     onClose?: () => void;
     compact?: boolean;
+    resume?: Draft;
     sample?: boolean;
   }) => {
     const [open, setOpen] = useState(false);
@@ -108,6 +109,7 @@ export const AgreementEntry = observer(
             uid={user.uid}
             cloud={cloud}
             initial={initial}
+            resume={resume}
             startWithSample={sample}
             onClose={onClose ?? (() => setOpen(false))}
           />
@@ -121,20 +123,27 @@ export function AgreementEditor({
   uid,
   cloud,
   initial,
+  resume,
   startWithSample = false,
   onClose,
 }: {
   uid: string;
   cloud: boolean;
   initial?: string;
+  resume?: Draft;
   startWithSample?: boolean;
   onClose: () => void;
 }) {
   const {colors} = useSuprTheme();
   const {busy, error, perform, setError} = useWorkspaceOperation();
-  const [draft, setDraft] = useState<Draft | null>(() =>
-    initial !== undefined ? {id: uuid(), terms: initial, reviewer: ''} : null,
+  const [draft, setDraft] = useState<Draft | null>(
+    () =>
+      resume ??
+      (initial !== undefined
+        ? {id: uuid(), terms: initial, reviewer: ''}
+        : null),
   );
+  const [unsplit, setUnsplit] = useState<string>();
   const [sample, setSample] = useState(startWithSample);
   const [preview, setPreview] = useState(false);
   const [drafts, setDrafts] = useState<Draft[]>([]);
@@ -152,30 +161,18 @@ export function AgreementEditor({
   const [replay, setReplay] = useState<{check: number; data: Replay}>();
   const [checking, setChecking] = useState(false);
   const [history, setHistory] = useState(false);
-  const service =
-    'taskthread.agreement-drafts.' + (uid.startsWith('anon_') ? 'device' : uid);
   const hint = {color: colors.textMuted};
   const body = {color: colors.text};
-  const readDrafts = async (): Promise<Draft[]> => {
-    const saved = await Keychain.getGenericPassword({service});
-    return saved ? JSON.parse(saved.password) : [];
-  };
   const save = async (
     entry: Draft,
     action: 'save' | 'delete' | 'publish' = 'save',
   ) => {
-    const remaining = (await readDrafts()).filter(d => d.id !== entry.id);
+    const remaining = (await readDrafts(uid)).filter(d => d.id !== entry.id);
     if (action === 'save') remaining.unshift(entry);
     // Sharing consumes the invitation ID. Keep private work under a fresh ID.
     if (action === 'publish' && entry.check)
       remaining.unshift({...entry, id: uuid()});
-    if (
-      !(await Keychain.setGenericPassword('drafts', JSON.stringify(remaining), {
-        service,
-      }))
-    ) {
-      throw new Error('Could not save drafts on this device.');
-    }
+    await writeDrafts(uid, remaining);
     setDrafts(remaining);
     if (action !== 'publish') select();
   };
@@ -184,6 +181,7 @@ export function AgreementEditor({
     setUpdate(undefined);
     setSyncNote('');
     setError(null);
+    setUnsplit(undefined);
     setDraft(null);
     setInvite(undefined);
     setPreview(false);
@@ -326,7 +324,7 @@ export function AgreementEditor({
       if (
         command.action === 'publish' &&
         draft &&
-        drafts.some(d => d.id === draft.id)
+        (drafts.some(d => d.id === draft.id) || resume?.id === draft.id)
       ) {
         await save(draft, 'publish');
       }
@@ -378,13 +376,15 @@ export function AgreementEditor({
     const terms = termsOf(draft.terms);
     const invalid = !terms.length || terms.length > 20;
     const previous = draft.check;
+    const split = organize(draft.terms);
+    const prompts = questions(draft.terms);
     const matches = previous?.terms === terms.join('\n');
     if (checking)
       return (
         <>
           <Text style={hint}>
             Your recap, note and findings stay on this device.{' '}
-            {previous && 'Saving replaces the previous private check.'}
+            {previous && 'You can revisit up to five previous checks.'}
           </Text>
           <EvidenceReview
             uid={uid}
@@ -399,6 +399,9 @@ export function AgreementEditor({
               perform(() =>
                 save({
                   ...draft,
+                  ...(previous && {
+                    earlier: [previous, ...(draft.earlier ?? [])].slice(0, 5),
+                  }),
                   check: {
                     terms: terms.join('\n'),
                     findings,
@@ -469,13 +472,42 @@ export function AgreementEditor({
           label="Terms"
           accessibilityLabel="Terms"
           value={draft.terms}
-          onChangeText={value => setDraft({...draft, terms: value})}
+          onChangeText={value => {
+            setUnsplit(undefined);
+            setDraft({...draft, terms: value});
+          }}
           editable={!busy}
           multiline
           maxLength={2000}
           numberOfLines={5}
           placeholder="What did you agree to?"
         />
+        {unsplit !== undefined ? (
+          <SuprButton
+            variant="ghost"
+            size="sm"
+            onPress={() => {
+              setDraft({...draft, terms: unsplit});
+              setUnsplit(undefined);
+            }}>
+            Undo split
+          </SuprButton>
+        ) : split !== draft.terms.trim() &&
+          termsOf(split).length > terms.length &&
+          termsOf(split).length <= 20 &&
+          split.length <= 2000 ? (
+          <SuprButton
+            variant="secondary"
+            onPress={() => {
+              setUnsplit(draft.terms);
+              setDraft({...draft, terms: split});
+            }}>
+            {'Split into ' + termsOf(split).length + ' checks'}
+          </SuprButton>
+        ) : null}
+        {!!prompts.length && (
+          <Text style={hint}>{'Before you share · ' + prompts.join(' ')}</Text>
+        )}
         {cloud && !item && !draft.terms && (
           <EvidenceReview
             uid={uid}
@@ -493,13 +525,32 @@ export function AgreementEditor({
                 ? 'Private check · On this device'
                 : 'Earlier private check · Terms changed'}
             </Text>
-            <Text style={body}>{previous.note}</Text>
+            {matches && <ReviewReply key={draft.id} check={previous} />}
+            <Text selectable style={body}>
+              {previous.note}
+            </Text>
             {termsOf(previous.terms).map((term, i) => (
               <Text key={i} style={body}>
                 {previous.findings[i]} · {term}
               </Text>
             ))}
           </>
+        )}
+        {!!draft.earlier?.length && (
+          <MoreOptions title="Previous checks">
+            {draft.earlier.map((check, index) => (
+              <View key={index} style={styles.finding}>
+                <Text selectable style={body}>
+                  {check.note}
+                </Text>
+                {termsOf(check.terms).map((term, i) => (
+                  <Text key={i} style={hint}>
+                    {check.findings[i]} · {term}
+                  </Text>
+                ))}
+              </View>
+            ))}
+          </MoreOptions>
         )}
         {!item &&
           !invalid &&
@@ -555,7 +606,7 @@ export function AgreementEditor({
           </MoreOptions>
         )}
         {!item &&
-          drafts.some(d => d.id === draft.id) &&
+          (drafts.some(d => d.id === draft.id) || resume?.id === draft.id) &&
           btn('Delete local draft', () =>
             Alert.alert('Delete this draft?', undefined, [
               {text: 'Cancel'},
@@ -925,7 +976,7 @@ export function AgreementEditor({
           />
           {btn('Open device drafts', () =>
             perform(async () => {
-              const local = await readDrafts();
+              const local = await readDrafts(uid);
               setDrafts(local);
               if (!local.length) setError('No drafts on this device.');
             }),
@@ -933,7 +984,7 @@ export function AgreementEditor({
           {drafts.map(d => (
             <WorkspaceLink
               key={d.id}
-              title={d.terms}
+              title={termsOf(d.terms)[0]}
               description={
                 d.check ? 'Private draft · Check saved' : 'Private draft'
               }

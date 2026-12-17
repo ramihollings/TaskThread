@@ -1,7 +1,7 @@
 import {interests as notebook} from '../../services/interests/store';
 import {PortraitDock} from '../../components/ThreadPresenceDock/PortraitDock';
 import {usePendingApprovals} from '../../hooks/usePendingApprovals';
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -41,6 +41,7 @@ import {
   formatTaskDeadline,
   parseReminder,
 } from '../../services/workspace/parseReminder';
+import {useNextReview, type Draft} from '../WorkspaceHome/privateDrafts';
 import {AgreementEntry} from '../WorkspaceHome/Agreements';
 import {DeviceDraftButton} from './DeviceDraftButton';
 import {RecentChats} from './RecentChats';
@@ -117,7 +118,7 @@ const HomeComposer = observer(
           }}
           multiline
           accessibilityLabel="Recap or question"
-          placeholder="Write one term per line, or ask a question…"
+          placeholder="Paste a brief, recap a conversation or ask a question…"
           inputStyle={styles.input}
         />
         {feedback ? (
@@ -219,6 +220,12 @@ export const ThreadHomeScreen: React.FC = observer(() => {
   const supr = useSuprTheme();
   const navigation = useNavigation<any>();
   const {config, updateConfig} = useThreadAvatarConfig();
+  const profile = threadHubStore.user?.uid;
+  const pendingReview = useNextReview(profile);
+  const [resuming, resume] = useState<{uid: string; draft: Draft}>();
+  useEffect(() => {
+    resume(undefined);
+  }, [profile]);
   const [showSample, setShowSample] = useState(false);
   const [customizing, setCustomizing] = useState(false);
   const [dotsSheetVisible, setDotsSheetVisible] = useState(false);
@@ -323,6 +330,19 @@ export const ThreadHomeScreen: React.FC = observer(() => {
           title: 'Review a request',
           description: 'An action is waiting for your approval.',
           onPress: () => navigation.navigate(ROUTES.ACTIVITY),
+        }
+      : null,
+    pendingReview && profile
+      ? {
+          key: 'review-' + pendingReview.id,
+          icon: 'clipboard-check-outline',
+          title: pendingReview.terms.split('\n')[0],
+          description:
+            pendingReview.check &&
+            pendingReview.check.terms === pendingReview.terms.trim()
+              ? 'Open findings · Draft a follow-up'
+              : 'Private recap · Check what arrived',
+          onPress: () => resume({uid: profile, draft: pendingReview}),
         }
       : null,
     brief
@@ -444,6 +464,12 @@ export const ThreadHomeScreen: React.FC = observer(() => {
           </SuprButton>
         )}
       </View>
+      {resuming && resuming.uid === profile && (
+        <AgreementEntry
+          resume={resuming.draft}
+          onClose={() => resume(undefined)}
+        />
+      )}
       {showSample && (
         <AgreementEntry sample onClose={() => setShowSample(false)} />
       )}

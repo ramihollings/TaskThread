@@ -1554,10 +1554,10 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "A little spark.\nA lot of possibility.",
-      "titleAccent": "possibility.",
-      "body": "One personal Thread for your thoughts, conversations and work.\nShape its look. Make it yours.",
-      "cta": "Show me around",
+      "title": "Remember the brief.\nCheck the work.",
+      "titleAccent": "the work.",
+      "body": "Write what you agreed on. Check the delivery and draft a reply. No recording, sign-in or model download needed.",
+      "cta": "Tour and set up chat",
       "eyebrow": "Welcome to Task Thread"
     },
     "screen2": {

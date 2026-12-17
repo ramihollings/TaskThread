@@ -1,3 +1,6 @@
+import {NavigationContainer} from '@react-navigation/native';
+import {renderHook} from '@testing-library/react-native';
+import {useNextReview} from '../privateDrafts';
 import React from 'react';
 import {AppState, Share, type AppStateStatus} from 'react-native';
 import * as Keychain from 'react-native-keychain';
@@ -483,4 +486,109 @@ it('publishes only chosen terms, preserves a device check, and still displays th
   const kept = JSON.parse(put.mock.calls[0][1])[0];
   expect(kept.id).not.toBe('test');
   expect(kept.check).toEqual(check);
+});
+
+it('splits a brief with undo and shows a price difference without deciding', () => {
+  const page = editor(false, 'Keep the sign. Pay $420 by January 15.');
+  const press = (label: string) => fireEvent.press(page.getByText(label));
+  expect(page.getByText(/Which dollar currency/)).toBeTruthy();
+  press('Split into 2 checks');
+  expect(page.getByLabelText('Terms').props.value).toContain('sign.\nPay');
+  press('Undo split');
+  expect(page.getByLabelText('Terms').props.value).toBe(
+    'Keep the sign. Pay $420 by January 15.',
+  );
+  press('Split into 2 checks');
+  press('Check privately');
+  fireEvent.changeText(
+    page.getByLabelText('Delivery and evidence'),
+    'Invoice $480',
+  );
+  press('Matched');
+  expect(page.getByText(/Delivery mentions \$480/)).toBeTruthy();
+  expect(page.getByText('1 of 2 reviewed')).toBeTruthy();
+});
+
+it('shares only the reviewed draft and preserves old checks on reinspection', async () => {
+  const share = jest
+    .spyOn(Share, 'share')
+    .mockResolvedValue({action: Share.sharedAction});
+  const prior = {
+    terms: 'Keep this private\nUse the moon',
+    note: 'Private inspector phone number',
+    findings: ['Matched', 'Discrepancy'],
+  };
+  jest.spyOn(Keychain, 'getGenericPassword').mockResolvedValue({
+    username: 'drafts',
+    password: JSON.stringify([
+      {id: 'd', terms: prior.terms, reviewer: '', check: prior},
+    ]),
+    service: 'test',
+    storage: 'test' as Keychain.STORAGE_TYPE,
+  });
+  const put = jest.spyOn(Keychain, 'setGenericPassword').mockResolvedValue({
+    service: 'test',
+    storage: 'test' as Keychain.STORAGE_TYPE,
+  });
+  const page = editor(false);
+  const press = (label: string) => fireEvent.press(page.getByText(label));
+  press('Open device drafts');
+  fireEvent.press(await page.findByText('Private draft · Check saved'));
+  press('Draft follow-up');
+  const note = page.getByLabelText('Your reply');
+  expect(note.props.value).toContain('Use the moon');
+  expect(note.props.value).not.toContain('private');
+  expect(note.props.value).not.toContain('inspector');
+  expect(share).not.toHaveBeenCalled();
+  fireEvent.changeText(note, 'Please update the label');
+  press('Open share sheet');
+  expect(share).toHaveBeenCalledWith({message: 'Please update the label'});
+  press('Edit private check');
+  fireEvent.changeText(
+    page.getByLabelText('Delivery and evidence'),
+    'Second proof',
+  );
+  press('Save private check');
+  await page.findByText('Private draft · Check saved');
+  const saved = JSON.parse(put.mock.calls[0][1])[0];
+  expect(saved.earlier).toEqual([prior]);
+  expect(saved.check.note).toBe('Second proof');
+});
+
+it('reopens the next unresolved private check only in the owning profile', async () => {
+  const stored = (checks: string[]) => ({
+    username: 'drafts',
+    password: JSON.stringify(
+      checks.map((result, i) => ({
+        id: String(i),
+        terms: 'Label',
+        check: {terms: 'Label', findings: [result], note: 'Proof'},
+      })),
+    ),
+    service: 'test',
+    storage: 'test' as Keychain.STORAGE_TYPE,
+  });
+  jest
+    .spyOn(Keychain, 'getGenericPassword')
+    .mockImplementation(async options =>
+      options?.service?.endsWith('.owner')
+        ? stored(['Matched', 'Discrepancy'])
+        : false,
+    );
+  const original = AppState.currentState;
+  AppState.currentState = 'active';
+  try {
+    const hook = renderHook((uid: string) => useNextReview(uid), {
+      initialProps: 'owner',
+      wrapper: ({children}) => (
+        <NavigationContainer>{children}</NavigationContainer>
+      ),
+    });
+    await waitFor(() => expect(hook.result.current?.id).toBe('1'));
+    hook.rerender('other');
+    expect(hook.result.current).toBeUndefined();
+    hook.unmount();
+  } finally {
+    AppState.currentState = original;
+  }
 });

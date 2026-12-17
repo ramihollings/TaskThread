@@ -1,69 +1,56 @@
-import React, {useState} from 'react';
-import {StyleSheet, View} from 'react-native';
+import React from 'react';
+import {View, StyleSheet} from 'react-native';
 import {Button} from 'react-native-paper';
-import {
-  ThreadCustomizationSheet,
-  useThreadAvatarConfig,
-} from '../../components/ThreadAvatar';
 import {observer} from 'mobx-react';
-
 import {OnboardingScaffold} from './components/OnboardingScaffold';
-import {OnboardingBottomBar} from './components/OnboardingBottomBar';
 import {OnboardingContent} from './components/OnboardingContent';
 import {ItalicAccentTitle} from './components/ItalicAccentTitle';
 import {HighlightText} from './components/HighlightText';
 import {useOnboardingHandlers} from './useOnboardingHandlers';
 import {ThreadIllustration} from './illustrations/ThreadIllustration';
+import {tutorialStore} from '../Tutorial/tutorialStore';
 
 export const Onboarding1Screen: React.FC = observer(() => {
-  const {l10n, next} = useOnboardingHandlers(1);
-  const t = l10n.onboarding;
-  const [personalizing, setPersonalizing] = useState(false);
-  const {config, updateConfig} = useThreadAvatarConfig();
+  const {l10n, next, skip} = useOnboardingHandlers(1);
+  const t = l10n.onboarding.screen1;
   return (
     <OnboardingScaffold
       step={1}
       illustration={
-        <View style={layoutStyles.illustration}>
-          <ThreadIllustration
-            scene="welcome"
-            avatarTestID="onboarding-1-thread-avatar"
-          />
-          <Button mode="outlined" onPress={() => setPersonalizing(true)}>
-            Shape your Thread
-          </Button>
-          <ThreadCustomizationSheet
-            visible={personalizing}
-            config={config}
-            onChange={updateConfig}
-            onClose={() => setPersonalizing(false)}
-          />
-        </View>
+        <ThreadIllustration
+          scene="welcome"
+          avatarTestID="onboarding-1-thread-avatar"
+        />
       }
       content={
         <OnboardingContent
-          eyebrow={t.screen1.eyebrow}
-          title={
-            <ItalicAccentTitle
-              title={t.screen1.title}
-              accent={t.screen1.titleAccent}
-            />
-          }
-          body={<HighlightText body={t.screen1.body} phrases={[]} />}
+          eyebrow={t.eyebrow}
+          title={<ItalicAccentTitle title={t.title} accent={t.titleAccent} />}
+          body={<HighlightText body={t.body} phrases={[]} />}
         />
       }
       bottomBar={
-        <OnboardingBottomBar
-          primaryLabel={t.screen1.cta}
-          onPrimary={next}
-          showBack={false}
-          backAccessibilityLabel={t.back}
-        />
+        <View style={styles.actions}>
+          <Button
+            mode="contained"
+            contentStyle={styles.action}
+            testID="onboarding-skip"
+            onPress={() => {
+              tutorialStore.dismissTutorial();
+              skip();
+            }}>
+            Start privately
+          </Button>
+          <Button mode="text" testID="onboarding-primary" onPress={next}>
+            {t.cta}
+          </Button>
+        </View>
       }
     />
   );
 });
 
-const layoutStyles = StyleSheet.create({
-  illustration: {alignItems: 'center', gap: 12},
+const styles = StyleSheet.create({
+  actions: {paddingHorizontal: 24, paddingBottom: 12, gap: 4},
+  action: {minHeight: 52},
 });

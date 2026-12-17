@@ -76,7 +76,7 @@ export const OnboardingStack: React.FC = () => {
           component={Onboarding6Screen}
         />
       </Stack.Navigator>
-      <OnboardingTopChrome step={chromeStep} />
+      {chromeStep !== 1 && <OnboardingTopChrome step={chromeStep} />}
     </View>
   );
 };
