@@ -177,6 +177,7 @@ function selectTake(code) {
     if (selected) loadSample(button);
   }
   current = code;
+  byId('transfer').href = '/demo/check#clip=' + code;
   clip.setAttribute('aria-label', 'Take ' + code + ', client feedback');
   resetReview();
   missingEvidence();

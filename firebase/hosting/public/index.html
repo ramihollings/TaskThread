@@ -2,199 +2,394 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <script>
-      (function () {
-        var saved = localStorage.getItem('supr-theme');
-        var scheme = saved === 'light' ? 'light' : 'dark';
-        var meta = document.querySelector('meta[name="color-scheme"]');
-        if (meta) meta.content = scheme;
-        if (scheme === 'light') {
-          document.documentElement.setAttribute('data-theme', 'light');
-        }
-      })();
-    </script>
-    <title>Task Thread · Private On-Device + Gemini 4 Hybrid Workspace</title>
-    <link rel="stylesheet" href="/supr.css" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b1119" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="Compare a brief with the work you received. Spot changes to prices, dates and quantities, then draft a follow-up. Free in your browser, without signing in." />
+    <meta
+      property="og:title"
+      content="Task Thread · Check the work before you sign off" />
+    <meta
+      property="og:description"
+      content="Catch a surprise on a print invoice or replay the moment a client changed their mind. Then try a brief of your own." />
+    <meta
+      property="og:image"
+      content="https://task-thread-e8aad.web.app/cover.png" />
+    <meta
+      property="og:image:alt"
+      content="Task Thread compares a print brief with the final invoice." />
+    <meta property="og:url" content="https://task-thread-e8aad.web.app/" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Task Thread · Check the work before you sign off</title>
+    <link rel="icon" href="/demo/icon.svg" />
+    <link rel="stylesheet" href="/desk.css" />
+    <script type="module" src="/desk.js"></script>
   </head>
   <body>
-    <div class="supr-light-flash" id="light-flash"></div>
-    <main class="supr-shell">
-      <header class="supr-topbar">
-        <a class="supr-brand" href="/">
-          <span class="supr-brand-dot"></span>
-          <span>Task Thread · v0.40.1</span>
-        </a>
-        <nav class="supr-nav" aria-label="Primary">
-          <a class="supr-btn supr-btn-sm" href="/hub">Thread Hub</a>
-          <a class="supr-btn supr-btn-sm" href="https://github.com/ramihollings/TaskThread/releases/tag/v0.40.1" target="_blank" rel="noopener">Download Android APK</a>
-          <button class="supr-btn supr-btn-sm supr-btn-pill" id="theme-toggle" type="button">
-            Dark · Cobalt
+    <svg class="defs" aria-hidden="true" width="0" height="0">
+      <symbol id="play" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="m10 8 6 4-6 4z" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M4 12h16m-6-6 6 6-6 6" />
+      </symbol>
+      <symbol id="lock" viewBox="0 0 24 24">
+        <rect x="5" y="10" width="14" height="11" rx="3" />
+        <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" />
+      </symbol>
+      <symbol id="doc" viewBox="0 0 24 24">
+        <path
+          d="M15 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7zM14 3v5h5M9 12h6m-6 4h4" />
+      </symbol>
+      <symbol id="package" viewBox="0 0 24 24">
+        <path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5" />
+      </symbol>
+      <symbol id="add" viewBox="0 0 24 24">
+        <path d="M5 12h14m-7-7v14" />
+      </symbol>
+      <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" /></symbol>
+      <symbol id="upload" viewBox="0 0 24 24">
+        <path
+          d="M12 15V3M7 8l5-5 5 5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5" />
+      </symbol>
+      <symbol id="edit" viewBox="0 0 24 24">
+        <path d="m4 16 12-12q1-1 2 0l2 2q1 1 0 2L8 20l-5 1zM14 6l4 4" />
+      </symbol>
+      <symbol id="info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5m0-9v.1" />
+      </symbol>
+    </svg>
+    <header>
+      <div class="top shell">
+        <div class="brand">
+          <img src="/demo/icon.svg" width="42" height="40" alt="" />Task Thread
+        </div>
+        <nav>
+          <a
+            class="video-link"
+            aria-label="Open the 10-second video demo in a new tab"
+            href="/demo/"
+            target="_blank"
+            rel="noopener"
+            ><svg><use href="#play" /></svg> <span>Video demo</span>
+            <small>10s</small></a
+          >
+          <button id="about" aria-label="How it works">
+            <svg><use href="#info" /></svg><span>How it works</span>
           </button>
         </nav>
-      </header>
-
-      <section class="supr-hero">
-        <img class="supr-hero-art" src="/assets/supr-cobalt-aurora.jpg" alt="" />
-        <div class="supr-hero-content">
-          <div class="supr-eyebrow">Supr UI · Local-First + Gemini 4 Hybrid</div>
-          <h1 class="supr-h1">Your living companion. Your #Dots. Your Thread.</h1>
-          <p class="supr-muted" style="max-width: 620px;">
-            100% private on-device GGUF &amp; Whisper models when <strong>Stay on this device</strong> is active — seamlessly bursting to Firebase AI Logic &amp; Gemini 4 (<code>gemini-4-hydrogen</code>), Connected <code>#Tag</code> Dots, MCP DLC Packs, and live collaborative Spaces when you choose.
+      </div>
+    </header>
+    <main class="shell">
+      <noscript
+        >Enable JavaScript to compare your brief and delivery in this
+        tab.</noscript
+      >
+      <section id="start" aria-labelledby="headline">
+        <div class="intro">
+          <img
+            class="thread"
+            src="/thread.svg"
+            width="300"
+            height="115"
+            alt="" />
+          <h1 id="headline">Check the work <em>before you sign off.</em></h1>
+          <p>
+            Compare what you asked for with what arrived. Get a reply you can
+            edit.
           </p>
-          <div class="supr-actions">
-            <a class="supr-btn supr-btn-primary supr-btn-pill" href="/demo/">Try a 10-second review</a>
-            <a class="supr-btn supr-btn-pill" href="/hub">Explore Thread Hub</a>
-            <button class="supr-btn supr-btn-pill" id="open-ai-modal" type="button">Try Gemini 4 Hybrid Pulse</button>
-            <a class="supr-btn" href="/privacy">Privacy Policy</a>
-            <a class="supr-btn" href="/terms">Terms of Service</a>
-          </div>
         </div>
-      </section>
-
-      <section class="supr-grid">
-        <article class="supr-card" style="animation-delay: 40ms;">
-          <span class="supr-badge" style="align-self: flex-start;">Living Thread Companion</span>
-          <h2 class="supr-h2">60fps Expressive Knot &amp; Presence Dock</h2>
-          <p class="supr-muted">Customize personalities (Curious, Playful, Zen, Energetic), Twin Soul Eyes, and liquid-glass textures that follow you across Capture, Dots, and Voice.</p>
-        </article>
-        <article class="supr-card" style="animation-delay: 90ms;">
-          <span class="supr-badge" style="align-self: flex-start;">Connected Dots &amp; Bot-Free Capture</span>
-          <h2 class="supr-h2">Auto-Linked #Tags &amp; Spatial Clusters</h2>
-          <p class="supr-muted">Drop a 10-second voice note, #tag thought, or @person commitment — Task Thread connects related Dots and turns meetings into structured tasks without call bots.</p>
-        </article>
-        <article class="supr-card" style="animation-delay: 140ms;">
-          <span class="supr-badge" style="align-self: flex-start;">Firebase × Gemini 4 Cloud Burst</span>
-          <h2 class="supr-h2">MCP DLC Packs &amp; Live Multiplayer Spaces</h2>
-          <p class="supr-muted">Native Android Firebase Auth, Firestore, App Check, Crashlytics, Remote Config, and publishable <code>*.web.app</code> Spaces &amp; Shared Projects.</p>
-        </article>
-      </section>
-    </main>
-
-    <!-- Light-Dismiss Top-Layer Modal (`<dialog closedby="any">`) -->
-    <dialog class="supr-dialog" id="ai-dialog" closedby="any" aria-labelledby="ai-dialog-title">
-      <div class="supr-dialog-inner">
-        <div class="supr-dialog-header">
+        <div class="mast">
           <div>
-            <div class="supr-eyebrow">Firebase Cloud Functions · /v1/ai/generate</div>
-            <h2 class="supr-h2" id="ai-dialog-title">Gemini 4 Hybrid Cloud Pulse</h2>
+            <span class="dot"></span
+            ><span id="example-label">Sample · North Pier Coffee</span>
           </div>
-          <button class="supr-btn supr-btn-sm" id="close-ai-modal" type="button" aria-label="Close dialog">Close</button>
+          <button id="switch">
+            <svg><use href="#add" /></svg><span>Use my own brief</span>
+          </button>
         </div>
-        <p class="supr-muted">Test Task Thread’s live Firebase Cloud Function router using <code>gemini-4-hydrogen</code> or <code>gemini-3.5-flash-lite</code>.</p>
-        <form id="ai-form" style="display: flex; flex-direction: column; gap: 12px;">
-          <label class="supr-muted" for="ai-model">Model Tier</label>
-          <select class="supr-select" id="ai-model">
-            <option value="gemini-4-hydrogen">gemini-4-hydrogen (Primary Agentic Synthesis)</option>
-            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast Auto-Tagging &amp; Pulse)</option>
-          </select>
-          <label class="supr-muted" for="ai-prompt">Thought #Dots or Meeting Notes</label>
-          <textarea class="supr-textarea" id="ai-prompt" required>#release Ship Task Thread v0.40.1 with native Firebase AI Logic bridge, @team review live Spaces responsive table, and prepare #roadmap brief.</textarea>
-          <div style="display: flex; gap: 8px; justify-content: flex-end;">
-            <button class="supr-btn supr-btn-primary" id="ai-submit" type="submit">Synthesize Pulse</button>
+        <div class="pair">
+          <section class="card">
+            <div class="bar">
+              <h2>
+                <svg><use href="#doc" /></svg>The brief
+              </h2>
+              <button id="brief-action">
+                <svg><use href="#edit" /></svg><span>Edit</span>
+              </button>
+            </div>
+            <div id="letter" class="paper letter">
+              <div class="sender">
+                <img src="/label.svg" alt="" width="52" height="52" />
+                <div>
+                  <b>North Pier Coffee</b><small>To the print team</small>
+                </div>
+              </div>
+              <p id="request">
+                Please print 500 copies of the Decaf label. Use a matte finish.
+                Deliver by January 15, 2027. Keep the total at USD 4,500.
+              </p>
+              <div class="signature">Maya <span>·</span> North Pier</div>
+            </div>
+            <textarea
+              id="brief"
+              aria-label="Your brief"
+              maxlength="2000"
+              spellcheck="false"
+              autocomplete="off"
+              hidden
+              placeholder="Paste a message, a quote or a list of requirements. One sentence per check."></textarea>
+            <div id="footage" hidden>
+              <button id="attach" class="clip-link">
+                <svg><use href="#play" /></svg>Add a feedback clip
+              </button>
+              <input
+                type="file"
+                id="clip-file"
+                accept="video/mp4,video/webm,.mp4,.webm"
+                hidden />
+              <div id="clip-tools" hidden>
+                <video
+                  id="player"
+                  controls
+                  playsinline
+                  preload="metadata"
+                  aria-label="Feedback clip"></video>
+                <div class="bar">
+                  <button id="mark" class="clip-link" disabled>
+                    <svg><use href="#add" /></svg>Mark this moment
+                  </button>
+                  <button id="remove-clip">Remove clip</button>
+                </div>
+              </div>
+              <p class="fine" id="permission">
+                Only use clips you have permission to review. MP4 or WebM up to
+                150 MB. Playback stays in this tab.
+              </p>
+            </div>
+            <input
+              type="file"
+              id="brief-file"
+              accept=".txt,.md,text/plain,text/markdown"
+              hidden />
+          </section>
+          <section class="card">
+            <div class="bar">
+              <h2>
+                <svg><use href="#package" /></svg>The delivery
+              </h2>
+              <button id="delivery-action">
+                <svg><use href="#edit" /></svg><span>Edit</span>
+              </button>
+            </div>
+            <div id="invoice" class="paper receipt">
+              <div class="printhead">
+                <div>
+                  <span class="stamp" aria-hidden="true"></span>Harbor Press
+                </div>
+                <small>INVOICE &nbsp; #0842</small>
+              </div>
+              <dl>
+                <div>
+                  <dt>Decaf labels</dt>
+                  <dd>500 copies</dd>
+                </div>
+                <div>
+                  <dt>Paper</dt>
+                  <dd>Matte finish</dd>
+                </div>
+                <div>
+                  <dt>Delivered</dt>
+                  <dd>January 15, 2027</dd>
+                </div>
+                <div class="total">
+                  <dt>Total due</dt>
+                  <dd>USD 4,950</dd>
+                </div>
+              </dl>
+            </div>
+            <textarea
+              id="delivery"
+              aria-label="Your delivery"
+              maxlength="4000"
+              spellcheck="false"
+              autocomplete="off"
+              hidden
+              placeholder="Paste an invoice or a delivery note, describe what arrived, or attach a photo for visual review."></textarea>
+            <input
+              type="file"
+              id="delivery-file"
+              accept=".txt,.md,text/plain,text/markdown,image/jpeg,image/png,image/webp"
+              hidden />
+            <div id="preview" hidden>
+              <img id="photo" alt="Your delivery" /><button id="remove">
+                Remove photo
+              </button>
+            </div>
+          </section>
+        </div>
+        <p id="limits" hidden>
+          Import .txt or .md files up to 16 KB or a delivery photo up to 8 MB.
+          You inspect photos and clips yourself.
+        </p>
+        <div class="summary" id="split" hidden>
+          <div>
+            <h2>Check each line</h2>
+            <p>Adjust the wording or line breaks before comparing.</p>
           </div>
-        </form>
-        <pre class="supr-code" id="ai-output" hidden></pre>
+          <textarea
+            id="items"
+            aria-label="Checklist"
+            maxlength="2000"
+            rows="5"
+            spellcheck="false"
+            autocomplete="off"></textarea>
+          <p id="question"></p>
+        </div>
+        <div class="launch">
+          <button id="check" class="primary">
+            <span>Check delivery</span><svg><use href="#arrow" /></svg>
+          </button>
+          <p class="privacy">
+            <svg><use href="#lock" /></svg>Private in this tab · No uploads or
+            sign-in
+          </p>
+        </div>
+      </section>
+      <section id="review" hidden aria-labelledby="report">
+        <div class="toolbar">
+          <button id="edit-inputs">← Back to brief</button
+          ><span id="progress" role="status"></span>
+        </div>
+        <div class="intro result">
+          <img
+            class="thread"
+            id="state"
+            src="/thread.svg"
+            width="245"
+            height="94"
+            alt="" />
+          <h1 id="report" tabindex="-1"></h1>
+          <p id="explanation"></p>
+        </div>
+        <button
+          id="details"
+          aria-controls="decisions"
+          aria-expanded="false"
+          hidden>
+          Review decisions
+        </button>
+        <div class="pair review-columns" id="decisions">
+          <div id="rows"></div>
+          <section class="card evidence">
+            <div class="bar">
+              <h2>
+                <svg><use href="#package" /></svg
+                ><span id="evidence-title">Source delivery</span>
+              </h2>
+            </div>
+            <video
+              id="replay"
+              aria-label="Replay original feedback"
+              controls
+              playsinline
+              preload="metadata"
+              hidden></video>
+            <div id="source"></div>
+            <div id="proof-photo"></div>
+            <p class="fine">
+              Local text checks flag possible changes. You decide what matches.
+            </p>
+          </section>
+        </div>
+        <div id="outcome" hidden>
+          <section class="card compose">
+            <div class="bar">
+              <h2>
+                <svg><use href="#edit" /></svg>Reply draft
+              </h2>
+              <button id="copy">Copy reply</button>
+            </div>
+            <label id="include-price" hidden
+              ><input id="prices" type="checkbox" />Include both prices in the
+              reply</label
+            >
+            <textarea
+              aria-label="Reply draft"
+              id="reply"
+              rows="5"
+              spellcheck="false"
+              autocomplete="off"></textarea>
+            <p class="fine">
+              Copy includes only this draft. The saved file includes all review
+              text and decisions, without photos or clips.
+            </p>
+          </section>
+          <div class="finish">
+            <button id="download" class="outline">Save review as text</button>
+            <button id="recheck" class="primary">
+              Check another delivery <svg><use href="#arrow" /></svg>
+            </button>
+          </div>
+        </div>
+        <div id="trail"></div>
+      </section>
+      <p role="status" class="notice" id="notice"></p>
+    </main>
+    <footer class="shell">
+      <button id="reset">Clear this tab</button>
+      <div>
+        <a href="/hub" target="_blank" rel="noopener">Thread Hub</a
+        ><a
+          href="https://github.com/ramihollings/TaskThread"
+          target="_blank"
+          rel="noopener"
+          >Android &amp; source</a
+        ><a href="/privacy" target="_blank" rel="noopener">Privacy</a
+        ><a href="/terms" target="_blank" rel="noopener">Terms</a>
+      </div>
+    </footer>
+    <dialog id="help" aria-labelledby="help-title">
+      <div class="bar">
+        <h2 id="help-title">How it works</h2>
+        <button id="dismiss" aria-label="Close">✕</button>
+      </div>
+      <p>
+        Start with the print order or paste your own brief and delivery. Task
+        Thread looks for changes in prices, dates and quantities, then puts each
+        requirement beside the original delivery.
+      </p>
+      <p>
+        Decide what matches, what needs a fix and what needs a question. Your
+        reply uses the items you flagged. Copy it when it sounds right.
+      </p>
+      <p>
+        For a video, choose <strong>Use my own brief</strong> and add a clip you
+        have permission to use. Pause, mark a moment and write what changed.
+        Replay each marked time as you check the work.
+      </p>
+      <p>
+        This workspace uses local text rules. You inspect photos yourself.
+        Closing or reloading the page clears your work. Save a text copy first
+        if you need it.
+      </p>
+      <a href="/demo/" target="_blank" rel="noopener"
+        >Watch a client change their mind in 10 seconds ↗</a
+      >
+    </dialog>
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <h2 id="confirm-title">Clear your work?</h2>
+      <p id="confirm-detail"></p>
+      <div class="finish">
+        <button id="keep">Cancel</button
+        ><button class="primary" id="clear">Clear</button>
       </div>
     </dialog>
-
-    <script>
-      (function () {
-        const root = document.documentElement;
-        const meta = document.querySelector('meta[name="color-scheme"]');
-        const btn = document.getElementById('theme-toggle');
-        const flash = document.getElementById('light-flash');
-        function syncLabel() {
-          btn.textContent = root.getAttribute('data-theme') === 'light' ? 'Light · Cobalt' : 'Dark · Cobalt';
-        }
-        syncLabel();
-        btn.addEventListener('click', function () {
-          const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-          flash.classList.add('active');
-          if (meta) meta.content = next;
-          if (next === 'light') {
-            root.setAttribute('data-theme', 'light');
-          } else {
-            root.removeAttribute('data-theme');
-          }
-          localStorage.setItem('supr-theme', next);
-          syncLabel();
-          setTimeout(function () { flash.classList.remove('active'); }, 320);
-        });
-
-        // Modern Web Guidance `<dialog closedby="any">` + animated exit fallback
-        const dialog = document.getElementById('ai-dialog');
-        const openBtn = document.getElementById('open-ai-modal');
-        const closeBtn = document.getElementById('close-ai-modal');
-        const supportsDiscreteOverlay =
-          typeof CSS !== 'undefined' &&
-          CSS.supports &&
-          CSS.supports('transition-behavior', 'allow-discrete') &&
-          CSS.supports('overlay', 'auto');
-
-        function closeTopLayer(dlg) {
-          if (!dlg.open) return;
-          if (supportsDiscreteOverlay) {
-            dlg.close();
-            return;
-          }
-          dlg.classList.add('closing');
-          const done = function () {
-            dlg.classList.remove('closing');
-            dlg.close();
-          };
-          dlg.addEventListener('transitionend', done, { once: true });
-          setTimeout(done, 240);
-        }
-
-        openBtn.addEventListener('click', function () {
-          dialog.showModal();
-        });
-        closeBtn.addEventListener('click', function () {
-          closeTopLayer(dialog);
-        });
-        if (!('closedBy' in HTMLDialogElement.prototype)) {
-          dialog.addEventListener('click', function (event) {
-            if (event.target === dialog) closeTopLayer(dialog);
-          });
-        }
-
-        const form = document.getElementById('ai-form');
-        const output = document.getElementById('ai-output');
-        const submit = document.getElementById('ai-submit');
-        form.addEventListener('submit', async function (e) {
-          e.preventDefault();
-          const model = document.getElementById('ai-model').value;
-          const prompt = document.getElementById('ai-prompt').value.trim();
-          if (!prompt) return;
-          submit.disabled = true;
-          submit.textContent = 'Synthesizing…';
-          output.hidden = false;
-          output.textContent = 'Routing to Firebase Cloud Functions (' + model + ')…';
-          try {
-            const res = await fetch('/v1/ai/generate', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                model: model,
-                fast: model === 'gemini-3.5-flash-lite',
-                systemInstruction: 'Synthesize into 3 crisp Supr executive bullets: Priority Focus, Connected #Tags, and Next Commitment.',
-                prompt: prompt
-              })
-            });
-            const data = await res.json();
-            output.textContent = res.ok
-              ? '[' + (data.model || model) + ']\n' + (data.text || '')
-              : 'Error: ' + (data.error || res.status);
-          } catch (err) {
-            output.textContent = 'Network error: ' + err.message;
-          } finally {
-            submit.disabled = false;
-            submit.textContent = 'Synthesize Pulse';
-          }
-        });
-      })();
-    </script>
   </body>
 </html>

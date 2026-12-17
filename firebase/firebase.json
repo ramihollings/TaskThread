@@ -28,6 +28,10 @@
     ],
     "rewrites": [
       {
+        "source": "/demo/check",
+        "destination": "/index.html"
+      },
+      {
         "source": "/v1/evidence",
         "function": "evidenceApi"
       },
@@ -106,11 +110,23 @@
     ],
     "headers": [
       {
+        "source": "/{,index.html}",
+        "headers": [
+          {"key": "Cache-Control", "value": "no-cache"},
+          {"key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), display-capture=()"},
+          {"key": "Content-Security-Policy", "value": "default-src 'none'; img-src 'self' blob:; media-src 'self' blob:; font-src 'self'; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}
+        ]
+      },
+      {
+        "source": "/{desk.js,desk.css,recap.js,cover.png}",
+        "headers": [{"key": "Cache-Control", "value": "no-cache"}]
+      },
+      {
         "source": "/demo{,/**}",
         "headers": [
           {"key": "Cache-Control", "value": "no-cache"},
           {"key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), display-capture=()"},
-          {"key": "Content-Security-Policy", "value": "default-src 'none'; img-src 'self'; font-src 'self'; media-src 'self' blob:; connect-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}
+          {"key": "Content-Security-Policy", "value": "default-src 'none'; img-src 'self' blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}
         ]
       },
       {

@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
-ORIGIN = "http://127.0.0.1:5000"
+ORIGIN = os.getenv("REVIEW_ORIGIN", "http://127.0.0.1:5000").rstrip("/")
 DEMO = ORIGIN + "/demo/"
 CASES = {
     "A": ("change", "Mismatch", "moves to the teal moon", "Draft correction"),
@@ -53,6 +53,7 @@ def review(browser, width, height):
         expect(page.locator("#finding")).to_have_text(status)
         expect(page.locator(".checks strong")).to_have_text([status, "Matched", "Matched"])
         expect(page.locator("#draft")).to_have_text(action)
+        expect(page.locator("#transfer")).to_have_attribute("href", "/demo/check#clip=" + code)
         page.click("#decision")
         until(page, "document.querySelector('video').currentTime > 3.15")
         expect(page.locator("#cue-note")).to_contain_text(movement)
