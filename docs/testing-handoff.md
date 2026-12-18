@@ -1,15 +1,21 @@
 # Test the Task Thread Android app
 
-## First device check for 0.50.0
+## First device check for 0.51.0
 
-[Build 4011 on GitHub](https://github.com/ramihollings/TaskThread/actions/runs/50244026917) · Android 7+ · ARM64 · test signing key. The [test ZIP](https://github.com/ramihollings/TaskThread/actions/runs/50244026917/artifacts/17204865916) contains one APK and its checksum. APK SHA-256 · `902ce266d537e239d4434f79981b04054c2ae723d133329d9d617b015c06f32d`. Verify before installing. Use sample data on a test device. The signing certificate matches 0.49.0.
+[Build 4012 on GitHub](https://github.com/ramihollings/TaskThread/actions/runs/50362676985) · Android 7+ · ARM64 · test signing key. The [test ZIP](https://github.com/ramihollings/TaskThread/actions/runs/50362676985/artifacts/17258066210) contains one APK and its checksum. APK SHA-256 · `c4cde52aed5b214ffd0337c6ab841bf320f38e601f078437d9892f27ee802a58`. Verify before installing. Use sample data on a test device. The signing certificate matches 0.50.0.
 
-1. **Check the version.** Back up local files and any cloud-only work before upgrading. Confirm the Loop & Knot avatar appears on the launcher in standard, round and themed modes. Find App Info in Settings and confirm 0.50.0 (4011). If upgrading, check that existing work and avatar settings remain available.
+1. **Check the version.** Back up local files and any cloud-only work before upgrading. Confirm the Loop & Knot avatar appears on the launcher in standard, round and themed modes. Find App Info in Settings and confirm 0.51.0 (4012). If upgrading, check that existing work and avatar settings remain available.
 2. **Follow a thread.** Try the sample offline, then start your own recap with “Use the moon” and “Keep North Pier”. Record a mismatch, save it, reopen My agreements → Open device drafts and draft a follow-up. No practice text should appear in your private draft.
 3. **Check navigation.** Open all four tabs in both themes. Search Explore for “notebook”, “RSS”, “voice”, “skills” and “sync”. Open each result twice, including after switching the destination tab. Use Back and confirm the gear and + work. Repeat with larger text and TalkBack.
 4. **Check the second demo.** Choose Try the fence invoice → Compare totals. Verify that $150 needs approval. Edit the question, add the signed change order and check the updated finding. Remove the change and confirm the question is intact. A new recap must be blank.
 5. **Check account boundaries.** Open Assistant settings → ChatGPT & OpenAI. ChatGPT should say Coming soon. The OpenAI key card must appear before Grok. Confirm an eligible text model is offered after discovery. Use only a disposable test key. Turn on Stay on this device and verify cloud use pauses. In Account & sync, verify the Coming soon notice. The standalone APK should make no Firebase requests even when upgrading from a linked build.
 6. **Check the opt-in boundary.** Settings → AI providers is separate from Firebase. A personal Astra check should request consent before sending files or incurring charges. Cancel there for a free smoke test. The sample never needs a provider key.
+
+### Suggestions and confirmation
+
+1. Open the offline North Pier sample. Take C should show **Unclear** for the design. Toggle the separate logo example from **Suggested** to **Requested** and back. Replay the citation and confirm its source stays unchanged.
+2. Paste “Maybe make that button a bit bigger” and “Keep the original price” on separate lines. Mark both as discrepancies. Check that the draft asks about the first and requests a revision for the second.
+3. For a permitted personal recording, check that **Suggested** is excluded from the proposed recap until you choose **Client confirmed this**. Choose **Treat as a suggestion** to undo. Verify **Unclear** needs clarification. Changing a label should never start another API call. Skip this paid test without an eligible project and permission.
 
 ### Recorded voice and evidence checks
 
@@ -24,7 +30,7 @@ Use **Home → Try a sample review** with the device offline. The bundled clips 
 
 ## Previous build checks
 
-The remaining versioned sections describe earlier APKs. Follow the 0.50.0 steps above for current menus.
+The remaining versioned sections describe earlier APKs. Follow the 0.51.0 steps above for current menus.
 
 ### First device check for 0.48.1
 

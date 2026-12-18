@@ -15,7 +15,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="demo.css">
+  <script src="participate.js" defer></script>
   <script src="demo.js" defer></script>
+  <link rel="stylesheet" href="participate.css">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true" width="0" height="0">
@@ -53,6 +55,7 @@
   <div class="wrap bar">
     <a href="/" class="brand"><svg class="mark" aria-hidden="true"><use href="#knot"/></svg>Task Thread</a>
     <a class="demo-link" href="/demo/field/">Fence invoice ↗</a>
+    <a class="top-install" href="/android/#install">Android ↓</a>
     <div class="tools">
       <button id="about" aria-label="How it works"><svg><use href="#help"/></svg><span>How it works</span></button>
       <button id="share-demo" class="outline" aria-label="Share demo"><svg><use href="#share"/></svg><span>Share demo</span></button>
@@ -114,6 +117,8 @@
     </div>
     <p id="audio-status" role="status" hidden></p>
     <div id="results" hidden>
+      <p id="comparison" class="comparison" hidden></p>
+      <div id="review-actions"></div>
       <section id="archive" aria-labelledby="archive-title" hidden>
         <div class="archive-heading">
           <h3 id="archive-title">Saved Astra review</h3>
@@ -123,9 +128,9 @@
         <div id="citations"></div>
       </section>
       <div class="checks" id="guide" role="group" aria-label="Replay evidence by requirement">
-        <button data-cue="design"><span class="stamp">0:03</span><span id="design-text"></span><strong id="finding"></strong></button>
-        <button data-cue="brand"><span class="stamp">0:06</span><span>Keep “North Pier”</span><strong>Matched</strong></button>
-        <button data-cue="roast"><span class="stamp">0:07</span><span>Change “Coffee” to “Decaf”</span><strong>Matched</strong></button>
+        <button data-cue="design"><span class="stamp">0:03</span><span><small class="intent" id="design-intent"></small><span id="design-text"></span></span><strong id="finding"></strong></button>
+        <button data-cue="brand"><span class="stamp">0:06</span><span><small class="intent">Requested</small>Keep “North Pier”</span><strong>Matched</strong></button>
+        <button data-cue="roast"><span class="stamp">0:07</span><span><small class="intent">Requested</small>Change “Coffee” to “Decaf”</span><strong>Matched</strong></button>
       </div>
       <div class="actions">
         <button id="decision"><svg><use href="#replay"/></svg>Replay decision</button>
@@ -133,15 +138,27 @@
         <button id="next-take"><span>Try Take B</span><svg><use href="#next"/></svg></button>
       </div>
       <p id="saved" hidden></p>
+      <section class="aside-example" aria-label="Practice confirming a suggestion">
+        <div><small>Extra example · Outside the recording</small>
+          <h3>“Maybe make the logo bigger.”</h3>
+          <p role="status" id="aside-intent"></p>
+        </div>
+        <button id="confirm-aside"></button>
+      </section>
       <div class="own-review"><a id="transfer" href="/demo/check#clip=A">Open this example as a checklist →</a><a href="/#new">Check my own brief</a></div>
     </div>
     <p id="missing" role="status" hidden></p>
   </section>
+  <div class="counts"><button id="count-toggle" hidden type="button" role="switch" aria-checked="false" title="Count completed examples on this page without your choice or notes. Tap to change for this page visit."></button><a href="/privacy">Privacy</a></div>
+  <nav class="get-thread" aria-label="Get Task Thread">
+    <a class="get-app" href="/android/#install">Download Android test build <span aria-hidden="true">↓</span></a>
+    <a href="https://github.com/ramihollings/TaskThread/blob/main/ROADMAP.md">GitHub roadmap <span aria-hidden="true">↗</span></a>
+  </nav>
   <nav class="resources" aria-label="More about Task Thread">
     <a href="/#new">Try your own brief</a>
     <a href="/android/">Explore the Android app</a>
     <a href="walkthrough.mp4">Watch walkthrough</a>
-    <a href="https://github.com/ramihollings/TaskThread#roadmap">GitHub &amp; roadmap</a>
+
     <a href="mailto:editor@mr.technology">Contact the maker</a>
   </nav>
   <footer><svg><use href="#info"/></svg><span id="disclosure">AI voices and a sample checklist. No live AI calls or uploads.</span></footer>

@@ -1,3 +1,4 @@
+/* eslint-env node, es2021 */
 // Build only the static launch pages. Keep Firebase APIs, review tokens, Hub
 // and project-sharing surfaces out of the public demo deployment.
 import {
@@ -36,9 +37,12 @@ const files = [
   'android/index.html',
   'android/app.css',
   'android/Task-Thread-0.50.0-guide.pdf',
+  'android/Task-Thread-0.51.0-guide.pdf',
   'demo/index.html',
   'demo/demo.css',
   'demo/demo.js',
+  'demo/participate.js',
+  'demo/participate.css',
   'demo/cover.jpg',
   'demo/Inter-Regular.woff',
   'demo/Inter-SemiBold.woff',
@@ -70,7 +74,7 @@ for (const dest of [...files, 'demo/check.html', 'privacy.html']) {
         : dest;
   const target = join(to, dest);
   if (/\.(html|js|css)$/.test(src)) {
-    const content = readFileSync(join(from, src), 'utf8').replaceAll(
+    let content = readFileSync(join(from, src), 'utf8').replaceAll(
       'https://task-thread-e8aad.web.app',
       host.origin,
     );
@@ -80,6 +84,11 @@ for (const dest of [...files, 'demo/check.html', 'privacy.html']) {
       )
     )
       throw Error('Unexpected network endpoint or credential in ' + src);
+    if (['demo/index.html', 'demo/field/index.html'].includes(src))
+      content = content.replace(
+        '</head>',
+        '<meta name="sample-counter" content="anonymous"></head>',
+      );
     writeFileSync(target, content);
   } else {
     cpSync(join(from, src), target);

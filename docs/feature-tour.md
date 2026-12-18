@@ -12,11 +12,17 @@
 
 [See the Android tour and download requirements](https://task-thread.subdued-ellipse.workers.dev/android/) · [Compare the web example](https://task-thread.subdued-ellipse.workers.dev/demo/)
 
+## Ask before treating an idea as a requirement
+
+Play Take C and inspect the **Unclear** design choice. In the separate logo example, use **Simulate client confirmation** to see a suggestion become a request. When reviewing your own recording on Android, use **Client confirmed this** only for an agreed change. **Treat as a suggestion** puts it back on hold. In private checklists the labels are English wording hints. Read and edit the draft before sharing it.
+
+After any web review, **Give feedback** opens an email draft containing only the example name and what you type. After a public sample, **Share result** creates a challenge link. A friend answers first and can then compare their choice with yours. Edited replies and private checklists stay out of the link.
+
 ## The field work demo
 
 [Compare the contractor’s invoice](https://task-thread.subdued-ellipse.workers.dev/demo/field/) or use **Home → Try a sample review → Try the fence invoice** on Android. Eight panels at $75 each plus $60 haul-away come to $660. The invoice has two more. Check the $150 difference, then add the signed change and compare the reply. No live API, payment or message is involved.
 
-**Coming soon** · ChatGPT sign-in, account sync, shared reviews and the cloud Hub. The 0.50.0 APK uses local storage and optional personal provider keys. Back up cloud-only data before switching from earlier Firebase builds.
+**Coming soon** · ChatGPT sign-in, account sync, shared reviews and the cloud Hub. The 0.51.0 APK uses local storage and optional personal provider keys. Back up cloud-only data before switching from earlier Firebase builds.
 
 ## Feature tour
 

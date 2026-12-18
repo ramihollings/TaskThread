@@ -1,5 +1,12 @@
 /* eslint-env browser */
-import {lines, organize, questions, reference, reply} from './recap.js';
+import {
+  feedbackIntent,
+  lines,
+  organize,
+  questions,
+  reference,
+  reply,
+} from './recap.js';
 
 const el = id => document.getElementById(id);
 const show = (id, visible) => {
@@ -450,9 +457,11 @@ function fillReply() {
   current.includePrices = el('prices').checked;
   if (comparison && current.includePrices) {
     const {expected, seen} = comparison;
-    const question = findings.includes('Discrepancy')
-      ? 'Could you send a corrected invoice before I sign off?'
-      : 'Could you confirm which amount applies before I sign off?';
+    const question =
+      findings.includes('Discrepancy') &&
+      feedbackIntent(terms[comparison.index]) === 'Requested'
+        ? 'Could you send a corrected invoice before I sign off?'
+        : 'Could you confirm which amount applies before I sign off?';
     el('reply').value =
       'Thanks for sending this over. The brief lists ' +
       expected +
@@ -500,6 +509,11 @@ function updateProgress() {
     el('explanation').textContent =
       'Your reply is ready to edit below. Nothing has been sent.';
     el('state').src = open ? '/attention.svg' : '/done.svg';
+    window.ThreadReview?.finish({
+      title: own ? 'Private checklist' : 'Print checklist',
+      prompt: 'Where did the review slow you down?',
+      pause: () => replay.pause(),
+    });
     const {comparison} = current;
     const offer =
       !!comparison &&
@@ -593,6 +607,13 @@ function report() {
       title.lastChild.textContent = withoutTime(term);
       row.append(title, cueButton(moment));
     } else row.append(title);
+    const intent = feedbackIntent(withoutTime(term));
+    const marker = make('small', intent, 'intent');
+    row.prepend(marker);
+    if (intent !== 'Requested')
+      row.append(
+        make('p', 'Confirm with the client before treating this as a request.'),
+      );
     row.append(make('p', hint, warn ? 'flag' : ''), group);
     el('rows').append(row);
   }

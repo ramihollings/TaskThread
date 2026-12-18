@@ -12,7 +12,9 @@
     <link rel="icon" href="../icon.svg" />
     <link rel="stylesheet" href="../demo.css" />
     <link rel="stylesheet" href="field.css" />
+    <script src="../participate.js" defer></script>
     <script src="field.js" defer></script>
+    <link rel="stylesheet" href="../participate.css" />
   </head>
   <body>
     <header>
@@ -21,7 +23,7 @@
           ><img class="mark" src="../avatar.svg" alt="" />Task Thread</a
         >
         <a class="demo-link" href="/demo/">Design video ↗</a>
-        <div class="tools"><a href="/android/">Android app ↗</a></div>
+        <div class="tools"><a href="/android/#install">Android ↓</a></div>
       </div>
     </header>
     <main class="wrap">
@@ -68,6 +70,16 @@
         <button class="primary" id="compare">
           Compare totals <span aria-hidden="true">→</span>
         </button>
+        <div class="counts">
+          <button
+            id="count-toggle"
+            hidden
+            type="button"
+            role="switch"
+            aria-checked="false"
+            title="Count completed examples on this page without your choice or notes. Tap to change for this page visit."></button
+          ><a href="/privacy">Privacy</a>
+        </div>
         <section id="finding-box" hidden aria-labelledby="verdict">
           <div class="discovery">
             <div aria-live="polite">
@@ -82,6 +94,8 @@
               Add signed change order
             </button>
           </div>
+          <p id="comparison" class="comparison" hidden></p>
+          <div id="review-actions"></div>
           <label for="draft-text">Your reply</label>
           <textarea
             id="draft-text"
@@ -98,13 +112,19 @@
           Sample figures · Local calculation · No AI call or payment
         </p>
       </div>
+      <nav class="get-thread" aria-label="Get Task Thread">
+        <a class="get-app" href="/android/#install"
+          >Download Android test build <span aria-hidden="true">↓</span></a
+        >
+        <a
+          href="https://github.com/ramihollings/TaskThread/blob/main/ROADMAP.md"
+          >GitHub roadmap <span aria-hidden="true">↗</span></a
+        >
+      </nav>
       <nav class="resources" aria-label="More about Task Thread">
         <a href="/demo/">Check a design video</a
         ><a href="/#new">Try your own brief</a
-        ><a href="/android/">Explore the app</a
-        ><a href="https://github.com/ramihollings/TaskThread#roadmap"
-          >GitHub &amp; roadmap</a
-        >
+        ><a href="/android/">Explore the app</a>
       </nav>
     </main>
   </body>

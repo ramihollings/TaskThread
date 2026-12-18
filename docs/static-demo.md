@@ -1,6 +1,6 @@
 # Task Thread demo hosting
 
-The [design review](https://task-thread.subdued-ellipse.workers.dev/demo/), [invoice example](https://task-thread.subdued-ellipse.workers.dev/demo/field/), [private checklist](https://task-thread.subdued-ellipse.workers.dev/) and [Android tour](https://task-thread.subdued-ellipse.workers.dev/android/) share a Cloudflare Workers Static Assets deployment. It serves files only. There is no server script, database binding, model endpoint or API key. The synthetic clips and nine saved findings stay together. The invoice example uses local arithmetic. No viewer can bill an OpenAI account through these pages.
+The [design review](https://task-thread.subdued-ellipse.workers.dev/demo/), [invoice example](https://task-thread.subdued-ellipse.workers.dev/demo/field/), [private checklist](https://task-thread.subdued-ellipse.workers.dev/) and [Android tour](https://task-thread.subdued-ellipse.workers.dev/android/) share a Cloudflare Workers Static Assets deployment. Cloudflare serves matching files directly. The only dynamic route accepts an empty POST for a public sample completion. No model endpoint, shared API key or content database is attached. The synthetic clips and nine saved findings stay together. The invoice example uses local arithmetic. No viewer can bill an OpenAI account through these pages.
 
 ## Build and check
 
@@ -8,6 +8,7 @@ Use a new output directory and the target HTTPS origin. The packaging script cop
 
 ```sh
 node scripts/package-launch-site.mjs dist/launch https://task-thread.subdued-ellipse.workers.dev
+node --test cloudflare/launch-worker.test.mjs
 python3 scripts/check-review-apk.py
 ```
 
@@ -18,11 +19,30 @@ Run browser checks with Python Playwright and Chromium installed. Repeat with `D
 ```sh
 export REVIEW_ORIGIN=https://task-thread.subdued-ellipse.workers.dev
 export STATIC_DEMO=1
-for page in demo review field android
+for page in demo review field android participate
 do
   python3 "firebase/hosting/test_${page}.py" || exit 1
 done
 ```
+
+Package the site before deploying with [the Worker configuration](../cloudflare/wrangler.jsonc). The asset path is relative to that file. Verify the intended Cloudflare account and script, then run `wrangler deploy --config cloudflare/wrangler.jsonc` from the repository root. Keep asset-first routing enabled. Use a separate Worker name and dataset for test deployments.
+
+## Completion counts
+
+A design verdict or the first invoice comparison sends a bodyless POST to `/demo/complete/{sample}` at most once per example per page load. The packaging step adds the counter marker to those two pages only. The browser omits cookies and referrer. The Worker accepts same-origin requests for **A**, **B**, **C** and **fence**. Its only data field is the sample code. Analytics Engine timestamps the event. Cloudflare still processes ordinary HTTP requests, including network addresses.
+
+Visitors can turn off **Anonymous counts** before deciding, for the rest of that page visit. The counter also honors Do Not Track and Global Privacy Control. Private and practice checklists have no counter. Counts can include reloads, bots and manual tests. Blockers and network failures can reduce the count. Treat totals as approximate completions, never unique people or proof of accuracy.
+
+Read totals with the [authenticated Analytics Engine SQL API](https://developers.cloudflare.com/analytics/analytics-engine/sql-api/) for the deployment account. The dataset appears after its first event. There is no public reporting route.
+
+```sql
+SELECT blob1 AS sample, SUM(_sample_interval) AS completions
+FROM task_thread_completions
+WHERE timestamp >= NOW() - INTERVAL '1' DAY
+GROUP BY blob1
+```
+
+Challenge links carry only the published scenario and decision in the URL fragment. A recipient can read the fragment even before the interface reveals the comparison. No notes, private files or drafts enter that link. **Give feedback** opens a user-controlled email draft. There is no form backend. Automated tests intercept completion requests or set a privacy signal so they stay out of counts.
 
 ## Existing demo links
 
@@ -43,5 +63,7 @@ rm firebase.launch.generated.json
 ## Costs and boundaries
 
 The standalone Android test build has no publisher Firebase configuration. Optional personal OpenAI requests use the owner's API billing. A ChatGPT subscription does not cover them. Account sync, shared reviews and Hub require a separately configured build.
+
+A completion uses a Worker request and, if counted, one [Analytics Engine data point](https://developers.cloudflare.com/analytics/analytics-engine/pricing/). Unmatched asset paths can also invoke the Worker. Check Cloudflare quotas and plan usage separately from Firebase.
 
 The existing Firebase project remains on a paid plan. Redirects, legacy clients, stored data, direct media links and backend requests can still contribute to usage. The two cloud briefing jobs are paused. Recheck their state after deploying scheduled functions. Paused jobs still count toward the [Cloud Scheduler allowance](https://cloud.google.com/scheduler/pricing). See [Firebase Hosting quotas](https://firebase.google.com/docs/hosting/usage-quotas-pricing) and [Cloudflare static asset billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/).

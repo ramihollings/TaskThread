@@ -54,7 +54,9 @@ const buttons = document.querySelectorAll('[data-take]');
 const answers = document.querySelectorAll('[data-choice]');
 const notes = new Map();
 const hosted = ['https:', 'http:'].includes(location.protocol);
-const requested = location.hash.match(/^#take=([ABC])$/);
+const requested = location.hash.match(/^#take=([ABC])(?:&pick=([123]))?$/);
+const choices = ['Looks right', 'Needs edits', 'Ask first'];
+const challenger = requested?.[2] && choices[Number(requested[2]) - 1];
 let archive;
 let findings;
 let prediction;
@@ -329,7 +331,11 @@ function citation(row, duration) {
   const label = document.createElement('strong');
   label.textContent = status;
   label.dataset.status = status;
-  text.append(label, term);
+  const intent = document.createElement('small');
+  intent.className = 'intent';
+  intent.textContent =
+    status === 'Needs clarification' ? 'Unclear' : 'Requested';
+  text.append(label, intent, term);
   details.append(text);
   for (const [heading, line] of [
     ['Feedback', source],
@@ -400,6 +406,10 @@ function selectTake(code) {
     if (selected) loadSample(button);
   }
   current = code;
+  document.querySelector('.intro-copy p').textContent =
+    challenger && requested[1] === code
+      ? 'Make your call to see how you compare.'
+      : 'Same words. Watch the pointer.';
   byId('transfer').href = '/demo/check#clip=' + code;
   clip.setAttribute('aria-label', 'Take ' + code + ', client feedback');
   resetReview();
@@ -474,6 +484,16 @@ function displayNote() {
   byId('saved').hidden = !note;
   byId('draft').textContent = note ? 'Edit demo note' : takes[current].action;
 }
+function setAside(confirmed) {
+  byId('aside-intent').textContent = confirmed
+    ? 'Requested · The client confirmed the change.'
+    : 'Suggested · Ask before adding it to the draft.';
+  const toggle = byId('confirm-aside');
+  toggle.textContent = confirmed
+    ? 'Undo confirmation'
+    : 'Simulate client confirmation';
+  toggle.onclick = () => setAside(!confirmed);
+}
 function reveal(choice) {
   if (
     !proof.complete ||
@@ -495,6 +515,31 @@ function reveal(choice) {
   byId('finding').dataset.state = take.verdict;
   byId('next-take').querySelector('span').textContent = 'Try Take ' + take.next;
   displayNote();
+  setAside(false);
+  byId('design-intent').textContent = current === 'C' ? 'Unclear' : 'Requested';
+  const pick = ['match', 'change', 'ask'].indexOf(choice);
+  const comparison = byId('comparison');
+  comparison.hidden = !challenger || requested[1] !== current;
+  comparison.textContent = comparison.hidden
+    ? ''
+    : challenger === choices[pick]
+      ? 'You both chose “' + challenger + '”.'
+      : 'They chose “' + challenger + '”. You chose “' + choices[pick] + '”.';
+  window.ThreadReview?.finish({
+    code: current,
+    title: 'North Pier · Take ' + current,
+    prompt: 'Did we miss a request or mistake an idea for one?',
+    result: 'My call · ' + choices[pick],
+    path: '/demo/#take=' + current + '&pick=' + (pick + 1),
+    invite:
+      'Would you sign off on this label? Watch ten seconds and compare our calls.',
+    detail:
+      'Your choice travels in this link. The other person sees it after making their own call. Your notes stay here.',
+    pause: () => {
+      clip.pause();
+      stopVoice();
+    },
+  });
   byId('decide').hidden = true;
   byId('missing').hidden = true;
   byId('results').hidden = false;
@@ -516,7 +561,9 @@ byId('again').onclick = () => {
 };
 byId('next-take').onclick = () => {
   selectTake(takes[current].next);
-  document.querySelector('[aria-pressed=true]').focus({preventScroll: true});
+  document
+    .querySelector('[data-take][aria-pressed=true]')
+    .focus({preventScroll: true});
   window.scrollTo(0, 0);
 };
 // Start just before each spoken phrase so the first word is audible.

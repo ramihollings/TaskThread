@@ -27,7 +27,9 @@
     <title>Task Thread · Check the work before you sign off</title>
     <link rel="icon" href="/demo/icon.svg" />
     <link rel="stylesheet" href="/desk.css" />
+    <script src="/demo/participate.js" defer></script>
     <script type="module" src="/desk.js"></script>
+    <link rel="stylesheet" href="/demo/participate.css" />
   </head>
   <body>
     <svg class="defs" aria-hidden="true" width="0" height="0">
@@ -331,6 +333,7 @@
               text and decisions, without photos or clips.
             </p>
           </section>
+          <div id="review-actions"></div>
           <div class="finish">
             <button id="download" class="outline">Save review as text</button>
             <button id="recheck" class="primary">
@@ -342,14 +345,27 @@
       </section>
       <p role="status" class="notice" id="notice"></p>
     </main>
+    <nav class="get-thread" aria-label="Get Task Thread">
+      <a
+        target="_blank"
+        rel="noopener noreferrer"
+        class="get-app"
+        href="/android/#install"
+        >Download Android test build <span aria-hidden="true">↓</span></a
+      >
+      <a
+        target="_blank"
+        rel="noopener noreferrer"
+        href="https://github.com/ramihollings/TaskThread/blob/main/ROADMAP.md"
+        >GitHub roadmap <span aria-hidden="true">↗</span></a
+      >
+    </nav>
     <footer class="shell">
       <button id="reset">Clear this tab</button>
       <div>
-        <a href="/demo/field/" target="_blank" rel="noopener">Fence invoice demo</a
-        ><a
-          href="/android/"
-          target="_blank"
-          rel="noopener"
+        <a href="/demo/field/" target="_blank" rel="noopener"
+          >Fence invoice demo</a
+        ><a href="/android/" target="_blank" rel="noopener"
           >Android app &amp; source</a
         ><a href="/privacy" target="_blank" rel="noopener">Privacy</a
         ><a href="/terms" target="_blank" rel="noopener">Terms</a>

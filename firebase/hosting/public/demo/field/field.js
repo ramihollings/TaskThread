@@ -20,6 +20,7 @@ function showJob(job) {
   }
   let signed = false;
   const drafts = [job.ask, job.acknowledge];
+  const shared = location.hash.match(/^#case=(quoted|signed)$/)?.[1];
   function update() {
     el('job').classList.toggle('signed', signed);
     el('change').hidden = !signed;
@@ -32,6 +33,26 @@ function showJob(job) {
       ? 'Remove change order'
       : 'Add signed change order';
     el('amend').setAttribute('aria-pressed', String(signed));
+    const comparison = el('comparison');
+    comparison.hidden = !shared;
+    comparison.textContent = !shared
+      ? ''
+      : shared === 'signed'
+        ? signed
+          ? 'You both found the signed change covering the extra panels.'
+          : 'They added a signed order. Add it below to compare results.'
+        : 'Shared result · The original quote required approval for extras.';
+    if (el('finding-box').hidden) return;
+    window.ThreadReview?.finish({
+      code: 'fence',
+      title: 'Fence repair · Invoice review',
+      prompt: 'Would you check anything else before paying?',
+      result: el('verdict').textContent,
+      path: '/demo/field/#case=' + (signed ? 'signed' : 'quoted'),
+      invite: 'Would you pay this fence invoice? Check the paperwork first.',
+      detail:
+        'Your link shares this example and its result after comparison. Your edited reply stays here.',
+    });
   }
   el('draft-text').oninput = e => {
     drafts[Number(signed)] = e.target.value;

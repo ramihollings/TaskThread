@@ -29,6 +29,7 @@ def until(page, expression, arg=None):
 
 def review(browser, width, height):
     page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    page.add_init_script("Object.defineProperty(navigator, 'doNotTrack', {value: '1'})")
     page.set_default_timeout(7000)
     errors, requests = [], []
     page.on("pageerror", lambda err: errors.append(str(err)))
@@ -43,7 +44,7 @@ def review(browser, width, height):
     page.click("#dismiss")
 
     for code, (choice, status, movement, action) in CASES.items():
-        expect(page.locator('[aria-pressed="true"]')).to_have_text("Take " + code)
+        expect(page.locator('[data-take][aria-pressed="true"]')).to_have_text("Take " + code)
         expect(page.locator("#results")).to_be_hidden()
         page.click("#play")
         until(page, "document.querySelector('video').currentTime > 0.1")
@@ -128,7 +129,7 @@ def review(browser, width, height):
     expect(page.locator("#results")).to_be_hidden()
     page.goto(DEMO + "#take=C")
     page.reload()
-    expect(page.locator('[aria-pressed="true"]')).to_have_text("Take C")
+    expect(page.locator('[data-take][aria-pressed="true"]')).to_have_text("Take C")
     page.click("#play")
     until(page, "document.querySelector('video').currentTime > 0.1")
     page.click('[data-choice="ask"]')
@@ -143,6 +144,7 @@ def review(browser, width, height):
 
 def missing(browser, filename):
     page = browser.new_page()
+    page.add_init_script("Object.defineProperty(navigator, 'doNotTrack', {value: '1'})")
     page.route("**/demo/" + filename, lambda route: route.abort())
     page.goto(DEMO)
     expect(page.locator("#missing")).to_be_visible()
@@ -163,6 +165,7 @@ def missing(browser, filename):
 def saved_review(browser):
     # A synthetic response exists only in this browser test, never in Hosting.
     page = browser.new_page(viewport={"width": 360, "height": 780})
+    page.add_init_script("Object.defineProperty(navigator, 'doNotTrack', {value: '1'})")
     page.set_default_timeout(6500)
     requests, errors = [], []
     page.on("request", lambda r: requests.append((r.method, r.url)))

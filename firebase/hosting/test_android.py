@@ -27,7 +27,7 @@ with sync_playwright() as tool:
         assert page.locator(".takes a").evaluate_all("links => links.map(a => a.hash)") == [
             "#take=A", "#take=B", "#take=C"]
         assert page.locator(".download .primary").get_attribute("href").endswith(
-            "/50244026917/artifacts/17204865916")
+            "/50362676985/artifacts/17258066210")
         assert "ChatGPT & OpenAI" in page.locator("#privacy").inner_text()
         assert "Coming soon" in page.locator("#privacy").inner_text()
         assert "Pre-release" in page.locator("#install").inner_text()

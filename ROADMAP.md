@@ -11,7 +11,15 @@ Task Thread helps people check what arrived against what they agreed on. Every s
 | [Interactive demo](https://task-thread.subdued-ellipse.workers.dev/demo/) | Three identical voice tracks, three different gestures. Make a call, hear the summary and replay the exact moment behind each finding. | The examples are synthetic. The Astra results are saved. No model runs during playback. |
 | [Field work demo](https://task-thread.subdued-ellipse.workers.dev/demo/field/) | Compare $660 with $810, then add or remove a signed change order and edit the reply. | Prepared local example on Android and web. No AI call, payment or message. |
 | [Browser workspace](https://task-thread.subdued-ellipse.workers.dev/#new) | Paste a brief, attach reference material, compare a delivery, mark timestamps and edit a follow-up. | Local rules flag changes to prices, dates and quantities. Review the visuals yourself. Export notes before closing the tab. |
-| [Android 0.50.0 test build](README.md#get-task-thread) | Start without an account, keep private checks and revisit earlier revisions. An eligible OpenAI project can review personal recordings or proofs. | Paid analysis is optional. A recording requires permission. The browser demo and personal API billing are separate. |
+| [Android 0.51.0 test build](README.md#get-task-thread) | Start without an account, keep private checks and revisit earlier revisions. An eligible OpenAI project can review personal recordings or proofs. | Paid analysis is optional. A recording requires permission. The browser demo and personal API billing are separate. |
+
+## What changed after launch feedback
+
+[One LinkedIn reviewer](https://lnkd.in/p/g-XjJQVW) raised a specific risk. “Maybe make that button a bit bigger” could turn into an instruction the client never approved. We have one report so far. We need to see how often this happens in real handoffs.
+
+- **Available now.** The browser and Android distinguish **Requested**, **Suggested** and **Unclear**. In a private check, tentative wording prompts a question. When Android extracts a suggestion from a recording, it stays outside the proposed recap until the reviewer confirms it. An ambiguous request needs clarification. The practice toggle is separate from the recorded Astra results.
+- **Try it with someone.** On the web, share a sample verdict, compare calls and give feedback after the review. Get the Android test build or open the roadmap from any example. [Anonymous completion counts](docs/static-demo.md#completion-counts) show which examples people finish. They cannot tell us whether a verdict was correct.
+- **Validate next.** Ask two designers to independently classify a short consented or fictional brief. Include a direct instruction, a tentative edit and a later retraction. Compare their decisions with the draft, counting invented requirements and missed requests separately. Check that a later correction supersedes the original and that declining a suggestion leaves no demand in the reply. Use synthetic inputs and local checks first.
 
 ## One app, four destinations
 
@@ -26,7 +34,7 @@ GitHub distributes the source and standalone test APK. Cloudflare serves the [st
 - **ChatGPT sign-in** requires provider approval. A ChatGPT plan does not cover OpenAI API usage.
 - **Account sync, shared reviews and the cloud Hub** are unavailable in the standalone APK. The Firebase implementation remains in source for independent builds. Before enabling these services, verify access controls, operating costs and recovery on physical devices. Legacy cloud briefings are paused. Local briefings continue to work.
 
-[Build 4011 and phone checks](docs/testing-handoff.md#first-device-check-for-0500)
+[Build 4012 and phone checks](docs/testing-handoff.md#first-device-check-for-0510)
 
 ## Next checks before wider release
 

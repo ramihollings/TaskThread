@@ -20,7 +20,7 @@ In builds with sharing enabled, sending a proposal keeps a separate local copy o
 
 ## Use your own OpenAI key on Android
 
-In version 0.50.0, **Settings → Assistant settings → ChatGPT & OpenAI → OpenAI** accepts a personal API key. Choose a restricted project key, check its spending limit and confirm that your project has GPT-6.3 Astra and video tool access. ChatGPT subscription billing is separate. The device needs permission to make content requests. **Stay on this device** switches off this option.
+In version 0.51.0, **Settings → Assistant settings → ChatGPT & OpenAI → OpenAI** accepts a personal API key. Choose a restricted project key, check its spending limit and confirm that your project has GPT-6.3 Astra and video tool access. ChatGPT subscription billing is separate. The device needs permission to make content requests. **Stay on this device** switches off this option.
 
 1. Open a new recap with blank terms. Choose **Review a recording with my OpenAI key**. Attach an authorized narrated MP4 up to 30 seconds, 1080p and 6 MB. Add an optional PNG or JPEG proof up to 2 MB.
 2. If you already have written terms, enter them first. Tap **Check with my OpenAI key** and choose a proof image. In this case the recording is optional.
@@ -30,7 +30,7 @@ Personal review needs no Firebase enrollment. The connection stores your key in 
 
 ## Shared review walkthrough
 
-Use a configured, trusted build for these steps. The standalone 0.50.0 test APK uses a development signing key and omits Firebase. Shared reviews are coming soon for that edition. Protected server requests require a valid App Check token. Use private checks for the test build.
+Use a configured, trusted build for these steps. The standalone 0.51.0 test APK uses a development signing key and omits Firebase. Shared reviews are coming soon for that edition. Protected server requests require a valid App Check token. Use private checks for the test build.
 
 1. Open **Agreements → New recap**. Enter one written term per line, or, on the direct integration, select **Draft from a recording** in an empty recap. For a recording, choose a narrated MP4 that everyone involved has authorized for this use. Preview it and review the upload notice.
 2. For a recording, tap **I have permission · Send once** and open the cited moments. **Use clear terms in draft** copies only clear suggestions. Resolve open questions yourself. For both written and recorded terms, open **Invite a reviewer**, enter a name and tap **Preview for review**. In 0.47.0 the name field is already visible. Check the terms and recipient before you confirm. Send the link and temporary code separately.
@@ -93,7 +93,11 @@ On December 18, 2026 we sent three separate narrated MP4s and the same PNG proof
 
 The [public demo](https://task-thread.subdued-ellipse.workers.dev/demo/) reads [saved results](../firebase/hosting/public/demo/replays.json) and derives the headline from the returned statuses. The client checks the media fingerprints and shows the hand-written checklist if the archive is missing or stale. The checklist and reply drafts remain separate from the model findings. Playback makes no live model requests and accepts no API key. This demonstration covers three illustrative samples. General accuracy requires a larger evaluation.
 
-Android 0.50.0 imports that same archive. Open **Home → Try a sample review**, choose a verdict and expand any saved finding. **Replay** starts at its source time. The Android build checks all three clip fingerprints, the delivered proof, the nine evidence ranges and the packaged audio and video. Run `python3 scripts/check-review-apk.py path/to/TaskThread-0.50.0.apk` from the same source checkout to repeat the check.
+Android 0.51.0 imports that same archive. Open **Home → Try a sample review**, choose a verdict and expand any saved finding. **Replay** starts at its source time. The Android build checks all three clip fingerprints, the delivered proof, the nine evidence ranges and the packaged audio and video. Run `python3 scripts/check-review-apk.py path/to/TaskThread-0.51.0.apk` from the same source checkout to repeat the check.
+
+### Feedback intent
+
+The December 18 archive remains unchanged. Task Thread adds review labels and a separate fictional suggestion for practice. For new recording extractions the response schema includes feedback intent for each item. Only explicit requests can enter the proposed recap by default. A reviewer can confirm an optional idea or return it to the list of suggestions. Unclear items need clarification. Delivery status remains a separate judgment. Local private checks use English wording cues and ask for confirmation when those cues suggest uncertainty.
 
 ### Voice edition
 

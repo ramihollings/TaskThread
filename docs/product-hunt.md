@@ -57,12 +57,12 @@ What’s the last detail you caught just before signing off on a job?
 
 1. Which label did the client point to?
 2. Replay the exact moment the request changed.
-3. Ask for clarification when the evidence is ambiguous.
+3. [Compare two calls and ask for clarification when the evidence is ambiguous.](../doc/screenshots/task-thread/compare-calls.png)
 4. Turn a recording into a checklist.
 5. Catch a price change in the browser workspace.
 6. Review the correction before you send it.
 7. Check two extra fence panels against a signed change order.
-8. [Keep the next revision with your notes, files and tasks on Android.](../doc/screenshots/task-thread/android-0.50.0.png)
+8. [Keep the next revision with your notes, files and tasks on Android.](../doc/screenshots/task-thread/android-0.51.0.png)
 
 ## How GPT-6.3 Astra fits
 
@@ -74,9 +74,15 @@ Each recording uses the same synthetic narration. Task Thread sent the clip and 
 
 Tap a timestamp under **Saved Astra review** to replay its source. Expand the row to inspect the feedback and the proof. **See sample checklist** switches to the prepared guide. The web demo makes zero live model calls. [Review the recorded results](https://task-thread.subdued-ellipse.workers.dev/demo/replays.json).
 
+## What visitors can try in 0.51
+
+Ask a friend to make a call with **Share result** on Take C. Look at the separate “Maybe make the logo bigger” exercise, then try **Simulate client confirmation**. It illustrates the difference between an idea and a request. These labels are Task Thread’s addition to the saved reviews. The original nine Astra findings remain unchanged.
+
+The browser offers **Give feedback** after each review. It opens an email draft. The [optional example counter](static-demo.md#completion-counts) records which sample reached the result. It cannot identify visitors or measure agreement. Private checklists have neither the counter nor a shareable result.
+
 ## Before publishing
 
-- Use the interactive demo as the primary destination. Android 0.50.0 is a development-signed ARM64 test build and requires GitHub sign-in to retrieve from Actions. Feature the saved reviews, private checks and wider workspace. Label ChatGPT sign-in, sync and shared reviews as coming soon. The standalone APK has no publisher Firebase configuration.
+- Use the interactive demo as the primary destination. Android 0.51.0 is a development-signed ARM64 test build and requires GitHub sign-in to retrieve from Actions. Feature the saved reviews, private checks and wider workspace. Label ChatGPT sign-in, sync and shared reviews as coming soon. The standalone APK has no publisher Firebase configuration.
 - The browser keeps work in the tab. Save a text copy before reloading. The file includes all review text and decisions. Media stays out of the file. An Android private check stays in its device profile.
 - The browser flags literal changes in English prices, dates and quantities. It can miss changes or flag formatting differences. Users review images and mark their own clips manually.
 - Review the [draft privacy notice](https://task-thread.subdued-ellipse.workers.dev/privacy) and confirm publisher details, contact information and the applicable terms before a public campaign.

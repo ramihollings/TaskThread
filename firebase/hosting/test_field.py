@@ -14,6 +14,7 @@ with sync_playwright() as tool:
                else tool.chromium.launch(proxy=proxy, executable_path=shutil.which("chromium")))
     for width in (320, 390, 768, 1024, 1366):
         page = browser.new_page(viewport={"width": width, "height": 880}, reduced_motion="reduce")
+        page.add_init_script("Object.defineProperty(navigator, 'doNotTrack', {value: '1'})")
         errors, requests = [], []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("request", lambda req: requests.append((req.method, req.url)))
@@ -53,6 +54,7 @@ with sync_playwright() as tool:
         print(engine, width, "field review OK")
         page.close()
     page = browser.new_page()
+    page.add_init_script("Object.defineProperty(navigator, 'doNotTrack', {value: '1'})")
     page.route("**/fence.json", lambda route: route.fulfill(json={"quantity": -5}))
     page.goto(origin + "/demo/field/")
     expect(page.locator("#loading")).to_contain_text("couldn’t load")

@@ -1,0 +1,14 @@
+{
+  "name": "task-thread",
+  "main": "./launch-worker.mjs",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "../dist/launch",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none",
+    "run_worker_first": false,
+  },
+  "analytics_engine_datasets": [
+    {"binding": "COMPLETIONS", "dataset": "task_thread_completions"},
+  ],
+}
