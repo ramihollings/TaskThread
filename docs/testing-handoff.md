@@ -1,17 +1,32 @@
 # Test the Task Thread Android app
 
-## Next Android build · recorded voice checks
+## First device check for 0.49.0
 
-These controls are in source after 0.48.1. Use **Home → Try a sample review** with the device offline. The bundled clips and spoken summaries require no account, API key or microphone permission.
+[Build 4010 on GitHub](https://github.com/ramihollings/TaskThread/actions/runs/50234450564) · Android 7+ · ARM64 · test signing key. The [test ZIP](https://github.com/ramihollings/TaskThread/actions/runs/50234450564/artifacts/17200186935) contains one APK and its checksum. APK SHA-256 · `4f91e1e273e5fcac69fa8ad337bca5d457c7284b5789e7811ce14f0876e7d999`. Verify before installing. Use sample data on a test device. The signing certificate matches 0.48.1.
+
+1. **Check the version.** Find App Info in Settings and confirm 0.49.0 (4010). If upgrading, check that existing work and avatar settings remain available.
+2. **Follow a thread.** Try the sample offline, then start your own recap with “Use the moon” and “Keep North Pier”. Record a mismatch, save it, reopen My agreements → Open device drafts and draft a follow-up. No practice text should appear in your private draft.
+3. **Check navigation.** Open all four tabs in both themes. Search Explore for “notebook”, “RSS”, “voice”, “skills” and “sync”. Open each result twice, including after switching the destination tab. Use Back and confirm the gear and + work. Repeat with larger text and TalkBack.
+4. **Check optional accounts.** Under Settings → On-device workspace, verify Stay on this device pauses cloud actions. If testing Firebase, turn it off, open Settings → Account & sync, sign in and check Connection details. Check device verification separately from sync. Protected review requests require a valid App Check token. Expect that gate to remain closed for the development-signed APK. Record the error and keep App Check enabled.
+5. **Check two phones.** On test profiles with the same account, enable workspace sync on one phone and tap Sync now. Repeat on the second phone. Confirm a synthetic task arrives. Edit it offline on both, reconnect and verify conflict handling. Verify that original files, recordings and keys stay out of sync. Test notebook and feed separately.
+6. **Check the opt-in boundary.** Settings → AI providers is separate from Firebase. A personal Astra check should request consent before sending files or incurring charges. Cancel there for a free smoke test. The sample never needs a provider key.
+
+### Recorded voice and evidence checks
+
+Use **Home → Try a sample review** with the device offline. The bundled clips and spoken summaries require no account, API key or microphone permission.
 
 1. **Hear the feedback.** Choose Take A, play the clip and dismiss the player. Confirm the voice says “Actually, use this one instead” as the pointer changes direction. With sound off, check that **Transcript** describes both positions.
 2. **Make a call.** Choose **Needs edits**, tap **Hear Thread** and watch the avatar while the summary plays. Tap **Stop voice** and confirm it stops immediately. Try it again and let it finish. The control should return to **Hear Thread**.
-3. **Interrupt the summary.** Start it again and tap an evidence time. Only the client clip should play. Repeat while switching takes, opening the reply draft, returning to Home or locking the device. The old summary must stay silent.
+3. **Interrupt the summary.** Start it again, open a finding and tap Replay. Only the client clip should play. Repeat while switching takes, opening the reply draft, returning to Home or locking the device. The old summary must stay silent.
 4. **Check the other two outcomes.** B should describe the match. C should ask for clarification. With audio unavailable, the findings and draft should still work. Check that the sample never writes a note into a real agreement.
 
-[Try the web version](https://task-thread-e8aad.web.app/demo/) for comparison. It includes the saved Astra findings alongside the scripted checklist.
+[Try the web version](https://task-thread-e8aad.web.app/demo/) for comparison. Compare all nine saved findings, their replay positions and the separate checklist.
 
-## First device check for 0.48.1
+## Previous build checks
+
+The remaining versioned sections describe earlier APKs. Follow the 0.49.0 steps above for current menus.
+
+### First device check for 0.48.1
 
 [Build 4009 on GitHub](https://github.com/ramihollings/TaskThread/actions/runs/50221485144) · ARM64 test build. Checksum for `TaskThread-0.48.1.apk` is `55b0e5e26ddf1563597248f871ccc5f40a20bafefe093411150c0e5c7cbc7bdc` (SHA-256). Verify the download before installing. The signing certificate matches build 4008. The test signing key is public in this repository. Only use a verified artifact on a test device and avoid installing updates from other sources.
 
@@ -95,7 +110,7 @@ After unzipping the artifact, verify it with `sha256sum -c SHA256SUMS.txt`. Use 
 Local features work without Firebase. For a configured Android build, supply the matching `android/app/google-services.json` from Firebase. Optional `FIREBASE_PROJECT_ID` and `FIREBASE_HOSTING_ORIGIN` in the ignored app `.env` configure web endpoints. The test workflow accepts these as repository secrets along with `GOOGLE_SERVICES_JSON_BASE64`. Web settings alone cannot initialize Android authentication.
 
 - [ ] In a test project, enable email/password authentication and configure App Check for the actual app and signing key. A test-signed release APK may fail Play Integrity. Never disable production checks to test it.
-- [ ] Open Library → Account in cloud mode. Verify that a failed login or sign-out preserves the previous account state. Confirm that a rejected project write does not produce a new invite.
+- [ ] Open Settings → Account & sync in cloud mode. Verify that a failed login or sign-out preserves the previous account state. Confirm that a rejected project write does not produce a new invite.
 - [ ] Share a project with another test account’s Firebase UID. Verify that only its owner and listed members can read the snapshot and only its owner can sync it. A signed-out visitor should see the sign-in prompt. Test an unrelated account too.
 - [ ] Run the [local checks](../README.md#build-from-source). Server writes, live generation and callable functions require App Check by default. An emulator-only opt-out requires both `FUNCTIONS_EMULATOR=true` and `ENFORCE_APP_CHECK=false`. Keep the proxy trust configuration aligned with the actual hosting environment.
 
@@ -105,7 +120,7 @@ Use a test project with the updated rules, composite index for `wakes` on `id`, 
 
 - [ ] Run `npm --prefix firebase/functions run test:wakes` for the Firestore emulator test. It runs the real scheduled handlers on synthetic accounts, including concurrent claims and a disabled schedule.
 - [ ] Sign in on two test phones. Enable Morning briefing and Evening briefing on one, then refresh on the other. Confirm that the timing signal syncs and each phone shows its own open tasks. Switch it off and confirm the change before disconnecting.
-- [ ] Opt in to Overnight review using synthetic cloud notes. Confirm that the latest summary is private, appears in Library → Assistant and leaves handwritten core memory untouched. Repeat with no notes and without a server key.
+- [ ] Opt in to Overnight review using synthetic cloud notes. Confirm that the latest summary is private, appears in Settings → Account & sync → Assistant and leaves handwritten core memory untouched. Repeat with no notes and without a server key.
 
 ## Build and launch prerequisites
 
@@ -142,7 +157,7 @@ Record the device model, Android version, version code and install or upgrade pa
 - [ ] **Overlapping work:** try dictation during meeting recording/transcription, and meeting summaries during chat, Patterns or camera analysis. Cancel/stop either task, then start a new one. Busy feedback, microphone ownership and model ownership must prevent cross-session replies, overlapping Whisper use, lost transcripts and one task clearing another's stop/generation state.
 - [ ] **Camera:** test permission refusal, capture interval bounds, pause/resume, flip and close. Read/scroll analysis results in portrait/landscape with large text. Background or navigate away, then return; check no late frame/result leaks into another task and no hidden camera work continues.
 - [ ] **Connected tools:** images/documents, search, browser, MCP and Composio retain their consent, connect/disconnect/remove flows and honest remote-result/error states. Generated HTML should activate interactive code only after opening its preview and stop when that preview closes or chat loses focus.
-- [ ] **Distribution** Check that Routines requires system consent and that autonomous phone controls are absent. Confirm that Projects, Library and Settings are reachable.
+- [ ] **Distribution** Check that Routines requires system consent and that autonomous phone controls are absent. Confirm that Projects, Explore and Settings are reachable.
 - [ ] **Billing:** with license testers, cover paid-only offers and eligible trials, pending/complete/cancel, restore/reinstall, unavailable network, completed checkout during refresh, acknowledgement retry and subscription management. Do not use real charges merely for testing.
 - [ ] **Reports and legal:** test unconfigured/offline/rejected/timeout reporting and real acknowledged delivery, optional model/device/context choices and no automatic transcript attachment. Confirm receipt at the approved receiver. Before release, verify public HTTPS policy/terms/contact pages, publisher details and links from the signed app and Play listing.
 - [ ] **Runtime acceptance:** on a 16 KB device/emulator, record `adb shell getconf PAGE_SIZE` returning `16384`, then test install, startup, inference, voice and Capture. Static ELF/ZIP/RELRO checks do not establish runtime compatibility. Check crash/ANR/low-memory behavior, permissions and Play pre-launch results before considering a production rollout.
@@ -212,7 +227,7 @@ To reproduce this test version, use the source-build command below with `APP_REL
 
 The following describes the redesigned source. Use the versioned download and evidence above to identify the artifact being tested.
 
-- The app now has five persistent destinations: **Thread, Capture, Workspace, Library and Settings**, with a rail on wide screens. Thread is a personal starting page with a large avatar, honest model readiness, new/resumed chats, dictation entry and meeting capture. Existing chat/deep-link routes, conversation history tools and edition-specific features remain available.
+- The four main destinations are Home, Activity, Projects and Explore. Use the gear for Settings and the + button for quick actions. Wide screens use a navigation rail.
 - Layouts were rebuilt across chat/video, assistants and editing, Patterns, model discovery/tuning, Spaces, Memories, Routines, connections, Settings, Benchmark, onboarding/tutorial and Help/About. Voice setup, downloads, generated HTML previews, source results, sheets and dialogs share the same task-focused composition. Downloads reserve space above navigation, with an onboarding fallback, rather than covering the composer.
 - One saved avatar appearance propagates to mounted consumers. Presets, palette, material, fibers/ribbon construction, density, strand weight, weave, shape/depth, halo, movement speed and energy are adjustable, with four preview states, save feedback and reset. The knot replaces old assistant pictures even on existing records; stored image files and import/export data are retained. Static thumbnails do not run their own animation loops; hero/preview motion honors visibility, backgrounding and reduced motion. No device frame-rate claim is made.
 - Capture adds foreground meeting recording and WAV/MP3/M4A/AAC import, local English Whisper `tiny.en` transcription, editable saved text and a history of up to 100 captures. Recording/decoded imports are limited to 60 minutes; input files to 256 MiB. Audio is retained in bounded app-owned files for retry/recovery. Recording stops when the app leaves the foreground; speaker identification, call joining and background/locked-screen recording are not provided.
@@ -260,6 +275,8 @@ The original pre-preparation APKs were unavailable for binary comparison. Keep t
 </details>
 
 ## Android workspace sync
+
+With the root dependencies and Firebase rules test dependencies installed, run `npm --prefix firebase/rules-tests run test:sync` with the Firebase CLI and Java 21 or newer. This uses the app’s TypeScript sync, merge, account and privacy checks against two clients in the Firestore emulator. A test adapter replaces the Android native bridge. Verify real Firebase authentication, Play Integrity and the Android bridge on physical devices separately.
 
 For project `task-thread-e8aad`, verify the Android client `com.taskthread.app`, sign-in providers and signing certificate fingerprints. Check that the default Firestore database and Storage bucket exist. Review the rules against deployed versions and confirm index changes before deploying from the repository root with an authorized account.
 

@@ -1,8 +1,10 @@
 # Task Thread
 
-**Catch missed design changes before you sign off.**
+**One Android workspace for the brief, the work and the follow-up.**
 
-[Play the Astra demo](https://task-thread-e8aad.web.app/demo/) · [Watch the 53-second walkthrough](https://task-thread-e8aad.web.app/demo/walkthrough.mp4) · [Check your own brief](https://task-thread-e8aad.web.app/#new) · [Roadmap](#roadmap) · [Android](#get-task-thread)
+Task Thread keeps conversations, notes, files and tasks together. Its featured workflow helps you **catch missed changes before you sign off**. You can try that part in a browser in ten seconds.
+
+[Play the Astra demo](https://task-thread-e8aad.web.app/demo/) · [Watch the 53-second walkthrough](https://task-thread-e8aad.web.app/demo/walkthrough.mp4) · [Check your own brief](https://task-thread-e8aad.web.app/#new) · [Roadmap](#roadmap) · [Explore Android](https://task-thread-e8aad.web.app/android/) · [Get the test APK](#get-task-thread)
 
 A client points at two labels and says, “Actually, use this one instead.” The transcript misses the most important part. **Which one?** Task Thread compares the request with what arrived and lets you replay the moment that matters.
 
@@ -14,26 +16,43 @@ A client points at two labels and says, “Actually, use this one instead.” Th
 
 The demo uses synthetic recordings, OpenAI voices and [real saved Astra findings](firebase/hosting/public/demo/replays.json). Playback needs no login, microphone or API key. Marin reads the feedback. Cedar reads separately written summaries. The three controlled examples show how this works and do not measure general accuracy.
 
+## What comes with the app
+
+| Where to start | What you can do |
+| --- | --- |
+| **Home** | Try the North Pier review, check your own brief privately, save a thought, see a priority or start a chat. |
+| **Activity** | Review approvals, revisit conversations, follow RSS sources and turn an idea into a next step. |
+| **Projects** | Organize tasks, meeting notes, documents and reminders. Browse Files and Media or search your Notebook. |
+| **Explore** | Search for Capture, Dots, Memories, Skills, assistant styles, Patterns, Spaces and Routines. Find settings and help here too. |
+| **+ and the gear** | Save a quick thought or start a recap from any main tab. Use the gear to set up local chat, an AI provider, your avatar or optional sync. |
+
+[See the Android tour](https://task-thread-e8aad.web.app/android/) · [Download the Android guide (PDF)](https://task-thread-e8aad.web.app/android/Task-Thread-0.49.0-guide.pdf) · [Read the feature guide](docs/feature-tour.md) · [Build from source](#build-from-source)
+
 ## Roadmap
 
-| Stage | What you can do |
+| Stage | Scope |
 | --- | --- |
-| **Live on the web** | Try the three recorded reviews, hear Thread, replay evidence, draft a reply, or check a private brief locally. |
-| **Android 0.48.1** | Start privately, keep a recap and check revisions. Optional live Astra reviews use your own eligible, billed OpenAI project. |
-| **Next Android build** | Hear the updated feedback and tap **Hear Thread** next to the avatar for a recorded summary. The current downloadable APK predates these changes. |
-| **Next** | Test unfamiliar client recordings and handoffs across two devices. Make uncertain details and recovery after a lost connection easier to review. |
+| **Live in the browser** | Three saved Astra reviews with AI voices and replayable evidence. A separate private workspace lets you check your own brief using local text rules. |
+| **Android 0.49.0 test build** | The same three clips, nine findings, spoken summaries and reply drafts. The wider app includes projects, capture, chat and personal knowledge tools. |
+| **Next** | Verify the build on physical phones, compare results on unfamiliar recordings, and test two-device handoffs, conflicts and offline recovery. |
 | **Later** | Explore consent-based shared capture, reusable checks and optional spoken reviews of personal work. |
 
-[Read the full roadmap and release checks](ROADMAP.md) · [Product specification](spec.md) · [Walkthrough](#walkthrough) · [Feature guide](docs/feature-tour.md) · [Build from source](#build-from-source)
+[Full roadmap and release checks](ROADMAP.md) · [Product specification](spec.md) · [Walkthrough](#walkthrough)
 
 ## Get Task Thread
 
-**One Android app** · `com.taskthread.app` · Android 7 or later · ARM64 test target
+**Task Thread 0.49.0** · build **4010** · Android 7+ · ARM64 · `com.taskthread.app`
 
-- **Task Thread 0.48.1** · Android build 4009 · [GitHub Actions run](https://github.com/ramihollings/TaskThread/actions/runs/50221485144) · [Download the test artifact](https://github.com/ramihollings/TaskThread/actions/runs/50221485144/artifacts/17194921594). Sign in to GitHub and unzip the artifact to find `TaskThread-0.48.1.apk` and `SHA256SUMS.txt`. This temporary artifact was built from [25dcd38](https://github.com/ramihollings/TaskThread/commit/25dcd3810ea9a43a119509b8b0083e6c68153bdf).
-- [Earlier releases](https://github.com/ramihollings/TaskThread/releases) remain available. The current walkthrough describes the 0.48.1 test build and live web workspace.
+- **Included** — The example works offline without a login, microphone or API key. Checklists, private recaps, notes and tasks work without an AI model.
+- **Optional setup** — Local chat and transcription need compatible downloads. Personal Astra reviews require your own eligible OpenAI API project and can incur charges. Some tools need a Pro entitlement or add-on.
+- **GitHub** distributes source and test builds. **Firebase** hosts the browser demo and supports optional accounts, [workspace sync](#sync-two-android-phones) and shared reviews. A GitHub login for downloading an artifact does not create a Task Thread account.
+- **Test device only** — This APK uses a development signing key. Use sample data. Google Play billing may be unavailable. Shared reviews require a verified device and are not ready for this test APK. Two-phone sync still needs a device check. Back up existing work before updating. If Android reports a signature conflict, preserve your installation and use another test device.
 
-Use a test device. From the unzipped artifact directory run `sha256sum -c SHA256SUMS.txt`, then open the APK on Android. If Android reports a signature conflict, preserve your data and use a separate test device. Test builds use a development signing key. Some Google Play services, including billing and app verification, may be unavailable.
+[Download the test ZIP on GitHub](https://github.com/ramihollings/TaskThread/actions/runs/50234450564/artifacts/17200186935) · [Build log](https://github.com/ramihollings/TaskThread/actions/runs/50234450564) · [Source for this APK](https://github.com/ramihollings/TaskThread/commit/4d9214b61585f07e101bb40e23f0b82233572847) · [Phone checklist](docs/testing-handoff.md#first-device-check-for-0490)
+
+Sign in to GitHub, download the **taskthread-0.49.0-apk** artifact and unzip it. Run `sha256sum -c SHA256SUMS.txt` before installing `TaskThread-0.49.0.apk`. This artifact expires January 17, 2027. [Earlier releases](https://github.com/ramihollings/TaskThread/releases) predate this walkthrough.
+
+APK SHA-256 · `4f91e1e273e5fcac69fa8ad337bca5d457c7284b5789e7811ce14f0876e7d999`
 
 ## Walkthrough
 
@@ -50,10 +69,10 @@ Local text rules flag possible changes to prices, dates and quantities. Formatti
 
 ### Try the North Pier review on Android
 
-On a fresh install choose **Start privately**. For upgrades, follow the [0.48.1 phone checklist](docs/testing-handoff.md#first-device-check-for-0481). Open **Home → Try a sample review** or **Projects → Overview → Agreements → Try a sample review**. The clips and label come with the Android build. No login, recording permission or API key is needed.
+On a fresh install choose **Start privately**. For upgrades, follow the [0.49.0 phone checklist](docs/testing-handoff.md#first-device-check-for-0490). Open **Home → Try a sample review** or **Projects → Overview → Agreements → Try a sample review**. The clips and label come with the Android build. No login, recording permission or API key is needed.
 
 1. Play ten seconds of feedback or read the transcript with pointer descriptions. Tap the delivered label to enlarge it.
-2. Choose **Looks right**, **Needs edits** or **Ask first**. Tap any timestamp to play the cue and highlight the relevant detail. Try all three takes.
+2. Choose **Looks right**, **Needs edits** or **Ask first**. Choose **Hear Thread** to play a short summary. Open a finding under **Saved Astra review** and tap **Replay** to jump to the evidence. **See checklist** switches to the prepared guide. Try all three takes.
 3. Edit a sample reply. It stays in memory until you leave the example. **Start my own recap** opens a blank draft.
 
 For your own work, paste the brief on Home and choose **Start recap**. Split it into checks, adjust each line and choose **Check privately**. Compare an optional photo and record what you found. **Save private check** keeps the recap, note and decisions on this device. Choose **Draft follow-up** or **Draft thank-you** to prepare a reply. Use **My agreements → Open device drafts** to revisit your work. A recap can keep the latest check and up to five previous checks. If the terms change, Task Thread shows the earlier findings separately and starts a fresh checklist. See the [agreement guide](docs/agreement-evidence.md) for sharing and the optional AI pilot.
@@ -62,7 +81,7 @@ For your own work, paste the brief on Home and choose **Start recap**. Split it 
 
 The app is [open source](LICENSE). You can use its private checks without a subscription or key. For optional paid analysis, use a dedicated OpenAI API project with GPT-6.3 Astra access, file permissions and a spending limit. OpenAI bills the project that owns the key. The public demo plays recordings and never uses your key.
 
-1. Allow external connections in Settings, then go to **Connected accounts → OpenAI**. Use your personal project key. Keep it out of source code and build files.
+1. Allow external connections in Settings, then go to **Settings → AI providers → OpenAI**. Use your personal project key. Keep it out of source code and build files.
 2. Open **Home → My agreements → New recap**. With blank terms, tap **Review a recording with my OpenAI key**. You can download [Take A](https://task-thread-e8aad.web.app/demo/review-A.mp4) and the [delivered proof](https://task-thread-e8aad.web.app/demo/revision.png) to try the same example. With written terms, use **Check with my OpenAI key** and select an image.
 3. Check your permissions and confirm the charge. Replay each cited moment. Choose which terms to keep. The app never approves or sends the result on your behalf.
 
@@ -86,11 +105,11 @@ Your practice notes stay in the tab until refresh. A shared demo link includes o
 
 Run `firebase emulators:start --only hosting --project demo-taskthread` from the repository root, then open [the local demo](http://127.0.0.1:5000/demo/). Serve the directory over HTTP so the browser can load its media. The demo is separate from [private agreement reviews](docs/agreement-evidence.md).
 
-![Illustrated example of the three tabs. Home suggests a planting date, Activity lists the next tasks and a meeting, and Projects groups the community garden work.](doc/screenshots/task-thread/walkthrough.png)
+### Find your way around Android
 
-*Task Thread in light and dark mode, illustrated with sample data.*
+[![Android app guide covering Home, Activity, Projects and Explore for a North Pier revision.](doc/screenshots/task-thread/android-0.49.0.png)](https://task-thread-e8aad.web.app/android/)
 
-![Illustrated preview of Home, chat tools and Assistant settings.](doc/screenshots/task-thread/assistant-review.png)
+Use **Home**, **Activity**, **Projects** and **Explore** at the bottom of the phone or in the side rail on wider screens. Search Explore for a feature by name. Your recent chats are under the history icon. The gear opens Settings.
 
 ### 1. Start on Home
 
@@ -120,7 +139,7 @@ For a conversation, go to **Capture → Talk to Thread**. Review each turn manua
 
 Open **Projects → All projects and tasks → New project**. Name it *Community garden* and tap **Create project**. Select the project, choose **Add task**, enter *Choose a planting date*, set a due date and tap **Save task**.
 
-Open **Projects → Library** for your account and **Assistant tools** for styles, skills and benchmarks. Find Patterns, Spaces, Memories and Routines in **Projects → Project tools**. Manage documents from **Projects → Files**.
+Open **Settings → Account & sync** for your account and **Explore → Chat & assistant tools** for styles, skills and benchmarks. Find Patterns, Spaces, Memories and Routines in **Projects → Project tools**. Manage documents from **Projects → Files**.
 
 In **Memories**, type `[[` at the end of a note and choose another note to link. Open **Connections** to see both directions of a link and suggestions from shared topics or the same chat. Project memories stay within their project.
 
@@ -180,11 +199,11 @@ This preview uses Task Thread’s SVG artwork and motion functions with simulate
 - **Settings → On-device workspace → Local performance** offers Saver, Balanced and Max. Balanced is the default. It checks battery, heat and available memory when loading a model. If Android or iOS interrupts a load, choose that model again in Models to retry with lower memory use. Your custom settings are preserved.
 - **Settings → Assistant memory → Find related memories** downloads an optional 23 MB English MiniLM model. Try saving “Pay the landlord on the first of each month” and asking a local model “When is the rent due?” Open the context inspector to see which note was used. Keyword search still covers all eligible notes. For chat context, meaning-based search considers the 24 most recently updated unpinned memories in scope. You can remove the model from the same screen.
 - **Settings → On-device workspace → Daily briefings on this phone** enables a morning plan at 8 am and an evening recap at 6 pm in your local time. Home shows completed work, open deadlines and what’s due tomorrow. Both work offline.
-- **Projects → Library → Assistant** offers independent Firebase schedules on configured Android accounts. The morning and evening signals use the time zone saved when enabled. Each phone builds its own briefing from local tasks. At 3 am, Gemini can also summarize the last complete UTC day of existing Firebase notes. Review that summary in Assistant. All schedules start off and show results in the app without push alerts.
+- **Settings → Account & sync → Assistant** offers independent Firebase schedules on configured Android accounts. The morning and evening signals use the time zone saved when enabled. Each phone builds its own briefing from local tasks. At 3 am, Gemini can also summarize the last complete UTC day of existing Firebase notes. Review that summary in Assistant. All schedules start off and show results in the app without push alerts.
 
 ## Sync two Android phones
 
-1. Use a Firebase-enabled build and sign in to the same account on both phones. On the first phone, open **Projects → Library → Account → Enable workspace sync**. Review what will be uploaded, then confirm.
+1. Use a Firebase-enabled build and sign in to the same account on both phones. On the first phone, open **Settings → Account & sync → Enable workspace sync**. Review what will be uploaded, then confirm.
 2. Tap **Sync now** and check the status before enabling sync on the second phone. Existing content on both devices is included. Use **Sync now** after offline work or wait for the two-minute check while the app is open.
 3. If both phones changed the same item, review which version to keep before continuing. Deletions also sync. **Pause sync** leaves existing copies in place.
 
@@ -192,13 +211,13 @@ This preview uses Task Thread’s SVG artwork and motion functions with simulate
 
 Projects, tasks, links, activity, Dots, memories, saved skills, Spaces, chat text, searchable document text and meeting transcripts and summaries can sync. Each category currently supports up to 4 MiB of serialized data. Recordings, original files, tool history, credentials and downloaded models stay local. Firestore data is private to your account and is not end-to-end encrypted.
 
-The Firebase project needs the [updated rules and indexes](docs/testing-handoff.md#android-workspace-sync) before rollout.
+The hosted project uses the Firestore and Storage rules in this repository. [Review the sync checklist](docs/testing-handoff.md#android-workspace-sync) before broader rollout. Do not add the repository’s public test key as a trusted signing identity.
 
 ## Privacy and cloud features
 
-- **+ → Settings → On-device workspace → Stay on this device** pauses content connections. Download local models and speech files before going offline. Cloud chat, connected tools and remote processing use the services you configure.
+- **Settings → On-device workspace → Stay on this device** pauses content connections. Download local models and speech files before going offline. Cloud chat, connected tools and remote processing use the services you configure.
 - To stop a cloud schedule, turn it off and confirm the change while online before signing out or switching to device-only mode. Previously enabled schedules run on Firebase independently of the phone.
-- Firebase is optional. In cloud mode, **Library → Account → Check configuration** reports SDK and endpoint availability. A configuration check does not confirm a successful sync.
+- Firebase is optional. In cloud mode, **Settings → Account & sync → Check configuration** reports SDK and endpoint availability. A configuration check does not confirm a successful sync.
 - To share a project, sign in and open **Manage & Share**. Use the collaborator’s Firebase UID from their Account tab. A display handle or the link alone does not grant access. Only the owner can publish updates through the project API.
 
 See the [privacy policy draft](docs/legal/privacy-policy.md) and [Firebase and Android test checklist](docs/testing-handoff.md).

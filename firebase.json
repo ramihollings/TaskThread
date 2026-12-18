@@ -114,7 +114,7 @@
     ],
     "headers": [
       {
-        "source": "/{,index.html}",
+        "source": "/{,index.html,android,android/**}",
         "headers": [
           {"key": "Cache-Control", "value": "no-cache"},
           {"key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), display-capture=()"},

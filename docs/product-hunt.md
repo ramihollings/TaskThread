@@ -1,6 +1,6 @@
 # Task Thread launch kit
 
-[Interactive demo](https://task-thread-e8aad.web.app/demo/) · [Narrated walkthrough](https://task-thread-e8aad.web.app/demo/walkthrough.mp4) · [Try your own brief](https://task-thread-e8aad.web.app/#new) · [Roadmap](../ROADMAP.md)
+[Interactive demo](https://task-thread-e8aad.web.app/demo/) · [Narrated walkthrough](https://task-thread-e8aad.web.app/demo/walkthrough.mp4) · [Try your own brief](https://task-thread-e8aad.web.app/#new) · [Android app and requirements](https://task-thread-e8aad.web.app/android/) · [Roadmap](../ROADMAP.md)
 
 ## Product Hunt listing
 
@@ -14,7 +14,7 @@ Catch missed design changes in client feedback videos
 
 **Description**
 
-A client points to a design and says, “Actually, use this one instead.” Did the designer get it right? Play three clips with identical audio, make your call and hear Task Thread explain the result. Replay the exact moments GPT-6.3 Astra flagged in each saved review. Then check your own brief locally in your browser, free and without an account.
+A client points to a design and says, “Actually, use this one instead.” Did the designer get it right? Play three clips with identical audio, make your call and hear Task Thread explain the result. Replay the exact moments GPT-6.3 Astra flagged in each saved review. Try it free in your browser. On Android, keep the brief, files, notes and tasks together.
 
 **Topics**
 
@@ -31,6 +31,8 @@ Try Take A before you look at the saved review. Then play B and C. The client sa
 I gave GPT-6.3 Astra each recording and the same finished coffee label. Tap a timestamp to check what it saw. My favorite is Take C, where the most helpful thing the assistant can do is ask a question.
 
 The clips are synthetic and the Astra reviews are saved. You can try the demo without an account, check your own brief locally in the browser, or connect an eligible OpenAI API key on Android for a paid review. Task Thread is open source.
+
+On Android the review lives alongside project files, notes, chat and tasks. The [Android tour](https://task-thread-e8aad.web.app/android/) explains local downloads, optional Firebase sync and API costs.
 
 What’s the last detail you caught just before signing off on a job?
 
@@ -55,6 +57,7 @@ What’s the last detail you caught just before signing off on a job?
 4. Turn a recording into a checklist.
 5. Catch a price change in the browser workspace.
 6. Review the correction before you send it.
+7. [Keep the next revision with your notes, files and tasks on Android.](../doc/screenshots/task-thread/android-0.49.0.png)
 
 ## How GPT-6.3 Astra fits
 
@@ -68,7 +71,7 @@ Tap a timestamp under **Saved Astra review** to replay its source. Expand the ro
 
 ## Before publishing
 
-- Use the interactive demo as the primary destination. The signed Android build is for ARM64 testing and requires GitHub sign-in to retrieve from Actions.
+- Use the interactive demo as the primary destination. Android 0.49.0 is a development-signed ARM64 test build and requires GitHub sign-in to retrieve from Actions. Feature the saved reviews, private checks and wider workspace. Keep two-device sync and protected sharing out of public launch claims until verified on real devices.
 - The browser keeps work in the tab. Save a text copy before reloading. The file includes all review text and decisions. Media stays out of the file. An Android private check stays in its device profile.
 - The browser flags literal changes in English prices, dates and quantities. It can miss changes or flag formatting differences. Users review images and mark their own clips manually.
 - Review the [draft privacy notice](https://task-thread-e8aad.web.app/privacy) and confirm publisher details, contact information and the applicable terms before a public campaign.

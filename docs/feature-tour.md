@@ -2,15 +2,15 @@
 
 [Walkthrough and Android download](../README.md)
 
-## How it fits together
+## One project from start to sign-off
 
-On **Home**, write one term per line and tap **Start recap**. Keep it private, or preview the terms before you invite a reviewer. **My agreements** opens your saved checks. Tap **Chat** to work on a question instead. Use **Settings → Assistant settings** for setup. In chat, change **Styles** to adjust instructions and tools without changing the connection.
+1. **Capture the request.** From Home, paste a brief or tap the microphone to record with everyone’s consent. The + button offers quick access across the app. Use Projects to link a conversation, its documents and the tasks you accept.
+2. **Check what arrived.** Tap Home → Try a sample review. The three client clips use the same words. Compare each gesture with the proof, then open a saved Astra finding and replay its timestamp. Hear Thread plays a recorded summary. No account is needed.
+3. **Try your own work.** Paste one requirement per line and choose Start recap → Check privately. Save your findings and return through My agreements → Open device drafts. Optional [personal OpenAI reviews](agreement-evidence.md#use-your-own-openai-key-on-android) require an eligible, separately billed project.
+4. **Follow through.** Draft a response and decide what to share. Review deadlines in Activity → Today. Keep notes and useful links in Projects → Notebook. Activity → Feed and Ideas help you find material for the next project.
+5. **Find any tool.** Search Explore for Capture, Skills, Memories, voice, local models or help. Open the gear on any main tab for Settings. Account & sync controls optional Firebase access. AI providers manages separate model credentials.
 
-Keep useful context in **memory**, ask a Thread with the right tools to create a tracker or planner and pin it as a **Space · Pro**, or author repeatable Android steps in **Routines · Pro**. A Thread with routine tools can list and run the routines you've created. Start with a conversation, then add the pieces your work needs.
-
-Now bring those pieces into a **Project**: the conversation, its reference documents, the meeting that started it and the tasks that come next. Call a reusable **Skill** with `/command`, and open **Context used** beneath a reply to see the document excerpts, memories and project details supplied to the model.
-
-_A writing partner today, a study companion tonight, a project workspace tomorrow—one app, with room to make it yours._
+[See the Android tour and download requirements](https://task-thread-e8aad.web.app/android/) · [Compare the web example](https://task-thread-e8aad.web.app/demo/)
 
 ## Feature tour
 
