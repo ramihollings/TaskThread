@@ -14,8 +14,8 @@ Task Thread helps you remember what you agreed on and check what arrived. Write 
 
 **One Android app** · `com.taskthread.app` · Android 7 or later · ARM64 test target
 
-- **Task Thread 0.48.0** · Android build 4008 · [GitHub Actions run](https://github.com/ramihollings/TaskThread/actions/runs/50180421654) · [Download the test artifact](https://github.com/ramihollings/TaskThread/actions/runs/50180421654/artifacts/17177071982). Sign in to GitHub and unzip the artifact to find `TaskThread-0.48.0.apk` and `SHA256SUMS.txt`. This temporary artifact was built from [123809f](https://github.com/ramihollings/TaskThread/commit/123809f28aa393ad0cb90f412ea549b50be86867).
-- [Earlier releases](https://github.com/ramihollings/TaskThread/releases) remain available. The current walkthrough describes the 0.48.0 test build and live web workspace.
+- **Task Thread 0.48.1** · Android build 4009 · [GitHub Actions run](https://github.com/ramihollings/TaskThread/actions/runs/50221485144) · [Download the test artifact](https://github.com/ramihollings/TaskThread/actions/runs/50221485144/artifacts/17194921594). Sign in to GitHub and unzip the artifact to find `TaskThread-0.48.1.apk` and `SHA256SUMS.txt`. This temporary artifact was built from [25dcd38](https://github.com/ramihollings/TaskThread/commit/25dcd3810ea9a43a119509b8b0083e6c68153bdf).
+- [Earlier releases](https://github.com/ramihollings/TaskThread/releases) remain available. The current walkthrough describes the 0.48.1 test build and live web workspace.
 
 Use a test device. From the unzipped artifact directory run `sha256sum -c SHA256SUMS.txt`, then open the APK on Android. If Android reports a signature conflict, preserve your data and use a separate test device. Test builds use a development signing key. Some Google Play services, including billing and app verification, may be unavailable.
 
@@ -32,7 +32,7 @@ Local text rules flag possible changes to prices, dates and quantities. Formatti
 
 ### Try the North Pier review on Android
 
-On a fresh install choose **Start privately**. For upgrades, follow the [0.48.0 phone checklist](docs/testing-handoff.md#first-device-check-for-0480). Open **Home → Try a sample review** or **Projects → Overview → Agreements → Try a sample review**. The clips and label come with the Android build. No login, recording permission or API key is needed.
+On a fresh install choose **Start privately**. For upgrades, follow the [0.48.1 phone checklist](docs/testing-handoff.md#first-device-check-for-0481). Open **Home → Try a sample review** or **Projects → Overview → Agreements → Try a sample review**. The clips and label come with the Android build. No login, recording permission or API key is needed.
 
 1. Play ten seconds of feedback or read the transcript with pointer descriptions. Tap the delivered label to enlarge it.
 2. Choose **Looks right**, **Needs edits** or **Ask first**. Tap any timestamp to play the cue and highlight the relevant detail. Try all three takes.
@@ -40,11 +40,21 @@ On a fresh install choose **Start privately**. For upgrades, follow the [0.48.0 
 
 For your own work, paste the brief on Home and choose **Start recap**. Split it into checks, adjust each line and choose **Check privately**. Compare an optional photo and record what you found. **Save private check** keeps the recap, note and decisions on this device. Choose **Draft follow-up** or **Draft thank-you** to prepare a reply. Use **My agreements → Open device drafts** to revisit your work. A recap can keep the latest check and up to five previous checks. If the terms change, Task Thread shows the earlier findings separately and starts a fresh checklist. See the [agreement guide](docs/agreement-evidence.md) for sharing and the optional AI pilot.
 
+### Review with your own OpenAI account on Android
+
+The app is [open source](LICENSE). You can use its private checks without a subscription or key. For optional paid analysis, use a dedicated OpenAI API project with GPT-6.3 Astra access, file permissions and a spending limit. OpenAI bills the project that owns the key. The launch budget covers only the three prepared demo recordings.
+
+1. Allow external connections in Settings, then go to **Connected accounts → OpenAI**. Use your personal project key. Keep it out of source code and build files.
+2. Open **Home → My agreements → New recap**. With blank terms, tap **Review a recording with my OpenAI key**. You can download [Take A](https://task-thread-e8aad.web.app/demo/review-A.mp4) and the [delivered proof](https://task-thread-e8aad.web.app/demo/revision.png) to try the same example. With written terms, use **Check with my OpenAI key** and select an image.
+3. Check your permissions and confirm the charge. Replay each cited moment. Choose which terms to keep. The app never approves or sends the result on your behalf.
+
+The [personal review guide](docs/agreement-evidence.md#use-your-own-openai-key-on-android) covers media limits and key removal. The direct route needs no Firebase account. **Stay on this device** disables connected reviews.
+
 ### Try the North Pier review in your browser
 
 A client points to a coffee label and changes their mind. Play the clip, decide whether the revised design matches and replay the moment that explains the answer. Switch takes to see how the same words can lead to a correction, an approval or a question.
 
-The [interactive demo](firebase/hosting/public/demo/index.html) uses scripted outcomes and synthetic audio. It works without a login, API key or live AI access. Your practice notes stay in the tab until refresh. A shared demo link includes only the selected take. Choose **Open this example as a checklist** to edit the sample notes and replay marked moments beside the delivery.
+The [interactive demo](firebase/hosting/public/demo/index.html) uses scripted outcomes and synthetic audio. It works without a login, API key or live AI access. When available, **Saved Astra review** shows the findings from a previous run on the exact clip and proof. [How the demo works](docs/agreement-evidence.md#saved-astra-reviews-for-product-hunt). Your practice notes stay in the tab until refresh. A shared demo link includes only the selected take. Choose **Open this example as a checklist** to edit the sample notes and replay marked moments beside the delivery.
 
 Run `firebase emulators:start --only hosting --project demo-taskthread` from the repository root, then open [the local demo](http://127.0.0.1:5000/demo/). Serve the directory over HTTP so the browser can load its media. The demo is separate from [private agreement reviews](docs/agreement-evidence.md).
 

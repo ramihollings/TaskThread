@@ -1,5 +1,15 @@
 # Test the Task Thread Android app
 
+## First device check for 0.48.1
+
+[Build 4009 on GitHub](https://github.com/ramihollings/TaskThread/actions/runs/50221485144) · ARM64 test build. Checksum for `TaskThread-0.48.1.apk` is `55b0e5e26ddf1563597248f871ccc5f40a20bafefe093411150c0e5c7cbc7bdc` (SHA-256). Verify the download before installing. The signing certificate matches build 4008. The test signing key is public in this repository. Only use a verified artifact on a test device and avoid installing updates from other sources.
+
+1. **Check offline first.** Run the [0.48.0 checks](#first-device-check-for-0480) below. With **Stay on this device** enabled, personal review actions should be hidden. The original private checklist should still work.
+2. **Check consent without paying.** If testing cloud features, use a restricted, disposable key from your own OpenAI project with a low hard limit, models read, Responses, file upload and deletion, and Astra access. Keep the launch key separate. Allow connections and add your key in **Settings → Connected accounts → OpenAI**. Download [Take A](https://task-thread-e8aad.web.app/demo/review-A.mp4) and [the proof](https://task-thread-e8aad.web.app/demo/revision.png). Go to **Home → My agreements → New recap → Review a recording with my OpenAI key**. Select both files. Close the review before confirming. Check that no analysis ran.
+3. **Optional paid check.** Repeat step 2 and tap **I have permission · Bill my OpenAI account** once. The pointer moves to the moon, while the proof has the sun. Verify the actual suggestion and play its citation. Report wrong conclusions as well as errors. A cancellation after sending may still cost money. Check OpenAI usage before retrying.
+4. **Check written terms.** Type a requirement in a new recap. **Check with my OpenAI key** should require an image and let you skip the clip. **Check privately** should still work without any upload or charge.
+5. Disconnect the key in Settings, revoke it at OpenAI and reopen the recap. The personal review action should disappear. Avoid sharing keys or real client data in bug reports.
+
 ## First device check for 0.48.0
 
 [Build 4008 on GitHub](https://github.com/ramihollings/TaskThread/actions/runs/50180421654) · ARM64 Android 7 or newer. The APK and 0.47.0 test build share a signing certificate. Use the Android update prompt to preserve drafts. If installation fails, keep the old app installed and record the error.
@@ -12,7 +22,7 @@ APK SHA-256 is `b9e189ca596b48f3f4bbc460361558d481c39cad192d1e751fac3b8a921b8815
 4. **Test privacy.** Reopen the check from Home or **My agreements → Open device drafts**. Choose **Draft follow-up**. Confirm the reply omits XYZ and the matched terms. Edit, open the share sheet and cancel. Nothing should send automatically.
 5. **Try a revision.** Edit the private check, correct the total and mark everything matched. Save, reopen and inspect **Previous checks**. Confirm **Draft thank-you** is available. Use a different profile to check draft isolation.
 6. **Try video.** In the sample review, play each take. A needs edits, B matches and C needs clarification. Check captions, timestamp replay and the delivered image. In the [browser](https://task-thread-e8aad.web.app/#new), try a clip you have permission to use. Mark a moment, type a requirement and replay it beside the delivery.
-7. **Check connection and sync separately.** Use the account, guest review and two-device tests below with sample data. Private checks are device-only. Live model access requires separate enrollment.
+7. **Check connection and sync separately.** Use the account, guest review and two-device tests below with sample data. Private checks are device-only. The Firebase analysis pilot requires separate enrollment.
 
 Report the phone model, Android version, fresh install or upgrade, and the first step that behaved differently. Omit private notes, login codes and keys.
 
