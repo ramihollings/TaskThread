@@ -148,6 +148,7 @@
     }
   },
   "resolutions": {
+    "**/react-native-worklets/semver": "7.8.6",
     "@react-native-community/slider": "5.0.1",
     "@babel/runtime": "7.29.13",
     "prismjs": "1.30.0",

@@ -4,7 +4,7 @@ End-to-end tests using Appium + WebDriverIO for local devices and AWS Device Far
 
 ## Setup
 
-Use Node 22.21+ on the 22.x line or Node 24+ with Yarn 1.22.22. Appium 3, UiAutomator2 and XCUITest install from this directory’s lockfile. The Device Farm specs use the same lockfile and bind the server to localhost.
+Use Node 22.22.2+ on the 22.x line, 24.15+ on the 24.x line, or 26+ with npm 10+ and Yarn 1.22.22. Appium 4, UiAutomator2 and XCUITest install from this directory’s lockfile. The Device Farm specs use the same lockfile and bind the server to localhost.
 
 ```bash
 cd e2e
@@ -476,6 +476,6 @@ Flags rows where either `pp_avg` or `tg_avg` delta exceeds `|delta%| > 15` (over
 
 ## Dependency checks
 
-Run `yarn typecheck`, `yarn test:analyze-tts-audio` and `yarn audit` from this directory. After driver upgrades, check both local configurations and the Device Farm specs. Appium 3 requires the Android driver prefix on the ChromeDriver download option.
+Run `yarn typecheck`, `yarn test:analyze-tts-audio` and `yarn audit` from this directory. After driver upgrades, check both local configurations and the Device Farm specs. Appium 4 requires the Android driver prefix on the ChromeDriver download option.
 
 Review the Yarn resolutions when updating Appium, Mocha or WebdriverIO. Keep minimatch overrides scoped to modern consumers because older Mocha and filelist versions use its callable API. Puppeteer’s browser installer uses the patched CommonJS fork `@keep-lts/extract-zip@2.0.2`.

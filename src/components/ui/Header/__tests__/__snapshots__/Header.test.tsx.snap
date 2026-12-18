@@ -15,7 +15,7 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
       [
         {
           "alignItems": "center",
-          "backgroundColor": "#FFFDFA",
+          "backgroundColor": "#FFFFFF",
           "flexDirection": "row",
           "paddingHorizontal": 16,
           "paddingVertical": 8,
@@ -84,7 +84,7 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
       [
         {
           "alignItems": "center",
-          "backgroundColor": "#FFFDFA",
+          "backgroundColor": "#FFFFFF",
           "flexDirection": "row",
           "paddingHorizontal": 16,
           "paddingVertical": 8,
@@ -153,7 +153,7 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
       [
         {
           "alignItems": "center",
-          "backgroundColor": "#FFFDFA",
+          "backgroundColor": "#FFFFFF",
           "flexDirection": "row",
           "paddingHorizontal": 16,
           "paddingVertical": 8,
@@ -224,7 +224,7 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
       [
         {
           "alignItems": "center",
-          "backgroundColor": "#FFFDFA",
+          "backgroundColor": "#FFFFFF",
           "flexDirection": "row",
           "paddingHorizontal": 16,
           "paddingVertical": 8,
@@ -295,7 +295,7 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
       [
         {
           "alignItems": "center",
-          "backgroundColor": "#FFFDFA",
+          "backgroundColor": "#FFFFFF",
           "flexDirection": "row",
           "paddingHorizontal": 16,
           "paddingVertical": 8,
@@ -361,7 +361,7 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
       [
         {
           "alignItems": "center",
-          "backgroundColor": "#FFFDFA",
+          "backgroundColor": "#FFFFFF",
           "flexDirection": "row",
           "paddingHorizontal": 16,
           "paddingVertical": 8,
@@ -427,7 +427,7 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
       [
         {
           "alignItems": "center",
-          "backgroundColor": "#FFFDFA",
+          "backgroundColor": "#FFFFFF",
           "flexDirection": "row",
           "paddingHorizontal": 16,
           "paddingVertical": 8,
@@ -495,7 +495,7 @@ exports[`Header — snapshot matrix baseline (variant x size x {default,disabled
       [
         {
           "alignItems": "center",
-          "backgroundColor": "#FFFDFA",
+          "backgroundColor": "#FFFFFF",
           "flexDirection": "row",
           "paddingHorizontal": 16,
           "paddingVertical": 8,
@@ -563,7 +563,7 @@ exports[`Header — snapshot matrix non-Latin font-fallback canary (canaryVarian
       [
         {
           "alignItems": "center",
-          "backgroundColor": "#FFFDFA",
+          "backgroundColor": "#FFFFFF",
           "flexDirection": "row",
           "paddingHorizontal": 16,
           "paddingVertical": 8,

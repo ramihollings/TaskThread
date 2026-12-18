@@ -6,6 +6,7 @@
   "description": "Firebase Security Rules unit tests for TaskThread Storage and Firestore rules",
   "scripts": {
     "test": "node --test storage.rules.test.mjs",
+    "test:sync": "firebase emulators:exec --only firestore --project demo-taskthread --config ../../firebase.json \"node workspace-sync.cjs\"",
     "test:emulators": "firebase emulators:exec --only firestore,storage --project demo-taskthread --config ../../firebase.json \"npm test\""
   },
   "devDependencies": {

@@ -17,7 +17,7 @@ const Probe: React.FC<{mode?: 'dark' | 'light'}> = ({mode}) => {
   );
 };
 
-describe('canonical obsidian/cobalt and warm neutral/cobalt theme mapping', () => {
+describe('shared mint and navy theme mapping', () => {
   const originalScheme = uiStore.colorScheme;
 
   afterEach(() => {
@@ -26,25 +26,25 @@ describe('canonical obsidian/cobalt and warm neutral/cobalt theme mapping', () =
     });
   });
 
-  it('maps useSuprTheme dark mode to obsidian background and cobalt accent', () => {
+  it('maps useSuprTheme dark mode to navy background and mint accent', () => {
     const view = render(<Probe mode="dark" />);
     expect(view.getByTestId('theme-probe').props.children).toBe(
       `dark|${darkColors.background}|${darkColors.primary}|${darkColors.text}`,
     );
-    expect(darkColors.background).toBe('#0A0C10');
-    expect(darkColors.primary).toBe('#A1BBF9');
+    expect(darkColors.background).toBe('#0C1017');
+    expect(darkColors.primary).toBe('#80F0D1');
   });
 
-  it('maps useSuprTheme light mode to warm neutral background and cobalt accent', () => {
+  it('maps useSuprTheme light mode to daylight background and deep teal accent', () => {
     const view = render(<Probe mode="light" />);
     expect(view.getByTestId('theme-probe').props.children).toBe(
       `light|${lightColors.background}|${lightColors.primary}|${lightColors.text}`,
     );
-    expect(lightColors.background).toBe('#FAF8F4');
-    expect(lightColors.primary).toBe('#1456F0');
+    expect(lightColors.background).toBe('#F5F9F8');
+    expect(lightColors.primary).toBe('#006B5D');
   });
 
-  it('renders ThreadPage with obsidian in dark mode and warm neutral in light mode', () => {
+  it('renders ThreadPage with the shared background in both modes', () => {
     runInAction(() => {
       uiStore.setColorScheme('dark');
     });
@@ -55,7 +55,7 @@ describe('canonical obsidian/cobalt and warm neutral/cobalt theme mapping', () =
     );
     expect(darkView.getByTestId('page').props.style).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({backgroundColor: '#0A0C10'}),
+        expect.objectContaining({backgroundColor: '#0C1017'}),
       ]),
     );
 
@@ -69,7 +69,7 @@ describe('canonical obsidian/cobalt and warm neutral/cobalt theme mapping', () =
     );
     expect(lightView.getByTestId('page').props.style).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({backgroundColor: '#FAF8F4'}),
+        expect.objectContaining({backgroundColor: '#F5F9F8'}),
       ]),
     );
   });

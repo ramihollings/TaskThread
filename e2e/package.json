@@ -22,9 +22,9 @@
     "@wdio/mocha-framework": "^9.4.4",
     "@wdio/spec-reporter": "^9.4.4",
     "@wdio/junit-reporter": "^9.4.4",
-    "appium": "^3.9.1",
-    "appium-uiautomator2-driver": "^8.7.3",
-    "appium-xcuitest-driver": "^12.22.8",
+    "appium": "^4.1.0",
+    "appium-uiautomator2-driver": "^10.8.7",
+    "appium-xcuitest-driver": "^13.11.1",
     "@aws-sdk/client-device-farm": "^3.693.0"
   },
   "devDependencies": {
@@ -45,6 +45,6 @@
     "ws": "^8.23.0"
   },
   "engines": {
-    "node": "^22.21.0 || >=24.0.0"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   }
 }
