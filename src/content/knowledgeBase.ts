@@ -1,3 +1,4 @@
+import {standalone, syncComingSoon} from '../config/distribution';
 /**
  * Knowledge base content — Help & knowledge base screen.
  *
@@ -97,7 +98,9 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
       'Open Capture → Talk to Thread for a local voice conversation. Review each turn, or choose Start hands-free with a loaded local model, a speech pack and a neural voice. Pause to get a reply. Listening resumes after playback. Stop at any time or leave the screen. Export up to six turns or open an editable chat draft to keep them.',
       'Add the Android Quick capture widget to open Home, Task, Voice or Chat. You can also share text, images, documents or audio into Task Thread. For a PNG, JPEG or WebP screenshot, choose Read text on device. Correct the words before opening a draft, creating a task or saving a TXT document.',
       'Shared files go to a temporary inbox that holds five items and up to 512 MiB of files. Copies are removed after use or dismissal. The inbox clears expired items on the next check after 24 hours. You choose when to transcribe shared audio.',
-      'For ongoing Android workspace sync, sign in on both phones with the same account and choose Enable workspace sync under Settings → Account & sync on each phone. Edits and deletions sync. To share only a draft, sign in with the same Firebase account and tap Home → … → Draft on other devices. Save up to 4,000 characters. Load the text on another phone and append it to any existing Home draft. If a newer copy is available, reload it before saving again.',
+      standalone
+        ? syncComingSoon
+        : 'For ongoing Android workspace sync, sign in on both phones with the same account and choose Enable workspace sync under Settings → Account & sync on each phone. Edits and deletions sync. To share only a draft, sign in with the same Firebase account and tap Home → … → Draft on other devices. Save up to 4,000 characters. Load the text on another phone and append it to any existing Home draft. If a newer copy is available, reload it before saving again.',
     ].join('\n\n'),
   },
   {
@@ -118,8 +121,10 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     category: 'Start here',
     title: 'Getting started with Task Thread',
     body: [
-      'On Home, write one term per line and tap Start recap. Check privately lets you record a finding for each term. Use My agreements → Open device drafts to return. Choose Try a sample review, play ten seconds of feedback and make your call. Tap a saved Astra finding to see the source, replay the moment and compare it with the proof. Hear Thread plays a saved AI voice. Practice stays separate from your own recaps.',
-      'To get feedback, sign in under Settings → Account & sync. Open a recap and tap Invite a reviewer. Check the preview before sharing. Private drafts stay in the profile that saved them.',
+      'On Home, write one term per line and tap Start recap. Check privately lets you record a finding for each term. Use My agreements → Open device drafts to return. Choose Try a sample review, play ten seconds of feedback and make your call. Tap a saved Astra finding to see the source, replay the moment and compare it with the proof. Hear Thread plays a saved AI voice. Try the fence invoice to compare a quote with a bill. Practice stays separate from your own recaps.',
+      standalone
+        ? syncComingSoon
+        : 'To get feedback, sign in under Settings → Account & sync. Open a recap and tap Invite a reviewer. Check the preview before sharing. Private drafts stay in the profile that saved them.',
       'For questions, tap Chat and review your text before sending. Task Thread prepares an installed assistant or restores a connection. Use Settings → Assistant settings to set up replies or Manage models for downloads and connections.',
       'In Activity → Feed follow a topic or publisher. Tap Show image to request a preview, or turn on Load story images in Sources. Feed and Ideas can request images from publishers for the first three stories. Stay on this device pauses these requests.',
       'Open Explore and search for a feature by name, including Patterns, Spaces, Memories and Routines. Tap the Home avatar to try six Loop & Knot styles.',
@@ -145,7 +150,7 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
       'Task Thread can answer in two places. On-device means a small model (usually 1–4 billion parameters) downloaded to your phone answers without the internet. Cloud means a bigger model from a provider you connect answers over the internet.',
       'Auto mode is initially on for new chats. An explicit choice turns it off. It can choose a connected cloud provider for a demanding request and use an on-device model for lighter messages. Without a cloud provider, it uses an available on-device model. A compatible model must be downloaded and loaded for local replies.',
       'Open Assistant settings from the chat menu to manage downloads and providers. In the composer, use the arrow to change your style or open Advanced for Auto and individual models.',
-      'Cloud models need a provider key (BYOK — bring your own key). In Settings, under AI providers, add a key for OpenAI, Anthropic, xAI, Google Gemini, OpenRouter, or a custom server. Your key is stored on your device and sent to that provider to connect and make requests. Sign-in with ChatGPT and Grok plan sign-in are not available yet — an API key is the way to use those providers in the Play edition today.',
+      'Cloud models need a provider key (BYOK — bring your own key). In Settings, under AI providers, add a key for OpenAI, Anthropic, xAI, Google Gemini, OpenRouter, or a custom server. Your key is stored on your device and sent to that provider to connect and make requests. Coming soon · ChatGPT and Grok plan sign-in. OpenAI API charges are separate from ChatGPT subscriptions.',
       'After each reply, a small line under the answer tells you where it came from. "Answered on-device" means the phone answered it. "Answered by cloud" means a cloud model answered it, and it names the provider and model. "No cloud connected — answered on-device" means the message wanted the cloud, but no provider is connected, so the phone answered it instead.',
     ].join('\n\n'),
   },

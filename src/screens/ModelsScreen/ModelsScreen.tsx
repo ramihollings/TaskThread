@@ -1,8 +1,8 @@
 import {getOnboardingModelOptions} from '../../services/deviceRules/recommendations';
 import {privacyStore} from '../../store/PrivacyStore';
 import {isDraftOnlyModel} from '../../utils';
-import {ApiKeyCard} from '../SettingsScreen/ConnectedAccountsSection';
-import {getApiKeyPreset} from '../../api/providerConnect/presets';
+import {OpenAISetup} from '../SettingsScreen/ConnectedAccountsSection';
+import {openAIFirst} from '../../utils/serverTypes';
 import React, {useState, useContext, useEffect} from 'react';
 import {FlatList, RefreshControl, Platform, Alert, View} from 'react-native';
 
@@ -47,7 +47,7 @@ export const ModelsScreen: React.FC = observer(() => {
   const l10n = useContext(L10nContext);
   const [section, setSection] = useState<'picks' | 'manage'>();
   const showSources = section === 'manage';
-  const [showGrok, setShowGrok] = useState(false);
+  const [showOpenAI, setShowOpenAI] = useState(false);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [hfSearchVisible, setHFSearchVisible] = useState(false);
   const [isCopyingModel, setIsCopyingModel] = useState(false);
@@ -145,7 +145,7 @@ export const ModelsScreen: React.FC = observer(() => {
   };
 
   const handleManageServers = () => {
-    const servers = serverStore.servers;
+    const servers = openAIFirst(serverStore.servers);
     if (servers.length === 1) {
       handleOpenServerDetails(servers[0].id);
     } else if (servers.length > 1) {
@@ -470,6 +470,29 @@ export const ModelsScreen: React.FC = observer(() => {
                   </Text>
                 </View>
               </View>
+              {privacyStore.localOnly ? (
+                <Text style={styles.supporting}>
+                  ChatGPT and OpenAI setup is paused while Stay on this device
+                  is on.
+                </Text>
+              ) : (
+                <>
+                  <Button
+                    mode="contained-tonal"
+                    icon="cloud-outline"
+                    testID="openai-setup"
+                    onPress={() => setShowOpenAI(!showOpenAI)}>
+                    {showOpenAI ? 'Hide OpenAI setup' : 'ChatGPT & OpenAI'}
+                  </Button>
+                  {showOpenAI ? (
+                    <OpenAISetup />
+                  ) : (
+                    <Text style={styles.supporting}>
+                      ChatGPT sign-in · Coming soon. OpenAI API keys work now.
+                    </Text>
+                  )}
+                </>
+              )}
               {localChoice && localChoice.id !== activeModelId && (
                 <Button
                   mode="contained"
@@ -525,15 +548,11 @@ export const ModelsScreen: React.FC = observer(() => {
                 <Button
                   testID="show-model-options"
                   onPress={() => {
-                    setShowGrok(false);
                     setSection(showSources ? undefined : 'manage');
                   }}>
                   {showSources ? 'Done' : 'Manage models'}
                 </Button>
               </View>
-              {showSources && showGrok && !privacyStore.localOnly && (
-                <ApiKeyCard preset={getApiKeyPreset('xai')!} />
-              )}
             </ThreadSection>
             {section === 'picks' && <CatalogPanel />}
             {showSources && (
@@ -541,14 +560,6 @@ export const ModelsScreen: React.FC = observer(() => {
                 <View
                   style={styles.sourceActions}
                   testID="model-source-actions">
-                  {!privacyStore.localOnly && (
-                    <Button
-                      mode="contained-tonal"
-                      icon="cloud-outline"
-                      onPress={() => setShowGrok(!showGrok)}>
-                      {showGrok ? 'Hide cloud setup' : 'Connect Grok'}
-                    </Button>
-                  )}
                   <Button
                     mode="outlined"
                     icon="file-plus-outline"

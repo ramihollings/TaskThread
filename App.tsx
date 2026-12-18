@@ -49,6 +49,7 @@ import {privacyStore} from './src/store/PrivacyStore';
 import {workspaceStore} from './src/store/WorkspaceStore';
 import {threadHubStore} from './src/store/ThreadHubStore';
 import {avatarPresence} from './src/services/avatarPresence';
+import {standalone} from './src/config/distribution';
 import {workspaceSyncStore} from './src/store/WorkspaceSyncStore';
 import {
   isContentNetworkAllowed,
@@ -192,8 +193,9 @@ const App = observer(() => {
   // Idempotent: a second start is a no-op.
   React.useEffect(() => {
     memoryStore.startIdleScheduler();
-    const stopSync = workspaceSyncStore.start();
+    const stopSync = standalone ? undefined : workspaceSyncStore.start();
     const syncFirebasePrivacyState = () => {
+      if (standalone) return;
       const allowed = isContentNetworkAllowed();
       void firebaseNativeBridge.setTelemetryEnabled(allowed);
       if (allowed) {
@@ -201,7 +203,11 @@ const App = observer(() => {
       }
     };
     const unsubscribePolicy = subscribeContentPolicy(syncFirebasePrivacyState);
-    void Promise.all([privacyStore.load(), workspaceStore.load()])
+    void Promise.all([
+      privacyStore.load(),
+      workspaceStore.load(),
+      ...(standalone ? [threadHubStore.load()] : []),
+    ])
       .then(() => {
         syncFirebasePrivacyState();
       })

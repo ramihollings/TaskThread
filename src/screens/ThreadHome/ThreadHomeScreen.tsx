@@ -469,7 +469,7 @@ export const ThreadHomeScreen: React.FC<{
             Try a sample review
           </Text>
           <Text style={{color: supr.colors.textMuted}}>
-            Did the design match the feedback? No setup needed.
+            Check a design video or a fence invoice. No setup needed.
           </Text>
         </View>
       </Pressable>

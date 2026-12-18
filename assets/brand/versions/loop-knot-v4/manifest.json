@@ -1,0 +1,22 @@
+{
+  "version": "loop-knot-v4",
+  "masters": "1024 × 1024",
+  "files": [
+    {
+      "file": "loop.svg",
+      "sha256": "86d79e7f25c8c9ff958243390ef860bb49f85dd297b4ae1e9b824dcfee719067"
+    },
+    {
+      "file": "themed.svg",
+      "sha256": "d8be2c9a36f54d95d346d314ed8f58581daf49d38c67e7ea1253ea4ad0c97f81"
+    },
+    {
+      "file": "thread-icon-foreground.png",
+      "sha256": "53c07c46d293060cac28648f7f796f2181d6b6c2ca91dc219b4220b1c9f315e9"
+    },
+    {
+      "file": "thread-icon-master.png",
+      "sha256": "fbb62c8d34b143143300088ed3017a1c53b5ddbf66618f3a494596d0875e39c5"
+    }
+  ]
+}

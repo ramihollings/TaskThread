@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-/** Package the source-controlled Thread artwork. Requires ImageMagick, not a network service. */
+/** Package the source-controlled Thread artwork. Requires ImageMagick and Inkscape. */
 const {spawnSync} = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
 const root = path.resolve(__dirname, '..');
 const master = path.join(root, 'assets/brand/thread-icon-master.png');
+const monochrome = path.join(root, 'assets/brand/versions/loop-knot-v4/themed.svg');
 const foreground = path.join(root, 'assets/brand/thread-icon-foreground.png');
 function convert(args) {
   const result = spawnSync('convert', args, {encoding: 'utf8'});
@@ -98,17 +99,16 @@ for (const [density, scale] of Object.entries({
     path.join(dir, 'ic_launcher_round.png'),
   ]);
   resize(foreground, 108 * scale, path.join(dir, 'ic_launcher_foreground.png'));
-  convert([
-    path.join(dir, 'ic_launcher_foreground.png'),
-    '-channel',
-    'RGB',
-    '-evaluate',
-    'set',
-    '100%',
-    '+channel',
-    '-strip',
-    path.join(dir, 'ic_launcher_monochrome.png'),
-  ]);
+  // Themed launchers use only alpha. Preserve the eyes as cutouts.
+  const render = spawnSync('inkscape', [
+    monochrome,
+    '--export-width=' + 108 * scale,
+    '--export-height=' + 108 * scale,
+    '--export-filename=' + path.join(dir, 'ic_launcher_monochrome.png'),
+  ], {encoding: 'utf8'});
+  if (render.error || render.status !== 0) {
+    throw new Error(render.error?.message || render.stderr);
+  }
 }
 console.log(
   'Packaged Android launcher, adaptive/themed, in-app and Play icons from Thread masters.',

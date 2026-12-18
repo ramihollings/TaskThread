@@ -16,12 +16,7 @@
  */
 
 export type ApiKeyProviderId =
-  | 'openai'
-  | 'anthropic'
-  | 'xai'
-  | 'gemini'
-  | 'openrouter'
-  | 'custom';
+  'openai' | 'anthropic' | 'xai' | 'gemini' | 'openrouter' | 'custom';
 
 export interface ApiKeyProviderPreset {
   id: ApiKeyProviderId;
@@ -50,7 +45,8 @@ export const API_KEY_PROVIDERS: ApiKeyProviderPreset[] = [
   {
     id: 'openai',
     name: 'OpenAI',
-    description: 'GPT models, billed by OpenAI per use.',
+    description:
+      'Use your own API key. OpenAI bills API usage separately from ChatGPT subscriptions.',
     keyPageUrl: 'https://platform.openai.com/api-keys',
     serverUrl: 'https://api.openai.com',
     serverType: 'OpenAI',
@@ -101,7 +97,8 @@ export const API_KEY_PROVIDERS: ApiKeyProviderPreset[] = [
   {
     id: 'openrouter',
     name: 'OpenRouter',
-    description: 'Many providers’ models through one key, billed by OpenRouter.',
+    description:
+      'Many providers’ models through one key, billed by OpenRouter.',
     keyPageUrl: 'https://openrouter.ai/keys',
     serverUrl: 'https://openrouter.ai/api',
     serverType: 'unknown',
@@ -146,16 +143,18 @@ export async function validateProviderKey(
       ? `${(customServerUrl ?? '').replace(/\/+$/, '')}/v1/models`
       : preset.modelsUrl;
   if (!modelsUrl || modelsUrl.startsWith('/')) {
-    return {ok: false, modelCount: 0, error: 'Please enter your server address first.'};
+    return {
+      ok: false,
+      modelCount: 0,
+      error: 'Please enter your server address first.',
+    };
   }
   try {
     const response = await fetch(modelsUrl, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${apiKey}`,
-        ...(preset.validationHeaders
-          ? preset.validationHeaders(apiKey)
-          : {}),
+        ...(preset.validationHeaders ? preset.validationHeaders(apiKey) : {}),
       },
     });
     const body: any = await response.json().catch(() => undefined);
@@ -168,7 +167,10 @@ export async function validateProviderKey(
       return {
         ok: false,
         modelCount: 0,
-        error: typeof detail === 'string' ? detail.slice(0, 300) : 'The provider rejected this key.',
+        error:
+          typeof detail === 'string'
+            ? detail.slice(0, 300)
+            : 'The provider rejected this key.',
       };
     }
     const models = body?.data ?? body?.models ?? [];
@@ -177,7 +179,9 @@ export async function validateProviderKey(
     return {
       ok: false,
       modelCount: 0,
-      error: error?.message || 'Could not reach the provider. Check your connection and try again.',
+      error:
+        error?.message ||
+        'Could not reach the provider. Check your connection and try again.',
     };
   }
 }

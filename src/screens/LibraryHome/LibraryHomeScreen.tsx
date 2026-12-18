@@ -1,3 +1,4 @@
+import {standalone, syncComingSoon} from '../../config/distribution';
 import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {ReviewConnection} from './ReviewConnection';
 import {WorkspaceSyncPanel} from './WorkspaceSyncPanel';
@@ -172,9 +173,11 @@ export const LibraryHomeScreen: React.FC<{
       leading={<ThreadAvatar live size={44} paused />}
       title="Account & sync"
       description={
-        cloudVisible
-          ? 'Use Firebase to sync selected work or invite a reviewer. Sign-in is optional.'
-          : 'Cloud features are paused. Open Settings → On-device workspace to change this.'
+        standalone
+          ? syncComingSoon
+          : cloudVisible
+            ? 'Use Firebase to sync selected work or invite a reviewer. Sign-in is optional.'
+            : 'Cloud features are paused. Open Settings → On-device workspace to change this.'
       }>
       {cloudVisible ? (
         /* Consolidated Tabbed Cloud, Hub & Always-On Assistant Deck */
@@ -789,7 +792,9 @@ export const LibraryHomeScreen: React.FC<{
                   fontSize: supr.typography.sizes.xs.fontSize,
                   lineHeight: supr.typography.sizes.xs.lineHeight,
                 }}>
-                Stay on this device is on · Cloud Hub and sharing are paused
+                {standalone
+                  ? 'Coming soon · Cloud Hub. Local memory works now.'
+                  : 'Stay on this device is on · Cloud Hub and sharing are paused'}
               </Text>
             </View>
             <Pressable

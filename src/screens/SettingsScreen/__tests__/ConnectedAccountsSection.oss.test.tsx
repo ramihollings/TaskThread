@@ -44,8 +44,8 @@ describe('ConnectedAccountsSection (sideload OSS test posture)', () => {
     ).toBe(false);
     expect(getByText(/Sideload-only test/)).toBeTruthy();
     expect(getByText(/your own Plus or Pro account/)).toBeTruthy();
-    expect(queryByText(/waiting for OpenAI partner approval/)).toBeNull();
-    expect(getByText(/Grok plan sign-in is not available yet/)).toBeTruthy();
+    expect(queryByText(/Coming soon · ChatGPT sign-in/)).toBeNull();
+    expect(getByText(/Coming soon · Grok plan sign-in/)).toBeTruthy();
     expect(
       getByTestId('plan-connect-grok').props.accessibilityState.disabled,
     ).toBe(true);

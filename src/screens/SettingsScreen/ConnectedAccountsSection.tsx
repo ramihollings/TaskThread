@@ -1,12 +1,8 @@
 /**
  * Settings → "AI providers".
  *
- * One place that lists every model provider Task Thread can use and its
- * status: the two plan sign-ins (ChatGPT, Grok — buttons reflect the
- * feature flags in src/api/providerConnect/config.ts honestly), then
- * the API-key providers whose connect flow is fully live today
- * (validate the key against the provider, save it as a server, fetch
- * its models).
+ * Shared by Assistant settings and AI providers. Show ChatGPT availability
+ * beside the live OpenAI API option. Other providers follow below.
  *
  * Copy is deliberately plain ("Connect a provider", no "endpoint"
  * jargon); a design/localization pass comes later, so strings here are
@@ -53,14 +49,13 @@ const PLAN_CARDS: Array<{
     title: 'ChatGPT',
     description: 'Use your ChatGPT plan (Plus or Pro) for AI requests.',
     pendingNote:
-      'Sign-in with ChatGPT is coming — Task Thread is waiting for OpenAI partner approval. You can use an OpenAI API key below today.',
+      'Coming soon · ChatGPT sign-in requires OpenAI approval. You can use your own OpenAI API key today.',
   },
   {
     id: 'grok',
     title: 'Grok',
     description: 'Use your SuperGrok or X Premium+ plan for AI requests.',
-    pendingNote:
-      'Grok plan sign-in is not available yet. You can connect Grok with an API key below today.',
+    pendingNote: 'Coming soon · Grok plan sign-in. Use your xAI API key today.',
   },
 ];
 
@@ -97,7 +92,7 @@ const PlanAccountCard: React.FC<{card: (typeof PLAN_CARDS)[number]}> = observer(
           {card.title}
         </Text>
         <Text variant="labelSmall" style={styles.textDescription}>
-          {card.description}
+          {enabled && card.description}
         </Text>
         {state.status === 'connected' ? (
           <>
@@ -142,7 +137,11 @@ const PlanAccountCard: React.FC<{card: (typeof PLAN_CARDS)[number]}> = observer(
               loading={state.status === 'connecting'}
               testID={`plan-connect-${card.id}`}
               onPress={() => providerAuthStore.connect(card.id)}>
-              {card.id === 'chatgpt' ? 'Continue with ChatGPT' : 'Connect Grok'}
+              {!enabled
+                ? 'Coming soon'
+                : card.id === 'chatgpt'
+                  ? 'Continue with ChatGPT'
+                  : 'Connect Grok'}
             </Button>
             {state.status === 'connecting' && state.pendingVerificationUrl && (
               <Button
@@ -176,38 +175,49 @@ export const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
       : undefined;
     const isConnected = server !== undefined;
 
-    const findGrok = (id: string) => {
-      const chatModels = serverStore.serverModels
-        .get(id)
-        ?.filter(
-          m =>
-            /^grok-/i.test(m.id) &&
-            !/image|video|imagine|audio|voice|embed|tts|vision-only/i.test(
-              m.id,
-            ),
+    const quickChat = preset.id === 'openai' || preset.id === 'xai';
+    const findChat = (id: string) => {
+      const models = serverStore.serverModels.get(id);
+      if (preset.id === 'openai') {
+        // Only offer text chat models advertised by this account. Media,
+        // realtime, codex and Responses-only models need other transports.
+        const chat = models?.filter(m =>
+          /^gpt-(?:4o|[4-9](?:\.\d+)?)(?:-(?:mini|nano|chat-latest))?$/i.test(
+            m.id,
+          ),
         );
-      return chatModels?.find(m => /fast/i.test(m.id)) ?? chatModels?.[0];
+        return chat?.find(m => /-mini$/i.test(m.id)) ?? chat?.[0];
+      }
+      const chat = models?.filter(
+        m =>
+          /^grok-/i.test(m.id) &&
+          !/image|video|imagine|audio|voice|embed|tts|vision-only/i.test(m.id),
+      );
+      return chat?.find(m => /fast/i.test(m.id)) ?? chat?.[0];
     };
-    const grok =
-      server && preset.id === 'xai' ? findGrok(server.id) : undefined;
-    const useGrok = async () => {
+    const chat = server && quickChat ? findChat(server.id) : undefined;
+    const useChat = async () => {
       if (!server) return;
       setBusy(true);
       setError(undefined);
       try {
-        if (!grok) await serverStore.fetchModelsForServer(server.id);
-        const target = findGrok(server.id);
+        if (!isContentNetworkAllowed())
+          throw new Error(
+            'Turn off Stay on this device before using cloud chat.',
+          );
+        if (!chat) await serverStore.fetchModelsForServer(server.id);
+        const target = findChat(server.id);
         if (!target)
           throw new Error(
-            'No Grok chat models found. Check your connection, xAI key and model access.',
+            'No suggested chat model found. Choose an available model under Manage models or check your key.',
           );
-        if (!isContentNetworkAllowed())
-          throw new Error('Turn off Stay on this device before using Grok.');
+        if (!isContentNetworkAllowed()) throw new Error('Cloud chat paused.');
         serverStore.addUserSelectedModel(server.id, target.id);
         const model = modelStore.remoteModels.find(
           m => m.serverId === server.id && m.remoteModelId === target.id,
         );
-        if (!model) throw new Error('Reconnect xAI and try again.');
+        if (!model)
+          throw new Error('Reconnect ' + preset.name + ' and try again.');
         await modelStore.chooseForChat(model);
       } catch (e) {
         setError((e as Error).message);
@@ -265,7 +275,7 @@ export const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
                 in OpenAI before testing.
               </Text>
             )}
-            {preset.id === 'xai' &&
+            {quickChat &&
               (modelStore.activeModel?.serverId === server?.id &&
               modelStore.engine ? (
                 <Text accessibilityLiveRegion="polite">
@@ -276,8 +286,8 @@ export const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
                   mode="contained"
                   loading={busy}
                   disabled={busy}
-                  onPress={useGrok}>
-                  {grok ? 'Use ' + grok.id + ' for chat' : 'Use Grok for chat'}
+                  onPress={useChat}>
+                  {chat ? 'Use ' + chat.id + ' for chat' : 'Find chat model'}
                 </Button>
               ))}
             {error && <Text style={styles.errorText}>{error}</Text>}
@@ -351,6 +361,15 @@ export const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
   },
 );
 
+export function OpenAISetup() {
+  return (
+    <>
+      <PlanAccountCard card={PLAN_CARDS[0]} />
+      <ApiKeyCard preset={API_KEY_PROVIDERS[0]} />
+    </>
+  );
+}
+
 export const ConnectedAccountsSection: React.FC<{embedded?: boolean}> =
   observer(({embedded = false}) => {
     const theme = useTheme();
@@ -365,10 +384,11 @@ export const ConnectedAccountsSection: React.FC<{embedded?: boolean}> =
             Connect a provider to use its models in Task Thread. Keys and
             sign-ins stay on this device.
           </Text>
-          {PLAN_CARDS.map(card => (
+          <OpenAISetup />
+          {PLAN_CARDS.slice(1).map(card => (
             <PlanAccountCard key={card.id} card={card} />
           ))}
-          {API_KEY_PROVIDERS.map(preset => (
+          {API_KEY_PROVIDERS.slice(1).map(preset => (
             <ApiKeyCard key={preset.id} preset={preset} />
           ))}
         </View>

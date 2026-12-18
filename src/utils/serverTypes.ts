@@ -4,10 +4,10 @@
  * best-effort; the user's selection wins.
  */
 export const SERVER_TYPE_OPTIONS = [
+  'OpenAI',
   'llama.cpp',
   'LM Studio',
   'Ollama',
-  'OpenAI',
   'vLLM',
   'unknown',
 ] as const;
@@ -35,11 +35,20 @@ export function seedServerType(detected: string, url: string): string {
     return detected;
   }
   try {
-    if (new URL(url).hostname.endsWith('api.openai.com')) {
+    if (new URL(url).hostname === 'api.openai.com') {
       return 'OpenAI';
     }
   } catch {
     // ignore malformed URL
   }
   return 'unknown';
+}
+
+export const isOfficialOpenAI = (url: string) =>
+  /^https:\/\/api\.openai\.com(?:\/v1)?\/?$/i.test(url);
+
+export function openAIFirst<T extends {url: string}>(servers: T[]) {
+  return [...servers].sort(
+    (a, b) => Number(isOfficialOpenAI(b.url)) - Number(isOfficialOpenAI(a.url)),
+  );
 }

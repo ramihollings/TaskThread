@@ -29,6 +29,7 @@ import {isLocalHost, isSecureOrLocalUrl} from '../../utils/network';
 import {parseTimeoutMs} from '../../utils/timeout';
 import {
   SERVER_TYPE_DROPDOWN_OPTIONS,
+  openAIFirst,
   seedServerType,
 } from '../../utils/serverTypes';
 import {ServerConfig} from '../../utils/types';
@@ -402,7 +403,7 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
               title={l10n.settings.yourServers}
               style={styles.sectionCard}>
               <View style={styles.chipsRow}>
-                {serverStore.servers.map(server => (
+                {openAIFirst(serverStore.servers).map(server => (
                   <Chip
                     key={server.id}
                     testID={`server-chip-${server.id}`}

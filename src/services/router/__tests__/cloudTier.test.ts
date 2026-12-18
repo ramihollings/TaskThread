@@ -58,7 +58,7 @@ describe('resolveCloudTargetFromModels', () => {
     });
   });
 
-  it('prefers the OpenRouter auto preset over other cloud models', () => {
+  it('respects OpenAI-first picker order when OpenRouter is also available', () => {
     const target = resolveCloudTargetFromModels([
       remoteModel({}),
       remoteModel({
@@ -69,8 +69,8 @@ describe('resolveCloudTargetFromModels', () => {
         remoteModelId: 'openrouter/auto',
       }),
     ]);
-    expect(target?.remoteModelId).toBe('openrouter/auto');
-    expect(target?.isOpenRouterAuto).toBe(true);
+    expect(target?.remoteModelId).toBe('gpt-4o');
+    expect(target?.isOpenRouterAuto).toBe(false);
   });
 
   it('prefers openrouter/auto-code when that is the selected preset', () => {
@@ -86,7 +86,7 @@ describe('resolveCloudTargetFromModels', () => {
     expect(target?.remoteModelId).toBe('openrouter/auto-code');
   });
 
-  it('prefers an API-key cloud model over a plan model', () => {
+  it('prefers a connected ChatGPT plan before a paid API key', () => {
     const target = resolveCloudTargetFromModels([
       remoteModel({
         id: 'plan-chatgpt/gpt-5',
@@ -96,7 +96,7 @@ describe('resolveCloudTargetFromModels', () => {
       }),
       remoteModel({}),
     ]);
-    expect(target?.serverId).toBe('server-1');
+    expect(target?.serverId).toBe('plan-chatgpt');
   });
 
   it('falls back to a plan model when it is the only cloud connected', () => {

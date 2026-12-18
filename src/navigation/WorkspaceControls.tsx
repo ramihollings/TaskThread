@@ -1,3 +1,4 @@
+import {standalone, syncComingSoon} from '../config/distribution';
 import React from 'react';
 import {Pressable, StyleSheet} from 'react-native';
 import {observer} from 'mobx-react-lite';
@@ -28,13 +29,15 @@ export function SettingsButton({testID}: {testID?: string}) {
 export const AccountLink = observer(() => {
   const navigation = useNavigation<any>();
   const user = threadHubStore.user;
-  const detail = !isCloudUiVisible()
-    ? 'Cloud features paused. Manage on-device privacy.'
-    : !user || user.provider === 'anonymous'
-      ? 'Optional Firebase sign-in for sync and shared reviews.'
-      : workspaceSyncStore.enabled && workspaceSyncStore.owner === user.uid
-        ? 'Workspace sync enabled. Review status and sharing.'
-        : 'Signed in. Manage Firebase sync and sharing.';
+  const detail = standalone
+    ? syncComingSoon
+    : !isCloudUiVisible()
+      ? 'Cloud features paused. Manage on-device privacy.'
+      : !user || user.provider === 'anonymous'
+        ? 'Optional Firebase sign-in for sync and shared reviews.'
+        : workspaceSyncStore.enabled && workspaceSyncStore.owner === user.uid
+          ? 'Workspace sync enabled. Review status and sharing.'
+          : 'Signed in. Manage Firebase sync and sharing.';
   return (
     <WorkspaceLink
       title="Account & sync"

@@ -151,13 +151,13 @@ jobs:
           echo "rnllama variants: ${VARIANTS}"
           df -h
 
-      - name: Restore optional Firebase google-services.json
-        env:
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+      - name: Keep public builds independent of the publisher's Firebase project
         run: |
-          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
-          fi
+          test ! -e android/app/google-services.json
+          cp .env.example .env
+          sed -i 's/^STANDALONE_APK=.*/STANDALONE_APK=true/' .env
+          grep -qx 'STANDALONE_APK=true' .env
+          if grep -Eq '^FIREBASE_(PROJECT_ID|HOSTING_ORIGIN)=.+' .env; then exit 1; fi
 
       - name: Restore owner-provided upload keystore
         env:

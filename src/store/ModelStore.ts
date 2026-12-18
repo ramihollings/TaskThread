@@ -123,6 +123,7 @@ import {
 } from '../services/deviceRules/runtimeProfile';
 import NativeHardwareInfo from '../specs/NativeHardwareInfo';
 import {getModelMemoryRequirement} from '../utils/memoryEstimator';
+import {isOfficialOpenAI} from '../utils/serverTypes';
 import {loadLlamaModelInfo} from 'llama.rn';
 
 /**
@@ -3001,6 +3002,7 @@ class ModelStore {
    */
   get remoteModels(): Model[] {
     const models: Model[] = [];
+    const otherModels: Model[] = [];
     // Plan connections (ChatGPT / Grok) surface as model sources while
     // connected. Their model list is the user's plan selection, kept in
     // `planSelectedModels` (persisted), plus the provider defaults.
@@ -3016,7 +3018,7 @@ class ModelStore {
         ...selected.map(m => m.slice(`plan-${provider}/`.length)),
       ]);
       for (const remoteModelId of remoteIds) {
-        models.push(
+        (provider === 'chatgpt' ? models : otherModels).push(
           createRemoteModel({
             serverId: `plan-${provider}`,
             serverName: PLAN_PROVIDER_DISPLAY[provider].serverName,
@@ -3032,7 +3034,7 @@ class ModelStore {
         continue;
       }
       // Use the remote model ID as the display name
-      models.push(
+      (isOfficialOpenAI(server.url) ? models : otherModels).push(
         createRemoteModel({
           serverId: selected.serverId,
           serverName: server.name,
@@ -3041,7 +3043,7 @@ class ModelStore {
         }),
       );
     }
-    return models;
+    return [...models, ...otherModels];
   }
 
   setActiveModel(modelId: string) {

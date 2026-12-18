@@ -1,3 +1,4 @@
+import {FIREBASE_PROJECT_ID} from '@env';
 import {avatarPresence} from '../services/avatarPresence';
 import {AppState, Platform} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -12,7 +13,7 @@ import {SyncConflict, type Resolve} from '../services/firebase/workspaceSync';
 import type {Channel} from '../services/firebase/syncChannels';
 
 const key = 'TaskThread.sync.v1';
-const project = 'task-thread-e8aad';
+const project = FIREBASE_PROJECT_ID?.trim();
 const signedIn = () =>
   threadHubStore.user?.provider !== 'anonymous'
     ? threadHubStore.user?.uid
@@ -113,6 +114,7 @@ export class WorkspaceSyncStore {
         const status = await firebaseNativeBridge.getStatus();
         if (
           !status.initialized ||
+          !project ||
           status.projectId !== project ||
           status.currentUser?.uid !== uid ||
           status.currentUser.provider === 'anonymous'
@@ -158,7 +160,11 @@ export class WorkspaceSyncStore {
     const failures: Channel[] = [];
     try {
       const status = await firebaseNativeBridge.getStatus();
-      if (status.projectId !== project || status.currentUser?.uid !== uid)
+      if (
+        !project ||
+        status.projectId !== project ||
+        status.currentUser?.uid !== uid
+      )
         throw Error('Wrong account');
       const {channels, syncChannel} =
         require('../services/firebase/syncChannels') as typeof import('../services/firebase/syncChannels');

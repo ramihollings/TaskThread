@@ -10,6 +10,7 @@ import {ThreadAvatar} from '../../components/ThreadAvatar';
 import NativeEvidencePlayer from '../../specs/NativeEvidencePlayer';
 import {WorkspaceEditor} from '../ProjectsScreen/TaskEditor';
 
+import fence from '../../../firebase/hosting/public/demo/fence.json';
 import archive from '../../../firebase/hosting/public/demo/replays.json';
 
 const stamp = (ms: number) => '0:' + (ms / 1000).toFixed(1).padStart(4, '0');
@@ -136,10 +137,20 @@ type Props = {onClose: () => void; onStart: () => void};
 
 // Session-only. No draft storage, account, file permissions or cloud client.
 export function SampleReview({onClose, onStart}: Props) {
+  const [invoice, setInvoice] = useState(false);
   const [take, setTake] = useState<Take>('A');
   const [notes, setNotes] = useState<Partial<Record<Take, string>>>({});
+  if (invoice)
+    return (
+      <FenceReview
+        onClose={onClose}
+        onBack={() => setInvoice(false)}
+        onStart={onStart}
+      />
+    );
   return (
     <ReviewTake
+      onInvoice={() => setInvoice(true)}
       key={take}
       take={take}
       onSelect={setTake}
@@ -151,7 +162,92 @@ export function SampleReview({onClose, onStart}: Props) {
   );
 }
 
+function FenceReview({onClose, onStart, onBack}: Props & {onBack: () => void}) {
+  const {colors: c} = useSuprTheme();
+  const [signed, setSigned] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [drafts, setDrafts] = useState({
+    ask: fence.ask,
+    acknowledge: fence.acknowledge,
+  });
+  const reply = signed ? 'acknowledge' : 'ask';
+  const total = (units: number) => units * fence.rate + fence.haul;
+  const extra = total(fence.billed) - total(fence.quantity);
+  const ink = {color: c.text};
+  const muted = {color: c.textMuted};
+  return (
+    <WorkspaceEditor
+      title="Fence invoice"
+      error={null}
+      busy={false}
+      onClose={onClose}>
+      <View style={s.stack}>
+        <Text style={[s.small, {color: c.brand}]}>FIELD WORK / PRACTICE</Text>
+        <Text accessibilityRole="header" style={[s.heading, ink]}>
+          {fence.title}
+        </Text>
+        <View style={[s.card, {borderColor: c.border}]}>
+          <Text style={[s.strong, ink]}>
+            Accepted quote · ${total(fence.quantity)}
+          </Text>
+          <Text style={muted}>{fence.quote}</Text>
+          <Text style={[s.strong, ink]}>Invoice · ${total(fence.billed)}</Text>
+          <Text style={muted}>
+            {fence.billed} cedar panels × ${fence.rate} + ${fence.haul}{' '}
+            haul-away
+          </Text>
+        </View>
+        {!checked ? (
+          <SuprButton onPress={() => setChecked(true)}>
+            Compare totals
+          </SuprButton>
+        ) : (
+          <>
+            <View style={[s.card, {borderColor: c.brand}]}>
+              <View style={s.line}>
+                <ThreadAvatar size={64} paused />
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={[s.strong, ink, s.fill]}>
+                  {signed
+                    ? 'Matches revised order'
+                    : '$' + extra + ' needs approval'}
+                </Text>
+              </View>
+              {signed && <Text style={ink}>{fence.change}</Text>}
+              <Text style={muted}>{signed ? fence.match : fence.question}</Text>
+            </View>
+            <SuprButton variant="secondary" onPress={() => setSigned(!signed)}>
+              {signed ? 'Remove change order' : 'Add signed change order'}
+            </SuprButton>
+            <SuprInput
+              label="Your reply"
+              accessibilityLabel="Your reply"
+              value={drafts[reply]}
+              onChangeText={value =>
+                setDrafts(prev => ({...prev, [reply]: value}))
+              }
+              multiline
+              numberOfLines={5}
+              maxLength={800}
+            />
+            <SuprButton onPress={onStart}>Start my own recap</SuprButton>
+          </>
+        )}
+        <Text style={muted}>
+          Practice with sample figures. Calculated on this device. Nothing is
+          sent, paid or saved.
+        </Text>
+        <SuprButton variant="ghost" onPress={onBack}>
+          Back to the design video
+        </SuprButton>
+      </View>
+    </WorkspaceEditor>
+  );
+}
+
 function ReviewTake({
+  onInvoice,
   take,
   onSelect,
   note,
@@ -159,6 +255,7 @@ function ReviewTake({
   onClose,
   onStart,
 }: Props & {
+  onInvoice: () => void;
   take: Take;
   onSelect: (value: Take) => void;
   note: string;
@@ -279,9 +376,12 @@ function ReviewTake({
       error={null}
       onClose={close}>
       <View style={s.stack}>
-        <Text style={[s.small, {color: accent}]}>
-          NORTH PIER / LABEL REVIEW
-        </Text>
+        <View style={s.line}>
+          <Text style={[s.small, s.fill, {color: accent}]}>NORTH PIER</Text>
+          <SuprButton size="sm" variant="ghost" onPress={onInvoice}>
+            Try the fence invoice
+          </SuprButton>
+        </View>
         <Text accessibilityRole="header" style={[s.heading, ink]}>
           Did the designer get it right?
         </Text>

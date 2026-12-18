@@ -6,6 +6,7 @@ import {syncChannel} from '../../services/firebase/syncChannels';
 import {threadHubStore} from '../ThreadHubStore';
 import {WorkspaceSyncStore} from '../WorkspaceSyncStore';
 
+jest.mock('@env', () => ({FIREBASE_PROJECT_ID: 'task-thread-e8aad'}));
 jest.mock('../ThreadHubStore', () => ({
   threadHubStore: {user: {provider: 'password', uid: 'one'}},
 }));

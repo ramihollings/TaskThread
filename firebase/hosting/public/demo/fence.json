@@ -1,0 +1,13 @@
+{
+  "title": "Would you pay this invoice?",
+  "quote": "Replace eight cedar panels at $75 each. Haul away the old fence for $60. Please get written approval for extras.",
+  "quantity": 8,
+  "billed": 10,
+  "rate": 75,
+  "haul": 60,
+  "change": "Signed change order · Add two more panels at the original rate. Haul-away stays at $60.",
+  "question": "The invoice includes two extra panels. The quote asks for written approval. Check for a change order before paying.",
+  "match": "The signed change covers both panels. The total now matches the revised order. Check the work before paying.",
+  "ask": "I have the $660 quote and an $810 invoice. Could you send the signed change order for the two extra panels or revise the invoice?",
+  "acknowledge": "Thanks for the signed change order. The $810 total matches the ten panels and haul-away. I’ll check the installation before payment."
+}

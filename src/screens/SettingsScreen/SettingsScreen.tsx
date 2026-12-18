@@ -394,19 +394,19 @@ export const SettingsScreen: React.FC = observer(() => {
           />
           <View>
             {matches(
-              'account sync sign in firebase hub sharing cloud workspaces',
-            ) && <AccountLink />}
-            {matches(
               'assistant settings model on device hugging face huggingface gguf downloads local chat',
             ) && (
               <WorkspaceLink
                 title="Assistant settings"
                 icon="tune-variant"
-                description="Choose how chat runs and manage model downloads."
+                description="OpenAI API or on-device chat. ChatGPT sign-in is coming soon."
                 testID="assistant-settings"
                 onPress={() => navigation.navigate(ROUTES.MODELS)}
               />
             )}
+            {matches(
+              'account sync sign in firebase hub sharing cloud workspaces',
+            ) && <AccountLink />}
             {matches('avatar personalize appearance') && (
               <WorkspaceLink
                 title="Personalize avatar"
@@ -422,6 +422,15 @@ export const SettingsScreen: React.FC = observer(() => {
               </Text>
             ) : null}
           </View>
+          {/* Connected accounts (Provider Connect) */}
+          <SettingsGroup
+            onToggle={handleOutsidePress}
+            query={query}
+            title="AI providers"
+            keywords="connected accounts connections cloud providers openai anthropic gemini grok xai chatgpt api keys">
+            <ConnectedAccountsSection embedded />
+          </SettingsGroup>
+
           <SettingsGroup
             onToggle={handleOutsidePress}
             query={query}
@@ -449,15 +458,6 @@ export const SettingsScreen: React.FC = observer(() => {
             title="Assistant memory"
             keywords="memories memory consolidation privacy MiniLM offline related search">
             <MemorySection embedded />
-          </SettingsGroup>
-
-          {/* Connected accounts (Provider Connect) */}
-          <SettingsGroup
-            onToggle={handleOutsidePress}
-            query={query}
-            title="AI providers"
-            keywords="connected accounts connections cloud providers openai anthropic gemini grok chatgpt api keys">
-            <ConnectedAccountsSection embedded />
           </SettingsGroup>
 
           {/* UI Settings */}

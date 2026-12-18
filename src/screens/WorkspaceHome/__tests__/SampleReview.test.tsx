@@ -201,3 +201,26 @@ it.each(archive.takes)(
     }
   },
 );
+
+it('updates the field check when evidence changes and keeps drafts separate', () => {
+  const page = sample();
+  const press = (label: string) => fireEvent.press(page.getByText(label));
+  press('Try the fence invoice');
+  expect(page.getByText('Accepted quote · $660')).toBeTruthy();
+  expect(page.getByText('Invoice · $810')).toBeTruthy();
+  press('Compare totals');
+  expect(page.getByText('$150 needs approval')).toBeTruthy();
+  fireEvent.changeText(page.getByLabelText('Your reply'), 'Please check');
+  press('Add signed change order');
+  expect(page.getByText('Matches revised order')).toBeTruthy();
+  expect(page.getByLabelText('Your reply').props.value).toContain('ten panels');
+  press('Remove change order');
+  expect(page.getByLabelText('Your reply').props.value).toBe('Please check');
+  press('Back to the design video');
+  expect(page.getByText('Take A')).toBeTruthy();
+  press('Try the fence invoice');
+  press('Compare totals');
+  press('Start my own recap');
+  expect(page.getByLabelText('Terms').props.value).toBe('');
+  expect(NativeEvidencePlayer?.playSample).not.toHaveBeenCalled();
+});

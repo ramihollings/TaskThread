@@ -46,6 +46,7 @@ class AgreementReminderWorker(context: Context, params: WorkerParameters) : Work
     }
 
     fun schedule(context: Context, uid: String, id: String, rule: String, at: Long): Boolean {
+      if (FirebaseApp.getApps(context).isEmpty()) return false
       if (FirebaseAuth.getInstance().currentUser?.uid != uid) return false
       val manager = context.getSystemService(NotificationManager::class.java)
       if (Build.VERSION.SDK_INT >= 26) {
@@ -73,6 +74,8 @@ class AgreementReminderWorker(context: Context, params: WorkerParameters) : Work
     val id = inputData.getString("id") ?: return Result.failure()
     val rule = inputData.getString("rule") ?: return Result.failure()
     val at = inputData.getLong("at", 0L)
+    // A job can outlive an upgrade from an account-enabled build.
+    if (FirebaseApp.getApps(context).isEmpty()) return Result.success()
     val auth = FirebaseAuth.getInstance()
     val owner = auth.currentUser?.takeUnless { it.isAnonymous } ?: return Result.success()
     if (!account(owner.uid).contentEquals(inputData.getByteArray("account"))) return Result.success()

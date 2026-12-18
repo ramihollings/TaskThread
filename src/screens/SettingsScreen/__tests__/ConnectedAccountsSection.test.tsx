@@ -37,8 +37,8 @@ describe('ConnectedAccountsSection', () => {
 
     expect(getByText('AI providers')).toBeTruthy();
     // Plan sign-in is flag-off: pending notes show, buttons disabled.
-    expect(getByText(/waiting for OpenAI partner approval/)).toBeTruthy();
-    expect(getByText(/Grok plan sign-in is not available yet/)).toBeTruthy();
+    expect(getByText(/Coming soon · ChatGPT sign-in/)).toBeTruthy();
+    expect(getByText(/Coming soon · Grok plan sign-in/)).toBeTruthy();
     expect(
       getByTestId('plan-connect-chatgpt').props.accessibilityState.disabled,
     ).toBe(true);
@@ -62,6 +62,32 @@ describe('ConnectedAccountsSection', () => {
         "Use an API key — subscription sign-in isn't allowed in other apps.",
       ),
     ).toHaveLength(2);
+  });
+
+  it('offers OpenAI text chat ahead of xAI without selecting media or a paid model automatically', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(
+        modelsResponse([
+          'gpt-image-1',
+          'gpt-4o-mini-tts',
+          'gpt-4o-mini',
+          'gpt-4o',
+        ]),
+      ) as any;
+    const view = render(<ConnectedAccountsSection />);
+    expect(
+      view
+        .getAllByTestId(/^(plan|provider)-card-/)
+        .slice(0, 3)
+        .map(v => v.props.testID),
+    ).toEqual(['plan-card-chatgpt', 'provider-card-openai', 'plan-card-grok']);
+    fireEvent.changeText(view.getByTestId('provider-key-openai'), 'example');
+    fireEvent.press(view.getByTestId('provider-connect-openai'));
+    await waitFor(() =>
+      expect(view.getByText('Use gpt-4o-mini for chat')).toBeTruthy(),
+    );
+    expect(serverStore.userSelectedModels).toHaveLength(0);
   });
 
   it('offers a chat model directly after xAI discovery and excludes media models', async () => {

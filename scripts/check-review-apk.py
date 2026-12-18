@@ -48,7 +48,10 @@ if len(sys.argv) > 1:
         for filename, expected in media.items():
             require(expected in packaged, f"Missing or stale APK media: {filename}")
         bundle = apk.read("assets/index.android.bundle")
-        for label in [b"Saved Astra review", b"explore-screen", b"account-sync"]:
+        require(b"task-thread-e8aad" not in bundle and b"task-thread-e8aad" not in apk.read("resources.arsc"),
+                "Unexpected publisher Firebase configuration")
+        for label in [b"Saved Astra review", b"explore-screen", b"account-sync",
+                      b"openai-setup", b"Try the fence invoice", b"Compare totals"]:
             require(label in bundle, f"Missing Android feature: {label!r}")
         for recording in archive["takes"]:
             require(recording["clipSha256"].encode() in bundle, "Stale Android replay archive")

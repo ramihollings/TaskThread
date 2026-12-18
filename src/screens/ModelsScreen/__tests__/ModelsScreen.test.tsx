@@ -41,6 +41,14 @@ describe('ModelsScreen', () => {
     expect(getByText('Assistant settings')).toBeTruthy();
   });
 
+  it('puts the ChatGPT status and OpenAI key on the first screen', () => {
+    const page = render(<ModelsScreen />);
+    fireEvent.press(page.getByTestId('openai-setup'));
+    expect(page.getByTestId('plan-card-chatgpt')).toBeTruthy();
+    expect(page.getByTestId('provider-key-openai')).toBeTruthy();
+    expect(page.queryByTestId('provider-key-xai')).toBeNull();
+  });
+
   it('renders correctly', async () => {
     const {getByTestId} = render(<ModelsScreen />);
     fireEvent.press(getByTestId('show-model-options'));

@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      APP_RELEASE_VERSION_CODE: '4010'
+      APP_RELEASE_VERSION_CODE: '4011'
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - name: Free disk space and add 8GB swapfile on runner
@@ -73,18 +73,7 @@ jobs:
         run: python3 scripts/check-review-apk.py
 
       - name: Install JS dependencies
-        env:
-          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
-          FIREBASE_HOSTING_ORIGIN: ${{ secrets.FIREBASE_HOSTING_ORIGIN }}
-        run: |
-          cp .env.example .env || true
-          if [ -n "$FIREBASE_PROJECT_ID" ]; then
-            sed -i "s|^FIREBASE_PROJECT_ID=.*|FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}|" .env
-          fi
-          if [ -n "$FIREBASE_HOSTING_ORIGIN" ]; then
-            sed -i "s|^FIREBASE_HOSTING_ORIGIN=.*|FIREBASE_HOSTING_ORIGIN=${FIREBASE_HOSTING_ORIGIN}|" .env
-          fi
-          yarn install --frozen-lockfile
+        run: yarn install --frozen-lockfile
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -117,25 +106,13 @@ jobs:
         with:
           max-size: 3G
 
-      - name: Restore optional Firebase google-services.json
-        env:
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+      - name: Keep public builds independent of the publisher's Firebase project
         run: |
-          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
-          node <<'NODE'
-          const config = require('./android/app/google-services.json');
-          if (config.project_info?.project_id !== 'task-thread-e8aad' ||
-              !config.client?.some(c => c.client_info?.android_client_info?.package_name === 'com.taskthread.app')) {
-            throw Error('Firebase project or Android package mismatch');
-          }
-          NODE
-          elif [ "$GITHUB_REPOSITORY" = "ramihollings/TaskThread" ]; then
-            echo "::error::The official APK needs the Task Thread Firebase client configuration."
-            exit 1
-          else
-            echo "::warning::Building without Firebase. Account sync will be unavailable."
-          fi
+          test ! -e android/app/google-services.json
+          cp .env.example .env
+          sed -i 's/^STANDALONE_APK=.*/STANDALONE_APK=true/' .env
+          grep -qx 'STANDALONE_APK=true' .env
+          if grep -Eq '^FIREBASE_(PROJECT_ID|HOSTING_ORIGIN)=.+' .env; then exit 1; fi
 
       - name: Build Standalone Task Thread APK
         env:
@@ -159,9 +136,10 @@ jobs:
           grep -F "package: name='com.taskthread.app' versionCode='$APP_RELEASE_VERSION_CODE' versionName='$VERSION'" ../badging.txt
           unzip -tq "$APK"
           python3 ../scripts/check-review-apk.py "$APK"
-          if [ -f ../android/app/google-services.json ]; then
-            "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump resources "$APK" > ../resources.txt
-            grep -qF 'task-thread-e8aad' ../resources.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump resources "$APK" > ../resources.txt
+          if grep -Eq 'task-thread-e8aad|:string/google_app_id|:string/google_api_key' ../resources.txt; then
+            echo "::error::Unexpected Firebase configuration in standalone APK"
+            exit 1
           fi
           sha256sum "$APK" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt

@@ -1,3 +1,4 @@
+import {standalone} from '../../config/distribution';
 import {privacyStore} from '../../store/PrivacyStore';
 
 export type PrivacyVisibilityState = {
@@ -6,7 +7,7 @@ export type PrivacyVisibilityState = {
 };
 
 /**
- * Returns true only when privacy preferences have hydrated and Stay on this
+ * Firebase workspace surfaces only. BYOK is independent. Returns true only when privacy preferences have hydrated and Stay on this
  * device (`localOnly`) is disabled.
  *
  * Reading `hydrated` and `localOnly` directly on the MobX `privacyStore` inside
@@ -16,5 +17,5 @@ export type PrivacyVisibilityState = {
 export function isCloudUiVisible(
   store: PrivacyVisibilityState = privacyStore,
 ): boolean {
-  return store.hydrated && !store.localOnly;
+  return !standalone && store.hydrated && !store.localOnly;
 }

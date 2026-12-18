@@ -5,16 +5,9 @@
  * maintain — no store imports, so they are unit-testable in isolation
  * and the hook stays the only place that talks to the stores.
  *
- * Cloud preference order (the user's configured cloud first):
- *  1. An OpenRouter `openrouter/auto` / `openrouter/auto-code` preset
- *     the user selected. These are OpenRouter's own router presets —
- *     preset model choices, not new routing on Task Thread's side — so
- *     picking them here adds no new OpenRouter routing. (OpenAI's
- *     Nov 20 router rule does not apply to Task Thread as an ordinary
- *     BYOK app; nothing here routes around it.)
- *  2. Any other cloud model the user selected (first in picker order).
- *  3. A connected plan model (ChatGPT / Grok sign-in), which
- *     ModelStore.remoteModels also surfaces.
+ * Auto uses connected ChatGPT first, then the first selected API model
+ * in picker order (official OpenAI first), then remaining plans.
+ * Explicit model choice is handled outside Auto.
  *
  * Provider settings are respected by construction: the target is
  * always a model the user already configured — its server entry
@@ -71,7 +64,7 @@ export function resolveCloudTargetFromModels(
     return undefined;
   }
   return (
-    targets.find(t => t.isOpenRouterAuto) ??
+    targets.find(t => t.serverId === 'plan-chatgpt') ??
     targets.find(t => !t.isPlan) ??
     targets[0]
   );

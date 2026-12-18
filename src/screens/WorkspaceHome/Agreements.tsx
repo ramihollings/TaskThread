@@ -1,3 +1,4 @@
+import {standalone, syncComingSoon} from '../../config/distribution';
 import React, {useEffect, useState} from 'react';
 import {Alert, AppState, Share, StyleSheet, Text, View} from 'react-native';
 import {
@@ -99,7 +100,11 @@ export const AgreementEntry = observer(
           <WorkspaceLink
             title="Agreements"
             icon="clipboard-check-outline"
-            description="Recap a decision, invite a reviewer or check a delivery."
+            description={
+              standalone
+                ? 'Recap a decision or check a delivery on this device.'
+                : 'Recap a decision, invite a reviewer or check a delivery.'
+            }
             onPress={start}
           />
         )}
@@ -600,9 +605,9 @@ export function AgreementEditor({
               )
             ) : (
               <Text style={hint}>
-                To share, sign in under Settings → Account & sync with cloud
-                features enabled. Private drafts stay in the profile that saved
-                them.
+                {standalone
+                  ? syncComingSoon
+                  : 'To share, sign in under Settings → Account & sync with cloud features enabled. Private drafts stay in the profile that saved them.'}
               </Text>
             )}
           </MoreOptions>
@@ -962,13 +967,14 @@ export function AgreementEditor({
       ) : (
         <>
           <Text style={hint}>
-            Start with what you remember. Check a delivery privately or invite
-            someone to confirm the terms.
+            {standalone
+              ? 'Start with what you remember. Review the delivery privately on this phone.'
+              : 'Start with what you remember. Check a delivery privately or invite someone to confirm the terms.'}
           </Text>
           {btn('New recap', newRecap, true)}
           <WorkspaceLink
             title="Try a sample review"
-            description="Watch a 10-second clip and spot what changed."
+            description="Check a design video or try the fence invoice."
             icon="play-circle-outline"
             disabled={busy}
             onPress={() => {
