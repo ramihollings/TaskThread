@@ -38,12 +38,34 @@ const groups = [
   ['quantity', unit],
 ];
 
+// Local cues for typed feedback and older recordings. A person decides
+// what to keep. A missing referent is different from an optional idea.
+export function feedbackIntent(text) {
+  if (
+    /\b(maybe|perhaps|possibly|optional|what if|might (?:want|try)|could (?:we|also)|consider|nice to have)\b/i.test(
+      text,
+    )
+  )
+    return 'Suggested';
+  if (
+    /\?\s*$|\b(this one|that one|either one|not sure|tbd|to be confirmed)\b/i.test(
+      text,
+    )
+  )
+    return 'Unclear';
+  return 'Requested';
+}
+
 export function questions(text) {
   const prompts = [];
   if (/\$\s*\d/.test(text) && !/\b(?:USD|AUD|CAD|NZD|SGD|HKD)\b/i.test(text))
     prompts.push('Which dollar currency applies?');
   if ((text.match(date) || []).some(value => !/\d{4}/.test(value)))
     prompts.push('Which year is the deadline?');
+  if (lines(text).some(line => feedbackIntent(line) !== 'Requested'))
+    prompts.push(
+      'Confirm suggestions and open questions before treating them as requests.',
+    );
   return prompts;
 }
 
@@ -79,7 +101,9 @@ export function reply(terms, decisions) {
   const open = terms.flatMap((term, i) => {
     if (decisions[i] === 'Matched') return [];
     return [
-      (decisions[i] === 'Discrepancy' ? 'Please revise' : 'Could you confirm') +
+      (decisions[i] === 'Discrepancy' && feedbackIntent(term) === 'Requested'
+        ? 'Please revise'
+        : 'Could you confirm') +
         ' — ' +
         term,
     ];

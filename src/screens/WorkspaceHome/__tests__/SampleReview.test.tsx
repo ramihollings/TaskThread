@@ -224,3 +224,17 @@ it('updates the field check when evidence changes and keeps drafts separate', ()
   expect(page.getByLabelText('Terms').props.value).toBe('');
   expect(NativeEvidencePlayer?.playSample).not.toHaveBeenCalled();
 });
+
+it('separates a hypothetical suggestion from the real saved findings', () => {
+  const page = sample();
+  fireEvent.press(page.getByText('Take C'));
+  fireEvent.press(page.getByText('Transcript'));
+  fireEvent(page.getByTestId('sample-label'), 'load');
+  fireEvent.press(page.getByText('Ask first'));
+  expect(page.getByText('Unclear')).toBeTruthy();
+  expect(page.getAllByText('Requested')).toHaveLength(2);
+  fireEvent.press(page.getByText('Simulate client confirmation'));
+  expect(page.getByText(/Requested · Include/)).toBeTruthy();
+  fireEvent.press(page.getByText('Undo confirmation'));
+  expect(page.getByText(/Suggested · Ask/)).toBeTruthy();
+});

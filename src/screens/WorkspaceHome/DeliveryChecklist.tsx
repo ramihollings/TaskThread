@@ -1,4 +1,7 @@
-import {reference} from '../../../firebase/hosting/public/recap';
+import {
+  feedbackIntent,
+  reference,
+} from '../../../firebase/hosting/public/recap';
 import React, {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -83,6 +86,7 @@ export function DeliveryChecklist({
             style={[styles.row, {borderColor: colors.border}]}>
             <Text style={muted}>{i + 1}</Text>
             <View style={styles.grow}>
+              <Text style={muted}>{feedbackIntent(term)}</Text>
               <Text style={ink}>{term}</Text>
               {findings[i] && current !== i && (
                 <Text style={muted}>{findings[i]}</Text>
@@ -96,6 +100,11 @@ export function DeliveryChecklist({
           </Pressable>
           {current === i && (
             <View style={styles.stack}>
+              {feedbackIntent(term) !== 'Requested' && (
+                <Text style={muted}>
+                  Check the client’s wording before treating this as a request.
+                </Text>
+              )}
               {note.trim() ? (
                 <Text style={muted} accessibilityLiveRegion="polite">
                   {reference(term, note)}

@@ -134,7 +134,7 @@ test('require both audio and timed frame data for the uploaded file and complete
 });
 
 test('a clip alone can only produce draft terms and unanswered questions', () => {
-  const draft = {...line, status: 'Draft', location: '', observation: ''};
+  const draft = {...line, intent: 'Requested', status: 'Draft', location: '', observation: ''};
   const data = {clip, durationMs: 9800};
   assert.equal(
     validateEvidence(response([draft]), data, [], 'file-test').suggestions[0]
@@ -333,4 +333,11 @@ test('access errors never echo a key, response body, or request details', async 
     checkAccess('secret', () => Response.json({id: 'other'})),
     /did not confirm/,
   );
+});
+
+test('recorded suggestions need an explicit intent and ambiguous choices cannot become drafts', () => {
+  const parse = intent => validateEvidence(response([{...line, status:'Draft', intent, location:'', observation:''}]), {durationMs:9800}, [], 'file-test');
+  assert.equal(parse('Suggested').suggestions[0].intent, 'Suggested');
+  for (const intent of [undefined, 'Approved', 'Unclear']) assert.throws(() => parse(intent));
+  assert.equal(evaluate(response([{...line,intent:'Suggested'}])).suggestions[0].intent, undefined);
 });

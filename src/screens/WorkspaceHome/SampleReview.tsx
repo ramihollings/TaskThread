@@ -292,6 +292,7 @@ function ReviewTake({
   };
   const example = takes[take];
   const [expanded, expand] = useState<number | null>(0);
+  const [confirmed, setConfirmed] = useState(false);
   const [checklist, showChecklist] = useState(false);
   const recording = archive.takes.find(entry => entry.take === take)!;
   const findings = recording.suggestions;
@@ -579,6 +580,11 @@ function ReviewTake({
                             ]}>
                             {item.status}
                           </Text>
+                          <Text style={[s.small, muted]}>
+                            {item.status === 'Needs clarification'
+                              ? 'Unclear'
+                              : 'Requested'}
+                          </Text>
                           <Text style={[s.strong, ink]}>{item.term}</Text>
                         </View>
                         <Icon
@@ -651,6 +657,27 @@ function ReviewTake({
                 }}>
                 {example.action}
               </SuprButton>
+              <View style={[s.cue, s.stack, {borderColor: c.border}]}>
+                <Text style={[s.small, muted]}>
+                  Extra example · Outside the recording
+                </Text>
+                <Text style={[s.strong, ink]}>
+                  “Maybe make the logo bigger.”
+                </Text>
+                <Text style={ink}>
+                  {confirmed
+                    ? 'Requested · Include in the draft.'
+                    : 'Suggested · Ask before adding this to the draft.'}
+                </Text>
+                <SuprButton
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => setConfirmed(!confirmed)}>
+                  {confirmed
+                    ? 'Undo confirmation'
+                    : 'Simulate client confirmation'}
+                </SuprButton>
+              </View>
               {take !== 'C' && (
                 <SuprButton
                   variant="secondary"

@@ -12,6 +12,7 @@ import type {
   EvidenceProvider,
   Suggestion,
 } from '../../../firebase/functions/src/evidenceTypes';
+import {feedbackIntent} from '../../../firebase/hosting/public/recap';
 import NativeBoundedFile from '../../specs/NativeBoundedFile';
 import NativeEvidencePlayer from '../../specs/NativeEvidencePlayer';
 import {firebaseCloudClient} from '../../services/firebase';
@@ -352,11 +353,19 @@ export function EvidenceReview({
       onKeep({imageHash, ...(videoHash && {videoHash}), suggestions: rows});
       setKeep(true);
     });
+  const intent = (row: Suggestion) =>
+    row.intent ??
+    (row.status === 'Needs clarification'
+      ? 'Unclear'
+      : feedbackIntent(row.source));
+  const canAdopt = (row: Suggestion) =>
+    row.status !== 'Needs clarification' && intent(row) !== 'Unclear';
   const draft = rows
     .filter(
       row =>
-        row.status === 'Draft' ||
-        (personal && !personalCheck && row.status !== 'Needs clarification'),
+        canAdopt(row) &&
+        intent(row) === 'Requested' &&
+        (row.status === 'Draft' || (personal && !personalCheck)),
     )
     .map(row => row.term)
     .join('\n');
@@ -484,8 +493,33 @@ export function EvidenceReview({
       {rows.map((row, i) => (
         <View key={i} style={styles.row}>
           <Text style={[styles.title, ink]}>
-            {row.status} · {row.term}
+            {row.status === 'Draft' ? row.term : row.status + ' · ' + row.term}
           </Text>
+          {onDraft && (
+            <>
+              <Text style={muted}>{intent(row)}</Text>
+              {canAdopt(row) &&
+                button(
+                  intent(row) === 'Suggested'
+                    ? 'Client confirmed this'
+                    : 'Treat as a suggestion',
+                  () =>
+                    setRows(current =>
+                      current.map(item =>
+                        item === row
+                          ? {
+                              ...item,
+                              intent:
+                                intent(item) === 'Suggested'
+                                  ? 'Requested'
+                                  : 'Suggested',
+                            }
+                          : item,
+                      ),
+                    ),
+                )}
+            </>
+          )}
           {decisions && (
             <Text style={muted}>You recorded · {decisions[i]}</Text>
           )}
@@ -534,12 +568,11 @@ export function EvidenceReview({
           )}
         </>
       )}
-      {!!draft &&
-        rows.some(row => row.status === 'Needs clarification') &&
+      {rows.some(row => !canAdopt(row) || intent(row) !== 'Requested') &&
         onDraft && (
           <Text style={muted}>
-            Unresolved questions stay out of the draft. Add answers before
-            inviting a reviewer.
+            Suggestions and unresolved questions stay out of the draft. Confirm
+            with the client first.
           </Text>
         )}
       {!!draft &&

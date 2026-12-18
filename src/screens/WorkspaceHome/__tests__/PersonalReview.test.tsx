@@ -34,6 +34,7 @@ const lookup = serverStore.getApiKey as jest.Mock;
 const row = {
   term: 'Show the moon',
   clear: true,
+  intent: 'Requested',
   status: 'Draft',
   startMs: 3000,
   endMs: 4500,
@@ -185,4 +186,26 @@ it('cancels the native request immediately when content connections are paused',
   expect(bridge.cancelPersonal).toHaveBeenCalledWith(send.mock.calls[0][0]);
   finish(answer());
   await expect(result).rejects.toThrow();
+});
+
+it('keeps a tentative idea out until confirmed and lets the reviewer undo it without paying twice', async () => {
+  const use = jest.fn();
+  const idea = answer().replace('Requested', 'Suggested');
+  send.mockResolvedValueOnce(idea);
+  const page = pageFor([], use);
+  fireEvent.press(page.getByText('Review a recording with my OpenAI key'));
+  fireEvent.press(page.getByText('Choose recording'));
+  fireEvent.press(
+    await page.findByText('I have permission · Bill my OpenAI account'),
+  );
+  await page.findByText('Suggested');
+  expect(page.queryByText('Use clear terms in draft')).toBeNull();
+  fireEvent.press(page.getByText('Client confirmed this'));
+  expect(page.getByText('Requested')).toBeTruthy();
+  fireEvent.press(page.getByText('Treat as a suggestion'));
+  expect(page.queryByText('Use clear terms in draft')).toBeNull();
+  fireEvent.press(page.getByText('Client confirmed this'));
+  fireEvent.press(page.getByText('Use clear terms in draft'));
+  expect(use).toHaveBeenCalledWith('Show the moon');
+  expect(send).toHaveBeenCalledTimes(1);
 });

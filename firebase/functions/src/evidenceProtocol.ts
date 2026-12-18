@@ -7,6 +7,7 @@ const text = {type: 'string'};
 const time = {type: ['integer', 'null']};
 const fields = {
   term: text,
+  intent: {type: 'string', enum: ['Requested', 'Suggested', 'Unclear']},
   status: {
     type: 'string',
     enum: ['Draft', 'Matched', 'Discrepancy', 'Needs clarification'],
@@ -48,13 +49,16 @@ export function evidencePrompt(
     terms.length
       ? 'Return one row per confirmed term, in order, copying term verbatim. A recording cannot amend confirmed terms. If it conflicts, ask for clarification.'
       : 'Extract one short testable requirement per row from the recording (up to 20). Separate visual choices, names, and edits. Respect later corrections. Preserve unresolved choices as questions.',
+    terms.length
+      ? 'Confirmed terms have intent Requested, even when the delivery is unclear.'
+      : 'Include tentative ideas too. For intent use Requested only for explicit directions, Suggested for optional ideas or hints such as “maybe make the button bigger”, and Unclear if the intended change is ambiguous. Keep the original wording in source. For a clear suggestion, describe the possible edit in term without making it a requirement. Intent is independent of how well the delivery matches. For Unclear use Needs clarification.',
     file
       ? 'Listen to speech and inspect frames before and during corrections. For each source cite a precise time interval in integer milliseconds with an inspected frame, and a brief quote or description. Never guess a referent when a gesture is between choices.'
       : 'Use the confirmed line as source. Both times must be null.',
     imageUrl
       ? 'Compare each term independently with the delivered image. Include location in the image and what is actually visible as observation. Use Matched or Discrepancy only for clear evidence. Suggest the smallest correction for a discrepancy in next.'
-      : 'Use Draft for clear requirements. Leave location and observation empty.',
-    'Set clear false and status Needs clarification for ambiguous, missing, occluded or conflicting evidence. Explain what is uncertain and ask one focused question in next. Leave next empty otherwise.',
+      : 'Use Draft with clear true for clearly understood requests and suggestions. For suggestions, next should ask whether the change is wanted. Leave location and observation empty.',
+    'Set clear false and status Needs clarification for ambiguous, missing, occluded or conflicting evidence. Explain what is uncertain and ask one focused question in next. Leave next empty only for other clear items that need no action.',
   ].join(' ');
   return {
     model: EVIDENCE_MODEL,
@@ -207,6 +211,12 @@ export function validateEvidence(
       );
     } else requireProof(startMs === null && endMs === null);
     const unclear = status === 'Needs clarification';
+    if (!terms.length)
+      requireProof(
+        row.intent === 'Requested' ||
+          row.intent === 'Suggested' ||
+          (row.intent === 'Unclear' && unclear),
+      );
     requireProof(
       unclear ||
         (row.clear &&
@@ -216,6 +226,7 @@ export function validateEvidence(
     );
     return {
       term,
+      ...(!terms.length && {intent: row.intent}),
       status,
       startMs,
       endMs,

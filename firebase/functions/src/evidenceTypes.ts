@@ -14,7 +14,9 @@ export type EvidenceRequest =
       video?: string;
     };
 
+export type FeedbackIntent = 'Requested' | 'Suggested' | 'Unclear';
 export type Suggestion = {
+  intent?: FeedbackIntent;
   term: string;
   status: Finding | 'Draft';
   source: string;

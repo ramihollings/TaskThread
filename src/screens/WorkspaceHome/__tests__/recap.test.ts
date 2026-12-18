@@ -1,4 +1,5 @@
 import {
+  feedbackIntent,
   lines,
   organize,
   questions,
@@ -41,4 +42,12 @@ it('drafts a reply from open items only and requires every decision', () => {
   expect(draft).not.toContain('Private line');
   expect(draft).toContain('Please revise — Change logo');
   expect(draft).toContain('Could you confirm — Provide invoice');
+});
+it('keeps tentative feedback out of correction requests offline', () => {
+  const hint = 'Maybe make that button a bit bigger';
+  expect(feedbackIntent(hint)).toBe('Suggested');
+  expect(feedbackIntent('Use this one')).toBe('Unclear');
+  expect(feedbackIntent('Make the button bigger')).toBe('Requested');
+  expect(questions(hint).join(' ')).toContain('Confirm suggestions');
+  expect(reply([hint], ['Discrepancy'])).toContain('Could you confirm');
 });
