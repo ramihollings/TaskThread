@@ -1110,3 +1110,168 @@ a.brand {
     font-size: 12px;
   }
 }
+
+/* Shared identity across both interactive reviews. */
+.with-thread {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2.2vw, 34px);
+}
+.companion {
+  flex: none;
+  width: clamp(124px, 12vw, 160px);
+  height: auto;
+  filter: drop-shadow(-8px 0 24px #43eeff40)
+    drop-shadow(10px 4px 22px #ff8e8817);
+}
+.intro {
+  align-items: center;
+  margin: clamp(14px, 2.5vh, 32px) 0 14px;
+}
+.intro h1 {
+  font-size: clamp(32px, 3.3vw, 46px);
+  text-wrap: balance;
+}
+.demo-link {
+  display: inline-flex;
+  align-items: center;
+  color: var(--mint);
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+}
+.demo-link:hover {
+  text-decoration: underline;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .companion {
+    animation: breathe 5.4s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%,
+    100% {
+      transform: translateY(2px) rotate(-2deg);
+    }
+    50% {
+      transform: translateY(-4px) rotate(2deg);
+    }
+  }
+}
+@media (max-width: 1100px) {
+  .intro {
+    gap: 12px;
+  }
+  .intro h1 {
+    font-size: clamp(30px, 3vw, 36px);
+  }
+  .with-thread {
+    gap: 14px;
+  }
+  .companion {
+    width: 114px;
+  }
+}
+@media (max-width: 970px) {
+  .intro {
+    margin-top: 18px;
+  }
+  .companion {
+    width: 102px;
+  }
+  .takes {
+    width: 100%;
+    margin-top: 12px;
+  }
+  .takes button {
+    flex: 1;
+  }
+}
+@media (max-width: 720px) {
+  .intro {
+    margin: 12px 0 4px;
+  }
+  .intro h1 {
+    font-size: clamp(23px, 6vw, 32px);
+    line-height: 1.07;
+    letter-spacing: -0.04em;
+  }
+  .intro p {
+    line-height: 1.35;
+  }
+  .companion {
+    width: clamp(74px, 23vw, 108px);
+  }
+  .demo-link {
+    font-size: 12px;
+  }
+  .bar {
+    gap: 12px;
+  }
+  .brand {
+    font-size: 17px;
+    gap: 6px;
+  }
+  .brand .mark {
+    width: 31px;
+    height: 31px;
+  }
+  .with-thread {
+    gap: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .bar {
+    gap: 6px;
+  }
+  .bar .brand {
+    font-size: 15px;
+  }
+  .demo-link {
+    font-size: 11px;
+  }
+  .tools {
+    gap: 0;
+  }
+  .tools button,
+  .tools .outline {
+    width: 35px;
+  }
+  .with-thread {
+    gap: 9px;
+  }
+}
+@media (max-width: 460px) {
+  .with-thread .eyebrow {
+    font-size: 9px;
+  }
+  .with-thread .intro-copy p {
+    font-size: 12px;
+  }
+  .intro {
+    margin-top: 7px;
+  }
+  .intro h1 {
+    margin: 4px 0;
+  }
+  .pair .label {
+    height: 34px;
+  }
+  .response .choice {
+    min-height: 50px;
+  }
+  .review {
+    margin-top: 10px;
+  }
+}
+@media (max-height: 800px) and (min-width: 971px) {
+  .intro {
+    margin: 10px 0;
+  }
+  .companion {
+    width: 126px;
+  }
+  .intro h1 {
+    font-size: 36px;
+  }
+}

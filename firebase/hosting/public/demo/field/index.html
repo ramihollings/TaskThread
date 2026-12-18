@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="The fence is up and the bill is in. Can you tell whether the extra work was approved? Try a private Task Thread example." />
+    <meta name="referrer" content="no-referrer" />
+    <title>Would you pay this invoice? · Task Thread</title>
+    <link rel="icon" href="../icon.svg" />
+    <link rel="stylesheet" href="../demo.css" />
+    <link rel="stylesheet" href="field.css" />
+    <script src="field.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a href="/" class="brand"
+          ><img class="mark" src="../avatar.svg" alt="" />Task Thread</a
+        >
+        <a class="demo-link" href="/demo/">Design video ↗</a>
+        <div class="tools"><a href="/android/">Android app ↗</a></div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="intro">
+        <div class="with-thread">
+          <img class="companion" src="../avatar.svg" alt="" />
+          <div>
+            <div class="eyebrow">Field work <i></i> Fence repair</div>
+            <h1>Would you pay this invoice?</h1>
+            <p>The fence is up. Check the paperwork before you pay.</p>
+          </div>
+        </div>
+      </section>
+      <div id="loading" role="status">Loading the sample quote…</div>
+      <noscript>Turn on JavaScript to compare the sample documents.</noscript>
+      <div id="job" hidden>
+        <div class="documents">
+          <section class="quote">
+            <div class="folio">
+              <span>Accepted quote</span><span>Q-041</span>
+            </div>
+            <h2 id="quoted"></h2>
+            <p id="quote"></p>
+            <p id="change" hidden></p>
+          </section>
+          <section class="invoice">
+            <div class="folio">
+              <span>Contractor invoice</span><span>INV-061</span>
+            </div>
+            <h2 id="billed"></h2>
+            <div class="fence" aria-hidden="true"></div>
+            <dl>
+              <div>
+                <dt id="panels"></dt>
+                <dd id="materials"></dd>
+              </div>
+              <div>
+                <dt>Haul-away</dt>
+                <dd id="haul"></dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+        <button class="primary" id="compare">
+          Compare totals <span aria-hidden="true">→</span>
+        </button>
+        <section id="finding-box" hidden aria-labelledby="verdict">
+          <div class="discovery">
+            <div aria-live="polite">
+              <h2 id="verdict" tabindex="-1"></h2>
+              <p id="reason"></p>
+            </div>
+            <button
+              class="outline"
+              id="amend"
+              aria-controls="change"
+              aria-pressed="false">
+              Add signed change order
+            </button>
+          </div>
+          <label for="draft-text">Your reply</label>
+          <textarea
+            id="draft-text"
+            rows="3"
+            maxlength="800"
+            spellcheck="false"
+            autocomplete="off"></textarea>
+          <div class="footnote">
+            <span>Editable sample. Nothing is sent.</span
+            ><button id="reset">Reset example</button>
+          </div>
+        </section>
+        <p class="disclaimer">
+          Sample figures · Local calculation · No AI call or payment
+        </p>
+      </div>
+      <nav class="resources" aria-label="More about Task Thread">
+        <a href="/demo/">Check a design video</a
+        ><a href="/#new">Try your own brief</a
+        ><a href="/android/">Explore the app</a
+        ><a href="https://github.com/ramihollings/TaskThread#roadmap"
+          >GitHub &amp; roadmap</a
+        >
+      </nav>
+    </main>
+  </body>
+</html>

@@ -482,3 +482,19 @@ li::marker {
     padding: 6px 0;
   }
 }
+.companion {
+  display: block;
+  filter: drop-shadow(0 0 30px #71e5fe50);
+  margin: 0 0 12px;
+}
+@media (max-width: 700px) {
+  .companion {
+    width: 104px;
+    height: 104px;
+  }
+}
+@media print {
+  .companion {
+    display: none;
+  }
+}

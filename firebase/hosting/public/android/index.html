@@ -29,6 +29,7 @@
     <main class="wrap">
       <section class="hero">
         <div>
+          <img class="companion" src="/demo/avatar.svg" width="128" height="128" alt="" />
           <p class="tag">Task Thread for Android</p>
           <h1>Did they deliver <em>what you asked for?</em></h1>
           <p>
@@ -77,6 +78,13 @@
           OpenAI’s Marin and Cedar voices. Playback uses saved results and makes
           no live AI calls.
           <a href="/demo/walkthrough.mp4">Watch the 53-second walkthrough</a>
+        </p>
+        <p>
+          <a href="/demo/field/">Try the fence invoice →</a>
+          The contractor quoted $660 and billed $810. Add a signed change
+          order and see how the reply changes. On Android, choose Home →
+          Try a sample review → Try the fence invoice. Both versions calculate
+          the sample locally.
         </p>
       </section>
       <section id="tour">
@@ -176,22 +184,21 @@
             </dd>
           </div>
           <div>
-            <dt>Optional Firebase account</dt>
+            <dt>OpenAI API · Optional</dt>
             <dd>
-              Use Settings → Account &amp; sync to sign in with email and opt in
-              on each phone. Project and chat text, extracted document text and
-              meeting transcripts can sync. Original files, recordings and API
-              keys stay out of workspace sync. Notebook and feed sync is a
-              separate choice. This build still needs two-phone testing.
+              In Settings → Assistant settings → ChatGPT &amp; OpenAI, add
+              your own key for paid chat. Choose a suggested chat model to start.
+              For a video review, your project needs GPT-6.3 Astra access.
+              Confirm before uploading. OpenAI bills API use separately from ChatGPT.
             </dd>
           </div>
           <div>
-            <dt>Optional paid analysis</dt>
+            <dt>Coming soon</dt>
             <dd>
-              To check your own video with Astra, connect an eligible OpenAI
-              project in Settings → AI providers. Review the files and confirm
-              before upload. OpenAI bills your API project separately from
-              ChatGPT. Task Thread includes no shared API key.
+              ChatGPT plan sign-in requires approval. Account sync, the cloud Hub
+              and shared reviews are unavailable in this standalone test build.
+              Keep a local backup. The APK contains no publisher Firebase project
+              configuration or shared OpenAI key.
             </dd>
           </div>
           <div>
@@ -208,28 +215,27 @@
       <section id="install">
         <div>
           <p class="tag">Android 7+ · ARM64 · Test devices</p>
-          <h2>Task Thread 0.49.0</h2>
-          <p>Build 4010 · <code>com.taskthread.app</code></p>
+          <h2>Task Thread 0.50.0</h2>
+          <p>Pre-release · Build 4011 · <code>com.taskthread.app</code></p>
           <p>
-            Shared reviews require device verification and are not ready for
-            this test build. The offline demo and private checks work
-            independently. This APK uses a development signing key. Use sample
-            data on a test device. Back up your work before updating. If Android
-            reports a signature conflict, keep your existing installation.
+            The new launcher icon matches the Loop &amp; Knot avatar. Use sample data
+            on a test phone. This APK uses a development signing key. Back up
+            local work before upgrading. If you used Firebase in a previous build,
+            save any cloud-only work and turn off scheduled cloud jobs first.
           </p>
         </div>
         <div class="download">
           <a
             class="primary"
-            href="https://github.com/ramihollings/TaskThread/actions/runs/50234450564/artifacts/17200186935"
+            href="https://github.com/ramihollings/TaskThread/actions/runs/50244026917/artifacts/17204865916"
             >Download test ZIP ↗</a
           >
           <p class="small">
-            GitHub sign-in required. Unzip the download and verify the APK
-            against SHA256SUMS.txt. This artifact expires January 17, 2027.
+            Sign in to GitHub and unzip the download. Check the APK against
+            SHA256SUMS.txt before installing. Available until January 17, 2027.
           </p>
           <a
-            href="https://github.com/ramihollings/TaskThread/actions/runs/50234450564"
+            href="https://github.com/ramihollings/TaskThread/actions/runs/50244026917"
             >Build log ↗</a
           >
           ·
@@ -241,7 +247,7 @@
       </section>
     </main>
     <footer class="wrap">
-      <a href="/android/Task-Thread-0.49.0-guide.pdf" download
+      <a href="/android/Task-Thread-0.50.0-guide.pdf" download
         >Save the Android guide (PDF)</a
       >
       <a href="/#new">Check your own brief</a><a href="/privacy">Privacy</a
@@ -249,6 +255,7 @@
       ><a href="https://github.com/ramihollings/TaskThread/blob/main/ROADMAP.md"
         >Roadmap</a
       >
+      <a href="mailto:editor@mr.technology">editor@mr.technology</a>
     </footer>
   </body>
 </html>

@@ -1,6 +1,6 @@
 # Task Thread roadmap
 
-*Updated December 18, 2026 · [Try the demo](https://task-thread-e8aad.web.app/demo/) · [Watch the walkthrough](https://task-thread-e8aad.web.app/demo/walkthrough.mp4)*
+*Updated December 18, 2026 · [Try the demo](https://task-thread.subdued-ellipse.workers.dev/demo/) · [Watch the walkthrough](https://task-thread.subdued-ellipse.workers.dev/demo/walkthrough.mp4)*
 
 Task Thread helps people check what arrived against what they agreed on. Every suggested correction should lead back to the evidence. The person reviewing the work decides what to send, approve or question.
 
@@ -8,19 +8,25 @@ Task Thread helps people check what arrived against what they agreed on. Every s
 
 | Surface | What works | Boundary |
 | --- | --- | --- |
-| [Interactive demo](https://task-thread-e8aad.web.app/demo/) | Three identical voice tracks, three different gestures. Make a call, hear the summary and replay the exact moment behind each finding. | The examples are synthetic. The Astra results are saved. No model runs during playback. |
-| [Browser workspace](https://task-thread-e8aad.web.app/#new) | Paste a brief, attach reference material, compare a delivery, mark timestamps and edit a follow-up. | Local rules flag changes to prices, dates and quantities. Review the visuals yourself. Export notes before closing the tab. |
-| [Android 0.49.0 test build](README.md#get-task-thread) | Start without an account, keep private checks and revisit earlier revisions. An eligible OpenAI project can review personal recordings or proofs. | Paid analysis is optional. A recording requires permission. The browser demo and personal API billing are separate. |
+| [Interactive demo](https://task-thread.subdued-ellipse.workers.dev/demo/) | Three identical voice tracks, three different gestures. Make a call, hear the summary and replay the exact moment behind each finding. | The examples are synthetic. The Astra results are saved. No model runs during playback. |
+| [Field work demo](https://task-thread.subdued-ellipse.workers.dev/demo/field/) | Compare $660 with $810, then add or remove a signed change order and edit the reply. | Prepared local example on Android and web. No AI call, payment or message. |
+| [Browser workspace](https://task-thread.subdued-ellipse.workers.dev/#new) | Paste a brief, attach reference material, compare a delivery, mark timestamps and edit a follow-up. | Local rules flag changes to prices, dates and quantities. Review the visuals yourself. Export notes before closing the tab. |
+| [Android 0.50.0 test build](README.md#get-task-thread) | Start without an account, keep private checks and revisit earlier revisions. An eligible OpenAI project can review personal recordings or proofs. | Paid analysis is optional. A recording requires permission. The browser demo and personal API billing are separate. |
 
 ## One app, four destinations
 
-**Home** starts a conversation or a recap. **Activity** holds approvals, today’s work, the feed and ideas. **Projects** keeps tasks beside the files, media and notes they depend on. **Explore** finds tools across the app. [Tour the Android workspace](https://task-thread-e8aad.web.app/android/).
+**Home** starts a conversation or a recap. **Activity** holds approvals, today’s work, the feed and ideas. **Projects** keeps tasks beside the files, media and notes they depend on. **Explore** finds tools across the app. [Tour the Android workspace](https://task-thread.subdued-ellipse.workers.dev/android/).
 
 The featured example uses the [same saved findings](firebase/hosting/public/demo/replays.json) in Android and the browser. Marin reads the client’s words. Cedar reads short summaries. Both voices are AI-generated. Open a finding to replay the original clip. The prepared checklist stays separate.
 
-GitHub distributes the source and test APK. Firebase hosts the demo, authenticates optional accounts, syncs selected workspace data and supports shared reviews. Personal Astra reviews go directly to OpenAI with the user’s own eligible API key.
+GitHub distributes the source and standalone test APK. Cloudflare serves the [static demo](docs/static-demo.md). The Loop & Knot icon now matches the assistant. Open Assistant settings for OpenAI first, other providers through AI providers, or an on-device model. Personal Astra reviews go directly to OpenAI with the user’s own eligible API key.
 
-[Build 4010 and phone checks](docs/testing-handoff.md#first-device-check-for-0490)
+## Coming soon
+
+- **ChatGPT sign-in** requires provider approval. A ChatGPT plan does not cover OpenAI API usage.
+- **Account sync, shared reviews and the cloud Hub** are unavailable in the standalone APK. The Firebase implementation remains in source for independent builds. Before enabling these services, verify access controls, operating costs and recovery on physical devices. Legacy cloud briefings are paused. Local briefings continue to work.
+
+[Build 4011 and phone checks](docs/testing-handoff.md#first-device-check-for-0500)
 
 ## Next checks before wider release
 

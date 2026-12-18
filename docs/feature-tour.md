@@ -8,9 +8,15 @@
 2. **Check what arrived.** Tap Home → Try a sample review. The three client clips use the same words. Compare each gesture with the proof, then open a saved Astra finding and replay its timestamp. Hear Thread plays a recorded summary. No account is needed.
 3. **Try your own work.** Paste one requirement per line and choose Start recap → Check privately. Save your findings and return through My agreements → Open device drafts. Optional [personal OpenAI reviews](agreement-evidence.md#use-your-own-openai-key-on-android) require an eligible, separately billed project.
 4. **Follow through.** Draft a response and decide what to share. Review deadlines in Activity → Today. Keep notes and useful links in Projects → Notebook. Activity → Feed and Ideas help you find material for the next project.
-5. **Find any tool.** Search Explore for Capture, Skills, Memories, voice, local models or help. Open the gear on any main tab for Settings. Account & sync controls optional Firebase access. AI providers manages separate model credentials.
+5. **Find any tool.** Search Explore for Capture, Skills, Memories, voice, local models or help. Open the gear on any main tab for Settings. Assistant settings puts the ChatGPT status and OpenAI API option first. Other options remain in AI providers.
 
-[See the Android tour and download requirements](https://task-thread-e8aad.web.app/android/) · [Compare the web example](https://task-thread-e8aad.web.app/demo/)
+[See the Android tour and download requirements](https://task-thread.subdued-ellipse.workers.dev/android/) · [Compare the web example](https://task-thread.subdued-ellipse.workers.dev/demo/)
+
+## The field work demo
+
+[Compare the contractor’s invoice](https://task-thread.subdued-ellipse.workers.dev/demo/field/) or use **Home → Try a sample review → Try the fence invoice** on Android. Eight panels at $75 each plus $60 haul-away come to $660. The invoice has two more. Check the $150 difference, then add the signed change and compare the reply. No live API, payment or message is involved.
+
+**Coming soon** · ChatGPT sign-in, account sync, shared reviews and the cloud Hub. The 0.50.0 APK uses local storage and optional personal provider keys. Back up cloud-only data before switching from earlier Firebase builds.
 
 ## Feature tour
 
@@ -168,7 +174,7 @@ Capture keeps up to 100 records. Import codecs, transcription quality, speed and
 
 The **Quick capture** Android widget opens Home, a task draft, Voice or Chat. Use Android’s **Share** sheet for text, images, documents and audio. For a screenshot, tap **Read text on device** and correct the words. Use them in an editable draft or task, or save them locally as a TXT document. Documents go to your local library and audio goes to Capture for transcription when you choose.
 
-With an Android Firebase account, use **Home → … → Draft on other devices** to save or retrieve one text draft. The app checks for more recent changes before saving. No draft is sent automatically.
+**Coming soon for standalone users.** On a separate Firebase-enabled build, use **Home → … → Draft on other devices** to save or retrieve one text draft. The app checks for more recent changes before saving. No draft is sent automatically.
 
 ### 🔒 Make room for offline focus
 

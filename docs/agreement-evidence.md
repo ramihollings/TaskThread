@@ -1,6 +1,8 @@
 # Evidence reviews in Task Thread
 
-Task Thread can check a revised image against a confirmed agreement. The Google Cloud integration sends the written terms and image to the OpenAI partner model. A separately configured direct OpenAI integration also supports an authorized recording. This pilot is off until its Firebase function is configured and the signed-in owner is enrolled. A private check never accepts an agreement, writes a delivery, or contacts the reviewer.
+In the standalone Android test build you can compare a delivery against a brief privately, replay saved examples or send authorized evidence directly to OpenAI with your own eligible API key. A private check never accepts an agreement, writes a delivery or contacts the reviewer.
+
+Separately configured Firebase builds can use an enrollment-only pilot. The Google Cloud integration sends written terms and an image to the OpenAI partner model. The direct OpenAI integration also supports a recording. The pilot stays off until its Firebase function is configured and the signed-in owner is enrolled.
 
 ## Review privately on Android
 
@@ -12,13 +14,13 @@ A recap keeps its latest saved private check and up to five earlier checks. Edit
 
 **Draft follow-up** uses the unresolved terms. **Draft thank-you** appears when everything matches. Neither includes the private evidence note. You can edit the message before opening the system share sheet. Home can surface unfinished reviews when no higher priority action is waiting.
 
-Sharing a proposal keeps a separate local copy of the private check and sends only the selected terms and reviewer name as proposal content.
+In builds with sharing enabled, sending a proposal keeps a separate local copy of the private check and sends only the selected terms and reviewer name as proposal content.
 
-**Try a sample review** uses fictional North Pier material bundled with Android. The example keeps its editable replies in memory until closed. It never submits an invitation or records a real finding.
+**Try a sample review** uses fictional North Pier material bundled with Android. Choose **Try the fence invoice** for a second example that checks a $150 difference against a change order. The example keeps its editable replies in memory until closed. It never submits an invitation or records a real finding.
 
 ## Use your own OpenAI key on Android
 
-In version 0.49.0, **Settings → AI providers → OpenAI** accepts a personal API key. Choose a restricted project key, check its spending limit and confirm that your project has GPT-6.3 Astra and video tool access. ChatGPT subscription billing is separate. The device needs permission to make content requests. **Stay on this device** switches off this option.
+In version 0.50.0, **Settings → Assistant settings → ChatGPT & OpenAI → OpenAI** accepts a personal API key. Choose a restricted project key, check its spending limit and confirm that your project has GPT-6.3 Astra and video tool access. ChatGPT subscription billing is separate. The device needs permission to make content requests. **Stay on this device** switches off this option.
 
 1. Open a new recap with blank terms. Choose **Review a recording with my OpenAI key**. Attach an authorized narrated MP4 up to 30 seconds, 1080p and 6 MB. Add an optional PNG or JPEG proof up to 2 MB.
 2. If you already have written terms, enter them first. Tap **Check with my OpenAI key** and choose a proof image. In this case the recording is optional.
@@ -28,7 +30,7 @@ Personal review needs no Firebase enrollment. The connection stores your key in 
 
 ## Shared review walkthrough
 
-Use a configured, trusted build for these steps. The public 0.49.0 test APK uses a development signing key. Protected server requests require a valid App Check token. Use private checks for the test build.
+Use a configured, trusted build for these steps. The standalone 0.50.0 test APK uses a development signing key and omits Firebase. Shared reviews are coming soon for that edition. Protected server requests require a valid App Check token. Use private checks for the test build.
 
 1. Open **Agreements → New recap**. Enter one written term per line, or, on the direct integration, select **Draft from a recording** in an empty recap. For a recording, choose a narrated MP4 that everyone involved has authorized for this use. Preview it and review the upload notice.
 2. For a recording, tap **I have permission · Send once** and open the cited moments. **Use clear terms in draft** copies only clear suggestions. Resolve open questions yourself. For both written and recorded terms, open **Invite a reviewer**, enter a name and tap **Preview for review**. In 0.47.0 the name field is already visible. Check the terms and recipient before you confirm. Send the link and temporary code separately.
@@ -89,9 +91,9 @@ Use a test owner on phones A and B and a separate browser reviewer. Schedule for
 
 On December 18, 2026 we sent three separate narrated MP4s and the same PNG proof to GPT-6.3 Astra through the direct OpenAI Responses API. Each request used the same instructions, neutral filename and empty list of terms. The answers, captions and take labels stayed out of the prompt. The three clips have identical audio. The hosted video reader returned audio and 30, 30 and 20 sampled frames respectively. Each of the nine findings cites an interval containing an inspected frame. OpenAI confirmed deletion of all three uploaded clips.
 
-The [public demo](https://task-thread-e8aad.web.app/demo/) reads [saved results](../firebase/hosting/public/demo/replays.json) and derives the headline from the returned statuses. The client checks the media fingerprints and shows the hand-written checklist if the archive is missing or stale. The checklist and reply drafts remain separate from the model findings. Playback makes no live model requests and accepts no API key. This demonstration covers three illustrative samples. General accuracy requires a larger evaluation.
+The [public demo](https://task-thread.subdued-ellipse.workers.dev/demo/) reads [saved results](../firebase/hosting/public/demo/replays.json) and derives the headline from the returned statuses. The client checks the media fingerprints and shows the hand-written checklist if the archive is missing or stale. The checklist and reply drafts remain separate from the model findings. Playback makes no live model requests and accepts no API key. This demonstration covers three illustrative samples. General accuracy requires a larger evaluation.
 
-Android 0.49.0 imports that same archive. Open **Home → Try a sample review**, choose a verdict and expand any saved finding. **Replay** starts at its source time. The Android build checks all three clip fingerprints, the delivered proof, the nine evidence ranges and the packaged audio and video. Run `python3 scripts/check-review-apk.py path/to/TaskThread-0.49.0.apk` from the same source checkout to repeat the check.
+Android 0.50.0 imports that same archive. Open **Home → Try a sample review**, choose a verdict and expand any saved finding. **Replay** starts at its source time. The Android build checks all three clip fingerprints, the delivered proof, the nine evidence ranges and the packaged audio and video. Run `python3 scripts/check-review-apk.py path/to/TaskThread-0.50.0.apk` from the same source checkout to repeat the check.
 
 ### Voice edition
 

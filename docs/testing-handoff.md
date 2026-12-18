@@ -1,14 +1,14 @@
 # Test the Task Thread Android app
 
-## First device check for 0.49.0
+## First device check for 0.50.0
 
-[Build 4010 on GitHub](https://github.com/ramihollings/TaskThread/actions/runs/50234450564) · Android 7+ · ARM64 · test signing key. The [test ZIP](https://github.com/ramihollings/TaskThread/actions/runs/50234450564/artifacts/17200186935) contains one APK and its checksum. APK SHA-256 · `4f91e1e273e5fcac69fa8ad337bca5d457c7284b5789e7811ce14f0876e7d999`. Verify before installing. Use sample data on a test device. The signing certificate matches 0.48.1.
+[Build 4011 on GitHub](https://github.com/ramihollings/TaskThread/actions/runs/50244026917) · Android 7+ · ARM64 · test signing key. The [test ZIP](https://github.com/ramihollings/TaskThread/actions/runs/50244026917/artifacts/17204865916) contains one APK and its checksum. APK SHA-256 · `902ce266d537e239d4434f79981b04054c2ae723d133329d9d617b015c06f32d`. Verify before installing. Use sample data on a test device. The signing certificate matches 0.49.0.
 
-1. **Check the version.** Find App Info in Settings and confirm 0.49.0 (4010). If upgrading, check that existing work and avatar settings remain available.
+1. **Check the version.** Back up local files and any cloud-only work before upgrading. Confirm the Loop & Knot avatar appears on the launcher in standard, round and themed modes. Find App Info in Settings and confirm 0.50.0 (4011). If upgrading, check that existing work and avatar settings remain available.
 2. **Follow a thread.** Try the sample offline, then start your own recap with “Use the moon” and “Keep North Pier”. Record a mismatch, save it, reopen My agreements → Open device drafts and draft a follow-up. No practice text should appear in your private draft.
 3. **Check navigation.** Open all four tabs in both themes. Search Explore for “notebook”, “RSS”, “voice”, “skills” and “sync”. Open each result twice, including after switching the destination tab. Use Back and confirm the gear and + work. Repeat with larger text and TalkBack.
-4. **Check optional accounts.** Under Settings → On-device workspace, verify Stay on this device pauses cloud actions. If testing Firebase, turn it off, open Settings → Account & sync, sign in and check Connection details. Check device verification separately from sync. Protected review requests require a valid App Check token. Expect that gate to remain closed for the development-signed APK. Record the error and keep App Check enabled.
-5. **Check two phones.** On test profiles with the same account, enable workspace sync on one phone and tap Sync now. Repeat on the second phone. Confirm a synthetic task arrives. Edit it offline on both, reconnect and verify conflict handling. Verify that original files, recordings and keys stay out of sync. Test notebook and feed separately.
+4. **Check the second demo.** Choose Try the fence invoice → Compare totals. Verify that $150 needs approval. Edit the question, add the signed change order and check the updated finding. Remove the change and confirm the question is intact. A new recap must be blank.
+5. **Check account boundaries.** Open Assistant settings → ChatGPT & OpenAI. ChatGPT should say Coming soon. The OpenAI key card must appear before Grok. Confirm an eligible text model is offered after discovery. Use only a disposable test key. Turn on Stay on this device and verify cloud use pauses. In Account & sync, verify the Coming soon notice. The standalone APK should make no Firebase requests even when upgrading from a linked build.
 6. **Check the opt-in boundary.** Settings → AI providers is separate from Firebase. A personal Astra check should request consent before sending files or incurring charges. Cancel there for a free smoke test. The sample never needs a provider key.
 
 ### Recorded voice and evidence checks
@@ -20,11 +20,11 @@ Use **Home → Try a sample review** with the device offline. The bundled clips 
 3. **Interrupt the summary.** Start it again, open a finding and tap Replay. Only the client clip should play. Repeat while switching takes, opening the reply draft, returning to Home or locking the device. The old summary must stay silent.
 4. **Check the other two outcomes.** B should describe the match. C should ask for clarification. With audio unavailable, the findings and draft should still work. Check that the sample never writes a note into a real agreement.
 
-[Try the web version](https://task-thread-e8aad.web.app/demo/) for comparison. Compare all nine saved findings, their replay positions and the separate checklist.
+[Try the web version](https://task-thread.subdued-ellipse.workers.dev/demo/) for comparison. Compare all nine saved findings, their replay positions and the separate checklist.
 
 ## Previous build checks
 
-The remaining versioned sections describe earlier APKs. Follow the 0.49.0 steps above for current menus.
+The remaining versioned sections describe earlier APKs. Follow the 0.50.0 steps above for current menus.
 
 ### First device check for 0.48.1
 
@@ -107,7 +107,7 @@ After unzipping the artifact, verify it with `sha256sum -c SHA256SUMS.txt`. Use 
 
 - [ ] With the latest rules, use two Android phones signed into one test account. Open the draft on each phone. Save on phone A and try saving the stale copy on B. Check that B must reload, then append the new text to its own draft. Clear the cloud text and confirm local copies remain. Switch accounts and turn on device-only mode to check isolation.
 
-Local features work without Firebase. For a configured Android build, supply the matching `android/app/google-services.json` from Firebase. Optional `FIREBASE_PROJECT_ID` and `FIREBASE_HOSTING_ORIGIN` in the ignored app `.env` configure web endpoints. The test workflow accepts these as repository secrets along with `GOOGLE_SERVICES_JSON_BASE64`. Web settings alone cannot initialize Android authentication.
+For independent builds only, supply your own `android/app/google-services.json`, set the matching `FIREBASE_PROJECT_ID` in the ignored app `.env`, and leave `STANDALONE_APK=false`. Set `FIREBASE_HOSTING_ORIGIN` for your own hosted endpoints. Both GitHub Android workflows deliberately leave Firebase out. The checks below require a separately configured build. Do not use the public development signing certificate for trusted access.
 
 - [ ] In a test project, enable email/password authentication and configure App Check for the actual app and signing key. A test-signed release APK may fail Play Integrity. Never disable production checks to test it.
 - [ ] Open Settings → Account & sync in cloud mode. Verify that a failed login or sign-out preserves the previous account state. Confirm that a rejected project write does not produce a new invite.

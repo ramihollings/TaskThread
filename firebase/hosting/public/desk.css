@@ -1163,3 +1163,15 @@ footer > div {
     font-size: 22pt;
   }
 }
+@media screen {
+  #start .thread {
+    height: clamp(116px, 17vh, 174px);
+    filter: drop-shadow(0 0 28px #66e3fa4d);
+    margin-bottom: 0;
+  }
+}
+@media screen and (max-width: 700px) {
+  #start .thread {
+    height: clamp(100px, 14vh, 135px);
+  }
+}

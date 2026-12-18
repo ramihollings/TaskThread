@@ -27,7 +27,11 @@ with sync_playwright() as tool:
         assert page.locator(".takes a").evaluate_all("links => links.map(a => a.hash)") == [
             "#take=A", "#take=B", "#take=C"]
         assert page.locator(".download .primary").get_attribute("href").endswith(
-            "/50234450564/artifacts/17200186935")
+            "/50244026917/artifacts/17204865916")
+        assert "ChatGPT & OpenAI" in page.locator("#privacy").inner_text()
+        assert "Coming soon" in page.locator("#privacy").inner_text()
+        assert "Pre-release" in page.locator("#install").inner_text()
+        assert page.locator('a[href="mailto:editor@mr.technology"]').count() == 1
         assert all(url.startswith(origin + "/") for url in requests) and not errors
         if screens and width in (390, 1366):
             page.screenshot(path=str(Path(screens) / f"android-{engine}-{width}.png"))

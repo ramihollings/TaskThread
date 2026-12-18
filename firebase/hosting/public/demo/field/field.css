@@ -1,0 +1,247 @@
+.wrap {
+  max-width: 980px;
+}
+.tools a {
+  color: var(--muted);
+  font-size: 14px;
+  text-decoration: none;
+}
+.tools a:hover {
+  text-decoration: underline;
+}
+.documents {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.documents section {
+  padding: clamp(20px, 2.5vw, 32px);
+  border-radius: 22px;
+  position: relative;
+  overflow: hidden;
+}
+.quote {
+  background: linear-gradient(142deg, #fffdf6, #efe9da);
+  color: #25292e;
+}
+.invoice {
+  background: linear-gradient(142deg, #e4f7f0, #cfebea);
+  color: #173b39;
+}
+.folio,
+.invoice dl div,
+.discovery,
+.footnote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.folio {
+  font-size: 12px;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.folio span:last-child {
+  opacity: 0.74;
+  letter-spacing: 1px;
+  font-size: 11px;
+}
+.documents h2 {
+  font-size: 46px;
+  letter-spacing: -2.4px;
+  line-height: 1.12;
+  margin: 18px 0 14px;
+}
+.quote p {
+  font:
+    21px/1.42 Georgia,
+    serif;
+  color: inherit;
+}
+#change {
+  border-top: 1px solid #27354735;
+  font:
+    600 15px/1.55 Inter,
+    sans-serif;
+  color: #036359;
+  margin-top: 15px;
+  padding-top: 12px;
+}
+.invoice dl {
+  margin: 12px 0 0;
+}
+.invoice dl div {
+  padding-top: 6px;
+}
+.invoice dd {
+  font-weight: 600;
+  margin: 0;
+}
+.fence {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  height: 50px;
+  padding: 0 6px;
+}
+.fence:before {
+  content: '';
+  position: absolute;
+  inset: 15px 0 9px;
+  border-block: 6px solid #8f5539;
+}
+.fence span {
+  flex: 1;
+  clip-path: polygon(0 13%, 18% 0, 82% 0, 100% 13%, 100% 100%, 0 100%);
+  background: linear-gradient(
+    98deg,
+    #b46e41,
+    #d89c63 56%,
+    #c68550 58%,
+    #d89d65 66%,
+    #b46e41
+  );
+  box-shadow: inset 0 -6px 10px #5f2f2226;
+  position: relative;
+}
+.fence span:before {
+  content: '';
+  display: block;
+  width: 4px;
+  height: 4px;
+  background: #2c171752;
+  border-radius: 50%;
+  margin: 16px auto;
+  box-shadow: 0 19px #2c171752;
+}
+.checked .extra {
+  background: linear-gradient(110deg, #f78561, #cf4b32);
+}
+.signed .extra {
+  background: linear-gradient(110deg, #22b59b, #0b7768);
+}
+#compare {
+  margin: 28px auto 0;
+  display: flex;
+  min-height: 54px;
+  padding-inline: 32px;
+  border-radius: 16px;
+}
+#compare[hidden] {
+  display: none;
+}
+#compare span {
+  font-size: 22px;
+}
+#finding-box {
+  margin-top: 18px;
+  background: #152230;
+  border: 1px solid #354657;
+  border-radius: 20px;
+  padding: 22px 25px 10px;
+}
+.discovery {
+  gap: 28px;
+  padding-bottom: 16px;
+}
+#verdict {
+  font-size: 24px;
+  letter-spacing: -0.7px;
+  color: #ffb095;
+  outline: none;
+}
+.signed #verdict {
+  color: var(--mint);
+}
+#reason {
+  font-size: 15px;
+  color: #e0e7f1;
+  margin-top: 5px;
+}
+#amend {
+  flex: none;
+  color: var(--mint);
+  padding: 0 18px;
+  min-height: 46px;
+}
+#finding-box label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+#draft-text {
+  display: block;
+  min-height: 88px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.footnote,
+.disclaimer {
+  font-size: 13px;
+  color: var(--muted);
+}
+.disclaimer {
+  text-align: center;
+  margin: 20px 0;
+}
+#reset {
+  font-size: 13px;
+  flex: none;
+  color: var(--mint);
+  padding-inline: 0;
+}
+@media (max-width: 720px) {
+  .documents {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .documents h2 {
+    font-size: 34px;
+    margin: 8px 0;
+  }
+  .quote p {
+    font-size: 18px;
+  }
+  .documents section {
+    border-radius: 16px;
+    padding: 18px;
+  }
+  .intro {
+    padding-bottom: 12px;
+  }
+  .discovery {
+    display: block;
+  }
+  #amend {
+    margin-top: 14px;
+    width: 100%;
+    white-space: normal;
+    height: auto;
+  }
+  #finding-box {
+    padding: 18px 16px 10px;
+  }
+  .tools {
+    display: none;
+  }
+  .bar .demo-link {
+    margin-left: auto;
+  }
+  .invoice dl {
+    margin-top: 4px;
+  }
+  #compare {
+    width: 100%;
+    margin-top: 14px;
+  }
+  #draft-text {
+    min-height: 158px;
+  }
+  .footnote {
+    font-size: 12px;
+    margin-top: 7px;
+  }
+}

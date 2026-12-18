@@ -259,7 +259,11 @@ def verify():
             assert "microphone=()" in response.headers["permissions-policy"]
             assert "default-src 'none'" in response.headers["content-security-policy"]
         assert urlsplit(request.get(ORIGIN + "/demo").url).path == "/demo/"
-        assert "no-store" in request.get(ORIGIN + "/review.html").headers["cache-control"]
+        if os.getenv('STATIC_DEMO') == '1':
+            for path in ('/review.html', '/v1/evidence', '/v1/agreements', '/v1/ai/generate'):
+                assert request.get(ORIGIN + path).status == 404
+        else:
+            assert "no-store" in request.get(ORIGIN + "/review.html").headers["cache-control"]
         for size in [(1280, 835), (390, 844)]:
             review(browser, *size)
         for filename in ["review-A.mp4", "revision.png"]:

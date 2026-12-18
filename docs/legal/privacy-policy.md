@@ -11,7 +11,7 @@ This is a review draft. The release behavior and final publisher identity must b
 
 ## 1. What this policy covers
 
-The browser workspace on the home page checks text in your tab. It never uploads your brief, delivery, decisions, clips, photos or reply. The video demo uses sample clips and synthetic speech. Firebase Hosting receives ordinary requests for the pages and their assets, including your IP address. Clearing the tab removes your review from the workspace. Copies you make, including downloads and clipboard text, remain under your control. Review links for shared agreements use a separate service.
+The browser workspace on the home page checks text in your tab. It never uploads your brief, delivery, decisions, clips, photos or reply. The video demo uses sample clips and synthetic speech. The field example compares prepared figures locally. Hosting providers (Cloudflare or Firebase Hosting) receive ordinary requests for the pages and their assets, including your IP address. Clearing the tab removes your review from the workspace. Copies you make, including downloads and clipboard text, remain under your control. The standalone Android test APK saves work on the device. Firebase account sync and shared reviews are coming soon for that edition. Existing shared links use a separate service.
 
 Task Thread is a mobile AI workspace for conversations, downloaded models, a local document library, projects and tasks, saved memories, reusable instruction skills, meeting capture, voice and image input, and optional connections to external AI providers and tools. This policy describes the Android app, including its intended Google Play edition and separate sideload edition. Features available in an installed edition determine which data flows apply.
 
