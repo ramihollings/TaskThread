@@ -762,7 +762,7 @@ export class ThreadHubStore {
     try {
       if (this.user.provider === 'anonymous') {
         throw new Error(
-          'Sign in under Library → Account before sharing a project.',
+          'Sign in under Settings → Account & sync before sharing a project.',
         );
       }
       if (input.collaboratorUid?.trim().startsWith('@')) {

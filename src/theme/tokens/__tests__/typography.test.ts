@@ -120,13 +120,13 @@ describe('typography tokens', () => {
   describe('mode resolution', () => {
     it('resolveTokens("light") returns lightColors bound', () => {
       const t = resolveTokens('light');
-      expect(t.colors.background).toBe('#FAF8F4');
+      expect(t.colors.background).toBe('#F5F9F8');
     });
 
     it('resolveTokens("dark") returns darkColors bound', () => {
       const t = resolveTokens('dark');
       // Luminous refresh: deep obsidian, not pure black.
-      expect(t.colors.background).toBe('#0A0C10');
+      expect(t.colors.background).toBe('#0C1017');
     });
 
     it('typography binding is shared across modes (locale swap is in builder)', () => {

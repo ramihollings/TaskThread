@@ -6,7 +6,8 @@ import {useSuprTheme} from '../SuprSurface';
 export function MoreOptions({
   title,
   children,
-}: React.PropsWithChildren<{title: string}>) {
+  icon,
+}: React.PropsWithChildren<{title: string; icon?: string}>) {
   const {colors} = useSuprTheme();
   const [expanded, setExpanded] = useState(false);
   return (
@@ -17,6 +18,7 @@ export function MoreOptions({
         accessibilityState={{expanded}}
         style={styles.title}
         onPress={() => setExpanded(!expanded)}>
+        {icon && <Icon name={icon} size={21} color={colors.brand} />}
         <Text style={[styles.text, {color: colors.text}]}>{title}</Text>
         <Icon
           name={expanded ? 'chevron-up' : 'chevron-down'}
@@ -36,6 +38,7 @@ export function MoreOptions({
 const styles = StyleSheet.create({
   title: {
     minHeight: 48,
+    gap: 12,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 4,

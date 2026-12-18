@@ -600,7 +600,7 @@ export function AgreementEditor({
               )
             ) : (
               <Text style={hint}>
-                To share, sign in under Projects → Library → Account with cloud
+                To share, sign in under Settings → Account & sync with cloud
                 features enabled. Private drafts stay in the profile that saved
                 them.
               </Text>

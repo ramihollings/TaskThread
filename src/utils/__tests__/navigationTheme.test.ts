@@ -7,15 +7,15 @@ import {buildNavigationTheme} from '../navigationTheme';
 import {buildTheme} from '../theme';
 
 describe('buildNavigationTheme', () => {
-  it('dark mode: obsidian background/card, cobalt primary', () => {
+  it('dark mode: obsidian background/card, mint primary', () => {
     const theme = buildTheme({mode: 'dark', language: 'en'});
     const nav = buildNavigationTheme(theme);
     expect(nav.dark).toBe(true);
-    expect(nav.colors.background).toBe('#0A0C10');
-    expect(nav.colors.card).toBe('#0A0C10');
-    expect(nav.colors.primary).toBe('#A1BBF9');
-    expect(nav.colors.notification).toBe('#A1BBF9');
-    expect(nav.colors.text).toBe('#F4F4F6');
+    expect(nav.colors.background).toBe('#0C1017');
+    expect(nav.colors.card).toBe('#0C1017');
+    expect(nav.colors.primary).toBe('#80F0D1');
+    expect(nav.colors.notification).toBe('#80F0D1');
+    expect(nav.colors.text).toBe('#F3F6FB');
     expect(nav.colors.border).toBe('rgba(255, 255, 255, 0.42)');
   });
 
@@ -23,9 +23,9 @@ describe('buildNavigationTheme', () => {
     const theme = buildTheme({mode: 'light', language: 'en'});
     const nav = buildNavigationTheme(theme);
     expect(nav.dark).toBe(false);
-    expect(nav.colors.background).toBe('#FAF8F4');
-    expect(nav.colors.card).toBe('#FAF8F4');
-    expect(nav.colors.primary).toBe('#1456F0');
-    expect(nav.colors.notification).toBe('#1456F0');
+    expect(nav.colors.background).toBe('#F5F9F8');
+    expect(nav.colors.card).toBe('#F5F9F8');
+    expect(nav.colors.primary).toBe('#006B5D');
+    expect(nav.colors.notification).toBe('#006B5D');
   });
 });

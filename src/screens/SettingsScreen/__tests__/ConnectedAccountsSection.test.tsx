@@ -35,7 +35,7 @@ describe('ConnectedAccountsSection', () => {
       <ConnectedAccountsSection />,
     );
 
-    expect(getByText('Connected accounts')).toBeTruthy();
+    expect(getByText('AI providers')).toBeTruthy();
     // Plan sign-in is flag-off: pending notes show, buttons disabled.
     expect(getByText(/waiting for OpenAI partner approval/)).toBeTruthy();
     expect(getByText(/Grok plan sign-in is not available yet/)).toBeTruthy();

@@ -36,6 +36,8 @@ import {ROUTES} from './src/utils/navigationConstants';
 import {AppNavigationShell} from './src/navigation/AppNavigationShell';
 import {ActivityScreen} from './src/screens/ThreadHome/ActivityScreen';
 import {ThreadHomeScreen} from './src/screens/ThreadHome';
+import {ExploreScreen} from './src/screens/ExploreScreen';
+import {SettingsButton} from './src/navigation/WorkspaceControls';
 import {WorkspaceHomeScreen} from './src/screens/WorkspaceHome';
 import {LibraryHomeScreen} from './src/screens/LibraryHome';
 import {CaptureScreen} from './src/screens/CaptureScreen';
@@ -271,7 +273,11 @@ const App = observer(() => {
                                   {children}
                                 </AppNavigationShell>
                               )}
-                              screenOptions={{
+                              screenOptions={({route}) => ({
+                                headerRight:
+                                  route.name === ROUTES.SETTINGS
+                                    ? undefined
+                                    : () => <SettingsButton />,
                                 headerTitle: '',
                                 headerLeft: () => <HeaderLeft />,
                                 drawerStyle: {
@@ -284,7 +290,7 @@ const App = observer(() => {
                                 },
                                 headerTintColor: theme.colors.onBackground,
                                 headerTitleStyle: styles.headerTitle,
-                              }}
+                              })}
                               drawerContent={props => (
                                 <SidebarContent {...props} />
                               )}>
@@ -301,7 +307,6 @@ const App = observer(() => {
                               <Drawer.Screen
                                 name={ROUTES.CAPTURE}
                                 component={CaptureScreen}
-                                options={{headerShown: false}}
                               />
                               <Drawer.Screen
                                 name={ROUTES.WORKSPACE}
@@ -309,9 +314,13 @@ const App = observer(() => {
                                 options={{headerShown: false}}
                               />
                               <Drawer.Screen
+                                name={ROUTES.EXPLORE}
+                                component={ExploreScreen}
+                                options={{headerShown: false}}
+                              />
+                              <Drawer.Screen
                                 name={ROUTES.LIBRARY}
                                 component={LibraryHomeScreen}
-                                options={{headerShown: false}}
                               />
                               <Drawer.Screen
                                 name={ROUTES.CHAT}

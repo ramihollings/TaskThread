@@ -134,7 +134,7 @@ it('offers the sample on a quiet Home and returns without starting a conversatio
   expect(page.getByText('Did the designer get it right?')).toBeTruthy();
   fireEvent.press(page.getByLabelText('Close editor'));
   expect(page.queryByText('Did the designer get it right?')).toBeNull();
-  expect(page.getByTestId('home-suggestion')).toBeTruthy();
+  expect(page.getByTestId('home-sample')).toBeTruthy();
 });
 
 it('starts an empty recap on Home and carries dated terms into a private review without opening Chat', () => {

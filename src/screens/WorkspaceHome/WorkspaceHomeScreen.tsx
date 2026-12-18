@@ -1,3 +1,4 @@
+import {SettingsButton} from '../../navigation/WorkspaceControls';
 import {AgreementEntry} from './Agreements';
 import {Notebook} from './Notebook';
 import {ThreadAvatar} from '../../components/ThreadAvatar';
@@ -12,17 +13,25 @@ import {
   ThreadPage,
   ThreadSection,
 } from '../../components/ThreadScaffold';
-import {SuprButton, useSuprTheme} from '../../components/SuprSurface';
+import {useSuprTheme} from '../../components/SuprSurface';
 import {WorkspaceLink} from '../../navigation/WorkspaceLink';
 import {getWorkspaceDestinations} from '../../navigation/destinations';
 import {workspaceStore} from '../../store/WorkspaceStore';
 import {ROUTES} from '../../utils/navigationConstants';
 
-type Props = {route?: {params?: {reviewId?: string}}};
+type Props = {route?: {params?: {reviewId?: string; section?: string}}};
 export const WorkspaceHomeScreen: React.FC<Props> = observer(({route}) => {
   const reviewId = route?.params?.reviewId;
   const [tab, setTab] = useState(0);
   const navigation = useNavigation<any>();
+
+  const section = route?.params?.section;
+  useEffect(() => {
+    if (!section) return;
+    const index = ['overview', 'files', 'media', 'notebook'].indexOf(section);
+    if (index >= 0) setTab(index);
+    navigation.setParams({section: undefined});
+  }, [section, navigation]);
   useEffect(() => {
     if (reviewId) setTab(3);
   }, [reviewId]);
@@ -41,13 +50,7 @@ export const WorkspaceHomeScreen: React.FC<Props> = observer(({route}) => {
       leading={<ThreadAvatar live size={44} paused />}
       testID="workspace-home"
       title="Projects"
-      action={
-        <SuprButton
-          variant="ghost"
-          onPress={() => navigation.navigate(ROUTES.LIBRARY)}>
-          Library
-        </SuprButton>
-      }>
+      action={<SettingsButton />}>
       {error ? (
         <Text accessibilityRole="alert" style={{color: colors.danger}}>
           Could not load your projects.

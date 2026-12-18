@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      APP_RELEASE_VERSION_CODE: '4009'
+      APP_RELEASE_VERSION_CODE: '4010'
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - name: Free disk space and add 8GB swapfile on runner
@@ -68,6 +68,9 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "APK=TaskThread-$VERSION.apk" >> "$GITHUB_ENV"
+
+      - name: Verify review sources
+        run: python3 scripts/check-review-apk.py
 
       - name: Install JS dependencies
         env:
@@ -127,6 +130,9 @@ jobs:
             throw Error('Firebase project or Android package mismatch');
           }
           NODE
+          elif [ "$GITHUB_REPOSITORY" = "ramihollings/TaskThread" ]; then
+            echo "::error::The official APK needs the Task Thread Firebase client configuration."
+            exit 1
           else
             echo "::warning::Building without Firebase. Account sync will be unavailable."
           fi
@@ -152,6 +158,11 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > ../badging.txt
           grep -F "package: name='com.taskthread.app' versionCode='$APP_RELEASE_VERSION_CODE' versionName='$VERSION'" ../badging.txt
           unzip -tq "$APK"
+          python3 ../scripts/check-review-apk.py "$APK"
+          if [ -f ../android/app/google-services.json ]; then
+            "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump resources "$APK" > ../resources.txt
+            grep -qF 'task-thread-e8aad' ../resources.txt
+          fi
           sha256sum "$APK" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
 

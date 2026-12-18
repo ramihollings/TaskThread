@@ -9,11 +9,7 @@ import {useNavigation} from '@react-navigation/native';
 import {observer} from 'mobx-react';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
-import {
-  MoreOptions,
-  ThreadPage,
-  ThreadSection,
-} from '../../components/ThreadScaffold';
+import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {
   SuprButton,
   SuprCard,
@@ -25,7 +21,6 @@ import {
   SuprTabsTrigger,
   useSuprTheme,
 } from '../../components/SuprSurface';
-import {WorkspaceLink} from '../../navigation/WorkspaceLink';
 import {palStore} from '../../store';
 import {threadHubStore} from '../../store/ThreadHubStore';
 import {skillStore} from '../../store/SkillStore';
@@ -39,12 +34,20 @@ import {
 } from '../../services/firebase';
 import {ROUTES} from '../../utils/navigationConstants';
 
-export const LibraryHomeScreen: React.FC = observer(() => {
+export const LibraryHomeScreen: React.FC<{
+  route?: {params?: {section?: string}};
+}> = observer(({route}) => {
   const supr = useSuprTheme();
   const navigation = useNavigation<any>();
   const [activeDeckTab, setActiveDeckTab] = useState<
     'hub' | 'assistant' | 'account'
   >('account');
+  const section = route?.params?.section;
+  useEffect(() => {
+    if (section !== 'account') return;
+    setActiveDeckTab('account');
+    navigation.setParams({section: undefined});
+  }, [navigation, section]);
   const [hubKind, setHubKind] = useState<HubItemKind | 'all'>('all');
   const [hubQuery, setHubQuery] = useState('');
   const [hubNotice, setHubNotice] = useState<string | null>(null);
@@ -167,37 +170,15 @@ export const LibraryHomeScreen: React.FC = observer(() => {
     <ThreadPage
       testID="library-home"
       leading={<ThreadAvatar live size={44} paused />}
-      title="Library">
-      <View style={styles.grid}>
-        <MoreOptions title="Assistant tools">
-          <WorkspaceLink
-            title="Assistant styles"
-            icon="creation"
-            description="Customize how Task Thread responds."
-            meta={`${palStore.pals.length} saved`}
-            testID={`library-link-${ROUTES.PALS}`}
-            onPress={() => navigation.navigate(ROUTES.PALS)}
-          />
-          <WorkspaceLink
-            title="Skills"
-            icon="slash-forward"
-            description="Insert saved instructions with a /command."
-            testID={`library-link-${ROUTES.SKILLS}`}
-            onPress={() => navigation.navigate(ROUTES.SKILLS)}
-          />
-          <WorkspaceLink
-            title="Benchmarks"
-            icon="speedometer"
-            description="Compare token speed across models on your phone."
-            testID={`library-link-${ROUTES.BENCHMARK}`}
-            onPress={() => navigation.navigate(ROUTES.BENCHMARK)}
-          />
-        </MoreOptions>
-      </View>
-
+      title="Account & sync"
+      description={
+        cloudVisible
+          ? 'Use Firebase to sync selected work or invite a reviewer. Sign-in is optional.'
+          : 'Cloud features are paused. Open Settings → On-device workspace to change this.'
+      }>
       {cloudVisible ? (
         /* Consolidated Tabbed Cloud, Hub & Always-On Assistant Deck */
-        <ThreadSection index={1} title="Connected services">
+        <ThreadSection index={1}>
           <SuprTabs
             value={activeDeckTab}
             onValueChange={val =>
@@ -427,7 +408,7 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                         );
                       });
                   }}>
-                  Gemini 4 Hybrid Pulse
+                  Get a daily brief
                 </SuprButton>
                 <SuprButton
                   size="sm"
@@ -448,7 +429,7 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                       );
                     });
                   }}>
-                  Consolidate Dream Memory
+                  Update saved memories
                 </SuprButton>
                 <SuprButton
                   size="sm"
@@ -781,7 +762,7 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                   );
                 });
               }}>
-              Consolidate Dream Memory
+              Update saved memories
             </SuprButton>
           </ThreadSection>
 
@@ -802,7 +783,6 @@ export const LibraryHomeScreen: React.FC = observer(() => {
                 color={supr.colors.textMuted}
               />
               <Text
-                numberOfLines={1}
                 style={{
                   flex: 1,
                   color: supr.colors.textMuted,
@@ -836,7 +816,6 @@ export const LibraryHomeScreen: React.FC = observer(() => {
 });
 
 const styles = StyleSheet.create({
-  grid: {gap: 0},
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

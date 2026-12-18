@@ -13,10 +13,13 @@ export function ThreadTabs({
 }) {
   const {colors} = useSuprTheme();
   return (
-    <View style={[styles.track, {backgroundColor: colors.surface}]}>
+    <View
+      accessibilityRole="tablist"
+      style={[styles.track, {backgroundColor: colors.surface}]}>
       {labels.map((label, i) => (
         <Pressable
           accessibilityRole="tab"
+          accessibilityLabel={label}
           accessibilityState={{selected: index === i}}
           key={label}
           onPress={() => onChange(i)}
@@ -25,9 +28,12 @@ export function ThreadTabs({
             index === i && {backgroundColor: colors.surfaceRaised},
           ]}>
           <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
             style={[
               styles.label,
-              {color: i === index ? colors.text : colors.textMuted},
+              {color: i === index ? colors.brand : colors.textMuted},
             ]}>
             {label}
           </Text>
@@ -40,14 +46,17 @@ export function ThreadSearch({
   value,
   onChange,
   hint,
+  testID,
 }: {
   value: string;
   onChange: (v: string) => void;
   hint: string;
+  testID?: string;
 }) {
   const {colors} = useSuprTheme();
   return (
     <TextInput
+      testID={testID}
       style={[
         styles.input,
         {color: colors.text, backgroundColor: colors.surfaceRaised},

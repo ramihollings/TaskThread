@@ -1,5 +1,5 @@
 /**
- * Settings → "Connected accounts".
+ * Settings → "AI providers".
  *
  * One place that lists every model provider Task Thread can use and its
  * status: the two plan sign-ins (ChatGPT, Grok — buttons reflect the
@@ -359,7 +359,7 @@ export const ConnectedAccountsSection: React.FC<{embedded?: boolean}> =
       <View testID="connected-accounts-card">
         <View style={styles.connectionContent}>
           {!embedded ? (
-            <Text variant="titleMedium">{'Connected accounts'}</Text>
+            <Text variant="titleMedium">{'AI providers'}</Text>
           ) : null}
           <Text variant="labelSmall" style={styles.textDescription}>
             Connect a provider to use its models in Task Thread. Keys and

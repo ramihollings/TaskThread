@@ -1,7 +1,7 @@
 import React from 'react';
 import {fireEvent, render, waitFor} from '@testing-library/react-native';
 import {WorkspaceHomeScreen} from '../../screens/WorkspaceHome';
-import {LibraryHomeScreen} from '../../screens/LibraryHome';
+import {ExploreScreen} from '../../screens/ExploreScreen';
 
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
@@ -23,16 +23,18 @@ describe('workspace hubs', () => {
     expect(view.queryByTestId('workspace-link-PhoneAgent')).toBeNull();
   });
 
-  it('keeps specialist tools in one closed group and model management in Settings', () => {
-    const view = render(<LibraryHomeScreen />);
-    expect(view.queryByTestId('library-link-Benchmark')).toBeNull();
-    fireEvent.press(view.getByText('Assistant tools'));
-    fireEvent.press(view.getByTestId('library-link-Pals (experimental)'));
-    expect(mockNavigate).toHaveBeenLastCalledWith('Pals (experimental)');
-    expect(view.queryByTestId('library-link-Models')).toBeNull();
-    fireEvent.press(view.getByTestId('library-link-Benchmark'));
-    expect(mockNavigate).toHaveBeenLastCalledWith('Benchmark');
-    expect(view.queryByTestId('library-link-Settings')).toBeNull();
+  it('groups specialist tools in Explore, separate from account sync', () => {
+    const view = render(<ExploreScreen />);
+    expect(view.queryByText('Benchmarks')).toBeNull();
+    fireEvent.press(view.getByText('Chat & assistant tools'));
+    fireEvent.press(view.getByText('Assistant styles'));
+    expect(mockNavigate).toHaveBeenLastCalledWith(
+      'Pals (experimental)',
+      undefined,
+    );
+    fireEvent.press(view.getByText('Benchmarks'));
+    expect(mockNavigate).toHaveBeenLastCalledWith('Benchmark', undefined);
+    expect(view.getByText('Account & sync')).toBeTruthy();
   });
 });
 

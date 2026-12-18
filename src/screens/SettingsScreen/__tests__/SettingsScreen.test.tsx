@@ -94,7 +94,7 @@ describe('SettingsScreen', () => {
         includeHiddenElements: true,
       }),
     ).toBeNull();
-    fireEvent.press(screen.getByTestId('settings-group-connected-accounts'));
+    fireEvent.press(screen.getByTestId('settings-group-ai-providers'));
     fireEvent.changeText(
       screen.getByTestId('provider-key-custom'),
       'draft-api-key',
@@ -103,18 +103,18 @@ describe('SettingsScreen', () => {
       screen.getByTestId('provider-url-custom'),
       'https://localhost.example/v1',
     );
-    fireEvent.press(screen.getByTestId('settings-group-connected-accounts'));
+    fireEvent.press(screen.getByTestId('settings-group-ai-providers'));
     expect(screen.queryByTestId('provider-key-custom')).toBeNull();
     expect(
       screen.getByTestId('provider-key-custom', {includeHiddenElements: true})
         .props.value,
     ).toBe('draft-api-key');
-    const hidden = screen.getByTestId('settings-content-connected-accounts', {
+    const hidden = screen.getByTestId('settings-content-ai-providers', {
       includeHiddenElements: true,
     });
     expect(hidden.props.accessibilityElementsHidden).toBe(true);
     expect(hidden.props.importantForAccessibility).toBe('no-hide-descendants');
-    fireEvent.press(screen.getByTestId('settings-group-connected-accounts'));
+    fireEvent.press(screen.getByTestId('settings-group-ai-providers'));
     expect(screen.getByTestId('provider-key-custom').props.value).toBe(
       'draft-api-key',
     );

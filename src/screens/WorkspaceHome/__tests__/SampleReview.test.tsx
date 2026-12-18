@@ -1,4 +1,5 @@
 import React from 'react';
+import archive from '../../../../firebase/hosting/public/demo/replays.json';
 import * as Keychain from 'react-native-keychain';
 import {act, fireEvent, render} from '../../../../jest/test-utils';
 import NativeEvidencePlayer from '../../../specs/NativeEvidencePlayer';
@@ -47,6 +48,7 @@ it('opens a bundled example and keeps sample notes and files out of real recaps'
     press('Hear Thread');
   });
   expect(NativeEvidencePlayer?.speakSample).toHaveBeenCalledWith('A');
+  press('See checklist');
   for (const [stamp, ms] of [
     ['0:03', 2340],
     ['0:06', 5400],
@@ -74,7 +76,7 @@ it('opens a bundled example and keeps sample notes and files out of real recaps'
   press('Transcript');
   fireEvent(page.getByTestId('sample-label'), 'load');
   press('Ask first');
-  expect(page.getByText('Unclear')).toBeTruthy();
+  expect(page.getByText('Needs clarification')).toBeTruthy();
   press('Draft a question');
   expect(page.getByLabelText('Your reply').props.value).toContain(
     'amber sun or the teal moon',
@@ -168,3 +170,34 @@ it('stops voice on take changes and leaves the review usable after an audio fail
   expect(page.getByText(/Voice unavailable/)).toBeTruthy();
   expect(page.getByText('Draft a question')).toBeTruthy();
 });
+
+it.each(archive.takes)(
+  'opens saved Astra evidence and seeks each source in take $take',
+  async ({take, suggestions}) => {
+    const page = sample();
+    const press = (label: string) => fireEvent.press(page.getByText(label));
+    press('Take ' + take);
+    fireEvent(page.getByTestId('sample-label'), 'load');
+    press('Transcript');
+    expect(page.queryByText('Saved Astra review')).toBeNull();
+    press('Ask first');
+    expect(page.getByText('Saved Astra review')).toBeTruthy();
+    for (const [i, row] of suggestions.entries()) {
+      if (i > 0) press(row.term);
+      for (const copy of [
+        row.source,
+        row.location,
+        row.observation,
+        row.next,
+      ].filter(Boolean))
+        expect(page.getByText(copy)).toBeTruthy();
+      await act(async () => {
+        fireEvent.press(page.getByText(/^Replay 0:/));
+      });
+      expect(NativeEvidencePlayer?.playSample).toHaveBeenLastCalledWith(
+        take,
+        row.startMs,
+      );
+    }
+  },
+);

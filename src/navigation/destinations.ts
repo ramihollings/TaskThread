@@ -4,6 +4,7 @@ export const PRIMARY_DESTINATIONS = [
   {route: ROUTES.THREAD, label: 'Home', icon: 'home-outline'},
   {route: ROUTES.ACTIVITY, label: 'Activity', icon: 'history'},
   {route: ROUTES.WORKSPACE, label: 'Projects', icon: 'folder-outline'},
+  {route: ROUTES.EXPLORE, label: 'Explore', icon: 'compass-outline'},
 ] as const;
 
 export type PrimaryDestination = (typeof PRIMARY_DESTINATIONS)[number]['route'];
@@ -32,19 +33,20 @@ export function getDestinationForRoute(route: string): PrimaryDestination {
     case ROUTES.AUTOMATION_DISCLOSURE:
     case ROUTES.PHONE_AGENT:
       return ROUTES.WORKSPACE;
-    case ROUTES.LIBRARY:
     case ROUTES.DOCUMENTS:
+      return ROUTES.WORKSPACE;
+    case ROUTES.EXPLORE:
+    case ROUTES.LIBRARY:
     case ROUTES.SKILLS:
     case ROUTES.MODELS:
     case ROUTES.PALS:
     case ROUTES.BENCHMARK:
     case ROUTES.BENCHMARK_RUNNER:
-      return ROUTES.THREAD;
     case ROUTES.SETTINGS:
     case ROUTES.APP_INFO:
     case ROUTES.KNOWLEDGE_BASE:
     case ROUTES.DEV_TOOLS:
-      return ROUTES.THREAD;
+      return ROUTES.EXPLORE;
     default:
       return ROUTES.THREAD;
   }

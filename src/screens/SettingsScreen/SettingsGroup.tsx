@@ -52,7 +52,15 @@ export const SettingsGroup: React.FC<{
               accessible={false}
               style={styles.copy}
               onPress={handleToggle}>
-              <Text accessibilityRole="header" variant="titleMedium">
+              <Icon
+                source={icons[groupId] ?? 'tune-variant'}
+                size={21}
+                color={theme.colors.primary}
+              />
+              <Text
+                style={styles.title}
+                accessibilityRole="header"
+                variant="titleMedium">
                 {title}
               </Text>
             </Pressable>
@@ -85,10 +93,26 @@ export const SettingsGroup: React.FC<{
     </View>
   );
 };
+const icons: Record<string, string> = {
+  'on-device-workspace': 'cellphone-lock',
+  'assistant-memory': 'bookmark-outline',
+  'ai-providers': 'key-outline',
+  app: 'palette-outline',
+  'connected-apps': 'apps',
+  'mcp-servers': 'server-network',
+  'internet-search': 'web',
+};
 const styles = StyleSheet.create({
   section: {paddingVertical: 0},
   heading: {flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 44},
-  copy: {flex: 1, gap: 4},
+  copy: {
+    flex: 1,
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  title: {flex: 1},
   toggle: {
     minWidth: 44,
     minHeight: 44,

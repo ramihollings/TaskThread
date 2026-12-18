@@ -62,12 +62,12 @@ describe('LibraryHomeScreen local-only cloud gating', () => {
     expect(mockRefreshFirebaseBridge).not.toHaveBeenCalled();
     expect(view.queryByText('Hub')).toBeNull();
     expect(view.queryByText('Account')).toBeNull();
-    expect(view.queryByText('Gemini 4 Hybrid Pulse')).toBeNull();
+    expect(view.queryByText('Get a daily brief')).toBeNull();
     expect(view.queryByText('Google Sign-In')).toBeNull();
     expect(view.queryByText('Sync Config')).toBeNull();
 
     // Local Dream Memory consolidation and one-line Settings link remain visible
-    expect(view.getByText('Consolidate Dream Memory')).toBeTruthy();
+    expect(view.getByText('Update saved memories')).toBeTruthy();
     expect(
       view.getByText(
         'Stay on this device is on · Cloud Hub and sharing are paused',
@@ -77,7 +77,7 @@ describe('LibraryHomeScreen local-only cloud gating', () => {
     expect(mockNavigate).toHaveBeenCalledWith('Settings');
   });
 
-  it('reactively reveals Hub, Account, and Gemini 4 Hybrid Pulse when Stay on this device is disabled', () => {
+  it('reactively reveals Hub, Account, and Get a daily brief when Stay on this device is disabled', () => {
     setPrivacy(true, true);
     const view = render(<LibraryHomeScreen />);
     expect(view.queryByText('Hub')).toBeNull();
@@ -89,7 +89,7 @@ describe('LibraryHomeScreen local-only cloud gating', () => {
     expect(view.getByText('Hub')).toBeTruthy();
     expect(view.getByText('Account')).toBeTruthy();
     fireEvent.press(view.getByText('Assistant'));
-    expect(view.getByText('Gemini 4 Hybrid Pulse')).toBeTruthy();
+    expect(view.getByText('Get a daily brief')).toBeTruthy();
   });
 
   it('calls refreshFirebaseBridge on mount when content networking is allowed', () => {

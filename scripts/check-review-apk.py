@@ -1,0 +1,55 @@
+"""Verify saved findings and packaged Android media against the web demo."""
+
+import hashlib
+import json
+from pathlib import Path
+import sys
+from zipfile import ZipFile
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def require(ok, message):
+    if not ok:
+        raise SystemExit(message)
+
+
+demo = Path(__file__).resolve().parents[1] / "firebase" / "hosting" / "public" / "demo"
+archive = json.loads((demo / "replays.json").read_text())
+proof_hash = digest((demo / "revision.png").read_bytes())
+verdicts = {"A": "Discrepancy", "B": "Matched", "C": "Needs clarification"}
+require(archive["version"] == 1 and [r["take"] for r in archive["takes"]] == list(verdicts),
+        "Expected three saved takes in A/B/C order")
+media = {}
+for recording in archive["takes"]:
+    take = recording["take"]
+    for filename in [f"review-{take}.mp4", f"thread-{take}.mp3"]:
+        data = (demo / filename).read_bytes()
+        require(len(data) > 0, f"Empty media file {filename}")
+        media[filename] = digest(data)
+    require(recording["model"] == "gpt-6.3-astra" and recording["proofSha256"] == proof_hash
+            and recording["clipSha256"] == media[f"review-{take}.mp4"],
+            f"Stale saved analysis for take {take}")
+    rows = recording["suggestions"]
+    require([r["status"] for r in rows] == [verdicts[take], "Matched", "Matched"],
+            f"Review the verdict and draft for take {take}")
+    for row in rows:
+        require(0 <= row["startMs"] < row["endMs"] <= recording["durationMs"]
+                and all(row[key].strip() for key in ("term", "source", "location", "observation")),
+                f"Incomplete evidence for take {take}")
+print("Verified 9 saved findings against 3 clips and the delivered proof.")
+if len(sys.argv) > 1:
+    with ZipFile(sys.argv[1]) as apk:
+        # Resource names are shortened in release packages. Compare bytes instead.
+        packaged = {digest(apk.read(name)) for name in apk.namelist()
+                    if name.endswith((".mp3", ".mp4"))}
+        for filename, expected in media.items():
+            require(expected in packaged, f"Missing or stale APK media: {filename}")
+        bundle = apk.read("assets/index.android.bundle")
+        for label in [b"Saved Astra review", b"explore-screen", b"account-sync"]:
+            require(label in bundle, f"Missing Android feature: {label!r}")
+        for recording in archive["takes"]:
+            require(recording["clipSha256"].encode() in bundle, "Stale Android replay archive")
+    print("Verified Android workspace, replay identifiers and all six packaged media files.")

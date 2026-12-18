@@ -1,37 +1,16 @@
-/**
- * Color tokens — light and dark bindings.
- *
- * Sources:
- *   - Light values: current `createBaseColors(AppTheme.Light)` +
- *     `createSemanticColors(_, false)` output from `src/utils/theme.ts`,
- *     preserved verbatim (no visual regression).
- *   - Dark values: extracted from canonical Figma `RZxDJea4t6jnBZrV4YBacF`,
- *     dark band `3011:*`. Where the canonical dark binding disagreed with
- *     the current dark Theme value at a key with visible consumers, the
- *     current dark value wins to avoid visual regression; the disagreement
- *     is tracked as a designer follow-up.
- *
- * `withOpacity` calls are deferred to a util (not inlined as literals) so
- * the output is byte-identical to today's runtime computation — this is
- * what guarantees no visual regression for the surfaceContainer* + border
- * + placeholder etc keys that currently derive via opacity math.
- *
- * NOTE on imports: this module imports from `../../utils/colorUtils` only,
- * which is a pure utility (no React, no Paper, no MobX). The purity
- * constraint for this module forbids React/Paper/MobX imports only.
- */
+/** Shared colors for Paper, Thread pages, chat, menus and the navigation shell. */
 import {withOpacity, stateLayerOpacity} from '../../utils/colorUtils';
 
 import {TokenColors} from './types';
 
-// Light uses warm neutral surfaces and cobalt accents for readable contrast.
-const LIGHT_PRIMARY = '#1456F0';
+// Keep interactive mint dark enough for white labels in daylight.
+const LIGHT_PRIMARY = '#006B5D';
 const LIGHT_SECONDARY = '#74592C';
 const LIGHT_TERTIARY = '#7880FF';
 const LIGHT_ERROR = '#C93312';
-const LIGHT_BACKGROUND = '#FAF8F4';
+const LIGHT_BACKGROUND = '#F5F9F8';
 const LIGHT_ON_BACKGROUND = '#1B2028';
-const LIGHT_SURFACE = '#FFFDFA';
+const LIGHT_SURFACE = '#FFFFFF';
 const LIGHT_ON_SURFACE = '#262B33';
 const LIGHT_INVERSE_ON_SURFACE = '#fcfcfc';
 
@@ -39,7 +18,7 @@ export const lightColors: TokenColors = {
   // MD3 base palette (light)
   primary: LIGHT_PRIMARY,
   onPrimary: '#FFFFFF',
-  primaryContainer: '#E8EEFE',
+  primaryContainer: '#D0F6ED',
   onPrimaryContainer: '#2D2F33',
   secondary: LIGHT_SECONDARY,
   onSecondary: '#FFFFFF',
@@ -57,14 +36,14 @@ export const lightColors: TokenColors = {
   onBackground: LIGHT_ON_BACKGROUND,
   surface: LIGHT_SURFACE,
   onSurface: LIGHT_ON_SURFACE,
-  surfaceVariant: '#EEE9E0',
+  surfaceVariant: '#E2EFEC',
   onSurfaceVariant: '#5A626D',
-  outline: '#85745B',
+  outline: '#607772',
   outlineVariant: '#65707F',
   mutedLight: '#e5e3e1',
   // Figma `Color/Secondary/Default` — the secondary surface used by
   // small DS buttons (back chevron, audio glyph) over the muted canvas.
-  secondaryDefault: '#F0EBE4',
+  secondaryDefault: '#E6F1EF',
   // MD3 extras
   surfaceDisabled: withOpacity('#fcfcfc', 0.12),
   onSurfaceDisabled: withOpacity('#333333', 0.38),
@@ -137,9 +116,9 @@ export const lightColors: TokenColors = {
   bgStatusIdle: '#7C8490',
 
   // Buttons
-  btnPrimaryBg: '#E8EEFE',
-  btnPrimaryBorder: '#A1BBF9',
-  btnPrimaryText: '#1045C0',
+  btnPrimaryBg: '#D0F6ED',
+  btnPrimaryBorder: '#479986',
+  btnPrimaryText: '#00564B',
   btnReadyBg: '#ecfdf5',
   btnReadyBorder: '#bbf7d0',
   btnReadyText: '#047857',
@@ -159,38 +138,29 @@ export const lightColors: TokenColors = {
     greenStrong: '#7c8e8a',
   },
 
-  // Luminous refresh (UI-polish spec Part 2) — filament dividers and
-  // champagne active states. The light accent is bronze rather than pale
-  // gold so text and actions remain readable on light surfaces.
-  champagne: '#795A28',
+  champagne: '#146554',
   divider: 'rgba(0, 0, 0, 0.08)',
-  dividerChampagne: 'rgba(146, 109, 44, 0.30)',
-  activeBorder: 'rgba(121, 90, 40, 0.75)',
+  dividerChampagne: 'rgba(0, 107, 93, 0.30)',
+  activeBorder: 'rgba(0, 107, 93, 0.75)',
 };
 
-// Dark uses the shared Thread obsidian/champagne visual direction.
-//
-// Luminous refresh (UI-polish spec Part 2, dark tokens only): the pure
-// black background is replaced with deep obsidian, surfaces become the
-// translucent dark from the spec, primary text is soft alabaster and
-// secondary text muted slate, and hairline borders use the spec's white
-// 10% value. Light bindings below are untouched.
-const DARK_PRIMARY = '#A1BBF9';
+// A dark canvas and mint controls match the review workspace.
+const DARK_PRIMARY = '#80F0D1';
 const DARK_SECONDARY = '#DBC49E';
 const DARK_TERTIARY = '#80E6E4';
 const DARK_ERROR = '#FF653F';
-const DARK_BACKGROUND = '#0A0C10';
-const DARK_ON_BACKGROUND = '#F4F4F6';
-const DARK_SURFACE = 'rgba(24, 28, 36, 0.75)';
-const DARK_ON_SURFACE = '#F4F4F6';
+const DARK_BACKGROUND = '#0C1017';
+const DARK_ON_BACKGROUND = '#F3F6FB';
+const DARK_SURFACE = '#17212D';
+const DARK_ON_SURFACE = '#F3F6FB';
 const DARK_INVERSE_ON_SURFACE = '#333333';
 
 export const darkColors: TokenColors = {
   // MD3 bindings share the Thread cobalt/obsidian hierarchy.
   primary: DARK_PRIMARY,
-  onPrimary: '#041130',
-  primaryContainer: '#082260',
-  onPrimaryContainer: '#E8EEFE',
+  onPrimary: '#062921',
+  primaryContainer: '#16433E',
+  onPrimaryContainer: '#D0F6ED',
   secondary: DARK_SECONDARY,
   onSecondary: '#30281B',
   secondaryContainer: '#424242',
@@ -207,13 +177,13 @@ export const darkColors: TokenColors = {
   onBackground: DARK_ON_BACKGROUND,
   surface: DARK_SURFACE,
   onSurface: DARK_ON_SURFACE,
-  surfaceVariant: '#242A34',
-  onSurfaceVariant: '#B3BCC8',
+  surfaceVariant: '#243342',
+  onSurfaceVariant: '#B5C4D6',
   outline: '#65707F',
   outlineVariant: '#65707F',
   mutedLight: 'rgba(255, 255, 255, 0.08)',
   // Figma `Color/Secondary/Default` — dark binding from canonical file.
-  secondaryDefault: 'rgba(24, 28, 36, 0.75)',
+  secondaryDefault: '#17212D',
   // MD3 extras
   surfaceDisabled: withOpacity('#333333', 0.12),
   onSurfaceDisabled: withOpacity('#e5e5e6', 0.38),
@@ -228,7 +198,7 @@ export const darkColors: TokenColors = {
   // Semantic surface variants (dark derives via surface-tint math)
   // Explicit binding pending in a later design-system phase.
   surfaceContainerHighest: '#303743',
-  surfaceContainerHigh: '#252C36',
+  surfaceContainerHigh: '#243342',
   surfaceContainer: '#1E242E',
   surfaceContainerLow: '#171D26',
   surfaceContainerLowest: '#121820',
@@ -237,7 +207,7 @@ export const darkColors: TokenColors = {
 
   // Text — primary alabaster, secondary muted slate (luminous refresh).
   text: DARK_ON_BACKGROUND,
-  textSecondary: '#B3BCC8',
+  textSecondary: '#B5C4D6',
   inverseText: DARK_INVERSE_ON_SURFACE,
   inverseTextSecondary: withOpacity(DARK_INVERSE_ON_SURFACE, 0.5),
 
@@ -263,7 +233,7 @@ export const darkColors: TokenColors = {
   menuDangerText: DARK_ERROR,
 
   // Messages — author bubble uses the translucent surface.
-  authorBubbleBackground: 'rgba(24, 28, 36, 0.75)',
+  authorBubbleBackground: '#17212D',
   receivedMessageDocumentIcon: DARK_PRIMARY,
   sentMessageDocumentIcon: DARK_ON_SURFACE,
   userAvatarImageBackground: 'transparent',
@@ -273,24 +243,24 @@ export const darkColors: TokenColors = {
     DARK_TERTIARY,
     DARK_ERROR,
   ],
-  searchBarBackground: 'rgba(24, 28, 36, 0.75)',
+  searchBarBackground: '#17212D',
 
   // Thinking bubble
-  thinkingBubbleBackground: '#211F1C',
-  thinkingBubbleText: '#FFE5B4',
-  thinkingBubbleBorder: 'rgba(255, 229, 180, 0.24)',
-  thinkingBubbleShadow: '#FFE5B4',
-  thinkingBubbleChevronBackground: 'rgba(255, 229, 180, 0.08)',
-  thinkingBubbleChevronBorder: 'rgba(255, 229, 180, 0.20)',
+  thinkingBubbleBackground: '#152D32',
+  thinkingBubbleText: '#A7EEDC',
+  thinkingBubbleBorder: 'rgba(128, 240, 209, 0.24)',
+  thinkingBubbleShadow: '#A7EEDC',
+  thinkingBubbleChevronBackground: 'rgba(128, 240, 209, 0.08)',
+  thinkingBubbleChevronBorder: 'rgba(128, 240, 209, 0.20)',
 
   // Status bar
   bgStatusActive: '#22c55e',
   bgStatusIdle: '#717B8A',
 
   // Buttons
-  btnPrimaryBg: '#041130',
-  btnPrimaryBorder: '#4378F3',
-  btnPrimaryText: '#729AF6',
+  btnPrimaryBg: '#062921',
+  btnPrimaryBorder: '#55BFA8',
+  btnPrimaryText: '#8AF5D6',
   btnReadyBg: '#052e16',
   btnReadyBorder: '#166534',
   btnReadyText: '#6ee7b7',
@@ -310,10 +280,8 @@ export const darkColors: TokenColors = {
     greenStrong: '#7c8e8a',
   },
 
-  // Luminous refresh (UI-polish spec Part 2) — warm champagne accent,
-  // filament dividers, and the champagne hairline for active states.
-  champagne: '#FFE5B4',
+  champagne: '#A7EEDC',
   divider: 'rgba(255, 255, 255, 0.08)',
-  dividerChampagne: 'rgba(255, 229, 180, 0.12)',
-  activeBorder: 'rgba(255, 229, 180, 0.45)',
+  dividerChampagne: 'rgba(128, 240, 209, 0.12)',
+  activeBorder: 'rgba(128, 240, 209, 0.45)',
 };

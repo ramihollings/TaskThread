@@ -47,6 +47,8 @@ describe('persistent workspace navigation', () => {
     expect(
       view.getByTestId('destination-Thread').props.accessibilityState.selected,
     ).toBe(false);
+    fireEvent.press(view.getByTestId('destination-Explore'));
+    expect(navigate).toHaveBeenCalledWith('Explore');
     fireEvent.press(view.getByTestId('destination-Activity'));
     expect(navigate).toHaveBeenCalledWith('Activity');
   });
@@ -97,7 +99,7 @@ describe('persistent workspace navigation', () => {
       </AppNavigationShell>,
     );
     expect(view.getByTestId('workspace-navigation-bar')).toBeTruthy();
-    expect(view.getAllByRole('tab')).toHaveLength(3);
+    expect(view.getAllByRole('tab')).toHaveLength(4);
   });
 
   it('gives the keyboard the phone navigation space while retaining the active screen', () => {

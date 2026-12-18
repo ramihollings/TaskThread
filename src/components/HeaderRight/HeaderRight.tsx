@@ -190,6 +190,14 @@ export const HeaderRight: React.FC = observer(() => {
           }}
           leadingIcon={() => <GridIcon stroke={theme.colors.primary} />}
         />
+        <Menu.Item
+          label="Settings"
+          onPress={() => {
+            closeMenu();
+            navigation.navigate(ROUTES.SETTINGS);
+          }}
+          leadingIcon={() => <SettingsIcon stroke={theme.colors.primary} />}
+        />
         {session?.id && (
           <>
             <Menu.Separator />

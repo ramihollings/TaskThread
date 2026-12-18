@@ -1,3 +1,6 @@
+import {AccountLink} from '../../navigation/WorkspaceControls';
+import {WorkspaceLink} from '../../navigation/WorkspaceLink';
+import {ThreadSearch} from '../../components/ThreadTabs';
 import {openSubscriptionManagement} from '../../services/billing/billingAdapter';
 import React, {useState, useEffect, useRef, useContext} from 'react';
 import {
@@ -47,7 +50,6 @@ import {
 import {useTheme} from '../../hooks';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {
-  ThreadAvatar,
   ThreadCustomizationSheet,
   useThreadAvatarConfig,
 } from '../../components/ThreadAvatar';
@@ -372,57 +374,54 @@ export const SettingsScreen: React.FC = observer(() => {
     p => p.id === searchProviderStore.activeProviderId,
   );
   const activeSearchProviderId = searchProviderStore.activeProviderId;
+  const matches = (keywords: string) =>
+    query
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .every(term => keywords.includes(term));
   const searchHasConsent = searchProviderStore.hasConsentedToSearch;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
       <TouchableWithoutFeedback onPress={handleOutsidePress} accessible={false}>
         <ThreadPage title="Settings">
-          <TextInput
+          <ThreadSearch
             testID="settings-search"
             value={query}
-            onChangeText={setQuery}
-            placeholder="Search settings, models, connections…"
-            accessibilityLabel="Search settings"
+            onChange={setQuery}
+            hint="Search settings"
           />
-          {!query.trim() ||
-          [
-            'assistant settings',
-            'avatar',
-            'models',
-            'on device',
-            'hugging face',
-            'huggingface',
-            'gguf',
-            'downloads',
-          ].some(keyword => keyword.includes(query.trim().toLowerCase())) ? (
-            <ThreadSection>
-              <View style={styles.personalSummary}>
-                <ThreadAvatar live size={48} paused />
-                <View style={styles.personalCopy}>
-                  <Text accessibilityRole="header" variant="titleLarge">
-                    Your assistant
-                  </Text>
-                </View>
-                <Button
-                  testID="settings-avatar-studio"
-                  mode="contained-tonal"
-                  onPress={() => setShowAvatarStudio(true)}>
-                  Personalize avatar
-                </Button>
-                <Button
-                  testID="assistant-settings"
-                  onPress={() => navigation.navigate(ROUTES.MODELS)}>
-                  Assistant settings
-                </Button>
-              </View>
-              {avatar.error ? (
-                <Text accessibilityRole="alert" style={styles.errorText}>
-                  {avatar.error}
-                </Text>
-              ) : null}
-            </ThreadSection>
-          ) : null}
+          <View>
+            {matches(
+              'account sync sign in firebase hub sharing cloud workspaces',
+            ) && <AccountLink />}
+            {matches(
+              'assistant settings model on device hugging face huggingface gguf downloads local chat',
+            ) && (
+              <WorkspaceLink
+                title="Assistant settings"
+                icon="tune-variant"
+                description="Choose how chat runs and manage model downloads."
+                testID="assistant-settings"
+                onPress={() => navigation.navigate(ROUTES.MODELS)}
+              />
+            )}
+            {matches('avatar personalize appearance') && (
+              <WorkspaceLink
+                title="Personalize avatar"
+                icon="orbit"
+                description="Choose a style, color and motion."
+                testID="settings-avatar-studio"
+                onPress={() => setShowAvatarStudio(true)}
+              />
+            )}
+            {avatar.error ? (
+              <Text accessibilityRole="alert" style={styles.errorText}>
+                {avatar.error}
+              </Text>
+            ) : null}
+          </View>
           <SettingsGroup
             onToggle={handleOutsidePress}
             query={query}
@@ -456,8 +455,8 @@ export const SettingsScreen: React.FC = observer(() => {
           <SettingsGroup
             onToggle={handleOutsidePress}
             query={query}
-            title="Connected accounts"
-            keywords="connections cloud providers openai anthropic gemini grok chatgpt api keys">
+            title="AI providers"
+            keywords="connected accounts connections cloud providers openai anthropic gemini grok chatgpt api keys">
             <ConnectedAccountsSection embedded />
           </SettingsGroup>
 

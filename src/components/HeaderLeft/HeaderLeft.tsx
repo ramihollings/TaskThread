@@ -5,7 +5,6 @@ import {useNavigation, NavigationRouteContext} from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 import {styles} from './styles';
-import {MenuIcon} from '../../assets/icons';
 import {useTheme} from '../../hooks';
 import {
   getDestinationForRoute,
@@ -43,9 +42,9 @@ export const HeaderLeft: React.FC<{compact?: boolean}> = ({
         style={styles.menuIcon}
         testID="menu-button"
         accessibilityRole="button"
-        accessibilityLabel="Open conversation history and tools"
+        accessibilityLabel="Open conversation history"
         onPress={() => navigation.openDrawer()}>
-        <MenuIcon stroke={theme.colors.onSurfaceVariant} />
+        <Icon name="history" size={23} color={theme.colors.onSurfaceVariant} />
       </TouchableOpacity>
     </View>
   );

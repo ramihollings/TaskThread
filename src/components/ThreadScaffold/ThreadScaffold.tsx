@@ -192,8 +192,8 @@ const styles = StyleSheet.create({
   heading: {
     position: 'relative',
     overflow: 'hidden',
-    paddingTop: 14,
-    paddingBottom: 14,
+    paddingTop: 10,
+    paddingBottom: 10,
     paddingHorizontal: 4,
     marginBottom: 4,
 
@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  headingCopy: {flex: 1, minWidth: 160, gap: 4},
+  headingCopy: {flex: 1, minWidth: 122, gap: 4},
   headingAction: {flexShrink: 1},
   eyebrowRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
   filament: {width: 16, height: 2, borderRadius: 9999},
@@ -218,5 +218,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  sectionHeadingCopy: {flex: 1, minWidth: 160, gap: 4},
+  sectionHeadingCopy: {flex: 1, minWidth: 122, gap: 4},
 });

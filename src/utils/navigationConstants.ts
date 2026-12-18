@@ -5,6 +5,7 @@ export const ROUTES = {
   ACTIVITY: 'Activity',
   CAPTURE: 'Capture',
   WORKSPACE: 'Workspace',
+  EXPLORE: 'Explore',
   LIBRARY: 'Library',
   DOCUMENTS: 'Documents',
   PROJECTS: 'Projects',

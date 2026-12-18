@@ -520,7 +520,7 @@
   },
   "about": {
     "screenTitle": "App Info",
-    "description": "A little space for useful ideas. Write, learn, plan, and create with Threads and the models you choose. Built on llama.cpp and llama.rn.",
+    "description": "Task Thread brings feedback, notes, conversations and tasks together. Check what arrived against the brief, then follow through on the next step.",
     "supportProject": "Help shape Task Thread",
     "supportProjectDescription": "Follow the project on GitHub or share what would make Task Thread more useful to you.",
     "githubButton": "Star on GitHub",
@@ -1556,13 +1556,13 @@
     "screen1": {
       "title": "Remember the brief.\nCheck the work.",
       "titleAccent": "the work.",
-      "body": "Write what you agreed on. Check the delivery and draft a reply. No recording, sign-in or model download needed.",
+      "body": "See whether a design matches ten seconds of client feedback. Try a sample review on Home with no account, API key or download.",
       "cta": "Tour and set up chat",
       "eyebrow": "Welcome to Task Thread"
     },
     "screen2": {
       "title": "Your ideas.\nWithin reach.",
-      "body": "Start on Home. Use Capture to record or import audio.\nReview Activity and organize tasks in Projects.",
+      "body": "Capture a voice note, follow interests in Activity and keep files and tasks in Projects. Find every tool in Explore.",
       "highlight": "Capture",
       "cta": "Next",
       "eyebrow": "A place for every idea",
@@ -1571,7 +1571,7 @@
     "screen3": {
       "title": "Your model.\nYour choice.",
       "titleAccent": "Your choice.",
-      "body": "Choose an on-device model that suits your phone. Connect a cloud provider if you want more choice.\nSwitch as your needs change.",
+      "body": "Chat can run on your phone after a model download. For more choice, connect a provider with your own API key. Usage charges may apply.",
       "highlight": "more choice",
       "cta": "Got it",
       "eyebrow": "Models"
@@ -1579,7 +1579,7 @@
     "screen4": {
       "title": "Your space.\nYour say.",
       "titleAccent": "Your say.",
-      "body": "Your chats and Threads are saved on this device.\nWhen you use cloud models or connected tools, those services receive the content they need.",
+      "body": "Work is saved on this device. Choose Account & sync for optional Firebase sync. Cloud models and shared reviews send the content you select.",
       "highlight": "saved on this device",
       "cta": "Get started",
       "eyebrow": "Privacy"

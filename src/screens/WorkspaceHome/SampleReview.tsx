@@ -10,12 +10,14 @@ import {ThreadAvatar} from '../../components/ThreadAvatar';
 import NativeEvidencePlayer from '../../specs/NativeEvidencePlayer';
 import {WorkspaceEditor} from '../ProjectsScreen/TaskEditor';
 
+import archive from '../../../firebase/hosting/public/demo/replays.json';
+
+const stamp = (ms: number) => '0:' + (ms / 1000).toFixed(1).padStart(4, '0');
 const takes = {
   A: {
     poster: require('../../../firebase/hosting/public/demo/poster-A.jpg'),
     start: 'The pointer rests on the amber sun.',
     change: 'The pointer moves to the teal moon.',
-    verdict: 'Needs edits',
     title: 'The designer kept the wrong symbol.',
     design: 'Use the teal moon',
     status: 'Mismatch',
@@ -26,7 +28,6 @@ const takes = {
     poster: require('../../../firebase/hosting/public/demo/poster-B.jpg'),
     start: 'The pointer rests on the teal moon.',
     change: 'The pointer moves to the amber sun.',
-    verdict: 'Looks right',
     title: 'All three details match.',
     design: 'Use the amber sun',
     status: 'Matched',
@@ -37,7 +38,6 @@ const takes = {
     poster: require('../../../firebase/hosting/public/demo/poster-C.jpg'),
     start: 'The pointer sits between the labels.',
     change: 'The pointer stays between the sun and the moon.',
-    verdict: 'Ask first',
     title: 'The client’s choice is unclear.',
     design: 'Confirm the symbol',
     status: 'Unclear',
@@ -194,6 +194,15 @@ function ReviewTake({
     }
   };
   const example = takes[take];
+  const [expanded, expand] = useState<number | null>(0);
+  const [checklist, showChecklist] = useState(false);
+  const recording = archive.takes.find(entry => entry.take === take)!;
+  const findings = recording.suggestions;
+  const verdict = findings.some(item => item.status === 'Discrepancy')
+    ? 'Needs edits'
+    : findings.every(item => item.status === 'Matched')
+      ? 'Looks right'
+      : 'Ask first';
   const cues = [
     {
       time: '0:03',
@@ -223,6 +232,7 @@ function ReviewTake({
   const play = async (time = 0) => {
     try {
       if (!NativeEvidencePlayer) throw new Error();
+      NativeEvidencePlayer.stopSampleVoice();
       await NativeEvidencePlayer.playSample(take, time);
       setFailed(false);
       setSeen(true);
@@ -399,14 +409,14 @@ function ReviewTake({
                   ? 'You chose “' +
                     answer +
                     '”. ' +
-                    (example.verdict === answer
+                    (verdict === answer
                       ? 'That fits the evidence.'
                       : 'Check the pointer again.')
                   : !seen
                     ? 'Play the clip or read the transcript first.'
                     : !loaded
                       ? 'Loading the label…'
-                      : 'Choose to see the sample check.'}
+                      : 'Choose to reveal the saved Astra review.'}
               </Text>
             </View>
           </View>
@@ -425,32 +435,115 @@ function ReviewTake({
                   Voice unavailable. Read the findings below.
                 </Text>
               )}
-              {cues.map((item, i) => (
+              <View style={s.line}>
+                <Text
+                  style={[s.strong, s.fill, ink]}
+                  accessibilityRole="header">
+                  {checklist ? 'Sample checklist' : 'Saved Astra review'}
+                </Text>
                 <Pressable
-                  key={item.time}
-                  style={[s.cue, s.line, {borderColor: c.border}]}
+                  style={s.touch}
                   accessibilityRole="button"
-                  accessibilityState={{selected: cue === i}}
-                  onPress={() => {
-                    setZoom(false);
-                    setCue(i);
-                    play(item.ms);
-                  }}>
-                  <Icon name="play-circle-outline" size={20} color={accent} />
-                  <Text style={{color: accent}}>{item.time}</Text>
-                  <Text style={[s.fill, ink]}>{item.term}</Text>
-                  <Text
-                    style={[
-                      s.label,
-                      {
-                        color:
-                          item.status === 'Matched' ? c.textMuted : c.brand,
-                      },
-                    ]}>
-                    {item.status}
+                  onPress={() => showChecklist(!checklist)}>
+                  <Text style={{color: accent}}>
+                    {checklist ? 'See saved review' : 'See checklist'}
                   </Text>
                 </Pressable>
-              ))}
+              </View>
+              {!checklist && (
+                <Text style={[s.small, muted]}>
+                  {recording.model} · Saved with this clip. Tap a finding for
+                  the evidence.
+                </Text>
+              )}
+              {!checklist
+                ? findings.map((item, i) => (
+                    <View
+                      key={item.term}
+                      style={[s.cue, s.stack, {borderColor: c.border}]}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{expanded: expanded === i}}
+                        onPress={() => expand(expanded === i ? null : i)}
+                        style={[s.line, s.touch]}>
+                        <View style={[s.fill, s.stack]}>
+                          <Text
+                            style={[
+                              s.small,
+                              {
+                                color:
+                                  item.status === 'Matched'
+                                    ? c.textMuted
+                                    : accent,
+                              },
+                            ]}>
+                            {item.status}
+                          </Text>
+                          <Text style={[s.strong, ink]}>{item.term}</Text>
+                        </View>
+                        <Icon
+                          name={expanded === i ? 'chevron-up' : 'chevron-down'}
+                          size={22}
+                          color={accent}
+                        />
+                      </Pressable>
+                      {expanded === i && (
+                        <>
+                          <Text style={muted}>{item.source}</Text>
+                          <Pressable
+                            accessibilityRole="button"
+                            style={[s.line, s.touch]}
+                            onPress={() => {
+                              setZoom(false);
+                              setCue(i);
+                              play(item.startMs);
+                            }}>
+                            <Icon
+                              name="play-circle-outline"
+                              size={22}
+                              color={accent}
+                            />
+                            <Text style={{color: accent}}>
+                              Replay {stamp(item.startMs)} – {stamp(item.endMs)}
+                            </Text>
+                          </Pressable>
+                          <Text style={[s.small, muted]}>{item.location}</Text>
+                          <Text style={ink}>{item.observation}</Text>
+                          {!!item.next && <Text style={ink}>{item.next}</Text>}
+                        </>
+                      )}
+                    </View>
+                  ))
+                : cues.map((item, i) => (
+                    <Pressable
+                      key={item.time}
+                      style={[s.cue, s.line, {borderColor: c.border}]}
+                      accessibilityRole="button"
+                      accessibilityState={{selected: cue === i}}
+                      onPress={() => {
+                        setZoom(false);
+                        setCue(i);
+                        play(item.ms);
+                      }}>
+                      <Icon
+                        name="play-circle-outline"
+                        size={20}
+                        color={accent}
+                      />
+                      <Text style={{color: accent}}>{item.time}</Text>
+                      <Text style={[s.fill, ink]}>{item.term}</Text>
+                      <Text
+                        style={[
+                          s.label,
+                          {
+                            color:
+                              item.status === 'Matched' ? c.textMuted : c.brand,
+                          },
+                        ]}>
+                        {item.status}
+                      </Text>
+                    </Pressable>
+                  ))}
               <SuprButton
                 onPress={() => {
                   NativeEvidencePlayer?.stopSampleVoice();
@@ -458,6 +551,13 @@ function ReviewTake({
                 }}>
                 {example.action}
               </SuprButton>
+              {take !== 'C' && (
+                <SuprButton
+                  variant="secondary"
+                  onPress={() => onSelect(take === 'A' ? 'B' : 'C')}>
+                  {take === 'A' ? 'Compare Take B' : 'Compare Take C'}
+                </SuprButton>
+              )}
               <SuprButton
                 size="sm"
                 variant="ghost"
@@ -492,7 +592,8 @@ function ReviewTake({
         </View>
       )}
       <Text style={[s.small, muted]}>
-        Scripted example with AI voices. No live AI or uploads.
+        Practice with AI voices and saved GPT-6.3 Astra results. No uploads or
+        live requests.
       </Text>
       <SuprButton variant="secondary" onPress={onStart}>
         Start my own recap

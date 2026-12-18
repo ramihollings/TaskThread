@@ -126,10 +126,7 @@ export const AboutScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-      <ThreadPage
-        title="About your Thread"
-        eyebrow="Settings / App info"
-        description="A personal workspace for thinking, remembering, and getting things done.">
+      <ThreadPage title="About Task Thread">
         <ThreadSection>
           <View style={styles.identityRow}>
             <ThreadAvatar size={112} paused testID="about-thread-avatar" />

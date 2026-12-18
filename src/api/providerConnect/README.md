@@ -1,6 +1,6 @@
 # Provider Connect
 
-Settings → **Connected accounts**: one place listing every model
+Settings → **AI providers**: one place listing every model
 provider Task Thread can use and its status. Two kinds of connection:
 
 1. **Plan sign-in** (ChatGPT, Grok) — OAuth, tokens in the Keychain,
@@ -185,7 +185,7 @@ getlimits.app's provider notes.
   provider-managed). Text and tool calling have full parity.
 - On HTTP 401 the engine attempts exactly one forced refresh and one
   retry. If that fails it rejects with a plain "reconnect in
-  Settings → Connected accounts" error, which the chat layer surfaces
+  Settings → AI providers" error, which the chat layer surfaces
   as a normal completion error — the chat never crashes and no other
   model source is affected. There is no silent cross-provider
   fallback: silently billing a different provider would be worse than

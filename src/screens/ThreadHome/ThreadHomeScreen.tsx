@@ -1,9 +1,11 @@
+import {SettingsButton} from '../../navigation/WorkspaceControls';
 import {interests as notebook} from '../../services/interests/store';
 import {PortraitDock} from '../../components/ThreadPresenceDock/PortraitDock';
 import {usePendingApprovals} from '../../hooks/usePendingApprovals';
 import React, {useEffect, useState} from 'react';
 import {
   Pressable,
+  Image,
   StyleSheet,
   Text,
   View,
@@ -63,7 +65,7 @@ const HomeAvatar = observer(
     const {aiState, audioAmplitude} = useThreadAvatarState();
     return (
       <AvatarStage
-        avatarSize={compact ? 84 : 128}
+        avatarSize={compact ? 76 : 104}
         aiState={aiState}
         audioAmplitude={audioAmplitude}
         nodes={nodes}
@@ -216,7 +218,9 @@ const HomeComposer = observer(
   },
 );
 
-export const ThreadHomeScreen: React.FC = observer(() => {
+export const ThreadHomeScreen: React.FC<{
+  route?: {params?: {section?: string}};
+}> = observer(({route}) => {
   const supr = useSuprTheme();
   const navigation = useNavigation<any>();
   const {config, updateConfig} = useThreadAvatarConfig();
@@ -230,6 +234,12 @@ export const ThreadHomeScreen: React.FC = observer(() => {
   const [customizing, setCustomizing] = useState(false);
   const [dotsSheetVisible, setDotsSheetVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const section = route?.params?.section;
+  useEffect(() => {
+    if (section !== 'dots') return;
+    setDotsSheetVisible(true);
+    navigation.setParams({section: undefined});
+  }, [navigation, section]);
   const [dotDraft, setDotDraft] = useState('');
   const [activeTagFilter, setActiveTagFilter] = useState('');
   const [dotLimit, setDotLimit] = useState(3);
@@ -369,18 +379,9 @@ export const ThreadHomeScreen: React.FC = observer(() => {
       : null,
     timing === 'Upcoming' ? taskSuggestion : null,
   ];
-  const suggestion = priorities.some(Boolean)
-    ? priorities.find(item => item && !dismissed.includes(item.key))
-    : dismissed.includes('sample-review')
-      ? null
-      : {
-          key: 'sample-review',
-          title: 'Try a sample review',
-          description: 'Check a 10-second clip. No sign-in or AI setup needed.',
-          icon: 'play-circle-outline',
-          onPress: () => setShowSample(true),
-        };
-
+  const suggestion = priorities.find(
+    item => item && !dismissed.includes(item.key),
+  );
   return (
     <ThreadPage
       testID="thread-home"
@@ -395,23 +396,12 @@ export const ThreadHomeScreen: React.FC = observer(() => {
             onPress={() => navigation.openDrawer()}>
             <Icon name="history" size={23} color={supr.colors.text} />
           </Pressable>
-          <Pressable
-            testID="home-settings"
-            accessibilityRole="button"
-            accessibilityLabel="Settings"
-            style={styles.iconButton}
-            onPress={() => navigation.navigate(ROUTES.SETTINGS)}>
-            <Icon
-              name="account-circle-outline"
-              size={25}
-              color={supr.colors.text}
-            />
-          </Pressable>
+          <SettingsButton testID="home-settings" />
         </View>
       }>
       <View style={styles.hero}>
         <PortraitDock
-          size={compact ? 84 : 128}
+          size={compact ? 76 : 104}
           motion={config.motionSpeed !== 0}
           onPress={() => setCustomizing(true)}>
           <HomeAvatar
@@ -431,38 +421,69 @@ export const ThreadHomeScreen: React.FC = observer(() => {
             fontWeight: supr.typography.weights.semibold,
             textAlign: 'center',
           }}>
-          What did you agree on?
+          What’s on your mind?
         </Text>
         <Text style={[styles.subhead, {color: supr.colors.textMuted}]}>
           {modelStore.activeModel?.origin === ModelOrigin.REMOTE
             ? 'Recaps start privately · Chat uses cloud AI'
-            : 'Start privately. Share only when you’re ready.'}
+            : 'Save an idea, check a delivery or plan your day.'}
         </Text>
         {modelStore.isContextLoading ? (
           <Text style={{color: supr.colors.textMuted}}>Getting ready</Text>
-        ) : !modelStore.availableModels?.length ? (
-          <Pressable
-            accessibilityRole="button"
-            style={styles.readiness}
-            onPress={() => navigation.navigate(ROUTES.MODELS)}>
-            <Text style={{color: supr.colors.brand}}>Set up assistant</Text>
-          </Pressable>
         ) : null}
       </View>
       <HomeComposer
         totalDots={totalDots}
         onDots={() => setDotsSheetVisible(true)}
       />
+      <Pressable
+        testID="home-sample"
+        accessibilityRole="button"
+        accessibilityLabel="Try a sample review"
+        accessibilityHint="Compare ten seconds of client feedback with a delivered design. No sign-in needed."
+        onPress={() => setShowSample(true)}
+        style={({pressed}) => [
+          styles.spotlight,
+          {
+            borderColor: supr.colors.border,
+            backgroundColor: pressed
+              ? supr.colors.surfaceRaised
+              : supr.colors.surface,
+          },
+        ]}>
+        <View style={styles.preview}>
+          <Image
+            source={require('../../../firebase/hosting/public/demo/poster-A.jpg')}
+            style={StyleSheet.absoluteFill}
+            resizeMode="cover"
+          />
+          <View style={styles.play}>
+            <Icon name="play" size={22} color="#ffffff" />
+          </View>
+        </View>
+        <View style={styles.spotlightText}>
+          <Text style={[styles.eyebrow, {color: supr.colors.brand}]}>
+            SAVED ASTRA REVIEW · 0:10
+          </Text>
+          <Text style={[styles.cta, {color: supr.colors.text}]}>
+            Try a sample review
+          </Text>
+          <Text style={{color: supr.colors.textMuted}}>
+            Did the design match the feedback? No setup needed.
+          </Text>
+        </View>
+      </Pressable>
       <View style={[styles.actionsRow, styles.center]}>
         <AgreementEntry compact />
-        {priorities.some(Boolean) && (
-          <SuprButton
-            variant="ghost"
-            size="sm"
-            onPress={() => setShowSample(true)}>
-            Try a sample review
-          </SuprButton>
-        )}
+        {!modelStore.isContextLoading &&
+          !modelStore.availableModels?.length && (
+            <SuprButton
+              size="sm"
+              variant="ghost"
+              onPress={() => navigation.navigate(ROUTES.MODELS)}>
+              Set up chat
+            </SuprButton>
+          )}
       </View>
       {resuming && resuming.uid === profile && (
         <AgreementEntry
@@ -722,7 +743,26 @@ const styles = StyleSheet.create({
   center: {justifyContent: 'center'},
   subhead: {textAlign: 'center'},
   hero: {alignItems: 'center', gap: 4},
-  readiness: {minHeight: 44, justifyContent: 'center'},
+  spotlight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 20,
+    padding: 12,
+    gap: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  spotlightText: {flex: 1, gap: 4},
+  preview: {
+    width: '27%',
+    aspectRatio: 1.08,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+  },
+  play: {backgroundColor: '#0b1422cc', borderRadius: 24, padding: 6},
+  eyebrow: {fontWeight: '700', fontSize: 11, letterSpacing: 0.5},
+  cta: {fontSize: 18, fontWeight: '700', letterSpacing: -0.4},
   input: {
     borderWidth: 0,
     backgroundColor: 'transparent',

@@ -95,6 +95,9 @@ const NavTabItem: React.FC<{
           color={active ? supr.colors.brand : supr.colors.textMuted}
         />
         <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
           style={[
             styles.label,
             rail && styles.railLabel,
@@ -143,9 +146,8 @@ export const AppNavigationShell: React.FC<{
   const pageOwnsHeader = [
     ROUTES.THREAD,
     ROUTES.ACTIVITY,
-    ROUTES.CAPTURE,
     ROUTES.WORKSPACE,
-    ROUTES.LIBRARY,
+    ROUTES.EXPLORE,
   ].some(route => route === routeName);
 
   const [recap, setRecap] = useState(false);
@@ -204,13 +206,12 @@ export const AppNavigationShell: React.FC<{
         style={({pressed}) => [
           styles.quickButton,
           {
-            backgroundColor: pressed
-              ? supr.colors.surfaceRaised
-              : supr.colors.background,
+            opacity: pressed ? 0.75 : 1,
+            backgroundColor: supr.colors.brand,
             borderRadius: supr.radii.circular,
           },
         ]}>
-        <Icon name="plus" size={24} color={supr.colors.brand} />
+        <Icon name="plus" size={24} color={supr.colors.brandForeground} />
       </Pressable>
       {rail ? (
         <Text
@@ -306,7 +307,7 @@ const styles = StyleSheet.create({
     gap: 4,
     overflow: 'hidden',
   },
-  barItem: {paddingVertical: 6, paddingHorizontal: 4},
+  barItem: {paddingVertical: 6, paddingHorizontal: 1},
   railItem: {
     flexDirection: 'row',
     justifyContent: 'flex-start',
