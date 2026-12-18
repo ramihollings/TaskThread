@@ -56,6 +56,8 @@ const notes = new Map();
 const hosted = ['https:', 'http:'].includes(location.protocol);
 const requested = location.hash.match(/^#take=([ABC])$/);
 let archive;
+let findings;
+let prediction;
 let proofDigest;
 let current;
 let load;
@@ -131,11 +133,18 @@ function resetReview() {
   byId('again').hidden = true;
   byId('review').classList.remove('revealed');
   byId('prompt').textContent = 'What’s your call?';
-  byId('explanation').textContent = 'Choose to see the sample check.';
+  prediction = undefined;
+  if (findings) showCitations(true);
+  else byId('explanation').textContent = 'Choose to see the sample check.';
+  for (const details of byId('citations').querySelectorAll('details'))
+    details.open = false;
 }
 // These bundled examples are about 200 KB each. A local media URL lets
 // WebKit seek even on static hosts without byte-range responses.
 async function loadSample(button) {
+  findings = undefined;
+  byId('disclosure').textContent =
+    'Synthetic audio and a sample checklist. No live AI calls or uploads.';
   byId('archive').hidden = true;
   byId('guide').hidden = false;
   byId('citations').replaceChildren();
@@ -190,9 +199,42 @@ async function digest(file) {
   ).join('');
 }
 
+// Compare the viewer's prediction to the saved findings. The separate
+// hand-written checklist is also the fallback when the archive is unavailable.
+function compareVerdict() {
+  if (!prediction) {
+    byId('explanation').textContent = 'Choose to see Astra’s saved review.';
+    return;
+  }
+  const take = takes[current];
+  let {title, verdict, reason} = take;
+  if (findings && !byId('citations').hidden) {
+    const issue = findings.find(row => row.status === 'Discrepancy');
+    const question = findings.find(row => row.status === 'Needs clarification');
+    verdict = issue ? 'change' : question ? 'ask' : 'match';
+    title = issue
+      ? 'Astra found a mismatch.'
+      : question
+        ? 'Astra needs clarification.'
+        : 'Astra found a match on every detail.';
+    reason = (issue || question || findings[0]).source.replace(
+      /^Recording: /,
+      '',
+    );
+  }
+  const guess = document.querySelector(
+    '[data-choice="' + prediction + '"]',
+  ).textContent;
+  byId('prompt').textContent = title;
+  byId('explanation').textContent =
+    (prediction === verdict ? 'You got it. ' : 'You picked “' + guess + '”. ') +
+    reason;
+}
+
 function showCitations(visible) {
   byId('citations').hidden = !visible;
   byId('guide').hidden = visible;
+  compareVerdict();
   byId('archive-title').textContent = visible
     ? 'Saved Astra review'
     : 'Sample checklist';
@@ -220,29 +262,38 @@ function citation(row, duration) {
     !source.trim()
   )
     throw new Error('Invalid saved evidence');
+  const item = document.createElement('div');
   const button = document.createElement('button');
   const stamp = document.createElement('span');
   stamp.className = 'stamp';
-  stamp.textContent =
-    '0:' + String(Math.floor(startMs / 1000)).padStart(2, '0');
-  const text = document.createElement('span');
+  stamp.textContent = '0:' + (startMs / 1000).toFixed(1).padStart(4, '0');
+  button.setAttribute(
+    'aria-label',
+    'Replay ' + stamp.textContent + ' · ' + term,
+  );
+  const details = document.createElement('details');
+  const text = document.createElement('summary');
   const label = document.createElement('strong');
   label.textContent = status;
   label.dataset.status = status;
   text.append(label, term);
-  for (const line of [
-    source,
-    [location, observation].filter(Boolean).join(' · '),
-    next,
+  details.append(text);
+  for (const [heading, line] of [
+    ['Feedback', source],
+    ['Proof', [location, observation].filter(Boolean).join(' · ')],
+    ['Next step', next],
   ]) {
     if (!line) continue;
-    const detail = document.createElement('small');
-    detail.textContent = line;
-    text.append(detail);
+    const detail = document.createElement('p');
+    const name = document.createElement('span');
+    name.textContent = heading + ' · ';
+    detail.append(name, line);
+    details.append(detail);
   }
-  button.append(stamp, text);
+  button.append(stamp);
   button.onclick = () => replay(startMs / 1000, endMs / 1000);
-  return button;
+  item.append(button, details);
+  return item;
 }
 
 // Only render results for the exact synthetic clip and proof reviewed offline.
@@ -272,11 +323,14 @@ async function loadReplay(take, data, signal) {
   proofDigest ??= sampleFile('revision.png').then(digest);
   if ((await proofDigest) !== record.proofSha256 || signal.aborted) return;
   const rows = suggestions.map(row => citation(row, durationMs));
+  findings = suggestions;
+  byId('disclosure').textContent =
+    'Synthetic audio · Saved GPT-6.3 Astra results · No live AI calls or uploads.';
   byId('citations').replaceChildren(...rows);
   byId('archive-detail').textContent =
     'GPT-6.3 Astra · ' +
     capturedAt.slice(0, 10) +
-    ' · Select a finding to replay the moment it cites. The verdict above is scripted.';
+    ' · Tap a time to replay or a finding for details.';
   showCitations(true);
   byId('archive').hidden = false;
 }
@@ -381,14 +435,8 @@ function reveal(choice) {
   }
   clip.pause();
   const take = takes[current];
-  byId('prompt').textContent = take.title;
-  const guess = document.querySelector(
-    '[data-choice="' + choice + '"]',
-  ).textContent;
-  byId('explanation').textContent =
-    (choice === take.verdict
-      ? 'You got it. '
-      : 'You picked “' + guess + '”. ') + take.reason;
+  prediction = choice;
+  compareVerdict();
   byId('design-text').textContent = take.design;
   byId('finding').textContent = take.status;
   byId('finding').dataset.state = take.verdict;
@@ -420,7 +468,12 @@ byId('next-take').onclick = () => {
 };
 // Start just before each spoken phrase so the first word is audible.
 const segments = {design: [2.7, 5.35], brand: [5.95, 9.2], roast: [6.97, 9.2]};
-byId('decision').onclick = () => replay(...segments.design, 'design');
+byId('decision').onclick = () => {
+  const design = findings?.[0];
+  if (design && !byId('citations').hidden)
+    replay(design.startMs / 1000, design.endMs / 1000, 'design');
+  else replay(...segments.design, 'design');
+};
 byId('proof').onclick = () =>
   showPanel('detail', 'Delivered proof · Revision 01');
 for (const button of document.querySelectorAll('button[data-cue]')) {

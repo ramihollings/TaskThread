@@ -2,7 +2,7 @@
 
 **Check the work before you sign off.**
 
-[Try Task Thread](https://task-thread-e8aad.web.app/) · [Bring your own brief](https://task-thread-e8aad.web.app/#new) · [Video example](https://task-thread-e8aad.web.app/demo/) · [Product Hunt kit](docs/product-hunt.md)
+[Try Task Thread](https://task-thread-e8aad.web.app/) · [Bring your own brief](https://task-thread-e8aad.web.app/#new) · [Astra demo](https://task-thread-e8aad.web.app/demo/) · [Product Hunt kit](docs/product-hunt.md)
 
 [![A print brief for USD 4,500 and an invoice for USD 4,950 in Task Thread](firebase/hosting/public/cover.png)](https://task-thread-e8aad.web.app/)
 
@@ -54,7 +54,17 @@ The [personal review guide](docs/agreement-evidence.md#use-your-own-openai-key-o
 
 A client points to a coffee label and changes their mind. Play the clip, decide whether the revised design matches and replay the moment that explains the answer. Switch takes to see how the same words can lead to a correction, an approval or a question.
 
-The [interactive demo](firebase/hosting/public/demo/index.html) uses scripted outcomes and synthetic audio. It works without a login, API key or live AI access. When available, **Saved Astra review** shows the findings from a previous run on the exact clip and proof. [How the demo works](docs/agreement-evidence.md#saved-astra-reviews-for-product-hunt). Your practice notes stay in the tab until refresh. A shared demo link includes only the selected take. Choose **Open this example as a checklist** to edit the sample notes and replay marked moments beside the delivery.
+We ran GPT-6.3 Astra on each recording with the same proof and no answer key. The [interactive demo](https://task-thread-e8aad.web.app/demo/) compares your call with the [saved findings](firebase/hosting/public/demo/replays.json). Tap a time to replay the evidence. Expand a finding to see what Astra saw in the proof and what it suggests doing next.
+
+| Recording | What changed | Astra’s finding |
+| --- | --- | --- |
+| [Take A](https://task-thread-e8aad.web.app/demo/#take=A) | The pointer moves from the sun to the moon. | The designer kept the wrong symbol. |
+| [Take B](https://task-thread-e8aad.web.app/demo/#take=B) | The pointer moves from the moon to the sun. | The symbol and both text edits match. |
+| [Take C](https://task-thread-e8aad.web.app/demo/#take=C) | The pointer stays between the designs. | Ask the client to confirm the symbol. |
+
+These are three synthetic examples with identical narration. Playback requires no account, upload or live model request. The sample checklist and reply drafts are written separately. [How the demo works](docs/agreement-evidence.md#saved-astra-reviews-for-product-hunt).
+
+Your practice notes stay in the tab until refresh. A shared demo link includes only the selected take. Choose **Open this example as a checklist** to edit the sample notes and replay marked moments beside the delivery.
 
 Run `firebase emulators:start --only hosting --project demo-taskthread` from the repository root, then open [the local demo](http://127.0.0.1:5000/demo/). Serve the directory over HTTP so the browser can load its media. The demo is separate from [private agreement reviews](docs/agreement-evidence.md).
 

@@ -85,7 +85,9 @@ Use a test owner on phones A and B and a separate browser reviewer. Schedule for
 
 ## Saved Astra reviews for Product Hunt
 
-The public demo serves static files. It never accepts a key or calls a model. The scripted verdict, sample checklist and editable drafts are human-written. Only **Saved Astra review** identifies an actual recorded response. Its findings link to the cited moments. The viewer checks the clip and proof fingerprints and hides stale results. An empty archive leaves the original scripted experience available.
+On December 18, 2026 we sent three separate narrated MP4s and the same PNG proof to GPT-6.3 Astra through the direct OpenAI Responses API. Each request used the same instructions, neutral filename and empty list of terms. The answers, captions and take labels stayed out of the prompt. The three clips have identical audio. The hosted video reader returned audio and 30, 30 and 20 sampled frames respectively. Each of the nine findings cites an interval containing an inspected frame. OpenAI confirmed deletion of all three uploaded clips.
+
+The [public demo](https://task-thread-e8aad.web.app/demo/) reads [saved results](../firebase/hosting/public/demo/replays.json) and derives the headline from the returned statuses. The client checks the media fingerprints and shows the hand-written checklist if the archive is missing or stale. The checklist and reply drafts remain separate from the model findings. Playback makes no live model requests and accepts no API key. This demonstration covers three illustrative samples. General accuracy requires a larger evaluation.
 
 ### Operator checklist
 

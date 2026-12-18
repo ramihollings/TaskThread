@@ -969,26 +969,56 @@ a.brand {
 #archive-detail {
   font-size: 13px;
 }
-#citations button {
-  width: 100%;
-  justify-content: start;
-  align-items: start;
-  padding: 14px 6px;
-  gap: 14px;
-  text-align: left;
-  line-height: 1.55;
-  font-size: 15px;
-  overflow-wrap: anywhere;
+#citations > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-block: 10px;
 }
-#citations button + button {
+#citations > div + div {
   border-top: 1px solid var(--line);
 }
-#citations strong,
-#citations small {
+#citations button {
+  padding: 0;
+}
+#citations details {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#citations summary {
+  cursor: pointer;
   display: block;
-  font-size: 13px;
+  position: relative;
+  padding-right: 22px;
+  font-weight: 600;
+  font-size: 15px;
+  min-height: 44px;
+}
+#citations summary::-webkit-details-marker {
+  display: none;
+}
+#citations summary::after {
+  content: '';
+  position: absolute;
+  right: 5px;
+  top: 17px;
+  height: 7px;
+  width: 7px;
+  border: solid var(--accent);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+#citations details[open] summary::after {
+  transform: rotate(225deg);
+}
+#citations summary:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
 }
 #citations strong {
+  display: block;
+  font-size: 13px;
   color: var(--mint);
 }
 #citations [data-status='Discrepancy'] {
@@ -997,8 +1027,11 @@ a.brand {
 #citations [data-status='Needs clarification'] {
   color: #c6c5ff;
 }
-#citations small {
-  color: var(--muted);
-  font-weight: 400;
-  margin-top: 3px;
+#citations p {
+  font-size: 14px;
+  margin-top: 8px;
+}
+#citations p span {
+  color: var(--ink);
+  font-weight: 600;
 }

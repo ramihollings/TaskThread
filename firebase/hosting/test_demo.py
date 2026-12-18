@@ -1,5 +1,7 @@
 """Exercise the public demo with Python Playwright against the Hosting emulator."""
+import json
 import os
+from pathlib import Path
 import shutil
 from urllib.parse import urlsplit
 
@@ -7,6 +9,8 @@ from playwright.sync_api import expect, sync_playwright
 
 ORIGIN = os.getenv("REVIEW_ORIGIN", "http://127.0.0.1:5000").rstrip("/")
 DEMO = ORIGIN + "/demo/"
+ARCHIVE = json.loads((Path(__file__).parent / "public/demo/replays.json").read_text())
+TAKES = {record["take"]: record for record in ARCHIVE["takes"]}
 CASES = {
     "A": ("change", "Mismatch", "moves to the teal moon", "Draft correction"),
     "B": ("match", "Matched", "moves to the amber sun", "Review approval"),
@@ -50,6 +54,31 @@ def review(browser, width, height):
         until(page, "document.querySelector('video').currentTime >= 2.34")
         page.click('[data-choice="' + choice + '"]')
         expect(page.locator("#explanation")).to_contain_text("You got it.")
+        expect(page.locator("#archive")).to_be_visible()
+        expect(page.locator("#prompt")).to_contain_text("Astra")
+        expect(page.locator("#guide")).to_be_hidden()
+        expect(page.locator("#archive-detail")).to_contain_text("GPT-6.3 Astra")
+        expected = {"A": "Discrepancy", "B": "Matched", "C": "Needs clarification"}[code]
+        expect(page.locator("#citations strong")).to_have_text([expected, "Matched", "Matched"])
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        for i, row in enumerate(TAKES[code]["suggestions"]):
+            detail = page.locator("#citations details").nth(i)
+            expect(detail.locator("summary")).to_contain_text(row["term"])
+            detail.locator("summary").click()
+            expect(detail.locator("p").first).to_be_visible()
+            for key in ["source", "location", "observation", "next"]:
+                if row[key]:
+                    expect(detail).to_contain_text(row[key])
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            detail.locator("summary").click()
+            page.locator("#citations button").nth(i).click()
+            until(page, """([start, end]) => {
+                const clip = document.querySelector('video');
+                return !clip.seeking && clip.currentTime >= start && clip.currentTime < end;
+            }""", arg=[row["startMs"]/1000, row["endMs"]/1000])
+        page.click("#switch-list")
+        expect(page.locator("#prompt")).not_to_contain_text("Astra")
+        expect(page.locator("#guide")).to_be_visible()
         expect(page.locator("#finding")).to_have_text(status)
         expect(page.locator(".checks strong")).to_have_text([status, "Matched", "Matched"])
         expect(page.locator("#draft")).to_have_text(action)
@@ -140,6 +169,7 @@ def saved_review(browser):
     page.click('[data-choice="change"]')
     expect(page.locator("#archive-title")).to_have_text("Saved Astra review")
     expect(page.locator("#archive-detail")).to_contain_text("2026-10-10")
+    page.click("#citations summary")
     expect(page.locator("#citations")).to_contain_text("<b>Pointing</b>")
     expect(page.locator("#citations b")).to_have_count(0)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -171,11 +201,23 @@ def saved_review(browser):
         expect(page.locator("#archive")).to_be_hidden()
         expect(page.locator("#guide")).to_be_visible()
     page.unroute("**/demo/revision.png", block_hash)
-    for invalid in [dict(clipSha256="stale"), dict(proofSha256="stale"),
-                    dict(suggestions=[dict(row, endMs=9920)])]:
+    # Deliberately disagree with the answer key. The heading must follow
+    # the selected source and never substitute the scripted outcome.
+    records[0] = dict(take, suggestions=[dict(row, status="Needs clarification")])
+    page.goto(DEMO + "?changed#take=A", wait_until="networkidle")
+    page.click('[data-choice="ask"]')
+    expect(page.locator("#prompt")).to_have_text("Astra needs clarification.")
+    expect(page.locator("#explanation")).to_contain_text("You got it.")
+    page.click("#switch-list")
+    expect(page.locator("#explanation")).to_contain_text("You picked")
+    page.click("#again")
+    page.click('[data-choice="ask"]')
+    expect(page.locator("#citations")).to_be_visible()
+    invalid_records = [dict(clipSha256="stale"), dict(proofSha256="stale"),
+                       dict(suggestions=[dict(row, endMs=9920)])]
+    for i, invalid in enumerate(invalid_records):
         records[0] = dict(take, **invalid)
-        page.goto(DEMO + "?invalid#take=A")
-        page.reload(wait_until="networkidle")
+        page.goto(DEMO + f"?invalid={i}#take=A", wait_until="networkidle")
         page.click('[data-choice="change"]')
         expect(page.locator("#archive")).to_be_hidden()
         expect(page.locator("#guide")).to_be_visible()
@@ -195,6 +237,10 @@ def verify():
             browser = tool.chromium.launch(proxy=proxy, executable_path=shutil.which("chromium"))
         request = tool.request.new_context(proxy=proxy)
         assert '/demo/' in request.get(ORIGIN).text()
+        assert request.get(DEMO + "replays.json").json() == ARCHIVE
+        assert len(ARCHIVE["takes"]) == 3 and set(TAKES) == set(CASES)
+        for record in TAKES.values():
+            assert record["model"] == "gpt-6.3-astra" and len(record["suggestions"]) == 3
         for path in ["demo/", "demo/index.html"]:
             response = request.get(ORIGIN + "/" + path)
             assert response.ok
