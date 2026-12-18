@@ -47,21 +47,21 @@ export const CompanionShell = React.memo(function CompanionShell({
         <LinearGradient id={id + '-shell'} x1="24%" y1="0%" x2="68%" y2="100%">
           <Stop offset="0" stopColor="#FFFFFF" />
           <Stop
-            offset=".18"
+            offset="0.18"
             stopColor={shadeThreadColor(accentColor, 1.25, 0.62)}
           />
-          <Stop offset=".46" stopColor={accentColor} />
-          <Stop offset=".77" stopColor={shadeThreadColor(baseColor, 0.52)} />
-          <Stop offset=".9" stopColor={baseColor} />
+          <Stop offset="0.46" stopColor={accentColor} />
+          <Stop offset="0.77" stopColor={shadeThreadColor(baseColor, 0.52)} />
+          <Stop offset="0.9" stopColor={baseColor} />
           <Stop offset="1" stopColor={signal} />
         </LinearGradient>
         <RadialGradient id={id + '-glass'} cx="50%" cy="42%" r="60%">
           <Stop offset="0" stopColor="#040B22" />
           <Stop
-            offset=".67"
+            offset="0.67"
             stopColor={shadeThreadColor(baseColor, 0.37 - coreDepth * 0.21)}
           />
-          <Stop offset=".89" stopColor={shadeThreadColor(baseColor, 0.48)} />
+          <Stop offset="0.89" stopColor={shadeThreadColor(baseColor, 0.48)} />
           <Stop offset="1" stopColor={accentColor} />
         </RadialGradient>
         <LinearGradient
@@ -146,7 +146,7 @@ export function CompanionEye({id, signal}: {id: string; signal: string}) {
       <Defs>
         <LinearGradient id={id} x1="0%" y1="0%" x2="0%" y2="100%">
           <Stop offset="0" stopColor="#F5FFFF" />
-          <Stop offset=".45" stopColor="#92F6FF" />
+          <Stop offset="0.45" stopColor="#92F6FF" />
           <Stop offset="1" stopColor={signal} />
         </LinearGradient>
       </Defs>

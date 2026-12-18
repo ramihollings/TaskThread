@@ -1,5 +1,16 @@
 # Test the Task Thread Android app
 
+## Next Android build · recorded voice checks
+
+These controls are in source after 0.48.1. Use **Home → Try a sample review** with the device offline. The bundled clips and spoken summaries require no account, API key or microphone permission.
+
+1. **Hear the feedback.** Choose Take A, play the clip and dismiss the player. Confirm the voice says “Actually, use this one instead” as the pointer changes direction. With sound off, check that **Transcript** describes both positions.
+2. **Make a call.** Choose **Needs edits**, tap **Hear Thread** and watch the avatar while the summary plays. Tap **Stop voice** and confirm it stops immediately. Try it again and let it finish. The control should return to **Hear Thread**.
+3. **Interrupt the summary.** Start it again and tap an evidence time. Only the client clip should play. Repeat while switching takes, opening the reply draft, returning to Home or locking the device. The old summary must stay silent.
+4. **Check the other two outcomes.** B should describe the match. C should ask for clarification. With audio unavailable, the findings and draft should still work. Check that the sample never writes a note into a real agreement.
+
+[Try the web version](https://task-thread-e8aad.web.app/demo/) for comparison. It includes the saved Astra findings alongside the scripted checklist.
+
 ## First device check for 0.48.1
 
 [Build 4009 on GitHub](https://github.com/ramihollings/TaskThread/actions/runs/50221485144) · ARM64 test build. Checksum for `TaskThread-0.48.1.apk` is `55b0e5e26ddf1563597248f871ccc5f40a20bafefe093411150c0e5c7cbc7bdc` (SHA-256). Verify the download before installing. The signing certificate matches build 4008. The test signing key is public in this repository. Only use a verified artifact on a test device and avoid installing updates from other sources.

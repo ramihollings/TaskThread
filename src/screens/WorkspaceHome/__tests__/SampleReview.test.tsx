@@ -6,6 +6,8 @@ import {firebaseCloudClient} from '../../../services/firebase';
 import {AgreementEditor} from '../Agreements';
 
 jest.mock('../../../specs/NativeEvidencePlayer', () => ({
+  speakSample: jest.fn().mockResolvedValue(null),
+  stopSampleVoice: jest.fn(),
   playSample: jest.fn().mockResolvedValue(null),
   play: jest.fn(),
 }));
@@ -41,9 +43,13 @@ it('opens a bundled example and keeps sample notes and files out of real recaps'
   expect(NativeEvidencePlayer?.playSample).toHaveBeenCalledWith('A', 0);
   press('Looks right');
   expect(page.getByText('The designer kept the wrong symbol.')).toBeTruthy();
+  await act(async () => {
+    press('Hear Thread');
+  });
+  expect(NativeEvidencePlayer?.speakSample).toHaveBeenCalledWith('A');
   for (const [stamp, ms] of [
-    ['0:03', 2700],
-    ['0:06', 5950],
+    ['0:03', 2340],
+    ['0:06', 5400],
     ['0:07', 6970],
   ] as const) {
     await act(async () => {
@@ -128,4 +134,37 @@ it('returns to Agreements and clears the draft when the practice session ends', 
   expect(page.queryByText('temporary')).toBeNull();
   expect(page.queryByText('Draft correction')).toBeNull();
   expect(page.getByText('Transcript')).toBeTruthy();
+});
+
+it('stops voice on take changes and leaves the review usable after an audio failure', async () => {
+  const page = sample();
+  const press = (label: string) => fireEvent.press(page.getByText(label));
+  const reveal = () => {
+    fireEvent(page.getByTestId('sample-label'), 'load');
+    press('Transcript');
+    press('Ask first');
+  };
+  expect(page.queryByText('Hear Thread')).toBeNull();
+  reveal();
+  let finish!: () => void;
+  (NativeEvidencePlayer?.speakSample as jest.Mock).mockImplementationOnce(
+    () =>
+      new Promise<void>(resolve => {
+        finish = resolve;
+      }),
+  );
+  press('Hear Thread');
+  expect(page.getByText('Stop voice')).toBeTruthy();
+  press('Take C');
+  expect(NativeEvidencePlayer?.stopSampleVoice).toHaveBeenCalled();
+  await act(async () => finish());
+  reveal();
+  (NativeEvidencePlayer?.speakSample as jest.Mock).mockRejectedValueOnce(
+    new Error('audio'),
+  );
+  await act(async () => {
+    press('Hear Thread');
+  });
+  expect(page.getByText(/Voice unavailable/)).toBeTruthy();
+  expect(page.getByText('Draft a question')).toBeTruthy();
 });

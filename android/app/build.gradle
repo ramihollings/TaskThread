@@ -107,11 +107,11 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
-// Bundle just the three synthetic clips. Keep the web and Android examples in sync.
+// Bundle only the example clips and narrated summaries. Keep the web and Android examples in sync.
 def sampleResources = layout.buildDirectory.dir("generated/res/feedbackSamples")
 def prepareFeedbackSamples = tasks.register("prepareFeedbackSamples", Sync) {
     from(rootProject.file("../firebase/hosting/public/demo")) {
-        include "review-A.mp4", "review-B.mp4", "review-C.mp4"
+        include "review-A.mp4", "review-B.mp4", "review-C.mp4", "thread-A.mp3", "thread-B.mp3", "thread-C.mp3"
         rename { name -> "tt_" + name.toLowerCase(Locale.ROOT).replace("-", "_") }
         into "raw"
     }

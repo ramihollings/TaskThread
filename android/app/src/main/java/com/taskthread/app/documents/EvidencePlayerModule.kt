@@ -1,6 +1,7 @@
 package com.taskthread.app.documents
 
 import android.app.AlertDialog
+import android.media.MediaPlayer
 import android.net.Uri
 import android.view.WindowManager
 import android.widget.MediaController
@@ -8,6 +9,7 @@ import android.widget.VideoView
 import com.facebook.react.bridge.LifecycleEventListener
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.common.LifecycleState
 import com.facebook.react.module.annotations.ReactModule
 import com.taskthread.app.R
 import com.taskthread.app.specs.NativeEvidencePlayerSpec
@@ -30,8 +32,60 @@ class EvidencePlayerModule(private val context: ReactApplicationContext) :
   }
 
   override fun invalidate() {
+    stopSampleVoice()
     personal.close()
     super.invalidate()
+  }
+
+  // Only bundled summaries can play. Never pass a filename or URL from JS.
+  private var summary: MediaPlayer? = null
+  private var completion: Promise? = null
+
+  private fun finishVoice(player: MediaPlayer? = summary, failed: Boolean = false) {
+    if (player == null || player !== summary) return
+    summary = null
+    player.release()
+    context.removeLifecycleEventListener(this)
+    val result = completion
+    completion = null
+    if (failed) result?.reject("E_PLAYBACK", "Cannot play this summary.")
+    else result?.resolve(null)
+  }
+
+  override fun stopSampleVoice() {
+    context.runOnUiQueueThread { finishVoice() }
+  }
+
+  override fun speakSample(take: String, promise: Promise) {
+    val resource = when (take) {
+      "A" -> R.raw.tt_thread_a
+      "B" -> R.raw.tt_thread_b
+      "C" -> R.raw.tt_thread_c
+      else -> return promise.reject("E_PLAYBACK", "Unknown example.")
+    }
+    context.runOnUiQueueThread {
+      finishVoice()
+      // The React Native review dialog owns focus while the host stays resumed.
+      if (current != null || context.lifecycleState != LifecycleState.RESUMED || context.currentActivity == null) {
+        promise.reject("E_PLAYBACK", "Sample not visible.")
+        return@runOnUiQueueThread
+      }
+      try {
+        val player = checkNotNull(MediaPlayer.create(context, resource))
+        summary = player
+        completion = promise
+        context.addLifecycleEventListener(this)
+        player.setOnCompletionListener { finishVoice(it) }
+        player.setOnErrorListener { mp, _, _ ->
+          finishVoice(mp, failed = true)
+          true
+        }
+        player.start()
+      } catch (_: Exception) {
+        if (summary == null) promise.reject("E_PLAYBACK", "Cannot open this summary.")
+        else finishVoice(failed = true)
+      }
+    }
   }
 
   override fun playSample(take: String, startMs: Double, promise: Promise) {
@@ -59,6 +113,7 @@ class EvidencePlayerModule(private val context: ReactApplicationContext) :
   private fun open(startMs: Double, promise: Promise, privateClip: Boolean, source: () -> Uri) {
     context.runOnUiQueueThread {
       try {
+        finishVoice()
         val activity = checkNotNull(context.currentActivity)
         require(!activity.isFinishing && !activity.isDestroyed && current == null)
         require(startMs in 0.0..30000.0)
@@ -104,6 +159,9 @@ class EvidencePlayerModule(private val context: ReactApplicationContext) :
   }
 
   override fun onHostResume() {}
-  override fun onHostPause() { current?.dismiss() }
-  override fun onHostDestroy() { current?.dismiss() }
+  override fun onHostPause() {
+    finishVoice()
+    current?.dismiss()
+  }
+  override fun onHostDestroy() = onHostPause()
 }

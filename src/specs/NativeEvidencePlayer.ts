@@ -10,6 +10,8 @@ export interface Spec extends TurboModule {
     request: string,
   ): Promise<string>;
   cancelPersonal(operation: string): Promise<void>;
+  speakSample(take: string): Promise<void>;
+  stopSampleVoice(): void;
   playSample(take: string, startMs: number): Promise<void>;
   play(id: string, startMs: number): Promise<void>;
 }

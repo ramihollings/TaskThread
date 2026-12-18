@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {
@@ -177,11 +177,27 @@ function ReviewTake({
   const [zoom, setZoom] = useState(false);
   const [cue, setCue] = useState<number>();
   const [editing, setEditing] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [voiceFailed, setVoiceFailed] = useState(false);
+  useEffect(() => () => NativeEvidencePlayer?.stopSampleVoice(), []);
+  const toggleVoice = async () => {
+    if (!NativeEvidencePlayer) return;
+    if (speaking) return NativeEvidencePlayer.stopSampleVoice();
+    setSpeaking(true);
+    setVoiceFailed(false);
+    try {
+      await NativeEvidencePlayer.speakSample(take);
+    } catch {
+      setVoiceFailed(true);
+    } finally {
+      setSpeaking(false);
+    }
+  };
   const example = takes[take];
   const cues = [
     {
       time: '0:03',
-      ms: 2700,
+      ms: 2340,
       term: example.design,
       status: example.status,
       spot: s.symbol,
@@ -189,7 +205,7 @@ function ReviewTake({
     },
     {
       time: '0:06',
-      ms: 5950,
+      ms: 5400,
       term: 'Keep North Pier',
       status: 'Matched',
       spot: s.name,
@@ -259,7 +275,9 @@ function ReviewTake({
         <Text accessibilityRole="header" style={[s.heading, ink]}>
           Did the designer get it right?
         </Text>
-        <Text style={muted}>Follow the pointer. Check the new label.</Text>
+        <Text style={muted}>
+          Follow the pointer. The client and Thread use AI voices.
+        </Text>
         <View style={[s.tabs, {backgroundColor: c.surfaceRaised}]}>
           {order.map(id => (
             <Pressable
@@ -367,7 +385,11 @@ function ReviewTake({
         <View
           style={[s.card, {borderColor: c.border, backgroundColor: c.surface}]}>
           <View style={s.line}>
-            <ThreadAvatar size={46} paused />
+            <ThreadAvatar
+              size={60}
+              aiState={speaking ? 'SPEAKING' : 'IDLE'}
+              paused={!speaking}
+            />
             <View style={s.fill}>
               <Text accessibilityLiveRegion="polite" style={[s.strong, ink]}>
                 {available ? example.title : 'What’s your call?'}
@@ -393,6 +415,16 @@ function ReviewTake({
               <Text style={muted}>
                 {example.change} The proof shows the sun.
               </Text>
+              {NativeEvidencePlayer && (
+                <SuprButton size="sm" variant="secondary" onPress={toggleVoice}>
+                  {speaking ? 'Stop voice' : 'Hear Thread'}
+                </SuprButton>
+              )}
+              {voiceFailed && (
+                <Text accessibilityRole="alert" style={muted}>
+                  Voice unavailable. Read the findings below.
+                </Text>
+              )}
               {cues.map((item, i) => (
                 <Pressable
                   key={item.time}
@@ -419,13 +451,18 @@ function ReviewTake({
                   </Text>
                 </Pressable>
               ))}
-              <SuprButton onPress={() => setEditing(true)}>
+              <SuprButton
+                onPress={() => {
+                  NativeEvidencePlayer?.stopSampleVoice();
+                  setEditing(true);
+                }}>
                 {example.action}
               </SuprButton>
               <SuprButton
                 size="sm"
                 variant="ghost"
                 onPress={() => {
+                  NativeEvidencePlayer?.stopSampleVoice();
                   setAnswer('');
                   setCue(undefined);
                 }}>
@@ -455,7 +492,7 @@ function ReviewTake({
         </View>
       )}
       <Text style={[s.small, muted]}>
-        Scripted example with synthetic audio. No live AI or uploads.
+        Scripted example with AI voices. No live AI or uploads.
       </Text>
       <SuprButton variant="secondary" onPress={onStart}>
         Start my own recap

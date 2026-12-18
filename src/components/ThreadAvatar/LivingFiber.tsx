@@ -84,12 +84,12 @@ export const Strand = React.memo(function Strand({
           x2={165}
           y2={100}>
           <Stop offset="0" stopColor={cool} />
-          <Stop offset=".25" stopColor={shadeThreadColor(cool, 1.08, 0.38)} />
+          <Stop offset="0.25" stopColor={shadeThreadColor(cool, 1.08, 0.38)} />
           <Stop
-            offset=".5"
+            offset="0.5"
             stopColor={state === 'ERROR' ? '#FFE28D' : '#BEBDFF'}
           />
-          <Stop offset=".76" stopColor={shadeThreadColor(warm, 1.12, 0.34)} />
+          <Stop offset="0.76" stopColor={shadeThreadColor(warm, 1.12, 0.34)} />
           <Stop offset="1" stopColor={warm} />
         </LinearGradient>
       </Defs>
@@ -148,10 +148,10 @@ export const Pearl = React.memo(function Pearl({config, state, id}: ArtProps) {
           fx="60%"
           fy="29%">
           <Stop offset="0" stopColor="#FFFFF9" />
-          <Stop offset=".33" stopColor="#FCF9F8" />
-          <Stop offset=".62" stopColor="#DEE4F1" />
+          <Stop offset="0.33" stopColor="#FCF9F8" />
+          <Stop offset="0.62" stopColor="#DEE4F1" />
           <Stop
-            offset=".87"
+            offset="0.87"
             stopColor={shadeThreadColor(
               '#9FAFCF',
               1.23 - config.coreDepth * 0.32,
@@ -161,8 +161,8 @@ export const Pearl = React.memo(function Pearl({config, state, id}: ArtProps) {
         </RadialGradient>
         <LinearGradient id={id + '-rim'} x1="0%" x2="100%" y1="30%" y2="70%">
           <Stop offset="0" stopColor={cool} stopOpacity=".65" />
-          <Stop offset=".18" stopColor={cool} stopOpacity=".06" />
-          <Stop offset=".65" stopColor={warm} stopOpacity="0" />
+          <Stop offset="0.18" stopColor={cool} stopOpacity=".06" />
+          <Stop offset="0.65" stopColor={warm} stopOpacity="0" />
           <Stop offset="1" stopColor={warm} stopOpacity=".56" />
         </LinearGradient>
       </Defs>
@@ -298,18 +298,18 @@ export const FiberWings = React.memo(function FiberWings({
       <Defs>
         <LinearGradient id={id + '-tail'} x1="0%" y1="0%" x2="100%" y2="0%">
           <Stop offset="0" stopColor={cool} stopOpacity={0} />
-          <Stop offset=".14" stopColor={cool} stopOpacity={0.46} />
-          <Stop offset=".32" stopColor={cool} />
-          <Stop offset=".58" stopColor="#AEAEFF" />
-          <Stop offset=".69" stopColor={warm} />
-          <Stop offset=".86" stopColor={warm} stopOpacity={0.64} />
+          <Stop offset="0.14" stopColor={cool} stopOpacity={0.46} />
+          <Stop offset="0.32" stopColor={cool} />
+          <Stop offset="0.58" stopColor="#AEAEFF" />
+          <Stop offset="0.69" stopColor={warm} />
+          <Stop offset="0.86" stopColor={warm} stopOpacity={0.64} />
           <Stop offset="1" stopColor={warm} stopOpacity={0} />
         </LinearGradient>
         <LinearGradient id={id + '-echo'} x1="0%" y1="0%" x2="100%" y2="0%">
           <Stop offset="0" stopColor="#9879FB" stopOpacity={0} />
-          <Stop offset=".25" stopColor="#9879FB" />
-          <Stop offset=".7" stopColor="#7B9BFA" />
-          <Stop offset=".82" stopColor={cool} />
+          <Stop offset="0.25" stopColor="#9879FB" />
+          <Stop offset="0.7" stopColor="#7B9BFA" />
+          <Stop offset="0.82" stopColor={cool} />
           <Stop offset="1" stopColor={cool} stopOpacity={0} />
         </LinearGradient>
       </Defs>

@@ -18,6 +18,8 @@ Task Thread helps people check what arrived against what they agreed on. Every s
 - The avatar responds to playback. Changing examples, opening evidence or leaving the screen stops the summary.
 - The Android sample uses a scripted checklist. The [web demo](https://task-thread-e8aad.web.app/demo/) also exposes the full [saved Astra findings](firebase/hosting/public/demo/replays.json).
 
+[Android voice test steps](docs/testing-handoff.md#next-android-build--recorded-voice-checks)
+
 ## Next checks before wider release
 
 1. **Test harder feedback.** Collect permitted examples with reversed layouts, natural speech, hidden pointers and cropped deliveries. Record missed discrepancies and incorrect approvals separately. Show where the evidence runs out.
