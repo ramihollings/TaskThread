@@ -120,6 +120,56 @@ def missing(browser, filename):
     print("Blocked incomplete check for", filename)
 
 
+def saved_review(browser):
+    # A synthetic response exists only in this browser test, never in Hosting.
+    page = browser.new_page(viewport={"width": 360, "height": 780})
+    page.set_default_timeout(6500)
+    requests, errors = [], []
+    page.on("request", lambda r: requests.append((r.method, r.url)))
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    row = dict(term="Switch the symbol", source="<b>Pointing</b>", status="Discrepancy",
+               location="Center", observation="Amber sun", next="Choose the moon", startMs=3010, endMs=4200)
+    take = dict(take="A", model="gpt-6.3-astra", durationMs=9825,
+                clipSha256="e7fa7aa36eb37544c06746261bd1d649edc895fc194959de2b696dadc7ca19a4",
+                proofSha256="80b569650211d19191436e0a69695cd78bcdc1339749cb2e27de70e827b739a0",
+                capturedAt="2026-10-10T11:12:13.000Z", suggestions=[row])
+    records = [take]
+    page.route("**/demo/replays.json", lambda route: route.fulfill(json={"version": 1, "takes": records}))
+    page.goto(DEMO)
+    expect(page.locator("#archive")).to_be_hidden()
+    page.click('[data-choice="change"]')
+    expect(page.locator("#archive-title")).to_have_text("Saved Astra review")
+    expect(page.locator("#archive-detail")).to_contain_text("2026-10-10")
+    expect(page.locator("#citations")).to_contain_text("<b>Pointing</b>")
+    expect(page.locator("#citations b")).to_have_count(0)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.click("#citations button")
+    until(page, "document.querySelector('video').currentTime >= 3.01")
+    until(page, "document.querySelector('video').paused && document.querySelector('video').currentTime < 5")
+    page.click("#switch-list")
+    expect(page.locator("#guide")).to_be_visible()
+    expect(page.locator("#citations")).to_be_hidden()
+    page.click("#switch-list")
+    expect(page.locator("#citations")).to_be_visible()
+    page.click('[data-take="B"]')
+    page.click('[data-choice="match"]')
+    expect(page.locator("#archive")).to_be_hidden()
+    expect(page.locator("#guide")).to_be_visible()
+    for invalid in [dict(clipSha256="stale"), dict(proofSha256="stale"),
+                    dict(suggestions=[dict(row, endMs=9920)])]:
+        records[0] = dict(take, **invalid)
+        page.goto(DEMO + "?invalid#take=A")
+        page.reload(wait_until="networkidle")
+        page.click('[data-choice="change"]')
+        expect(page.locator("#archive")).to_be_hidden()
+        expect(page.locator("#guide")).to_be_visible()
+    assert not errors, errors
+    for method, url in requests:
+        assert method == "GET" and url.startswith((DEMO, "blob:" + ORIGIN + "/")), (method, url)
+    page.close()
+    print("Passed saved citations, timestamp replay, changed media, stale take and no model calls")
+
+
 def verify():
     with sync_playwright() as tool:
         proxy = {"server": os.environ["REVIEW_PROXY"]} if os.getenv("REVIEW_PROXY") else None
@@ -140,6 +190,7 @@ def verify():
             review(browser, *size)
         for filename in ["review-A.mp4", "revision.png"]:
             missing(browser, filename)
+        saved_review(browser)
         browser.close()
 
 

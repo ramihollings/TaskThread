@@ -53,6 +53,14 @@ What’s the last detail you caught just before signing off on a job? I’d love
 4. Replay the exact moment the client changed direction.
 5. Hear the same words over three different gestures.
 
+## Demonstrate saved findings
+
+Open [Take A](https://task-thread-e8aad.web.app/demo/#take=A) and make a prediction. Once the [three recordings have verified results](agreement-evidence.md#saved-astra-reviews-for-product-hunt), choose a timestamp under **Saved Astra review**. Switch to the sample checklist to see the prepared answer. Repeat with B and C. The web demo makes zero live model calls. If no saved review appears, describe the walkthrough as scripted.
+
+Use this line only after verifying the deployed recordings.
+
+> We ran GPT-6.3 Astra on three recordings with identical narration. Play back its saved findings, then switch takes to see what a different gesture changes. On Android, you can connect an eligible OpenAI API key to check your own work. OpenAI bills your account for those requests.
+
 ## Before publishing
 
 - Use the public browser link as the primary destination. The signed Android build is for ARM64 testing and requires GitHub sign-in to retrieve from Actions.
@@ -60,4 +68,4 @@ What’s the last detail you caught just before signing off on a job? I’d love
 - The browser flags literal changes in English prices, dates and quantities. It can miss changes or flag formatting differences. Users review images and mark their own clips manually.
 - Review the [draft privacy notice](https://task-thread-e8aad.web.app/privacy) and confirm publisher details, contact information and the applicable terms before a public campaign.
 - For the [Astra Challenge](https://www.producthunt.com/contests/gpt-6-3-astra-challenge), confirm the current submission rules and timing in the contest portal. The public examples use prepared answers. Avoid claiming live Astra processing or contest qualification based on them.
-- For a model-powered demonstration, verify access, data handling and billing first. Follow the [evidence test guide](https://github.com/ramihollings/TaskThread/blob/main/docs/agreement-evidence.md#verify-direct-openai-visibility). Use only the synthetic samples for the first run. Check that A catches the wrong symbol, B matches, and C asks for clarification. Capture the actual results and disclose the route used. The current Google pilot accepts confirmed terms and a still image. Video requires a separately authorized direct route.
+- For a model-powered demonstration, verify access, data handling and billing first. Follow the [launch checklist](agreement-evidence.md#operator-checklist). Use only the synthetic samples for the first run. Check that A catches the wrong symbol, B matches, and C asks for clarification. Capture the actual results and disclose the route used. The current Google pilot accepts confirmed terms and a still image. Video requires a separately authorized direct route.

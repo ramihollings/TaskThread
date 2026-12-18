@@ -947,3 +947,58 @@ a.brand {
 .own-review a {
   color: inherit;
 }
+#archive {
+  margin: 18px 0;
+  border-block: 1px solid #ffffff1f;
+  padding-block: 12px;
+}
+.archive-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.archive-heading h3 {
+  margin: 0;
+  font-size: 16px;
+}
+#switch-list {
+  padding: 0;
+  color: var(--accent);
+}
+#archive-detail {
+  font-size: 13px;
+}
+#citations button {
+  width: 100%;
+  justify-content: start;
+  align-items: start;
+  padding: 14px 6px;
+  gap: 14px;
+  text-align: left;
+  line-height: 1.55;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+#citations button + button {
+  border-top: 1px solid var(--line);
+}
+#citations strong,
+#citations small {
+  display: block;
+  font-size: 13px;
+}
+#citations strong {
+  color: var(--mint);
+}
+#citations [data-status='Discrepancy'] {
+  color: #ffbf8a;
+}
+#citations [data-status='Needs clarification'] {
+  color: #c6c5ff;
+}
+#citations small {
+  color: var(--muted);
+  font-weight: 400;
+  margin-top: 3px;
+}

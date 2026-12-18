@@ -104,7 +104,15 @@
       <button id="again" hidden><svg><use href="#replay"/></svg>Try again</button>
     </div>
     <div id="results" hidden>
-      <div class="checks" role="group" aria-label="Replay evidence by requirement">
+      <section id="archive" aria-labelledby="archive-title" hidden>
+        <div class="archive-heading">
+          <h3 id="archive-title">Saved Astra review</h3>
+          <button id="switch-list" aria-controls="citations guide">See sample checklist</button>
+        </div>
+        <p id="archive-detail"></p>
+        <div id="citations"></div>
+      </section>
+      <div class="checks" id="guide" role="group" aria-label="Replay evidence by requirement">
         <button data-cue="design"><span class="stamp">0:03</span><span id="design-text"></span><strong id="finding"></strong></button>
         <button data-cue="brand"><span class="stamp">0:06</span><span>Keep “North Pier”</span><strong>Matched</strong></button>
         <button data-cue="roast"><span class="stamp">0:07</span><span>Change “Coffee” to “Decaf”</span><strong>Matched</strong></button>

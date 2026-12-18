@@ -1,4 +1,4 @@
-# Private evidence review pilot
+# Evidence reviews in Task Thread
 
 Task Thread can check a revised image against a confirmed agreement. The Google Cloud integration sends the written terms and image to the OpenAI partner model. A separately configured direct OpenAI integration also supports an authorized recording. This pilot is off until its Firebase function is configured and the signed-in owner is enrolled. A private check never accepts an agreement, writes a delivery, or contacts the reviewer.
 
@@ -15,6 +15,16 @@ A recap keeps its latest saved private check and up to five earlier checks. Edit
 Sharing a proposal keeps a separate local copy of the private check and sends only the selected terms and reviewer name as proposal content.
 
 **Try a sample review** uses fictional North Pier material bundled with Android. The example keeps its editable replies in memory until closed. It never submits an invitation or records a real finding.
+
+## Use your own OpenAI key on Android
+
+In version 0.48.1 or later, **Settings → Connected accounts → OpenAI** accepts a personal API key. Choose a restricted project key, check its spending limit and confirm that your project has GPT-6.3 Astra and video tool access. ChatGPT subscription billing is separate. The device needs permission to make content requests. **Stay on this device** switches off this option.
+
+1. Open a new recap with blank terms. Choose **Review a recording with my OpenAI key**. Attach an authorized narrated MP4 up to 30 seconds, 1080p and 6 MB. Add an optional PNG or JPEG proof up to 2 MB.
+2. If you already have written terms, enter them first. Tap **Check with my OpenAI key** and choose a proof image. In this case the recording is optional.
+3. Inspect the selected evidence. Tap **I have permission · Bill my OpenAI account** only if you consent. The app sends the selected files, metadata and applicable terms directly to OpenAI. You can replay the cited moments and check each suggestion. Only a person can decide what to keep or send.
+
+Personal review needs no Firebase enrollment. The connection stores your key in the device keychain. Disconnect in Settings and revoke the key at OpenAI when finished. A stopped or rejected request never triggers a sponsored retry. Cancellation cannot undo a charge. **Check privately** continues to work offline.
 
 ## Shared review walkthrough
 
@@ -73,6 +83,43 @@ Use a test owner on phones A and B and a separate browser reviewer. Schedule for
 - Task Thread pays for the pilot. A Firestore transaction reserves up to three attempts per owner and twelve total per UTC day across instances, including failed runs. The current counter document stores daily hashes and rolls over on the next day's first request. The provider gets one Responses request with up to 4,096 output tokens. Only the direct route can use up to four hosted video reads. The analysis deadline is 47 seconds with a separate five seconds for deletion. These limits constrain usage. They do not guarantee a dollar ceiling. Keep enrollment private until actual billing and an enforceable monetary budget have been verified.
 - The backend checks that the requested terms match exactly, all rows are present in order, and, for video only, a completed hosted read returned audio and each cited interval contains an inspected video frame. It cannot prove what the words or gesture mean, verify the truth of a quote, or guarantee that all requirements were extracted from a recording. Inspect every citation. Model failures leave the manual check usable.
 
+## Saved Astra reviews for Product Hunt
+
+The public demo serves static files. It never accepts a key or calls a model. The scripted verdict, sample checklist and editable drafts are human-written. Only **Saved Astra review** identifies an actual recorded response. Its findings link to the cited moments. The viewer checks the clip and proof fingerprints and hides stale results. An empty archive leaves the original scripted experience available.
+
+### Operator checklist
+
+1. Use a dedicated OpenAI project key with model read, file upload and deletion, and Responses permissions. Set its [monthly hard limit](https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform) to **$25**. If the per-key control is unavailable, use the dedicated project's **Limits → Enforce a hard limit**. An alert alone allows more requests. Enforcement may lag. Verify the current [model rates](https://developers.openai.com/api/docs/models/gpt-6.3-astra) and video availability first.
+2. Add the key directly as a version of the private launch secret in Google Secret Manager. Keep it out of environment files, browser code, Android builds, CI and Cloud Functions. Use a trusted operator workstation with Google Application Default Credentials for the launch project. The operator needs read and write access to the private Firestore budget and access to this one secret for model checks and generation.
+3. From the repository root, prepare the operator tool. Initializing an existing budget never resets it. Checking access reads model metadata only.
+
+```sh
+cd firebase/functions
+npm ci
+npm run build
+node test/launch-replay.cjs --init-budget
+node test/launch-replay.cjs --status
+node test/launch-replay.cjs --check-access
+```
+
+4. Only after confirming the provider limit and the intended model, run the paid command once. It is restricted to the three fingerprinted North Pier recordings and their illustrated proof. It uses the same evidence validation as Android, with no supplied answers. The confirmation flag records an operator decision at invocation. It cannot inspect your billing settings.
+
+```sh
+node test/launch-replay.cjs --generate --confirmed-hard-limit
+node test/launch-replay.cjs --status
+node test/launch-replay.cjs --review
+```
+
+5. Check the output against the pictures, speech and exact timestamps. A should flag the wrong symbol, B should match, and C should ask which label was meant. If a take fails, keep the scripted guide and investigate. Never relabel edited text as model output. After review, run `node test/launch-replay.cjs --publish-reviewed` to write the static archive locally. Inspect the diff, test Hosting and deploy Hosting separately. Revoke the launch key after verification. Playback works without the secret.
+
+### Cost controls
+
+The operator script keeps a private Firestore record at `evidenceLimits/astra-launch` in the launch project. The **$25 per UTC month** estimate applies only to this script. Personal keys, hosting, Firebase usage and any separate pilot have independent billing. There is no recurring job. The three completed takes stay recorded across months and cannot be regenerated by repeating the command.
+
+Before each request the script reserves $20 using a conditional write. It releases the unused portion only after successful validation, usage reporting and clip deletion. It accounts conservatively at $20 per million input tokens and $60 per million output tokens, rounded up to cents. It limits each analysis to four hosted video reads and 4,096 output tokens. The OpenAI usage dashboard is the authority for actual charges.
+
+A timeout, incomplete response or uncertain charge leaves a pending reservation that blocks further work, even after month rollover. Inspect the provider's usage and Files records, verify cleanup, and reconcile manually before any further run. Do not delete the record to clear an error or use the unrestricted lab command with the launch key.
+
 ## Reproduce the experiment
 
 Use Node 22. From `firebase/functions` run the following commands. The web demo directory contains the same synthetic clips and label as the Android example.
@@ -104,7 +151,7 @@ This sends one model metadata request to OpenAI. It sends no media and starts no
 
 ### Paid synthetic experiment
 
-The separate paid experiment requires a project authorized for [Astra video understanding](https://developers.openai.com/api/docs/guides/tools-video-understanding) and a securely injected `OPENAI_API_KEY` in that process. The lab talks directly to OpenAI and uses its own billing project. It bypasses the app's Firebase quotas. It sends at most three synthetic cases per invocation and stops on the first incomplete result. Never put a key in the mobile app, a report, the repository or a chat.
+The separate paid experiment requires a project authorized for [Astra video understanding](https://developers.openai.com/api/docs/guides/tools-video-understanding) and a securely injected `OPENAI_API_KEY` in that process. The lab talks directly to OpenAI and uses its own billing project. It bypasses the app's Firebase quotas. It sends at most three synthetic cases per invocation and stops on the first incomplete result. Never embed a launch key in a mobile build, report, repository or chat.
 
 ```sh
 node test/evidence-lab.cjs ../hosting/public/demo --live > report.jsonl

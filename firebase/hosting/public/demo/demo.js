@@ -55,6 +55,8 @@ const answers = document.querySelectorAll('[data-choice]');
 const notes = new Map();
 const hosted = ['https:', 'http:'].includes(location.protocol);
 const requested = location.hash.match(/^#take=([ABC])$/);
+let archive;
+let proofDigest;
 let current;
 let load;
 let objectURL;
@@ -134,6 +136,9 @@ function resetReview() {
 // These bundled examples are about 200 KB each. A local media URL lets
 // WebKit seek even on static hosts without byte-range responses.
 async function loadSample(button) {
+  byId('archive').hidden = true;
+  byId('guide').hidden = false;
+  byId('citations').replaceChildren();
   load?.abort();
   const controller = new AbortController();
   load = controller;
@@ -159,12 +164,127 @@ async function loadSample(button) {
     if (controller.signal.aborted) return;
     objectURL = URL.createObjectURL(data);
     clip.src = objectURL;
+    loadReplay(button.dataset.take, data, controller.signal).catch(() => {
+      // A missing, unreadable or stale archive leaves the scripted guide intact.
+    });
   } catch {
     if (controller.signal.aborted) return;
     videoFailed = true;
     missingEvidence();
   }
 }
+async function sampleFile(name) {
+  const response = await fetch(name, {
+    credentials: 'omit',
+    redirect: 'error',
+    cache: name === 'revision.png' ? 'force-cache' : 'no-cache',
+  });
+  if (!response.ok) throw new Error('No saved review');
+  return response;
+}
+
+async function digest(file) {
+  const hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+  return Array.from(new Uint8Array(hash), byte =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+}
+
+function showCitations(visible) {
+  byId('citations').hidden = !visible;
+  byId('guide').hidden = visible;
+  byId('archive-title').textContent = visible
+    ? 'Saved Astra review'
+    : 'Sample checklist';
+  byId('archive-detail').hidden = !visible;
+  byId('switch-list').textContent = visible
+    ? 'See sample checklist'
+    : 'See saved Astra review';
+}
+byId('switch-list').onclick = () => showCitations(byId('citations').hidden);
+
+function citation(row, duration) {
+  const {term, status, startMs, endMs, source, location, observation, next} =
+    row;
+  if (
+    !Number.isInteger(startMs) ||
+    !Number.isInteger(endMs) ||
+    startMs < 0 ||
+    endMs <= startMs ||
+    endMs > duration ||
+    !['Matched', 'Discrepancy', 'Needs clarification'].includes(status) ||
+    ![term, source, location, observation, next].every(
+      value => typeof value === 'string' && value.length <= 2000,
+    ) ||
+    !term.trim() ||
+    !source.trim()
+  )
+    throw new Error('Invalid saved evidence');
+  const button = document.createElement('button');
+  const stamp = document.createElement('span');
+  stamp.className = 'stamp';
+  stamp.textContent =
+    '0:' + String(Math.floor(startMs / 1000)).padStart(2, '0');
+  const text = document.createElement('span');
+  const label = document.createElement('strong');
+  label.textContent = status;
+  label.dataset.status = status;
+  text.append(label, term);
+  for (const line of [
+    source,
+    [location, observation].filter(Boolean).join(' · '),
+    next,
+  ]) {
+    if (!line) continue;
+    const detail = document.createElement('small');
+    detail.textContent = line;
+    text.append(detail);
+  }
+  button.append(stamp, text);
+  button.onclick = () => replay(startMs / 1000, endMs / 1000);
+  return button;
+}
+
+// Only render results for the exact synthetic clip and proof reviewed offline.
+// Public pages never send media, user notes, or requests to a model.
+async function loadReplay(take, data, signal) {
+  if (!hosted || !window.crypto?.subtle) return;
+  archive ??= sampleFile('replays.json').then(response => response.json());
+  const saved = await archive;
+  if (signal.aborted || saved.version !== 1 || !Array.isArray(saved.takes))
+    return;
+  const matches = saved.takes.filter(entry => entry.take === take);
+  if (matches.length !== 1) return;
+  const record = matches[0];
+  const {model, suggestions, capturedAt, durationMs} = record;
+  if (
+    model !== 'gpt-6.3-astra' ||
+    !Array.isArray(suggestions) ||
+    !suggestions.length ||
+    suggestions.length > 20 ||
+    !Number.isInteger(durationMs) ||
+    durationMs < 1 ||
+    durationMs > 30000 ||
+    new Date(capturedAt).toISOString() !== capturedAt
+  )
+    return;
+  proofDigest ??= sampleFile('revision.png').then(digest);
+  if (
+    (await digest(data)) !== record.clipSha256 ||
+    (await proofDigest) !== record.proofSha256 ||
+    signal.aborted
+  )
+    return;
+  const rows = suggestions.map(row => citation(row, durationMs));
+  byId('citations').replaceChildren(...rows);
+  byId('archive-detail').textContent =
+    'GPT-6.3 Astra · ' +
+    capturedAt.slice(0, 10) +
+    ' · Select a finding to replay the moment it cites. The verdict above is scripted.';
+  showCitations(true);
+  byId('archive').hidden = false;
+}
+
 function selectTake(code) {
   if (code === current) return;
   clip.pause();

@@ -95,6 +95,21 @@ describe('Firebase Storage rules: /hub/{itemId}/{fileName}', () => {
     });
   });
 
+  it('denies launch budget access to signed-in and anonymous clients', async () => {
+    const path = 'evidenceLimits/astra-launch';
+    await testEnv.withSecurityRulesDisabled(context =>
+      setDoc(doc(context.firestore(), path), {ledger: 'reserved'}),
+    );
+    for (const client of [
+      testEnv.authenticatedContext(CREATOR_UID),
+      testEnv.unauthenticatedContext(),
+    ]) {
+      const budget = doc(client.firestore(), path);
+      await assertFails(getDoc(budget));
+      await assertFails(setDoc(budget, {ledger: 'reset'}));
+    }
+  });
+
   it('allows all nine private sync categories and rejects unknown categories', async () => {
     const db = testEnv.authenticatedContext(CREATOR_UID).firestore();
     const publish = channel => {

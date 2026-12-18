@@ -45,6 +45,8 @@ These data support conversations, personalization, memory management, model oper
 
 ## 3. External AI providers, routing, and saved memories
 
+Personal Astra reviews on Android use the OpenAI API key you connect in Settings. Task Thread stores that key in the device keychain and excludes it from workspace sync. When you confirm a paid review, the app sends the selected image or recording, embedded metadata and applicable terms directly to OpenAI. OpenAI bills your API account. The app requests deletion of uploaded clips after processing and sets an expiry of one hour. A cancellation cannot recall content already sent or undo charges. Provider retention policies still apply. You can disconnect the key in Settings and revoke it with OpenAI. Check privately works on your device without sending this evidence.
+
 If you configure or connect an external AI provider or remote server, the app sends requests to that service to perform the selected task. Requests can include your prompt, relevant conversation history, system or persona instructions, explicitly invoked skill instructions, project/task context, saved-memory context, tool descriptions, tool arguments and results, and images or retrieved document excerpts included in the conversation. They also include technical request details such as the requested model and generation settings. Authentication uses the credentials for that connection.
 
 When Stay on this device is off, automatic routing can select an available cloud model according to the app's routing configuration and your settings. A remote server may be on your own network or operated by another organization. Its operator receives the information sent to it.
