@@ -1035,3 +1035,78 @@ a.brand {
   color: var(--ink);
   font-weight: 600;
 }
+
+.label small {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 400;
+}
+#listen {
+  color: var(--mint);
+  background: #80f0d10c;
+  border-color: #80f0d14a;
+  white-space: nowrap;
+}
+#listen svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#listen:hover,
+.speaking #listen {
+  background: #80f0d124;
+}
+#audio-status {
+  font-size: 14px;
+  margin-top: 10px;
+}
+.resources {
+  display: flex;
+  gap: 0 24px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin: 12px auto 0;
+}
+.resources a {
+  color: var(--accent);
+  font-size: 13px;
+  padding: 12px 0;
+  text-underline-offset: 3px;
+}
+.resources + footer {
+  margin-top: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .review.revealed.speaking .assistant {
+    animation: resonance 0.6s ease-in-out infinite alternate;
+  }
+  @keyframes resonance {
+    from {
+      transform: scale(0.98);
+    }
+    to {
+      transform: scale(1.08) rotate(5deg);
+      filter: drop-shadow(0 0 10px #80f0d188);
+    }
+  }
+}
+@media (max-width: 720px) {
+  .revealed #listen {
+    margin-left: 58px;
+    font-size: 13px;
+  }
+  .revealed #listen:not([hidden]) + #again {
+    margin-left: 0;
+  }
+  .resources {
+    gap: 0 16px;
+  }
+  .resources a {
+    font-size: 12px;
+  }
+}

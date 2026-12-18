@@ -14,9 +14,9 @@ const {checkAccess} = require('./evidence-lab.cjs');
 const project = 'task-thread-e8aad';
 const demo = join(__dirname, '../../hosting/public/demo');
 const hashes = {
-  A: 'e7fa7aa36eb37544c06746261bd1d649edc895fc194959de2b696dadc7ca19a4',
-  B: 'd452527ea6546747c9b9337dcb461d61518a85c47243b9f6b857e1278dda4802',
-  C: 'c1fe662a273f154b26dc07bb9d6e0bb2308698cdc4441c3055221509b11e6261',
+  A: 'a2af0c0243896ff5bee93550444ca451da598162ea89300bb99499958149bf95',
+  B: 'c41da60caf029a74ac5a0f386664cf3d48df15cfe636acbe971e7c73be599d74',
+  C: '0125421ec36c2b141ba84500215a05f9bc8a4c248b2c8ffa00dfab26d07f87bd',
 };
 const proofSha256 =
   '80b569650211d19191436e0a69695cd78bcdc1339749cb2e27de70e827b739a0';

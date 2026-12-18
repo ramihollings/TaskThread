@@ -89,6 +89,12 @@ On December 18, 2026 we sent three separate narrated MP4s and the same PNG proof
 
 The [public demo](https://task-thread-e8aad.web.app/demo/) reads [saved results](../firebase/hosting/public/demo/replays.json) and derives the headline from the returned statuses. The client checks the media fingerprints and shows the hand-written checklist if the archive is missing or stale. The checklist and reply drafts remain separate from the model findings. Playback makes no live model requests and accepts no API key. This demonstration covers three illustrative samples. General accuracy requires a larger evaluation.
 
+### Voice edition
+
+The December 18 voice update replaced the original narration with one AI-generated OpenAI Marin track. The three MP4s contain identical audio and retain the original video frames. We archived the previous results, kept the monthly spend counter and ran each new clip through Astra once. We compared all nine exported rows to the responses and checked for a sampled frame in each cited interval. The walkthrough and the three Cedar summaries are separately scripted playback aids. They never enter the analysis request. The app and site contain only finished media.
+
+The private ledger also counts a conservative allowance of five cents per short narration, thirty cents total. This allowance is separate from token-based estimates and is not an invoice. Do not regenerate completed examples or clear the counter when editing the presentation. If a sample changes, preserve its prior review, update the allowed fingerprints and obtain a fresh, budgeted analysis before publishing it. The browser hides the archive if a clip or proof no longer matches.
+
 ### Operator checklist
 
 1. Use a dedicated OpenAI project key with model read, file upload and deletion, and Responses permissions. Set its [monthly hard limit](https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform) to **$25**. If the per-key control is unavailable, use the dedicated project's **Limits → Enforce a hard limit**. An alert alone allows more requests. Enforcement may lag. Verify the current [model rates](https://developers.openai.com/api/docs/models/gpt-6.3-astra) and video availability first.

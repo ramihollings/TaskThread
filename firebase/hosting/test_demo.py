@@ -57,6 +57,15 @@ def review(browser, width, height):
         expect(page.locator("#archive")).to_be_visible()
         expect(page.locator("#prompt")).to_contain_text("Astra")
         expect(page.locator("#guide")).to_be_hidden()
+        expect(page.locator("#listen")).to_have_text("Hear Thread")
+        page.click("#listen")
+        expect(page.locator("#listen")).to_have_text("Stop voice")
+        until(page, "voice.currentTime > 0 && clip.paused")
+        assert page.evaluate("voice.currentSrc").endswith("thread-" + code + ".mp3")
+        page.click("#listen")
+        until(page, "voice.paused")
+        page.click("#listen")
+        expect(page.locator("#listen")).to_have_text("Stop voice")
         expect(page.locator("#archive-detail")).to_contain_text("GPT-6.3 Astra")
         expected = {"A": "Discrepancy", "B": "Matched", "C": "Needs clarification"}[code]
         expect(page.locator("#citations strong")).to_have_text([expected, "Matched", "Matched"])
@@ -72,6 +81,7 @@ def review(browser, width, height):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             detail.locator("summary").click()
             page.locator("#citations button").nth(i).click()
+            until(page, "voice.paused")
             until(page, """([start, end]) => {
                 const clip = document.querySelector('video');
                 return !clip.seeking && clip.currentTime >= start && clip.currentTime < end;
@@ -79,6 +89,7 @@ def review(browser, width, height):
         page.click("#switch-list")
         expect(page.locator("#prompt")).not_to_contain_text("Astra")
         expect(page.locator("#guide")).to_be_visible()
+        expect(page.locator("#listen")).to_be_hidden()
         expect(page.locator("#finding")).to_have_text(status)
         expect(page.locator(".checks strong")).to_have_text([status, "Matched", "Matched"])
         expect(page.locator("#draft")).to_have_text(action)
@@ -159,7 +170,7 @@ def saved_review(browser):
     row = dict(term="Switch the symbol", source="<b>Pointing</b>", status="Discrepancy",
                location="Center", observation="Amber sun", next="Choose the moon", startMs=3010, endMs=4200)
     take = dict(take="A", model="gpt-6.3-astra", durationMs=9825,
-                clipSha256="e7fa7aa36eb37544c06746261bd1d649edc895fc194959de2b696dadc7ca19a4",
+                clipSha256="a2af0c0243896ff5bee93550444ca451da598162ea89300bb99499958149bf95",
                 proofSha256="80b569650211d19191436e0a69695cd78bcdc1339749cb2e27de70e827b739a0",
                 capturedAt="2026-10-10T11:12:13.000Z", suggestions=[row])
     records = [take]
@@ -207,6 +218,7 @@ def saved_review(browser):
     page.goto(DEMO + "?changed#take=A", wait_until="networkidle")
     page.click('[data-choice="ask"]')
     expect(page.locator("#prompt")).to_have_text("Astra needs clarification.")
+    expect(page.locator("#listen")).to_be_hidden()
     expect(page.locator("#explanation")).to_contain_text("You got it.")
     page.click("#switch-list")
     expect(page.locator("#explanation")).to_contain_text("You picked")

@@ -1,14 +1,30 @@
 # Task Thread
 
-**Check the work before you sign off.**
+**Catch missed design changes before you sign off.**
 
-[Try Task Thread](https://task-thread-e8aad.web.app/) · [Bring your own brief](https://task-thread-e8aad.web.app/#new) · [Astra demo](https://task-thread-e8aad.web.app/demo/) · [Product Hunt kit](docs/product-hunt.md)
+[Play the Astra demo](https://task-thread-e8aad.web.app/demo/) · [Watch the 53-second walkthrough](https://task-thread-e8aad.web.app/demo/walkthrough.mp4) · [Check your own brief](https://task-thread-e8aad.web.app/#new) · [Roadmap](#roadmap) · [Android](#get-task-thread)
 
-[![A print brief for USD 4,500 and an invoice for USD 4,950 in Task Thread](firebase/hosting/public/cover.png)](https://task-thread-e8aad.web.app/)
+A client points at two labels and says, “Actually, use this one instead.” The transcript misses the most important part. **Which one?** Task Thread compares the request with what arrived and lets you replay the moment that matters.
 
-Task Thread helps you remember what you agreed on and check what arrived. Write a private recap, invite someone to correct it if you choose, then compare the delivery with each term. You can start without an account, a recording or an AI model.
+[![Task Thread showing two proposed North Pier labels beside the delivered design. Play the ten-second feedback clip and make your call.](firebase/hosting/public/demo/cover.jpg)](https://task-thread-e8aad.web.app/demo/)
 
-[Android builds](#get-task-thread) · [Walkthrough](#walkthrough) · [Avatar](#meet-your-thread) · [Feature guide](docs/feature-tour.md) · [Build from source](#build-from-source)
+1. **Make your call.** Play [Take A](https://task-thread-e8aad.web.app/demo/#take=A) and choose **Looks right**, **Needs edits** or **Ask first**.
+2. **Check the evidence.** Tap **Hear Thread** for a short spoken summary. Open a saved GPT-6.3 Astra finding and tap its timestamp to see what happened.
+3. **Change just the gesture.** Try [B](https://task-thread-e8aad.web.app/demo/#take=B) and [C](https://task-thread-e8aad.web.app/demo/#take=C). Review the draft before deciding what to send.
+
+The demo uses synthetic recordings, OpenAI voices and [real saved Astra findings](firebase/hosting/public/demo/replays.json). Playback needs no login, microphone or API key. Marin reads the feedback. Cedar reads separately written summaries. The three controlled examples show how this works and do not measure general accuracy.
+
+## Roadmap
+
+| Stage | What you can do |
+| --- | --- |
+| **Live on the web** | Try the three recorded reviews, hear Thread, replay evidence, draft a reply, or check a private brief locally. |
+| **Android 0.48.1** | Start privately, keep a recap and check revisions. Optional live Astra reviews use your own eligible, billed OpenAI project. |
+| **Next Android build** | Hear the updated feedback and tap **Hear Thread** next to the avatar for a recorded summary. The current downloadable APK predates these changes. |
+| **Next** | Test unfamiliar client recordings and handoffs across two devices. Make uncertain details and recovery after a lost connection easier to review. |
+| **Later** | Explore consent-based shared capture, reusable checks and optional spoken reviews of personal work. |
+
+[Read the full roadmap and release checks](ROADMAP.md) · [Product specification](spec.md) · [Walkthrough](#walkthrough) · [Feature guide](docs/feature-tour.md) · [Build from source](#build-from-source)
 
 ## Get Task Thread
 
@@ -22,6 +38,8 @@ Use a test device. From the unzipped artifact directory run `sha256sum -c SHA256
 ## Walkthrough
 
 ### Check a delivery in the browser
+
+[![A print brief for USD 4,500 and an invoice for USD 4,950 in Task Thread](firebase/hosting/public/cover.png)](https://task-thread-e8aad.web.app/)
 
 1. [Open the print order](https://task-thread-e8aad.web.app/) and choose **Check delivery**. Compare the USD 4,500 request with the USD 4,950 invoice.
 2. Choose **Needs a fix** for price. Confirm the other items after checking them. Open **Review decisions** to change a finding. Edit the reply, copy it or save a private text record.
@@ -42,7 +60,7 @@ For your own work, paste the brief on Home and choose **Start recap**. Split it 
 
 ### Review with your own OpenAI account on Android
 
-The app is [open source](LICENSE). You can use its private checks without a subscription or key. For optional paid analysis, use a dedicated OpenAI API project with GPT-6.3 Astra access, file permissions and a spending limit. OpenAI bills the project that owns the key. The launch budget covers only the three prepared demo recordings.
+The app is [open source](LICENSE). You can use its private checks without a subscription or key. For optional paid analysis, use a dedicated OpenAI API project with GPT-6.3 Astra access, file permissions and a spending limit. OpenAI bills the project that owns the key. The public demo plays recordings and never uses your key.
 
 1. Allow external connections in Settings, then go to **Connected accounts → OpenAI**. Use your personal project key. Keep it out of source code and build files.
 2. Open **Home → My agreements → New recap**. With blank terms, tap **Review a recording with my OpenAI key**. You can download [Take A](https://task-thread-e8aad.web.app/demo/review-A.mp4) and the [delivered proof](https://task-thread-e8aad.web.app/demo/revision.png) to try the same example. With written terms, use **Check with my OpenAI key** and select an image.

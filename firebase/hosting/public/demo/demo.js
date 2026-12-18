@@ -64,6 +64,49 @@ let load;
 let objectURL;
 let videoFailed = false;
 let stopAt;
+
+// The summaries are recordings, never a live voice service. Only offer one
+// when the saved review agrees with all three checks in that recording.
+const listen = byId('listen');
+const audioStatus = byId('audio-status');
+const voice = new Audio();
+voice.preload = 'none';
+function speaking(active) {
+  byId('review').classList.toggle('speaking', active);
+  listen.querySelector('span').textContent = active
+    ? 'Stop voice'
+    : 'Hear Thread';
+}
+function stopVoice() {
+  voice.pause();
+  speaking(false);
+  audioStatus.hidden = true;
+}
+function noVoice() {
+  stopVoice();
+  audioStatus.textContent = 'Voice unavailable. Read the findings below.';
+  audioStatus.hidden = false;
+}
+voice.onended = stopVoice;
+voice.onplaying = () => speaking(!voice.paused);
+voice.onpause = () => speaking(false);
+voice.onerror = () => {
+  if (!listen.hidden) noVoice();
+};
+listen.onclick = () => {
+  if (!voice.paused) return stopVoice();
+  clip.pause();
+  audioStatus.hidden = true;
+  voice.src = 'thread-' + current + '.mp3';
+  voice.play().catch(error => {
+    if (error.name !== 'AbortError' && !listen.hidden) noVoice();
+  });
+};
+clip.addEventListener('play', stopVoice);
+window.addEventListener('pagehide', stopVoice);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopVoice();
+});
 // WebKit can leave a default track disabled. Respect later viewer changes.
 clip.addEventListener(
   'play',
@@ -74,6 +117,7 @@ clip.addEventListener(
 );
 
 function showPanel(id, title) {
+  stopVoice();
   clip.pause();
   byId('modal-title').textContent = title;
   for (const section of byId('modal-body').children)
@@ -88,7 +132,7 @@ function openTranscript() {
     [0, 'I was thinking of this one.', take.first],
     [2.34, 'Actually, use this one instead.', take.change],
     [
-      5.57,
+      5.4,
       'Keep North Pier. Change coffee to decaf.',
       'The client is describing the wording.',
     ],
@@ -126,6 +170,8 @@ function missingEvidence() {
   }
 }
 function resetReview() {
+  stopVoice();
+  listen.hidden = true;
   byId('spot').hidden = true;
   byId('cue-note').hidden = true;
   byId('results').hidden = true;
@@ -144,7 +190,7 @@ function resetReview() {
 async function loadSample(button) {
   findings = undefined;
   byId('disclosure').textContent =
-    'Synthetic audio and a sample checklist. No live AI calls or uploads.';
+    'AI voices and a sample checklist. No live AI calls or uploads.';
   byId('archive').hidden = true;
   byId('guide').hidden = false;
   byId('citations').replaceChildren();
@@ -202,6 +248,8 @@ async function digest(file) {
 // Compare the viewer's prediction to the saved findings. The separate
 // hand-written checklist is also the fallback when the archive is unavailable.
 function compareVerdict() {
+  stopVoice();
+  listen.hidden = true;
   if (!prediction) {
     byId('explanation').textContent = 'Choose to see Astra’s saved review.';
     return;
@@ -212,6 +260,11 @@ function compareVerdict() {
     const issue = findings.find(row => row.status === 'Discrepancy');
     const question = findings.find(row => row.status === 'Needs clarification');
     verdict = issue ? 'change' : question ? 'ask' : 'match';
+    listen.hidden = !(
+      verdict === take.verdict &&
+      findings.length === 3 &&
+      findings.slice(1).every(row => row.status === 'Matched')
+    );
     title = issue
       ? 'Astra found a mismatch.'
       : question
@@ -325,7 +378,7 @@ async function loadReplay(take, data, signal) {
   const rows = suggestions.map(row => citation(row, durationMs));
   findings = suggestions;
   byId('disclosure').textContent =
-    'Synthetic audio · Saved GPT-6.3 Astra results · No live AI calls or uploads.';
+    'AI voices · Saved GPT-6.3 Astra results · No live AI calls or uploads.';
   byId('citations').replaceChildren(...rows);
   byId('archive-detail').textContent =
     'GPT-6.3 Astra · ' +
@@ -467,7 +520,7 @@ byId('next-take').onclick = () => {
   window.scrollTo(0, 0);
 };
 // Start just before each spoken phrase so the first word is audible.
-const segments = {design: [2.7, 5.35], brand: [5.95, 9.2], roast: [6.97, 9.2]};
+const segments = {design: [2.34, 5.35], brand: [5.4, 6.95], roast: [6.97, 9.2]};
 byId('decision').onclick = () => {
   const design = findings?.[0];
   if (design && !byId('citations').hidden)

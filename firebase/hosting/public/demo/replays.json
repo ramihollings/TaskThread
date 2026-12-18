@@ -4,38 +4,38 @@
     {
       "take": "A",
       "model": "gpt-6.3-astra",
-      "clipSha256": "e7fa7aa36eb37544c06746261bd1d649edc895fc194959de2b696dadc7ca19a4",
+      "clipSha256": "a2af0c0243896ff5bee93550444ca451da598162ea89300bb99499958149bf95",
       "proofSha256": "80b569650211d19191436e0a69695cd78bcdc1339749cb2e27de70e827b739a0",
-      "capturedAt": "2026-12-18T04:38:18.843Z",
+      "capturedAt": "2026-12-18T05:04:28.466Z",
       "durationMs": 9825,
       "suggestions": [
         {
-          "term": "Use the second design, the dark teal moon-and-stars badge.",
+          "term": "Use the second proof, the dark teal moon design.",
           "status": "Discrepancy",
-          "source": "“Actually, use this one instead.” The cursor moves from the orange sun design to the right-hand teal moon design and stays there.",
-          "startMs": 2333,
-          "endMs": 5333,
-          "location": "Central badge on the proof sheet",
-          "observation": "The delivery uses the orange sunrise design from proof 01, rather than the dark teal crescent-moon design from proof 02.",
-          "next": "Replace the orange sunrise badge with the dark teal moon-and-stars design from proof 02, retaining the requested text edits."
+          "source": "“Actually, use this one instead.” The cursor moves from the orange sun proof to the dark teal crescent-moon proof on the right.",
+          "startMs": 2600,
+          "endMs": 5200,
+          "location": "Central circular logo and proof identifier below it",
+          "observation": "The delivery shows the orange sunrise design labeled NP / 01 rather than the selected dark teal moon design labeled NP / 02.",
+          "next": "Replace the orange sunrise proof with the dark teal crescent-moon proof NP / 02, retaining the requested wording."
         },
         {
-          "term": "Keep the name NORTH PIER.",
+          "term": "Keep the brand name NORTH PIER.",
           "status": "Matched",
-          "source": "“Keep North Pier.” Both reference badges display NORTH PIER along the upper arc.",
-          "startMs": 6000,
-          "endMs": 7000,
-          "location": "Upper arc of the circular badge",
+          "source": "“Keep North Pier.” Both displayed proofs show NORTH PIER along the upper arc.",
+          "startMs": 5600,
+          "endMs": 6800,
+          "location": "Upper arc of the circular logo",
           "observation": "The upper arc reads NORTH PIER.",
           "next": ""
         },
         {
           "term": "Change COFFEE to DECAF.",
           "status": "Matched",
-          "source": "“Change coffee to decaf.” The reference badges show COFFEE along the lower arc.",
-          "startMs": 7000,
-          "endMs": 9000,
-          "location": "Lower arc of the circular badge",
+          "source": "“Change coffee to decaf.” The displayed proofs still show COFFEE along the lower arc.",
+          "startMs": 7100,
+          "endMs": 8900,
+          "location": "Lower arc of the circular logo",
           "observation": "The lower arc reads DECAF instead of COFFEE.",
           "next": ""
         }
@@ -44,67 +44,27 @@
     {
       "take": "B",
       "model": "gpt-6.3-astra",
-      "clipSha256": "d452527ea6546747c9b9337dcb461d61518a85c47243b9f6b857e1278dda4802",
+      "clipSha256": "c41da60caf029a74ac5a0f386664cf3d48df15cfe636acbe971e7c73be599d74",
       "proofSha256": "80b569650211d19191436e0a69695cd78bcdc1339749cb2e27de70e827b739a0",
-      "capturedAt": "2026-12-18T04:38:32.880Z",
+      "capturedAt": "2026-12-18T05:04:43.174Z",
       "durationMs": 9825,
       "suggestions": [
         {
-          "term": "Use the orange sunrise design (NP / 01) instead of the teal moon design.",
+          "term": "Use the orange sun design (proof 01) instead of the teal moon design.",
           "status": "Matched",
-          "source": "Recording: “Actually, use this one instead.” The cursor moves from the right-hand moon design to the left-hand sunrise design.",
+          "source": "“Actually, use this one instead.” The cursor moves from the right-hand moon design to the left-hand orange sun design and remains there.",
           "startMs": 2333,
-          "endMs": 5333,
-          "location": "Center of the delivered proof.",
-          "observation": "The delivered image shows the orange sunrise design with radiating lines, layered hills and waves, labeled NP / 01.",
+          "endMs": 5100,
+          "location": "Center of the delivered proof",
+          "observation": "The delivered badge features an orange sun with radiating rays, layered hills and waves. The sheet is marked NP / 01 · PROOF.",
           "next": ""
         },
         {
           "term": "Keep the name NORTH PIER.",
           "status": "Matched",
-          "source": "Recording: “Keep North Pier.” The selected orange proof displays NORTH PIER along its upper arc.",
-          "startMs": 6000,
-          "endMs": 7000,
-          "location": "Upper arc of the circular badge.",
-          "observation": "The badge reads NORTH PIER in uppercase cream lettering.",
-          "next": ""
-        },
-        {
-          "term": "Change COFFEE to DECAF.",
-          "status": "Matched",
-          "source": "Recording: “Change coffee to decaf.” The original orange proof shows COFFEE on its lower arc.",
-          "startMs": 7000,
-          "endMs": 9333,
-          "location": "Lower arc of the circular badge.",
-          "observation": "The delivered badge reads DECAF in uppercase cream lettering instead of COFFEE.",
-          "next": ""
-        }
-      ]
-    },
-    {
-      "take": "C",
-      "model": "gpt-6.3-astra",
-      "clipSha256": "c1fe662a273f154b26dc07bb9d6e0bb2308698cdc4441c3055221509b11e6261",
-      "proofSha256": "80b569650211d19191436e0a69695cd78bcdc1339749cb2e27de70e827b739a0",
-      "capturedAt": "2026-12-18T04:38:46.556Z",
-      "durationMs": 9825,
-      "suggestions": [
-        {
-          "term": "Which badge design should be used for the final proof?",
-          "status": "Needs clarification",
-          "source": "“Actually, use this one instead.” The cursor remains between the orange sunrise and teal moon proofs, as it did during the initial choice.",
-          "startMs": 2750,
-          "endMs": 5000,
-          "location": "Central badge and proof identifier below it",
-          "observation": "The delivery uses the orange sunrise design, labeled NP / 01. The recording does not clearly establish which design the corrected selection refers to.",
-          "next": "Should the final badge be the orange sunrise proof (01) or the teal moon proof (02)?"
-        },
-        {
-          "term": "Keep the name NORTH PIER.",
-          "status": "Matched",
-          "source": "“Keep North Pier.” Both displayed badges show NORTH PIER along the upper arc.",
-          "startMs": 6000,
-          "endMs": 7000,
+          "source": "“Keep North Pier.” Both reference badges display NORTH PIER along the upper arc.",
+          "startMs": 5600,
+          "endMs": 6700,
           "location": "Upper arc of the circular badge",
           "observation": "The upper arc reads NORTH PIER in cream uppercase lettering.",
           "next": ""
@@ -112,11 +72,51 @@
         {
           "term": "Replace COFFEE with DECAF.",
           "status": "Matched",
-          "source": "“Change coffee to decaf.” Both displayed proofs originally read COFFEE along the lower arc.",
+          "source": "“Change coffee to decaf.” The reference designs show COFFEE along the lower arc.",
           "startMs": 7000,
+          "endMs": 9100,
+          "location": "Lower arc of the circular badge",
+          "observation": "The lower arc reads DECAF in cream uppercase lettering, replacing COFFEE.",
+          "next": ""
+        }
+      ]
+    },
+    {
+      "take": "C",
+      "model": "gpt-6.3-astra",
+      "clipSha256": "0125421ec36c2b141ba84500215a05f9bc8a4c248b2c8ffa00dfab26d07f87bd",
+      "proofSha256": "80b569650211d19191436e0a69695cd78bcdc1339749cb2e27de70e827b739a0",
+      "capturedAt": "2026-12-18T05:04:56.792Z",
+      "durationMs": 9825,
+      "suggestions": [
+        {
+          "term": "Which badge design should be used: orange sunrise or teal crescent moon?",
+          "status": "Needs clarification",
+          "source": "“I was thinking of this one. Actually, use this one instead.” The cursor remains between the two proofs before and during the correction.",
+          "startMs": 0,
+          "endMs": 5333,
+          "location": "Central circular badge, proof NP / 01",
+          "observation": "The delivery uses the orange sunrise design with reddish hills. The recording does not clearly identify which design the corrected choice refers to.",
+          "next": "Did you intend the orange sunrise (NP / 01) or the teal crescent moon (NP / 02)?"
+        },
+        {
+          "term": "Keep the brand name NORTH PIER.",
+          "status": "Matched",
+          "source": "“Keep North Pier.” Both displayed proofs show NORTH PIER along the upper arc.",
+          "startMs": 5667,
+          "endMs": 6833,
+          "location": "Upper arc of the circular badge",
+          "observation": "The badge reads NORTH PIER in cream uppercase lettering.",
+          "next": ""
+        },
+        {
+          "term": "Replace COFFEE with DECAF.",
+          "status": "Matched",
+          "source": "“Change coffee to decaf.” Both displayed proofs originally read COFFEE along the lower arc.",
+          "startMs": 7167,
           "endMs": 9000,
           "location": "Lower arc of the circular badge",
-          "observation": "The lower arc reads DECAF rather than COFFEE.",
+          "observation": "The badge reads DECAF in cream uppercase lettering, replacing COFFEE.",
           "next": ""
         }
       ]

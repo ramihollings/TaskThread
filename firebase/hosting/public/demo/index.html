@@ -8,6 +8,11 @@
   <meta name="description" content="A client changes their mind in a ten-second recording. Compare your call with GPT-6.3 Astra’s saved review. Try three examples without signing in.">
   <meta name="referrer" content="no-referrer">
   <title>Task Thread · Compare your call with GPT-6.3 Astra</title>
+  <meta property="og:title" content="Did the designer get it right? · Task Thread">
+  <meta property="og:description" content="Three clips with the same words. Watch the pointer and check your call against GPT-6.3 Astra.">
+  <meta property="og:image" content="https://task-thread-e8aad.web.app/demo/cover.jpg">
+  <meta property="og:url" content="https://task-thread-e8aad.web.app/demo/">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="demo.css">
   <script src="demo.js" defer></script>
@@ -70,7 +75,7 @@
   <noscript>Enable JavaScript to compare the three sample recordings and check your answer.</noscript>
   <div class="pair">
     <section aria-labelledby="feedback-title">
-      <div class="label"><h2 id="feedback-title"><svg><use href="#video"/></svg>Client feedback</h2><button id="transcript">Transcript</button></div>
+      <div class="label"><h2 id="feedback-title"><svg><use href="#video"/></svg>Client feedback <small>AI voice</small></h2><button id="transcript">Transcript</button></div>
       <div class="media" id="player">
         <video id="clip" preload="auto" playsinline poster="poster-A.jpg" aria-label="Take A, client feedback">
           <track kind="captions" srclang="en" label="English" src="review.vtt" default>
@@ -101,8 +106,13 @@
         <button class="choice" disabled data-choice="change"><svg><use href="#edit"/></svg>Needs edits</button>
         <button class="choice" disabled data-choice="ask"><svg><use href="#ask"/></svg>Ask first</button>
       </div>
+      <button id="listen" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>
+        <span>Hear Thread</span>
+      </button>
       <button id="again" hidden><svg><use href="#replay"/></svg>Try again</button>
     </div>
+    <p id="audio-status" role="status" hidden></p>
     <div id="results" hidden>
       <section id="archive" aria-labelledby="archive-title" hidden>
         <div class="archive-heading">
@@ -127,7 +137,12 @@
     </div>
     <p id="missing" role="status" hidden></p>
   </section>
-  <footer><svg><use href="#info"/></svg><span id="disclosure">Synthetic audio and a sample checklist. No live AI calls or uploads.</span></footer>
+  <nav class="resources" aria-label="More about Task Thread">
+    <a href="/#new">Try your own brief</a>
+    <a href="walkthrough.mp4">Watch walkthrough</a>
+    <a href="https://github.com/ramihollings/TaskThread#roadmap">GitHub &amp; roadmap</a>
+  </nav>
+  <footer><svg><use href="#info"/></svg><span id="disclosure">AI voices and a sample checklist. No live AI calls or uploads.</span></footer>
 </main>
 <dialog id="modal" aria-labelledby="modal-title">
   <div class="modal-header"><h2 id="modal-title"></h2><button id="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></div>
@@ -139,7 +154,7 @@
         <li>Compare the finished label with the request. Choose your answer to see the evidence for each detail.</li>
         <li>Try a different take. The words and proof stay the same. Only the pointer moves.</li>
       </ol>
-      <p>We gave GPT-6.3 Astra each illustrated recording and the same proof, without an answer key. Each clip uses the same synthetic voice track. Only the pointer changes.</p>
+      <p>We gave GPT-6.3 Astra each illustrated recording and the same proof, without an answer key. Only the pointer changes. OpenAI generated both voices. Marin reads the client feedback. Choose Hear Thread after making a call to hear Cedar read a short, separately written summary of the saved findings.</p>
       <p>Open a saved finding to read the evidence or tap its time to replay it. The sample checklist and reply drafts are written separately. If the saved review is unavailable, only the sample appears. Your notes stay in this tab until you refresh.</p>
     </section>
     <section id="words" hidden>

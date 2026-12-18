@@ -1,6 +1,6 @@
 # Task Thread launch kit
 
-[Open Task Thread](https://task-thread-e8aad.web.app/) · [Try your own brief](https://task-thread-e8aad.web.app/#new) · [Try the Astra demo](https://task-thread-e8aad.web.app/demo/)
+[Interactive demo](https://task-thread-e8aad.web.app/demo/) · [Narrated walkthrough](https://task-thread-e8aad.web.app/demo/walkthrough.mp4) · [Try your own brief](https://task-thread-e8aad.web.app/#new) · [Roadmap](../ROADMAP.md)
 
 ## Product Hunt listing
 
@@ -10,15 +10,15 @@ Task Thread
 
 **Tagline**
 
-Catch changes between the brief and the delivery
+Catch missed design changes in client feedback videos
 
 **Description**
 
-A client points and says, “Actually, use this one instead.” Did the designer get it right? Watch three clips with identical audio, make your call and compare it with GPT-6.3 Astra’s saved findings. Tap any timestamp to check the evidence. Then try your own brief in your browser without signing up.
+A client points to a design and says, “Actually, use this one instead.” Did the designer get it right? Play three clips with identical audio, make your call and hear Task Thread explain the result. Replay the exact moments GPT-6.3 Astra flagged in each saved review. Then check your own brief locally in your browser, free and without an account.
 
-**Suggested topics**
+**Topics**
 
-Productivity, Freelance, Design Tools
+Artificial Intelligence, Freelance, Open Source
 
 ## First comment from the maker
 
@@ -26,31 +26,39 @@ Hey Product Hunt 👋
 
 I built Task Thread for the last five minutes of a project, when someone asks, “Are we good to go?”
 
-Start with the **Astra demo**. We gave GPT-6.3 Astra three short recordings and the same finished coffee label. The voice track is identical in all three. Only the pointer moves.
+Try Take A before you look at the saved review. Then play B and C. The client says exactly the same words each time. All that changes is where they point.
 
-Try Take A and make your call before you look at the saved review. Tap a timestamp to check what Astra saw. My favorite is Take C, where the most useful thing the assistant can do is ask a question.
+I gave GPT-6.3 Astra each recording and the same finished coffee label. Tap a timestamp to check what it saw. My favorite is Take C, where the most helpful thing the assistant can do is ask a question.
 
-The recordings are synthetic. We ran each one once and saved the results. You can play them without an account. You can also check your own brief locally in the browser, or connect an eligible OpenAI API key on Android for a paid review.
+The clips are synthetic and the Astra reviews are saved. You can try the demo without an account, check your own brief locally in the browser, or connect an eligible OpenAI API key on Android for a paid review. Task Thread is open source.
 
-What’s the last detail you caught just before signing off on a job? I’d love to know where you would have wanted Task Thread to look.
+What’s the last detail you caught just before signing off on a job?
 
 ## Walkthrough
 
-| Time | Show | Point to make |
-| --- | --- | --- |
-| 0–5 s | Play [Take A](https://task-thread-e8aad.web.app/demo/#take=A). | Watch the pointer when the client changes their mind. |
-| 5–10 s | Choose **Needs edits** and open the discrepancy. | The client chose the moon, but the proof has the sun. |
-| 10–16 s | Play [Take B](https://task-thread-e8aad.web.app/demo/#take=B) and choose **Looks right**. | The exact same words now describe the delivered proof. |
-| 16–24 s | Play [Take C](https://task-thread-e8aad.web.app/demo/#take=C) and choose **Ask first**. | The pointer stays in the middle. Open the finding to see Astra’s question. |
-| 24–30 s | Tap **Draft a question**. | Edit the message. Nothing sends itself. |
+[Watch the 53-second video](https://task-thread-e8aad.web.app/demo/walkthrough.mp4). The synthetic client uses OpenAI’s Marin voice. Cedar narrates the walkthrough and the short summaries available through **Hear Thread**.
+
+| Time | What to look for |
+| --- | --- |
+| 0–3 s | Three clips, identical words and one delivered design. |
+| 3–15 s | [Take A](https://task-thread-e8aad.web.app/demo/#take=A). The client points at the moon. The designer delivers the sun. |
+| 15–20 s | Choose **Needs edits**. Listen to the summary, then inspect the evidence. |
+| 20–33 s | [Take B](https://task-thread-e8aad.web.app/demo/#take=B). The pointer moves to the sun. All three details match. |
+| 33–46 s | [Take C](https://task-thread-e8aad.web.app/demo/#take=C). The cursor stays between the labels. Astra asks which one the client intended. |
+| 46–53 s | **Draft a question** opens an editable note. Nothing sends automatically. |
 
 ## Gallery captions
 
-1. Compare the request with the work you received.
-2. See where the price changed and check the original invoice.
-3. Draft a correction without sharing your private notes.
-4. Replay the exact moment the client changed direction.
-5. Hear the same words over three different gestures.
+1. Which label did the client point to?
+2. Replay the exact moment the request changed.
+3. Ask for clarification when the evidence is ambiguous.
+4. Turn a recording into a checklist.
+5. Catch a price change in the browser workspace.
+6. Review the correction before you send it.
+
+## How GPT-6.3 Astra fits
+
+A transcript gives you “use this one instead” but loses where the client pointed. For the demo, we gave GPT-6.3 Astra three recordings with identical speech and the same finished label, without captions or an answer key. It checked what the client said and pointed to against the delivery, then returned timestamped findings. In A it caught the wrong design. In B it confirmed the match. In C it asked which design the client meant. Visitors can make their own call, then replay the evidence behind each saved review without an account or a live API call.
 
 ## Demonstrate saved findings
 
@@ -60,7 +68,7 @@ Tap a timestamp under **Saved Astra review** to replay its source. Expand the ro
 
 ## Before publishing
 
-- Use the public browser link as the primary destination. The signed Android build is for ARM64 testing and requires GitHub sign-in to retrieve from Actions.
+- Use the interactive demo as the primary destination. The signed Android build is for ARM64 testing and requires GitHub sign-in to retrieve from Actions.
 - The browser keeps work in the tab. Save a text copy before reloading. The file includes all review text and decisions. Media stays out of the file. An Android private check stays in its device profile.
 - The browser flags literal changes in English prices, dates and quantities. It can miss changes or flag formatting differences. Users review images and mark their own clips manually.
 - Review the [draft privacy notice](https://task-thread-e8aad.web.app/privacy) and confirm publisher details, contact information and the applicable terms before a public campaign.
