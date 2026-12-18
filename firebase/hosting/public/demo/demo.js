@@ -268,13 +268,9 @@ async function loadReplay(take, data, signal) {
     new Date(capturedAt).toISOString() !== capturedAt
   )
     return;
+  if ((await digest(data)) !== record.clipSha256 || signal.aborted) return;
   proofDigest ??= sampleFile('revision.png').then(digest);
-  if (
-    (await digest(data)) !== record.clipSha256 ||
-    (await proofDigest) !== record.proofSha256 ||
-    signal.aborted
-  )
-    return;
+  if ((await proofDigest) !== record.proofSha256 || signal.aborted) return;
   const rows = suggestions.map(row => citation(row, durationMs));
   byId('citations').replaceChildren(...rows);
   byId('archive-detail').textContent =

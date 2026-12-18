@@ -155,6 +155,22 @@ def saved_review(browser):
     page.click('[data-choice="match"]')
     expect(page.locator("#archive")).to_be_hidden()
     expect(page.locator("#guide")).to_be_visible()
+    # A failed background proof check must always fall back to the guide,
+    # including when the clip is already stale and a new take is selected.
+    def block_hash(route):
+        if route.request.resource_type == "fetch":
+            route.abort()
+        else:
+            route.continue_()
+
+    page.route("**/demo/revision.png", block_hash)
+    for invalid in [dict(clipSha256="stale"), {}]:
+        records[0] = dict(take, **invalid)
+        page.goto(DEMO + "?blocked=" + str(len(invalid)) + "#take=A", wait_until="networkidle")
+        page.click('[data-choice="change"]')
+        expect(page.locator("#archive")).to_be_hidden()
+        expect(page.locator("#guide")).to_be_visible()
+    page.unroute("**/demo/revision.png", block_hash)
     for invalid in [dict(clipSha256="stale"), dict(proofSha256="stale"),
                     dict(suggestions=[dict(row, endMs=9920)])]:
         records[0] = dict(take, **invalid)
