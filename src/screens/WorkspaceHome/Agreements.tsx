@@ -33,7 +33,7 @@ import {
 } from './AgreementReminder';
 import {DeliveryChecklist} from './DeliveryChecklist';
 import {SampleReview} from './SampleReview';
-import {EvidenceReview} from './EvidenceReview';
+import {EvidenceReview, RecapAnalysis} from './EvidenceReview';
 import {MoreOptions} from '../../components/ThreadScaffold';
 import {WorkspaceLink} from '../../navigation/WorkspaceLink';
 import {firebaseCloudClient} from '../../services/firebase';
@@ -508,9 +508,11 @@ export function AgreementEditor({
         {!!prompts.length && (
           <Text style={hint}>{'Before you share · ' + prompts.join(' ')}</Text>
         )}
-        {cloud && !item && !draft.terms && (
-          <EvidenceReview
+        {!item && terms.length <= 20 && (
+          <RecapAnalysis
             uid={uid}
+            cloud={cloud}
+            terms={terms}
             disabled={busy}
             onDraft={value => setDraft({...draft, terms: value})}
           />

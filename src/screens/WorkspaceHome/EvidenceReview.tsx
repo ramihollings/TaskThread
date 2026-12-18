@@ -15,7 +15,17 @@ import type {
 import NativeBoundedFile from '../../specs/NativeBoundedFile';
 import NativeEvidencePlayer from '../../specs/NativeEvidencePlayer';
 import {firebaseCloudClient} from '../../services/firebase';
-import {assertContentNetworkAllowed} from '../../services/privacy/contentPolicy';
+import {observer} from 'mobx-react-lite';
+import {
+  personalConnection,
+  personalReview,
+  personalError,
+} from '../../services/personalEvidence';
+import {
+  assertContentNetworkAllowed,
+  isContentNetworkAllowed,
+  subscribeContentPolicy,
+} from '../../services/privacy/contentPolicy';
 import {SuprButton, useSuprTheme} from '../../components/SuprSurface';
 
 const styles = StyleSheet.create({
@@ -41,6 +51,7 @@ const timestamp = (ms: number) =>
 type Props = {
   uid: string;
   localOnly?: boolean;
+  personal?: {serverId: string; terms: string[]};
   disabled: boolean;
   agreement?: {id: string; version: number};
   onDraft?: (terms: string) => void;
@@ -51,11 +62,53 @@ type Props = {
   onDismiss?: () => void;
 };
 
+// A personal review is a separate, explicitly paid action. Never upgrade
+// 'Check privately' to a network request, or fall back to a sponsored call.
+export const RecapAnalysis = observer(function RecapAnalysis({
+  uid,
+  cloud,
+  disabled,
+  terms,
+  onDraft,
+}: {
+  uid: string;
+  cloud: boolean;
+  disabled: boolean;
+  terms: string[];
+  onDraft: (value: string) => void;
+}) {
+  const allowed = React.useSyncExternalStore(
+    subscribeContentPolicy,
+    isContentNetworkAllowed,
+  );
+  const serverId =
+    allowed && NativeEvidencePlayer?.analyzePersonal && personalConnection();
+  if (serverId)
+    return (
+      <EvidenceReview
+        key={JSON.stringify([uid, serverId, terms])}
+        uid={uid}
+        disabled={disabled}
+        personal={{serverId, terms}}
+        onDraft={terms.length ? undefined : onDraft}
+      />
+    );
+  return cloud && !terms.length ? (
+    <EvidenceReview
+      key={'pilot-' + uid}
+      uid={uid}
+      disabled={disabled}
+      onDraft={onDraft}
+    />
+  ) : null;
+});
+
 // Only the open editor owns these snapshots. No original URI, media, or model
 // output enters shared history. Only an explicit opt-in keeps a separate owner replay.
 export function EvidenceReview({
   uid,
   localOnly = false,
+  personal,
   disabled,
   agreement,
   onDraft,
@@ -69,7 +122,11 @@ export function EvidenceReview({
   const [open, setOpen] = useState(!!saved || localOnly);
   const [manual, setManual] = useState(localOnly);
   const [keep, setKeep] = useState(false);
-  const [provider, setProvider] = useState<EvidenceProvider>();
+  const [provider, setProvider] = useState<EvidenceProvider | undefined>(
+    personal ? 'openai' : undefined,
+  );
+  const personalCheck = !!personal?.terms.length;
+  const direct = !!personal;
   const [working, setWorking] = useState('');
   const [problem, setProblem] = useState('');
   const [rows, setRows] = useState<Suggestion[]>(saved?.suggestions ?? []);
@@ -88,7 +145,7 @@ export function EvidenceReview({
   // Probe account eligibility without sending a term, recording or file path.
   // Keep the manual editor unchanged if the pilot is offline or unavailable.
   useEffect(() => {
-    if (saved || localOnly) return stop;
+    if (saved || localOnly || direct) return stop;
     const controller = new AbortController();
     firebaseCloudClient
       .evidence(uid, {mode: 'available'}, controller.signal)
@@ -104,7 +161,7 @@ export function EvidenceReview({
       controller.abort();
       stop();
     };
-  }, [uid, saved, localOnly]);
+  }, [uid, saved, localOnly, direct]);
   const discardReplay = () => {
     setKeep(false);
     onKeep?.();
@@ -144,6 +201,10 @@ export function EvidenceReview({
         );
         return;
       }
+      if (personal) {
+        setProblem(personalError(e) + ' You can continue by hand.');
+        return;
+      }
       const status = (e as {status?: number})?.status;
       const reason =
         status === 422
@@ -178,11 +239,15 @@ export function EvidenceReview({
   if (!saved && !localOnly && !agreement && provider !== 'openai') return null;
   if (!open)
     return button(
-      localOnly || !provider
-        ? 'Compare on device'
-        : agreement
-          ? 'Check with Task Thread'
-          : 'Draft from a recording',
+      personal
+        ? personalCheck
+          ? 'Check with my OpenAI key'
+          : 'Review a recording with my OpenAI key'
+        : localOnly || !provider
+          ? 'Compare on device'
+          : agreement
+            ? 'Check with Task Thread'
+            : 'Draft from a recording',
       () => {
         setManual(localOnly || !provider);
         setOpen(true);
@@ -247,6 +312,17 @@ export function EvidenceReview({
       if (manual || localOnly) return;
       assertContentNetworkAllowed('Checking evidence');
       setRows([]);
+      if (personal) {
+        const result = await personalReview(
+          personal.serverId,
+          personal.terms,
+          files.video?.id,
+          files.image?.id,
+          signal,
+        );
+        if (!signal.aborted) setRows(result.suggestions);
+        return;
+      }
       const image =
         files.image && (await RNFS.readFile(files.image.path, 'base64'));
       const video =
@@ -277,19 +353,25 @@ export function EvidenceReview({
       setKeep(true);
     });
   const draft = rows
-    .filter(row => row.status === 'Draft')
+    .filter(
+      row =>
+        row.status === 'Draft' ||
+        (personal && !personalCheck && row.status !== 'Needs clarification'),
+    )
     .map(row => row.term)
     .join('\n');
   return (
     <View style={[styles.panel, {borderColor: colors.textMuted}]}>
       <Text style={[styles.title, ink]}>
-        {manual
-          ? 'Compare on device'
-          : saved
-            ? 'Private replay'
-            : agreement
-              ? 'Private second look'
-              : 'Draft from a recording'}
+        {personal
+          ? 'Astra · Your OpenAI account'
+          : manual
+            ? 'Compare on device'
+            : saved
+              ? 'Private replay'
+              : agreement
+                ? 'Private second look'
+                : 'Draft from a recording'}
       </Text>
 
       {saved && (
@@ -304,9 +386,12 @@ export function EvidenceReview({
           copy when you leave this check.
         </Text>
       )}
-      {(agreement || saved || manual) && (
+      {(agreement || saved || manual || personal) && (
         <>
-          <Text style={muted}>Delivery · PNG or JPEG up to 2 MB</Text>
+          <Text style={muted}>
+            {personal && !personalCheck ? 'Optional delivery' : 'Delivery'} ·
+            PNG or JPEG up to 2 MB
+          </Text>
           {files.image && (
             <Image
               source={{uri: 'file://' + files.image.path}}
@@ -326,13 +411,16 @@ export function EvidenceReview({
           {button(files.image ? 'Change image' : 'Choose image', () =>
             choose('image'),
           )}
+          {personal &&
+            files.image &&
+            button('Remove image', () => replace('image'))}
         </>
       )}
       {((!manual && !saved && provider === 'openai') || saved?.videoHash) && (
         <>
           <Text style={muted}>
-            {agreement ? 'Optional feedback' : 'Feedback'} · Narrated MP4 up to
-            30 seconds and 6 MB
+            {agreement || personalCheck ? 'Optional feedback' : 'Feedback'} ·
+            Narrated MP4 up to 30 seconds and 6 MB
           </Text>
           {files.video ? (
             <>
@@ -347,19 +435,31 @@ export function EvidenceReview({
       {!manual &&
         !saved &&
         !rows.length &&
-        (agreement ? files.image : files.video) && (
+        (agreement || personalCheck ? files.image : files.video) && (
           <>
-            <Text style={ink}>
-              Only use files everyone has authorized for AI review. Task Thread
-              pays for one check{' '}
-              {provider === 'google'
-                ? 'with OpenAI through Google Cloud.'
-                : 'through Firebase and OpenAI.'}{' '}
-              {agreement
-                ? 'Your confirmed terms and selected files'
-                : 'Your selected recording'}{' '}
-              will be sent, including file metadata.
-            </Text>
+            {personal ? (
+              <Text style={ink}>
+                OpenAI bills your API account for one GPT-6.3 Astra review. Only
+                send files everyone has authorized.{' '}
+                {personalCheck
+                  ? 'The terms shown above and your selected files'
+                  : 'Your selected files'}{' '}
+                go directly to OpenAI, including metadata. No Firebase upload.
+                Cost varies with usage.
+              </Text>
+            ) : (
+              <Text style={ink}>
+                Only use files everyone has authorized for AI review. Task
+                Thread pays for one check{' '}
+                {provider === 'google'
+                  ? 'with OpenAI through Google Cloud.'
+                  : 'through Firebase and OpenAI.'}{' '}
+                {agreement
+                  ? 'Your confirmed terms and selected files'
+                  : 'Your selected recording'}{' '}
+                will be sent, including file metadata.
+              </Text>
+            )}
             <Text style={muted}>
               The app clears temporary copies on exit from this review.{' '}
               {provider === 'google'
@@ -367,7 +467,13 @@ export function EvidenceReview({
                 : 'We request clip deletion after the check and set a one-hour expiry. OpenAI may retain safety logs for up to 30 days.'}{' '}
               The reviewer won’t see this analysis.
             </Text>
-            {button('I have permission · Send once', analyze, true)}
+            {button(
+              personal
+                ? 'I have permission · Bill my OpenAI account'
+                : 'I have permission · Send once',
+              analyze,
+              true,
+            )}
           </>
         )}
       {!!rows.length && !saved && (

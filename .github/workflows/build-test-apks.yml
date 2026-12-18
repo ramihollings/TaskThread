@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      APP_RELEASE_VERSION_CODE: '4008'
+      APP_RELEASE_VERSION_CODE: '4009'
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - name: Free disk space and add 8GB swapfile on runner

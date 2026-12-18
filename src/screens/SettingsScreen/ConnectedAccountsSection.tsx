@@ -258,6 +258,13 @@ export const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
               Connected
               {` — ${discoveredCount ?? connectedCount ?? 0} models available`}
             </Text>
+            {preset.id === 'openai' && (
+              <Text variant="labelSmall" style={styles.textDescription}>
+                On Android, open a new recap to review a recording or delivery
+                with your key. Requires GPT-6.3 Astra access. Set a spend limit
+                in OpenAI before testing.
+              </Text>
+            )}
             {preset.id === 'xai' &&
               (modelStore.activeModel?.serverId === server?.id &&
               modelStore.engine ? (

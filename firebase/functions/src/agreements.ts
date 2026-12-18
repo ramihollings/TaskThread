@@ -1,3 +1,5 @@
+import {AgreementError} from './agreementError';
+export {AgreementError} from './agreementError';
 import {createHash, randomBytes, randomInt, randomUUID} from 'node:crypto';
 import {FieldPath, type Firestore} from 'firebase-admin/firestore';
 
@@ -110,14 +112,6 @@ const secret = () => randomBytes(32).toString('hex');
 const validSecret = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
-export class AgreementError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
 function requireValue(condition: unknown): asserts condition {
   if (!condition)
     throw new AgreementError(400, 'Check the fields and try again.');

@@ -20,6 +20,20 @@ class EvidencePlayerModule(private val context: ReactApplicationContext) :
   private var current: AlertDialog? = null
   override fun getName() = NativeEvidencePlayerSpec.NAME
 
+  private val personal = PersonalEvidenceRequest(context.cacheDir)
+  override fun analyzePersonal(operation: String, apiKey: String, videoId: String, imageId: String, request: String, promise: Promise) =
+    personal.start(operation, apiKey, videoId, imageId, request, promise)
+
+  override fun cancelPersonal(operation: String, promise: Promise) {
+    personal.cancel(operation)
+    promise.resolve(null)
+  }
+
+  override fun invalidate() {
+    personal.close()
+    super.invalidate()
+  }
+
   override fun playSample(take: String, startMs: Double, promise: Promise) {
     val resource = when (take) {
       "A" -> R.raw.tt_review_a
