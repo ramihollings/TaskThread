@@ -1,12 +1,14 @@
 import {clean, noteText} from '../connections/source';
 import {extractDocumentText, MAX_ATTACHMENT_BYTES} from '../documentIngestion';
 import type {DocumentImport} from '../documents/types';
+import {fileFormat, richTextDecoder} from './fileFormats';
 import {tagsIn} from './recall';
 
 export type Intake = {
   kind: 'file' | 'link' | 'text';
   source: string;
   detail: string;
+  notice?: string;
   excerpts: string[];
 };
 
@@ -54,34 +56,64 @@ export async function previewFile(
 ): Promise<Intake> {
   if (signal.aborted) throw Error('File preview cancelled.');
   if (
-    !/^(?:content:\/\/|file:\/\/|\/(?!\/))/.test(file.uri) ||
+    !/^(?:content:\/\/[^/]|file:\/\/\/(?!\/)|\/(?!\/))/.test(file.uri) ||
     file.uri.includes('\0')
   )
     throw Error('Choose a file on this device.');
+  const base = file.name?.split(/[\\/]/).pop() ?? '';
+  // Preserve the extension even on long names, particularly .eml files
+  // whose provider reports plain text and would otherwise expose headers.
+  const label = clean(base, 160) || 'Document';
+  const name = label.endsWith('…')
+    ? label + (/\.[a-z0-9]{1,12}$/i.exec(base)?.[0] ?? '')
+    : label;
+  const mime = file.type?.split(';', 1)[0].toLowerCase().trim();
+  const format = fileFormat(name, mime);
+  const referenceNotice =
+    'File reference only. Keep the filename and description. The original stays where it is.' +
+    (format === 'image'
+      ? ' For text recognition, use Share → Task Thread from your gallery.'
+      : '');
+  const reference = (): Intake => ({
+    kind: 'file',
+    source: 'File · ' + name,
+    notice: referenceNotice,
+    detail:
+      referenceNotice + ' Edit the description to remember why it matters.',
+    excerpts: [
+      'File reference' +
+        (file.size ? ' · ' + file.size.toLocaleString() + ' bytes' : ''),
+    ],
+  });
+  const metadataOnly = format === 'reference' || format === 'image';
   if (
     file.size != null &&
     (!Number.isSafeInteger(file.size) ||
       file.size < 1 ||
-      file.size > MAX_ATTACHMENT_BYTES)
+      (!metadataOnly && file.size > MAX_ATTACHMENT_BYTES))
   )
     throw Error('Choose a nonempty file up to 10 MiB.');
-  const name = clean(file.name?.split(/[\\/]/).pop(), 160) || 'Document';
+  if (metadataOnly) return reference();
+  const rich = format === 'newsletter' || format === 'html';
   let attachment;
   try {
     attachment = await extractDocumentText(
       file.uri,
       name,
-      file.type ?? undefined,
+      format === 'document' ? mime : 'text/plain',
       file.size ?? undefined,
       signal,
+      rich ? richTextDecoder(format) : undefined,
     );
   } catch {
+    if (signal.aborted) throw Error('File preview cancelled.');
     throw Error(
-      'Couldn’t read this file. Choose a TXT, DOCX or text-based PDF up to 10 MiB.',
+      'Couldn’t read this file. Choose a text-based copy up to 10 MiB.',
     );
   }
   if (signal.aborted) throw Error('File preview cancelled.');
-  const text = attachment.text.trim();
+  const text = attachment.text.trim().replace(/[\uD800-\uDBFF]$/, '');
+  if (rich && !text) return reference();
   if (!text || text.includes('\0'))
     throw Error('This file has no readable text. Try a text-based copy.');
   const excerpts: string[] = [];
@@ -99,13 +131,18 @@ export async function previewFile(
     excerpts.push(rest.slice(0, end).trimEnd());
     rest = rest.slice(end).trimStart();
   }
+  const notice =
+    (format === 'newsletter'
+      ? 'Email preview excludes attachments and remote images.'
+      : 'Text preview only. The original stays where it is.') +
+    (attachment.truncated
+      ? ' Preview limited to the first 12,000 characters.'
+      : '');
   return {
     kind: 'file',
     source: 'File · ' + name,
-    detail:
-      (attachment.truncated
-        ? 'Preview limited to the first 12,000 characters. '
-        : '') + 'Only the filename and selected text go into the knot.',
+    notice,
+    detail: notice + ' Only the filename and selected text go into the knot.',
     excerpts,
   };
 }

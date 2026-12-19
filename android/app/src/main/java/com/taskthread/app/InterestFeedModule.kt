@@ -20,16 +20,6 @@ import java.util.concurrent.TimeUnit
 
 // Separate from app networking: no session cookies, API keys or URL logging.
 // OkHttp resolves every redirect through the same public address filter.
-private fun publicAddress(ip: InetAddress): Boolean {
-  if (ip.isAnyLocalAddress || ip.isLinkLocalAddress || ip.isLoopbackAddress ||
-      ip.isSiteLocalAddress || ip.isMulticastAddress) return false
-  val bytes = ip.address.map { it.toInt() and 255 }
-  val (a, b) = bytes
-  if (bytes.size == 16) return a in 32..63 && !(a == 32 && b == 2)
-  return a in 1..223 && !(a == 100 && b in 64..127) &&
-    !(a == 198 && b in 18..19) && !(a == 192 && b == 0)
-}
-
 @ReactModule(name = NativeInterestFeedSpec.NAME)
 class InterestFeedModule(context: ReactApplicationContext) : NativeInterestFeedSpec(context) {
   private val calls = ConcurrentHashMap<String, Call>()

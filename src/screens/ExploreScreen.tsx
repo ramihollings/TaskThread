@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {Text} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {ThreadAvatar} from '../components/ThreadAvatar';
 import {
@@ -20,6 +20,7 @@ type Feature = {
   title: string;
   icon: string;
   description: string;
+  keywords?: string;
   open: () => void;
 };
 
@@ -36,10 +37,12 @@ export function ExploreScreen() {
     description: string,
     route: string,
     section?: string,
+    keywords?: string,
   ): Feature => ({
     title,
     icon,
     description,
+    keywords,
     open: () => navigation.navigate(route, section ? {section} : undefined),
   });
   const groups: [string, Feature[]][] = [
@@ -47,43 +50,35 @@ export function ExploreScreen() {
       'Capture & remember',
       [
         link(
+          'Reading inbox',
+          'inbox-outline',
+          'RSS, email, newsletters, articles and PDFs.',
+          ROUTES.ACTIVITY,
+          'inbox',
+          'mailbox sign in login atom feeds web links files',
+        ),
+        link(
           'Notebook',
           'notebook-outline',
-          'Find saved notes, links and highlights.',
+          'Saved notes, links and highlights.',
           ROUTES.WORKSPACE,
           'notebook',
+          'knots threads tags',
         ),
         {
           title: 'Connections',
           icon: 'connection',
-          description: 'Choose an optional source and review what to keep.',
+          description: 'Review items from other apps.',
+          keywords: 'composio mcp sources',
           open: () => showConnections(true),
         },
         link(
           'Capture',
           'microphone-outline',
-          'Save a recording with consent and transcribe meetings.',
+          'Record with consent or import audio.',
           ROUTES.CAPTURE,
-        ),
-        link(
-          'Files',
-          'file-outline',
-          'Browse documents attached to your projects.',
-          ROUTES.WORKSPACE,
-          'files',
-        ),
-        link(
-          'Media',
-          'image-outline',
-          'Revisit chat images and audio recordings.',
-          ROUTES.WORKSPACE,
-          'media',
-        ),
-        link(
-          'Documents',
-          'text-box-search-outline',
-          'Manage searchable documents for chat.',
-          ROUTES.DOCUMENTS,
+          undefined,
+          'meeting recording transcribe transcript',
         ),
         link(
           'Dots',
@@ -91,6 +86,31 @@ export function ExploreScreen() {
           'Revisit short thoughts and tags.',
           ROUTES.THREAD,
           'dots',
+        ),
+      ],
+    ],
+    [
+      'Files & media',
+      [
+        link(
+          'Files',
+          'file-outline',
+          'Documents attached to projects.',
+          ROUTES.WORKSPACE,
+          'files',
+        ),
+        link(
+          'Media',
+          'image-outline',
+          'Chat images and audio recordings.',
+          ROUTES.WORKSPACE,
+          'media',
+        ),
+        link(
+          'Documents',
+          'text-box-search-outline',
+          'Manage documents for chat search.',
+          ROUTES.DOCUMENTS,
         ),
       ],
     ],
@@ -106,7 +126,7 @@ export function ExploreScreen() {
         link(
           'Today',
           'calendar-today',
-          'Catch up on approvals, tasks and conversations.',
+          'Approvals, tasks and conversations.',
           ROUTES.ACTIVITY,
           'today',
         ),
@@ -140,7 +160,7 @@ export function ExploreScreen() {
         link(
           'Chat',
           'message-text-outline',
-          'Ask Task Thread using a local or connected model.',
+          'Ask a local or connected model.',
           ROUTES.CHAT,
         ),
         link(
@@ -152,7 +172,7 @@ export function ExploreScreen() {
         link(
           'Assistant settings',
           'tune-variant',
-          'Set up models, Hugging Face downloads and providers.',
+          'Models, providers and Hugging Face downloads.',
           ROUTES.MODELS,
         ),
         link(
@@ -181,7 +201,7 @@ export function ExploreScreen() {
         link(
           'Settings',
           'cog-outline',
-          'Manage privacy, avatar, voices, API keys and AI providers.',
+          'Privacy, avatar, voices and API keys.',
           ROUTES.SETTINGS,
         ),
         link(
@@ -199,21 +219,22 @@ export function ExploreScreen() {
       ],
     ],
   ];
+  const words = term.split(/\s+/);
+  const matchesQuery = (...fields: (string | undefined)[]) => {
+    const text = fields.join(' ').toLowerCase();
+    return words.every(word => text.includes(word));
+  };
   const matches = groups
     .map(([title, items]) => ({
       title,
       items: items.filter(item =>
-        [title, item.title, item.description]
-          .join(' ')
-          .toLowerCase()
-          .includes(term),
+        matchesQuery(title, item.title, item.description, item.keywords),
       ),
     }))
     .filter(group => group.items.length);
-  const account =
-    'account sync firebase sign in sharing cloud hub privacy assistant'.includes(
-      term,
-    );
+  const account = matchesQuery(
+    'account sync firebase sign in sharing cloud hub privacy assistant',
+  );
   return (
     <ThreadPage
       title="Explore"
@@ -236,8 +257,10 @@ export function ExploreScreen() {
           />
         ));
         return term || title === groups[0][0] ? (
-          <ThreadSection title={title} key={title}>
-            {rows}
+          <ThreadSection title={title} key={title} style={styles.section}>
+            <View style={[styles.group, {backgroundColor: colors.surface}]}>
+              {rows}
+            </View>
           </ThreadSection>
         ) : (
           <MoreOptions key={title} title={title} icon={items[0].icon}>
@@ -250,7 +273,7 @@ export function ExploreScreen() {
         <Text
           accessibilityLiveRegion="polite"
           style={{color: colors.textMuted}}>
-          No matches. Try “notes”, “voice” or “sync”.
+          No matches. Try “inbox”, “notes” or “sync”.
         </Text>
       )}
       {connections && <Connections onClose={() => showConnections(false)} />}
@@ -258,3 +281,8 @@ export function ExploreScreen() {
     </ThreadPage>
   );
 }
+
+const styles = StyleSheet.create({
+  section: {paddingHorizontal: 0, paddingVertical: 0},
+  group: {padding: 6, borderRadius: 18},
+});

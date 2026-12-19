@@ -242,6 +242,8 @@ android {
 
     packaging {
         resources {
+            // Retain each Jakarta Mail dependency’s license and notices.
+            merges += ["META-INF/LICENSE.md", "META-INF/NOTICE.md"]
             excludes += [
                 "META-INF/DEPENDENCIES",
                 "META-INF/INDEX.LIST"
@@ -251,6 +253,9 @@ android {
 }
 
 dependencies {
+    // IMAP only. Read user-requested messages locally, with no SMTP client.
+    implementation("org.eclipse.angus:imap:2.0.5")
+    implementation("org.jsoup:jsoup:1.24.1")
     // Apache-2.0; local PDF text extraction on API 24+, no rendering/web service.
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     // Bundle the OCR model so a shared screenshot can be read entirely offline.

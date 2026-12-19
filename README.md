@@ -15,10 +15,12 @@ You can try the whole first save in airplane mode without signing in.
 3. Replace **#inbox** with **birds** and tap **Save to #birds**. Open **#birds** beside the avatar to find the original in Notebook. A thought containing **#birds #memory** can belong to both threads.
 4. To use sources from other apps, open **Explore → [Connections](docs/connections.md)**. This is optional. Providers may charge for reads.
 
+- Open **Home → [Reading inbox](docs/private-knowledge-agent.md#reading-inbox)** for RSS, newsletters, web articles, personal PDFs and recent email. Switch between [large covers and compact thumbnails](docs/reading-covers.png), pin stories, find passages, save article text offline or clip one quote into a thread.
+- Use the envelope for optional read-only IMAP with an app password. Previews stay in memory. Compose and Reply open the installed email app. No shared email backend or model key is required.
 - Follow a source in **Activity → Feed**. When a downloaded story overlaps with saved knowledge, open **[Thread matches](docs/connections.md#thread-matches)** on Home or in Activity. See the shared words, trim the excerpt, and save only what you want to keep.
 - For offline recall, type a question on Home and choose **Ask privately**. Android can also export approved excerpts to the [read-only MCP connector](tools/thread-knowledge/README.md).
 
-The published 0.51.0 test build predates this intake flow, the map, Connections and Thread matches. [Build the current source](#build-from-source) to try this experience.
+The published 0.51.0 test build predates the reading inbox, email, intake flow, map, Connections and Thread matches. [Build the current source](#build-from-source) to try this experience.
 
 [Product spec](spec.md) · [Phone walkthrough](docs/private-knowledge-agent.md) · [Roadmap](ROADMAP.md) · [MIT license](LICENSE)
 

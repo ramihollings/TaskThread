@@ -89,6 +89,7 @@ it('shows one next step and allows dismissal without changing the records', () =
 });
 it('opens the selected activity in its existing editor', async () => {
   const view = render(<ActivityScreen />);
+  fireEvent.press(view.getByText('Today'));
   fireEvent.press(view.getByText('Review the launch'));
   expect(mockNavigate).toHaveBeenCalledWith('Projects', {taskId: 'launch'});
   fireEvent.press(view.getByTestId('activity-chat-session-1'));

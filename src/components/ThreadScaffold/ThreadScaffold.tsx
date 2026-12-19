@@ -1,15 +1,12 @@
 import React from 'react';
 import {ScrollView, StyleSheet, Text, View} from 'react-native';
 import type {StyleProp, ViewStyle} from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, {useReducedMotion} from 'react-native-reanimated';
 
 import {useTheme} from '../../hooks';
 import {useSuprTheme} from '../SuprSurface';
-import {
-  suprGentleLayout,
-  suprPageLightEntering,
-  suprSectionEntering,
-} from '../../theme/transitions';
+import {suprPageLightEntering} from '../../theme/transitions';
+import {ThreadReveal, threadLayout} from '../ThreadReveal';
 
 type ThreadPageProps = {
   title: string;
@@ -34,12 +31,13 @@ export const ThreadPage: React.FC<ThreadPageProps> = ({
   style,
   testID,
 }) => {
+  const reduced = useReducedMotion();
   const theme = useTheme();
   const supr = useSuprTheme();
 
   const heading = (
     <Animated.View
-      entering={suprPageLightEntering}
+      entering={reduced ? undefined : suprPageLightEntering}
       style={[styles.heading, !scroll && styles.listHeading]}>
       {leading}
       <View style={styles.headingCopy}>
@@ -59,23 +57,27 @@ export const ThreadPage: React.FC<ThreadPageProps> = ({
         ) : null}
         <Text
           accessibilityRole="header"
-          style={{
-            color: supr.colors.text,
-            fontSize: supr.typography.sizes['2xl'].fontSize,
-            lineHeight: supr.typography.sizes['2xl'].lineHeight,
-            fontWeight: supr.typography.weights.bold,
-            letterSpacing: -0.4,
-          }}>
+          style={[
+            styles.headingTitle,
+            {
+              color: supr.colors.text,
+              fontSize: supr.typography.sizes['2xl'].fontSize,
+              lineHeight: supr.typography.sizes['2xl'].lineHeight,
+              fontWeight: supr.typography.weights.bold,
+            },
+          ]}>
           {title}
         </Text>
         {description ? (
           <Text
-            style={{
-              color: supr.colors.textMuted,
-              fontSize: supr.typography.sizes.sm.fontSize,
-              lineHeight: supr.typography.sizes.sm.lineHeight,
-              maxWidth: 640,
-            }}>
+            style={[
+              styles.description,
+              {
+                color: supr.colors.textMuted,
+                fontSize: supr.typography.sizes.sm.fontSize,
+                lineHeight: supr.typography.sizes.sm.lineHeight,
+              },
+            ]}>
             {description}
           </Text>
         ) : null}
@@ -90,11 +92,14 @@ export const ThreadPage: React.FC<ThreadPageProps> = ({
       style={[styles.root, {backgroundColor: supr.colors.background}, style]}>
       {scroll ? (
         <ScrollView
+          keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scrollContent}>
           <View style={styles.inner}>
             {heading}
-            <Animated.View layout={suprGentleLayout} style={styles.content}>
+            <Animated.View
+              layout={reduced ? undefined : threadLayout}
+              style={styles.content}>
               {children}
             </Animated.View>
           </View>
@@ -103,6 +108,7 @@ export const ThreadPage: React.FC<ThreadPageProps> = ({
         <View style={styles.listInner}>
           <ScrollView
             style={styles.listHeadingViewport}
+            keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.listHeadingContent}>
             {heading}
@@ -137,10 +143,7 @@ export const ThreadSection: React.FC<{
       ? supr.typography.sizes.sm
       : supr.typography.sizes.lg;
   return (
-    <Animated.View
-      entering={suprSectionEntering(index)}
-      layout={suprGentleLayout}
-      style={[styles.section, style]}>
+    <ThreadReveal index={index} style={[styles.section, style]}>
       {title || description || trailing ? (
         <View style={styles.sectionHeading}>
           <View style={styles.sectionHeadingCopy}>
@@ -171,7 +174,7 @@ export const ThreadSection: React.FC<{
         </View>
       ) : null}
       {children}
-    </Animated.View>
+    </ThreadReveal>
   );
 };
 
@@ -192,16 +195,16 @@ const styles = StyleSheet.create({
   heading: {
     position: 'relative',
     overflow: 'hidden',
-    paddingTop: 10,
-    paddingBottom: 10,
+    paddingVertical: 12,
     paddingHorizontal: 4,
     marginBottom: 4,
-
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 12,
   },
+  headingTitle: {letterSpacing: -0.4},
+  description: {maxWidth: 640},
   headingCopy: {flex: 1, minWidth: 122, gap: 4},
   headingAction: {flexShrink: 1},
   eyebrowRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
@@ -209,8 +212,8 @@ const styles = StyleSheet.create({
   content: {gap: 16},
   section: {
     paddingHorizontal: 4,
-    paddingVertical: 8,
-    gap: 12,
+    paddingVertical: 4,
+    gap: 8,
   },
   sectionHeading: {
     flexDirection: 'row',

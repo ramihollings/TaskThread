@@ -1,6 +1,16 @@
-import React from 'react';
-import {View, Pressable, Text, TextInput, StyleSheet} from 'react-native';
+import React, {useState} from 'react';
+import {
+  View,
+  Pressable,
+  Text,
+  TextInput,
+  StyleSheet,
+  useWindowDimensions,
+} from 'react-native';
+import Animated, {useReducedMotion} from 'react-native-reanimated';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {useSuprTheme} from './SuprSurface';
+import {threadLayout} from './ThreadReveal';
 
 export function ThreadTabs({
   labels,
@@ -12,36 +22,59 @@ export function ThreadTabs({
   onChange: (i: number) => void;
 }) {
   const {colors} = useSuprTheme();
+  const reduced = useReducedMotion();
+  const {width, fontScale} = useWindowDimensions();
+  // Leave room for each label at larger system text sizes, including split screen.
+  const wrap = Math.min(width, 880) - 40 < 64 * fontScale * labels.length;
   return (
     <View
       accessibilityRole="tablist"
       style={[styles.track, {backgroundColor: colors.surface}]}>
-      {labels.map((label, i) => (
-        <Pressable
-          accessibilityRole="tab"
-          accessibilityLabel={label}
-          accessibilityState={{selected: index === i}}
-          key={label}
-          onPress={() => onChange(i)}
-          style={[
-            styles.tab,
-            index === i && {backgroundColor: colors.surfaceRaised},
-          ]}>
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.75}
+      <View style={[styles.tabs, wrap && styles.wrapped]}>
+        {!wrap && index >= 0 && index < labels.length && (
+          <Animated.View
+            pointerEvents="none"
+            layout={reduced ? undefined : threadLayout}
             style={[
-              styles.label,
-              {color: i === index ? colors.brand : colors.textMuted},
+              styles.selection,
+              {
+                start: `${(index * 100) / labels.length}%`,
+                width: `${100 / labels.length}%`,
+                backgroundColor: colors.cobaltGlowSoft,
+              },
+            ]}
+          />
+        )}
+        {labels.map((label, i) => (
+          <Pressable
+            accessibilityRole="tab"
+            accessibilityLabel={label}
+            accessibilityState={{selected: index === i}}
+            key={label}
+            onPress={() => onChange(i)}
+            style={({pressed}) => [
+              styles.tab,
+              wrap && styles.wideTab,
+              wrap && i === index && {backgroundColor: colors.cobaltGlowSoft},
+              pressed && i !== index && {backgroundColor: colors.surfaceRaised},
             ]}>
-            {label}
-          </Text>
-        </Pressable>
-      ))}
+            <Text
+              numberOfLines={wrap ? 2 : 1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              style={[
+                styles.label,
+                {color: i === index ? colors.brand : colors.textMuted},
+              ]}>
+              {label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
     </View>
   );
 }
+
 export function ThreadSearch({
   value,
   onChange,
@@ -54,27 +87,83 @@ export function ThreadSearch({
   testID?: string;
 }) {
   const {colors} = useSuprTheme();
+  const [focused, setFocused] = useState(false);
   return (
-    <TextInput
-      testID={testID}
+    <View
       style={[
-        styles.input,
-        {color: colors.text, backgroundColor: colors.surfaceRaised},
-      ]}
-      placeholderTextColor={colors.textMuted}
-      autoCapitalize="none"
-      autoCorrect={false}
-      accessibilityLabel={hint}
-      placeholder={hint}
-      value={value}
-      onChangeText={onChange}
-      maxLength={500}
-    />
+        styles.search,
+        {
+          backgroundColor: colors.surface,
+          borderColor: focused ? colors.brand : colors.cobaltGlowSoft,
+        },
+      ]}>
+      <Icon
+        name="magnify"
+        size={21}
+        color={focused ? colors.brand : colors.textMuted}
+      />
+      <TextInput
+        testID={testID}
+        style={[styles.input, {color: colors.text}]}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        selectionColor={colors.brand}
+        placeholderTextColor={colors.textMuted}
+        autoCapitalize="none"
+        autoCorrect={false}
+        accessibilityLabel={hint}
+        returnKeyType="search"
+        placeholder={hint}
+        value={value}
+        onChangeText={onChange}
+        maxLength={500}
+      />
+      {value.length > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Clear search"
+          onPress={() => onChange('')}
+          style={styles.clear}>
+          {({pressed}) => (
+            <Icon
+              name="close-circle"
+              color={pressed ? colors.brand : colors.textMuted}
+              size={20}
+            />
+          )}
+        </Pressable>
+      )}
+    </View>
   );
 }
+
 const styles = StyleSheet.create({
-  track: {flexDirection: 'row', borderRadius: 28, padding: 4},
-  tab: {flex: 1, minHeight: 44, borderRadius: 24, justifyContent: 'center'},
+  track: {borderRadius: 26, padding: 4},
+  tabs: {flexDirection: 'row'},
+  wrapped: {flexWrap: 'wrap'},
+  wideTab: {flexBasis: '50%'},
+  selection: {position: 'absolute', top: 0, bottom: 0, borderRadius: 22},
+  tab: {
+    flex: 1,
+    minHeight: 44,
+    paddingHorizontal: 4,
+    borderRadius: 22,
+    justifyContent: 'center',
+  },
   label: {textAlign: 'center', fontWeight: '700'},
-  input: {borderRadius: 24, minHeight: 48, paddingHorizontal: 16, fontSize: 16},
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingStart: 14,
+    paddingEnd: 4,
+  },
+  input: {flex: 1, minHeight: 46, paddingHorizontal: 8, fontSize: 16},
+  clear: {
+    width: 44,
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
 });

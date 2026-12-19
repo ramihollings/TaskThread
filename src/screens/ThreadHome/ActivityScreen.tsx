@@ -1,10 +1,12 @@
 import {SettingsButton} from '../../navigation/WorkspaceControls';
 import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {ThreadTabs} from '../../components/ThreadTabs';
+import {ReadingInbox} from '../inbox/ReadingInbox';
+import {ThreadReveal} from '../../components/ThreadReveal';
 import {InterestPanel} from './InterestPanel';
 import {usePendingApprovals} from '../../hooks/usePendingApprovals';
 import React, {useEffect, useState} from 'react';
-import {Text} from 'react-native';
+import {StyleSheet, Text} from 'react-native';
 import {observer} from 'mobx-react';
 import {useNavigation} from '@react-navigation/native';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
@@ -18,16 +20,23 @@ import {formatTaskDeadline} from '../../services/workspace/parseReminder';
 import {taskTiming} from './homeState';
 import {useThreadActivity} from './useThreadActivity';
 
+const sections = ['inbox', 'today', 'feed', 'ideas'];
 export const ActivityScreen: React.FC<{route?: {params?: {section?: string}}}> =
   observer(({route}) => {
-    const [tab, setTab] = useState(0);
+    const [tab, setTab] = useState(() =>
+      Math.max(0, sections.indexOf(route?.params?.section ?? '')),
+    );
     const navigation = useNavigation<any>();
+    const [manageFeed, manage] = useState(false);
 
     const section = route?.params?.section;
     useEffect(() => {
       if (!section) return;
-      const index = ['today', 'feed', 'ideas'].indexOf(section);
-      if (index >= 0) setTab(index);
+      const index = sections.indexOf(section);
+      if (index >= 0) {
+        manage(false);
+        setTab(index);
+      }
       navigation.setParams({section: undefined});
     }, [section, navigation]);
     const {colors} = useSuprTheme();
@@ -62,93 +71,108 @@ export const ActivityScreen: React.FC<{route?: {params?: {section?: string}}}> =
           </Text>
         ) : null}
         <ThreadTabs
-          labels={['Today', 'Feed', 'Ideas']}
+          labels={['Inbox', 'Today', 'Feed', 'Ideas']}
           index={tab}
-          onChange={setTab}
+          onChange={next => {
+            manage(false);
+            setTab(next);
+          }}
         />
-        {tab ? (
-          <InterestPanel
-            ideas={tab === 2}
-            tasks={tasks}
-            meetings={meetings}
-            error={error}
-          />
-        ) : (
-          <>
-            {tasks.length ? (
+        <ThreadReveal key={tab} style={styles.section}>
+          {tab === 0 ? (
+            <ReadingInbox
+              sources={() => {
+                manage(true);
+                setTab(2);
+              }}
+            />
+          ) : tab > 1 ? (
+            <InterestPanel
+              ideas={tab === 3}
+              initialManage={manageFeed}
+              tasks={tasks}
+              meetings={meetings}
+              error={error}
+            />
+          ) : (
+            <>
+              {tasks.length ? (
+                <ThreadSection
+                  title="Up next"
+                  trailing={
+                    <SuprButton
+                      variant="ghost"
+                      onPress={() =>
+                        navigation.navigate(ROUTES.PROJECTS, {all: true})
+                      }>
+                      All tasks
+                    </SuprButton>
+                  }>
+                  {tasks.slice(0, 3).map(task => (
+                    <WorkspaceLink
+                      key={task.id}
+                      title={task.title}
+                      icon="checkbox-blank-circle-outline"
+                      description={
+                        task.dueAt !== null
+                          ? taskTiming(task.dueAt) +
+                            ' · ' +
+                            formatTaskDeadline(task.dueAt)
+                          : task.status === 'doing'
+                            ? 'In progress'
+                            : 'To do'
+                      }
+                      onPress={() =>
+                        navigation.navigate(ROUTES.PROJECTS, {taskId: task.id})
+                      }
+                    />
+                  ))}
+                </ThreadSection>
+              ) : null}
+              <RecentChats onError={setNotice} />
               <ThreadSection
-                title="Up next"
+                title="Recordings and transcripts"
                 trailing={
                   <SuprButton
                     variant="ghost"
-                    onPress={() =>
-                      navigation.navigate(ROUTES.PROJECTS, {all: true})
-                    }>
-                    All tasks
+                    onPress={() => navigation.navigate(ROUTES.CAPTURE)}>
+                    View all
                   </SuprButton>
                 }>
-                {tasks.slice(0, 3).map(task => (
+                {meetings.length ? (
+                  meetings
+                    .slice(0, 4)
+                    .map(m => (
+                      <WorkspaceLink
+                        key={m.id}
+                        title={m.title}
+                        description={
+                          m.summaryPath
+                            ? 'Review summary'
+                            : m.transcriptPath
+                              ? 'Review transcript'
+                              : 'Audio saved · Transcribe'
+                        }
+                        icon="waveform"
+                        onPress={() =>
+                          navigation.navigate(ROUTES.CAPTURE, {meetingId: m.id})
+                        }
+                      />
+                    ))
+                ) : (
                   <WorkspaceLink
-                    key={task.id}
-                    title={task.title}
-                    icon="checkbox-blank-circle-outline"
-                    description={
-                      task.dueAt !== null
-                        ? taskTiming(task.dueAt) +
-                          ' · ' +
-                          formatTaskDeadline(task.dueAt)
-                        : task.status === 'doing'
-                          ? 'In progress'
-                          : 'To do'
-                    }
-                    onPress={() =>
-                      navigation.navigate(ROUTES.PROJECTS, {taskId: task.id})
-                    }
+                    title="Record or import audio"
+                    description="Review the transcript before sharing."
+                    icon="microphone-outline"
+                    onPress={() => navigation.navigate(ROUTES.CAPTURE)}
                   />
-                ))}
+                )}
               </ThreadSection>
-            ) : null}
-            <RecentChats onError={setNotice} />
-            <ThreadSection
-              title="Recordings and transcripts"
-              trailing={
-                <SuprButton
-                  variant="ghost"
-                  onPress={() => navigation.navigate(ROUTES.CAPTURE)}>
-                  View all
-                </SuprButton>
-              }>
-              {meetings.length ? (
-                meetings
-                  .slice(0, 4)
-                  .map(m => (
-                    <WorkspaceLink
-                      key={m.id}
-                      title={m.title}
-                      description={
-                        m.summaryPath
-                          ? 'Review summary'
-                          : m.transcriptPath
-                            ? 'Review transcript'
-                            : 'Audio saved · Transcribe'
-                      }
-                      icon="waveform"
-                      onPress={() =>
-                        navigation.navigate(ROUTES.CAPTURE, {meetingId: m.id})
-                      }
-                    />
-                  ))
-              ) : (
-                <WorkspaceLink
-                  title="Record or import audio"
-                  description="Review the transcript before sharing."
-                  icon="microphone-outline"
-                  onPress={() => navigation.navigate(ROUTES.CAPTURE)}
-                />
-              )}
-            </ThreadSection>
-          </>
-        )}
+            </>
+          )}
+        </ThreadReveal>
       </ThreadPage>
     );
   });
+
+const styles = StyleSheet.create({section: {gap: 16}});

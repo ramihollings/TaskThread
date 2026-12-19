@@ -41,3 +41,48 @@ it('links to specific tools and keeps account sync separate from model setup', (
   fireEvent.press(view.getByText('My agreements'));
   expect(view.getByText('Open device drafts')).toBeTruthy();
 });
+
+it('opens the reading inbox and finds it by source type, alongside the RSS feed', () => {
+  const view = render(<ExploreScreen />, {withSafeArea: true});
+  const search = view.getByLabelText('Find a feature or setting');
+  expect(view.getByRole('header', {name: 'Capture & remember'})).toBeTruthy();
+  fireEvent.press(view.getByRole('button', {name: 'Reading inbox'}));
+  expect(mockNavigate).toHaveBeenLastCalledWith('Activity', {section: 'inbox'});
+
+  for (const phrase of [
+    'newsletter',
+    'pdf',
+    'Email login',
+    'web articles',
+    'RSS',
+  ]) {
+    fireEvent.changeText(search, phrase);
+    expect(view.getByText('Reading inbox')).toBeTruthy();
+  }
+  expect(view.getByText('Feed')).toBeTruthy();
+  fireEvent.changeText(search, 'mcp');
+  expect(view.getByText('Connections')).toBeTruthy();
+  expect(view.queryByText('Reading inbox')).toBeNull();
+  fireEvent.press(view.getByRole('button', {name: 'Clear search'}));
+  expect(search.props.value).toBe('');
+  expect(view.getByText('Reading inbox')).toBeTruthy();
+  expect(view.queryByLabelText('Clear search')).toBeNull();
+});
+
+it('keeps files, media and chat documents together behind one disclosure', () => {
+  const view = render(<ExploreScreen />, {withSafeArea: true});
+  expect(view.queryByText('Files')).toBeNull();
+  fireEvent.press(view.getByText('Files & media'));
+  fireEvent.press(view.getByText('Media'));
+  expect(mockNavigate).toHaveBeenLastCalledWith('Workspace', {
+    section: 'media',
+  });
+  fireEvent.press(view.getByText('Files'));
+  expect(mockNavigate).toHaveBeenLastCalledWith('Workspace', {
+    section: 'files',
+  });
+  fireEvent.press(view.getByText('Documents'));
+  expect(mockNavigate).toHaveBeenLastCalledWith('Documents', undefined);
+  fireEvent.press(view.getByText('Files & media'));
+  expect(view.queryByText('Media')).toBeNull();
+});

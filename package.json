@@ -53,6 +53,7 @@
     "dayjs": "^1.11.23",
     "expr-eval-fork": "3.0.3",
     "fast-xml-parser": "^5.12.0",
+    "htmlparser2": "^7.1.2",
     "jszip": "^3.10.1",
     "llama.rn": "0.13.0-rc.9",
     "marked": "^18.2.0",

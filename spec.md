@@ -29,11 +29,23 @@ The first experience is collecting knowledge. Keep provider-specific setup out o
 | --- | --- |
 | Link | The host and the address as pasted, including query and fragment. No title lookup, screenshot or web request. |
 | Text | The original lines with surrounding whitespace removed. Keep inline tags. Allow returning to edit before saving. |
-| File | A TXT, DOCX or text-based PDF up to 10 MiB. Use the bounded local attachment reader. Offer the first 12,000 extracted characters as selectable parts of up to 3,700. Disclose truncation. Keep the filename and the chosen excerpt. Never add the original file to Documents through this action. |
+| File | TXT, DOCX, text-based PDF, Markdown, code, data, HTML or EML up to 10 MiB. Other formats can be saved as a filename and description. Use the bounded local attachment reader. Offer the first 12,000 extracted characters as selectable parts of up to 3,700. Disclose truncation. Keep the filename and the chosen excerpt. Never add the original file to Documents through this action. |
 
 Offer **#inbox** when a new untagged knot has room. It is an editable suggestion. People can pick a previous tag, use a matched thread, enter a new name or clear the field to save without an added tag. Existing tags in the content stay visible. Apply the 4,000-character Notebook limit to the full proposed note. Saving requires one deliberate confirmation. Discarding leaves the collection unchanged. A saved note follows existing sync choices and remains usable with all providers disconnected.
 
-Test the first save offline, with networking allowed and without credentials. Include cancellation, storage failure, oversized sources, duplicate taps and changing account or sync settings during review. Keep external reads behind **Connections**.
+Test the first save offline, with networking allowed and without credentials. Include cancellation, storage failure, oversized sources, duplicate taps and changing account or sync settings during review. Keep personal provider imports behind **Connections**. Reading sources have their own explicit permissions.
+
+## Reading inbox
+
+The [reading walkthrough](docs/private-knowledge-agent.md#reading-inbox) covers the current Android implementation. Home and Explore lead to the same Inbox tab in Activity. Today, Feed and Ideas remain accessible. An inbox entry is something to read. A knot is the part a person chose to keep.
+
+- Combine RSS and Atom stories and bookmarks, local links and files, imported EML newsletters, personal Documents, and recent IMAP previews. Filter project-linked documents before page retrieval. Fail closed while scope is unknown. Merge web addresses using canonical public URLs and keep the source visible in review.
+- Give articles a prominent cover. Use on-device art until an image is requested. Skip tiny tracking images, choose responsive renditions and use the bounded public HTTPS reader. Allow the first three previews in a view only by device opt-in. Never load remote email content.
+- Support compact mode, unread state, stars, Later, archive and undo. Keep a pinned feed summary until the last pin is removed. Keep offline text only on request. Read an article without scripts, cookies or model calls. Offer an advertised same-origin feed for a separate follow decision. Accept and export a reviewed list of public feeds as OPML.
+- Search the queue and matching personal document pages locally. Resume a document, adjust text size, search within the reader and play selected passages with supported downloaded voices. Show the exact quote and attribution before saving to a thread. A thread recommendation changes nothing until confirmed.
+- Use a single optional read-only mailbox over verified IMAP TLS on port 993. Use an app password in secure device storage. Load up to 25 previews on sign-in or manual refresh. Never fetch attachments for display, alter server flags, or send mail. Hand composition to the installed email app. Keep previews and mail flags in memory and clear them on disconnect. Do not send them to Firebase, a model, MCP or Composio.
+- Store imports, offline text, retained summaries and reading state locally. Bound copies to 80, metadata to 600 recent items and the combined row to 1.6 MB. Surface failed writes without losing the previous state. Existing optional sync applies to followed sources, saved stories and confirmed Notebook notes. No operator account funds reads.
+- Exercise navigation with large text and reduced motion. Test address filtering, tagged matches, duplicate links, storage limits, article extraction, mail MIME handling, disconnect, offline retrieval and scope changes. Device acceptance includes live provider tests with an isolated mailbox.
 
 ## Task Thread Connections
 

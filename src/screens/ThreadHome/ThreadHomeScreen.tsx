@@ -648,6 +648,13 @@ export const ThreadHomeScreen: React.FC<{
         totalDots={totalDots}
         onDots={() => setDotsSheetVisible(true)}
       />
+      <WorkspaceLink
+        testID="home-reading"
+        title="Reading inbox"
+        description="Feeds, email, articles and files"
+        icon="inbox-multiple-outline"
+        onPress={() => navigation.navigate(ROUTES.ACTIVITY, {section: 'inbox'})}
+      />
       {discovery && <DiscoverySheet onClose={() => showDiscovery(false)} />}
       {resuming && resuming.uid === profile && (
         <AgreementEntry
@@ -718,12 +725,14 @@ export const ThreadHomeScreen: React.FC<{
             ]}>
             <View style={styles.sheetHeaderRow}>
               <Text
-                style={{
-                  flex: 1,
-                  color: supr.colors.textMuted,
-                  fontSize: supr.typography.sizes.sm.fontSize,
-                  lineHeight: supr.typography.sizes.sm.lineHeight,
-                }}>
+                style={[
+                  styles.spacer,
+                  {
+                    color: supr.colors.textMuted,
+                    fontSize: supr.typography.sizes.sm.fontSize,
+                    lineHeight: supr.typography.sizes.sm.lineHeight,
+                  },
+                ]}>
                 Use a #tag to group thoughts. Commitments also become tasks in
                 your Inbox.
               </Text>
@@ -765,12 +774,7 @@ export const ThreadHomeScreen: React.FC<{
               onSelectTag={filterTag}
             />
 
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: supr.spacing[2],
-              }}>
+            <View style={[styles.row, {gap: supr.spacing[2]}]}>
               <Sheet.TextInput
                 testID="home-dot-input"
                 accessibilityLabel="Drop a thought, #tag, or @task"
@@ -781,17 +785,18 @@ export const ThreadHomeScreen: React.FC<{
                 onSubmitEditing={() => {
                   void handleCaptureDot();
                 }}
-                style={{
-                  flex: 1,
-                  minHeight: 44,
-                  paddingHorizontal: supr.spacing[3],
-                  borderRadius: supr.radii.rounded,
-                  borderWidth: supr.borderWidth.thin,
-                  borderColor: supr.colors.border,
-                  backgroundColor: supr.colors.surfaceRaised,
-                  color: supr.colors.text,
-                  fontSize: supr.typography.sizes.sm.fontSize,
-                }}
+                style={[
+                  styles.dotInput,
+                  {
+                    paddingHorizontal: supr.spacing[3],
+                    borderRadius: supr.radii.rounded,
+                    borderWidth: supr.borderWidth.thin,
+                    borderColor: supr.colors.border,
+                    backgroundColor: supr.colors.surfaceRaised,
+                    color: supr.colors.text,
+                    fontSize: supr.typography.sizes.sm.fontSize,
+                  },
+                ]}
               />
               <SuprButton
                 testID="home-dot-capture"
@@ -833,13 +838,7 @@ export const ThreadHomeScreen: React.FC<{
                       }}>
                       {dot.text}
                     </Text>
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        flexWrap: 'wrap',
-                        alignItems: 'center',
-                        gap: supr.spacing[2],
-                      }}>
+                    <View style={[styles.actionsRow, {gap: supr.spacing[2]}]}>
                       <Text
                         style={{
                           color: supr.colors.brand,
@@ -913,6 +912,7 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   spacer: {flex: 1},
+  dotInput: {flex: 1, minHeight: 44},
   iconButton: {
     minHeight: 48,
     minWidth: 48,

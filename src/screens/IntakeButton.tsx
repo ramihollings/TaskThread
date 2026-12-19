@@ -1,16 +1,12 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Keyboard, Pressable, StyleSheet, Text} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import {pick, types} from '@react-native-documents/picker';
 import {observer} from 'mobx-react-lite';
 import {Sheet} from '../components/Sheet';
 import {SuprButton, useSuprTheme} from '../components/SuprSurface';
 import {interests} from '../services/interests/store';
-import {
-  previewFile,
-  previewInput,
-  type Intake,
-} from '../services/notebook/intake';
+import {previewInput, type Intake} from '../services/notebook/intake';
+import {pickIntakeFile} from '../services/notebook/pickIntakeFile';
 import {threadHubStore} from '../store/ThreadHubStore';
 import {workspaceSyncStore as sync} from '../store/WorkspaceSyncStore';
 import {LocalKnotReview} from './KnotReview';
@@ -65,32 +61,20 @@ const IntakeControl = observer(
       wait(true);
       tell('');
       try {
-        let result: Intake;
-        if (file) {
-          const [chosen] = await pick({
-            type: [types.plainText, types.pdf, types.docx],
-            allowMultiSelection: false,
-          });
-          if (!chosen || signal.aborted) return;
-          result = await previewFile(chosen, signal);
-        } else result = previewInput(draft);
-        if (signal.aborted) return;
+        const result = file
+          ? await pickIntakeFile(signal)
+          : previewInput(draft);
+        if (!result || signal.aborted) return;
         await interests.load();
         if (!signal.aborted) {
           if (interests.ready) show(result);
           else tell('Couldn’t open Notebook. Try again.');
         }
-      } catch (e) {
-        const code = (e as {code?: string})?.code;
-        if (
-          signal.aborted ||
-          code === 'OPERATION_CANCELED' ||
-          code === 'DOCUMENT_PICKER_CANCELED'
-        )
-          return;
+      } catch {
+        if (signal.aborted) return;
         tell(
           file
-            ? 'Choose a readable TXT, DOCX or text-based PDF up to 10 MiB.'
+            ? 'Couldn’t preview this file. Choose a readable copy up to 10 MiB.'
             : 'Check the link or text and remove any sign-in details.',
         );
       } finally {
@@ -133,6 +117,7 @@ const IntakeControl = observer(
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Choose a file"
+            accessibilityHint="Review an excerpt or file reference before saving"
             style={styles.attach}
             disabled={pending}
             onPress={start}>

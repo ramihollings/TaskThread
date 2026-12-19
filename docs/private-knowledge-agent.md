@@ -11,7 +11,7 @@ Anyone should be able to save an idea and find it again before choosing a model,
 | Surface | Job |
 | --- | --- |
 | Home | Save a thought, ask privately or open an editable chat. Show a single useful connection after a save. Keep approvals and time-sensitive work visible. |
-| Activity | Review decisions, deadlines and recordings. Use Feed to follow chosen sources and Ideas to revisit something relevant. |
+| Activity | Start in the reading inbox. Today holds decisions, deadlines and recordings. Feed manages publications and Ideas brings back relevant material. |
 | Projects | Find original files, media, Notebook entries, project tasks and agreements. A project boundary governs what can be retrieved together. |
 | Explore and Settings | Find specialist tools, choose models, manage data and connections. Everyday capture and recall work with no account. |
 
@@ -27,10 +27,43 @@ The Loop & Knot avatar stays the common identity. A visible action should reflec
 ## Bring in a source
 
 - **Link or text** · Paste into the welcome screen, Home or Notebook and tap **Review knot**. Check the address, including any private query details. Task Thread never loads the page to create a bookmark.
-- **File** · With an empty field, tap **Choose a file** or the paperclip on Home. Choose a local TXT, DOCX or text-based PDF up to 10 MiB. The preview covers the first 12,000 extracted characters. Pick a part, then use **Edit excerpt** to shorten it. Only the filename, approved excerpt and tags become a note. Use Documents to keep the whole file.
-- **Android Share** · Choose Task Thread, then **Review knot**. You can go back to the shared item or use its other actions. Text from images requires a separate on-device reading step.
+- **File** · With an empty field, tap **Choose a file** or the paperclip on Home. Choose a local text file, DOCX, text-based PDF, Markdown, code, data, HTML or EML file up to 10 MiB. For unsupported formats, review a filename and description. The original stays where it is. The preview covers the first 12,000 extracted characters. Pick a part, then use **Edit excerpt** to shorten it. Only the filename, approved excerpt and tags become a note. Use Documents to index a complete supported text document.
+- **Android Share** · Choose Task Thread. For links and text you can **Add to reading inbox** or **Review knot**. You can go back to the shared item or use its other actions. Text from images requires a separate on-device reading step.
 
 Confirm **#inbox**, tap an existing thread or enter a name such as **oceans**. Clear the field to save without an extra tag. For inline tags, edit the source text to change them. Confirm the destination shown on the button. Each saved note can contain up to 4,000 characters including tags. Notebook sync settings apply after confirmation.
+
+## Reading inbox
+
+Open **Home → Reading inbox** or **Activity → Inbox**. Use **Add your first source** on an empty phone or **Add** when it already has items. You can read and organize here before deciding what belongs in your knowledge map.
+
+| Start with | What to try |
+| --- | --- |
+| An article | Choose **Link or text**, paste a public HTTPS link and preview it. **Add to inbox** keeps the bookmark locally. Open it and choose **Read article** to contact the publisher. **Keep offline** saves the extracted text. If the article advertises a same-site RSS or Atom feed, you can review the address and follow the publication. |
+| A feed | Choose **RSS or topic**. Use a public HTTPS feed address or a topic. Topics go to Google News. **Inbox settings → Manage feeds → Feed lists · OPML** lets you paste a list and approve feeds one at a time. Review the addresses before sharing an OPML export. Search feeds and private-looking addresses are omitted. |
+| A newsletter | Choose **Choose a file** and select an EML or HTML file to preview it offline. Or tap the envelope to read recent messages from your own mailbox. **Newsletters** collects EML files and messages identified by mailing-list headers. |
+| A PDF | Use **Choose a file** for a short preview. For page search, choose **Import a full document** and import a text-based PDF in Documents. Type at least three characters in inbox search. Open a result to read the matching page, then use **Next** or **Previous**. The inbox remembers your last page. Project-linked documents stay outside the inbox. |
+| An image | Use Android Share from the gallery, tap **Read text on device**, correct the words and add them to the reading inbox. The picker can keep a reference to a picture without copying its pixels. |
+
+**Read and connect.** Tap a headline or cover. Adjust the type size, find a phrase, or tap a passage to see **Clip to knot**. A selected downloaded voice can read a passage aloud. Inspect the source, trim the quote, choose a thread and confirm. Try opening that thread on Home. An incoming story that matches an existing topic can show its tag before you open it.
+
+**Keep your place.** Star a piece, bookmark it for **Later**, or archive it. Tap **Undo** or use **Archive** to restore it. A star or Later pin retains a feed summary when the feed rolls over. Use **Keep offline** for the article text. **Remove local copy** removes the explicit import or offline copy. A feed entry or saved knot may still appear from its original source. Search covers local text and titles, recent mail previews and up to four matching personal document passages. Choose **Compact list** for smaller covers.
+
+**Control images.** Artwork is drawn on the phone. Tap **Show image** for a publisher image. In **Inbox settings**, turn on **Load story images** to allow automatic previews for the first three entries of the current view. Image hosts can see the request. Public previews are cached in memory. Mail never loads remote images. **Stay on this device** blocks these external reads.
+
+![Locally drawn inbox covers and compact thumbnails for articles, files and email](reading-covers.png)
+
+*Examples of the large covers and compact thumbnails rendered from the app’s own vector artwork.*
+
+### Connect mail on Android
+
+1. Open the envelope in **Reading inbox**. Enter your email address and check the provider hostname. For a custom domain, enter the public IMAP hostname shown by your mail provider.
+2. Use a dedicated app password from that provider. Task Thread connects directly over TLS on port 993. A successful login goes into Android secure storage. This connects one mailbox independently of your Task Thread account. Providers requiring OAuth alone need a future sign-in option.
+3. **Connect & check mail** reads previews of up to 25 recent Inbox messages. Refresh manually for new mail. Reading leaves server flags untouched. Some encrypted, oversized and attachment-only messages have no readable preview. Compose and Reply open a draft in your installed mail app.
+4. Mail previews and their flags last for this session. **Disconnect email** clears them and removes the local login. To revoke the app password itself, use the provider’s settings. A passage you deliberately saved remains in Notebook and follows your existing sync choices.
+
+### Before using personal material
+
+Try fictional mail and documents first. The reading queue and article text use the app’s local storage. They are outside Notebook sync and agent exports. The queue holds up to 80 local copies and pinned summaries combined, subject to a 1.6 MB total limit. Keep original documents and messages. Only a confirmed knot enters Notebook from the reader. Read the whole preview, including any sender, URL or private query, before confirming.
 
 ## Find something related
 
@@ -73,6 +106,13 @@ The [roadmap](../ROADMAP.md) covers reusable collections and the access controls
 1. On a clean install in airplane mode, paste a link, cancel once and confirm that the draft survives. Save it to a new topic, restart and reopen the exact address in Notebook. Check TalkBack, large text and the keyboard on a small screen.
 2. Use both the picker and Android Share with local TXT, DOCX and text-based PDF files. Review a later part, edit the excerpt and verify the saved filename and text. Check canceled selection, a scanned PDF, revoked access, a file over 10 MiB and temporary file cleanup.
 3. On an existing installation, confirm older notes and optional connections remain usable. Verify no unexpected network requests during local intake. Check sync disclosures in an independently configured test build.
+
+### Inbox checks on a phone
+
+- Try the full inbox with large text, TalkBack, light and dark themes and reduced motion. Toggle compact view, archive and restore an entry, then return through Home and Explore.
+- Read a story, keep the text and reopen it after restarting in airplane mode. Try a duplicate tracked URL, an unreadable page, a list containing a private feed, and a failed refresh. Check that a blocked image never contacts a host.
+- Use a test mailbox with an app password. Verify TLS failures, manual refresh, unchanged unread state, an image-only email and a newsletter. Cancel a reply in the mail app and verify nothing was sent. Disconnect and restart. Only an explicitly saved passage should remain.
+- Import a multi-page PDF. Search for a phrase on page two and clip it. Link the document to a project and verify its pages disappear from inbox search.
 
 ## Release evidence to collect
 

@@ -17,6 +17,7 @@ import com.taskthread.app.audio.AudioNormalizerPackage
 import com.taskthread.app.documents.DocumentExtractorPackage
 import com.taskthread.app.documents.BoundedFilePackage
 import com.taskthread.app.share.ShareInboxPackage
+import com.taskthread.app.mail.MailboxPackage
 import com.taskthread.app.HardwareInfoPackage
 import com.taskthread.app.download.DownloadPackage
 import com.taskthread.app.automation.AutomationPackage
@@ -41,6 +42,7 @@ class MainApplication : Application(), ReactApplication {
               add(BoundedFilePackage())
               add(ShareInboxPackage())
               add(InterestFeedPackage())
+              add(MailboxPackage())
               add(DownloadPackage())
               add(AutomationPackage())
               add(FirebaseBridgePackage())

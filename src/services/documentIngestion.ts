@@ -200,6 +200,7 @@ export async function extractDocumentText(
   mimeType?: string,
   sizeBytes?: number,
   signal?: AbortSignal,
+  decodeText?: (raw: string) => string,
 ): Promise<DocumentAttachment> {
   const kind = detectDocKind(filename, mimeType);
   if (kind === null) {
@@ -266,6 +267,9 @@ export async function extractDocumentText(
     }
   }
 
+  // Local newsletter and HTML headers can exceed the entire preview budget.
+  // Decode only after the temporary copy is gone and before clipping the body.
+  if (kind === 'txt' && decodeText) raw = decodeText(raw);
   const originalCharCount = raw.length;
   const truncated = raw.length > MAX_ATTACHMENT_CHARS;
   return {

@@ -6,11 +6,18 @@ Task Thread helps people collect ideas and follow connections. A thread is a top
 
 ## In the development branch
 
-- Paste text or a link, or choose a TXT, DOCX or text-based PDF without signing in. Review the source, select a thread and confirm the exact knot. Welcome, Home, Notebook and Android Share use the same review. The avatar anchors a map of real topics from notes and saved stories. Open any knot, follow another thread or browse **Your knowledge**.
+- [Reading inbox](docs/private-knowledge-agent.md#reading-inbox) brings RSS and Atom, web pages, newsletters, personal documents and one optional IMAP mailbox into one reading list. Use illustrated or publisher covers, compact mode, local search, page resume, read later, stars, archive with undo and offline article text. Clip a passage into a thread with its source. Existing Feed subscriptions support OPML review and export.
+- Paste text or a link, or choose a text-based PDF, DOCX, plain text, Markdown, data, code, HTML or EML file without signing in. Other formats can become file references. Review the source, select a thread and confirm the exact knot. Welcome, Home, Notebook and Android Share use the same review. The avatar anchors a map of real topics from notes and saved stories. Open any knot, follow another thread or browse **Your knowledge**.
 - Ask privately across personal sources on the device. To explore a thread in Chat, pick up to five excerpts and review a draft. Chat can use a local model or an optional provider.
 - Give another agent a reviewed file through the [MIT-licensed MCP connector](tools/thread-knowledge/README.md). It searches a chosen snapshot and has no live access to the library.
 - [Connections](docs/connections.md) offers optional external readers using your own account or server. Review one knot, see a local thread suggestion and save it in Notebook. The desktop MCP companion also offers the approved file as a resource.
 - **Thread matches** compare downloaded feed stories and manually requested Connections results with notes and bookmarks on the phone. See the evidence, edit the excerpt and approve a knot, or skip a story. Public feeds each have an optional daily check on Home. Connected accounts stay manual.
+
+## Reading milestones
+
+1. **Validate on Android.** Check scrolling, typography, reduced motion, TalkBack, picture loading, noisy HTML, scanned documents, large collections and Android Share on two phone sizes. Verify saved articles and bookmarks after a cold start offline.
+2. **Verify real mail providers.** Use a test account with revocable app credentials. Check TLS, unchanged read state, message privacy, cancellation, offline access and disconnect. Validate provider-specific OAuth separately for accounts that disallow app passwords. Keep sending in the user’s mail app until outbound permissions are designed and tested.
+3. **Scale local storage.** Measure the current ten-feed limit and bounded offline queue. Evaluate a per-item searchable store with storage controls, configurable retention, larger archives and richer attachment support. Keep imports portable and remote tracking images blocked.
 
 ## Connections milestones
 
@@ -33,7 +40,7 @@ Task Thread helps people collect ideas and follow connections. A thread is a top
 
 ## Available now
 
-The published [Android 0.51.0 test build](README.md#get-task-thread) predates the private knowledge map and first-knot flow. It supports notes, projects, files, local models, feed subscriptions and agreement review. GitHub distributes the source. The standalone app has no shared provider credentials or publisher Firebase connection.
+The published [Android 0.51.0 test build](README.md#get-task-thread) predates the reading inbox, mail, private knowledge map and first-knot flow. It supports notes, projects, files, local models, feed subscriptions and agreement review. GitHub distributes the source. The standalone app has no shared provider credentials or publisher Firebase connection.
 
 ## Other workflows
 

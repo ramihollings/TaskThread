@@ -22,7 +22,7 @@ export function personalScope(
       entry('Story', s.url, s, s.title, s.date, s.summary),
     ),
   ];
-  const documents: DocumentRecord[] = [];
+  const documents = personalDocuments(workspace, files);
   if (workspace.loaded && !workspace.error) {
     for (const t of workspace.tasks) {
       if (t.status !== 'done' && t.projectId === null && !t.source) {
@@ -38,13 +38,22 @@ export function personalScope(
         );
       }
     }
-    const linked = new Set(
-      workspace.resources.filter(l => l.kind === 'document').map(l => l.id),
-    );
-    for (const file of files)
-      if (file.status === 'ready' && !linked.has(file.id)) documents.push(file);
   }
   return {items, documents};
+}
+export function personalDocuments(
+  workspace: {
+    loaded: boolean;
+    error: string | null;
+    resources: WorkspaceLink[];
+  },
+  files: DocumentRecord[],
+) {
+  if (!workspace.loaded || workspace.error) return [];
+  const linked = new Set(
+    workspace.resources.filter(l => l.kind === 'document').map(l => l.id),
+  );
+  return files.filter(file => file.status === 'ready' && !linked.has(file.id));
 }
 
 // Question words and conversational openings otherwise swamp short queries.

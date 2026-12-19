@@ -1,5 +1,5 @@
 import React from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {I18nManager, Pressable, StyleSheet, Text, View} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {useSuprTheme} from '../components/SuprSurface';
 
@@ -13,7 +13,7 @@ export const WorkspaceLink: React.FC<{
   testID?: string;
   disabled?: boolean;
 }> = ({title, description, icon, onPress, meta, testID, disabled = false}) => {
-  const {colors, typography, spacing} = useSuprTheme();
+  const {colors, typography} = useSuprTheme();
   return (
     <Pressable
       testID={testID}
@@ -25,44 +25,57 @@ export const WorkspaceLink: React.FC<{
       onPress={onPress}
       style={({pressed}) => [
         styles.row,
-        {
-          backgroundColor: pressed ? colors.surfaceRaised : 'transparent',
-          opacity: disabled ? 0.5 : 1,
-          borderBottomColor: colors.border,
-          gap: spacing[3],
-          paddingVertical: spacing[3],
-        },
+        pressed && {backgroundColor: colors.surfaceRaised},
       ]}>
-      <Icon name={icon} size={21} color={colors.brand} />
+      <View style={[styles.icon, {backgroundColor: colors.cobaltGlowSoft}]}>
+        <Icon
+          name={icon}
+          size={21}
+          color={disabled ? colors.textMuted : colors.brand}
+        />
+      </View>
       <View style={styles.copy}>
         <Text
           numberOfLines={2}
           style={{
-            color: colors.text,
-            fontSize: typography.sizes.base.fontSize,
+            color: disabled ? colors.textMuted : colors.text,
+            ...typography.sizes.base,
             fontWeight: typography.weights.semibold,
           }}>
           {title}
         </Text>
-        <Text
-          style={{
-            color: colors.textMuted,
-            fontSize: typography.sizes.sm.fontSize,
-          }}>
+        <Text style={{color: colors.textMuted, ...typography.sizes.sm}}>
           {[description, meta].filter(Boolean).join(' · ')}
         </Text>
       </View>
-      <Icon name="chevron-right" size={18} color={colors.textMuted} />
+      {!disabled && (
+        <Icon
+          name={I18nManager.isRTL ? 'chevron-left' : 'chevron-right'}
+          size={19}
+          color={colors.textMuted}
+        />
+      )}
     </Pressable>
   );
 };
+
 const styles = StyleSheet.create({
   row: {
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 56,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    minHeight: 60,
+    borderRadius: 14,
+    gap: 12,
+    paddingHorizontal: 6,
+    paddingVertical: 9,
   },
-  copy: {flex: 1, gap: 3},
+  icon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  copy: {flex: 1, gap: 1},
 });

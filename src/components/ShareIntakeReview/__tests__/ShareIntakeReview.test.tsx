@@ -9,6 +9,14 @@ import {
   readSharedImage,
 } from '../../../services/share/inbox';
 import {workspaceStore} from '../../../store/WorkspaceStore';
+import {inbox} from '../../../services/inbox/store';
+jest.mock('../../../services/inbox/store', () => ({
+  inbox: {
+    load: jest.fn().mockResolvedValue(undefined),
+    add: jest.fn().mockResolvedValue(true),
+    notice: 'Inbox full. Remove a copy to retry.',
+  },
+}));
 jest.mock('../../../store/WorkspaceStore', () => ({
   workspaceStore: {
     projects: [],
@@ -169,4 +177,82 @@ it('keeps a shared link in review until the reader approves its destination', as
     'note',
   );
   expect(navigate).not.toHaveBeenCalled();
+});
+
+it('adds an edited bookmark only after approval and opens the reading inbox', async () => {
+  const navigate = jest.fn();
+  const page = render(<ShareIntakeReview navigate={navigate} />);
+  const action = await page.findByText('Add to reading inbox');
+  const url = 'https://example.org/wildlife#seasons';
+  fireEvent.changeText(page.getByLabelText('Shared text'), url);
+  expect(inbox.load).not.toHaveBeenCalled();
+  expect(inbox.add).not.toHaveBeenCalled();
+  (readPendingShares as jest.Mock).mockResolvedValue([]);
+  fireEvent.press(action);
+  await waitFor(() => expect(dismissSharedItem).toHaveBeenCalledWith(item.id));
+  expect(inbox.load).toHaveBeenCalledTimes(1);
+  expect(inbox.add).toHaveBeenCalledWith(
+    expect.objectContaining({
+      title: 'example.org',
+      kind: 'Article',
+      url,
+      text: '',
+    }),
+  );
+  expect(importSharedItem).not.toHaveBeenCalled();
+  expect(navigate).toHaveBeenCalledWith('Activity', {section: 'inbox'});
+});
+
+it('keeps the share for correction or retry when credentials, length or storage block an inbox save', async () => {
+  const navigate = jest.fn();
+  const page = render(<ShareIntakeReview navigate={navigate} />);
+  const action = await page.findByText('Add to reading inbox');
+  const editor = page.getByLabelText('Shared text');
+  fireEvent.changeText(editor, 'a'.repeat(4001));
+  expect(action).toBeDisabled();
+  fireEvent.changeText(editor, 'https://person:secret@example.org');
+  fireEvent.press(action);
+  expect(await page.findByText(/Remove sign-in details/)).toBeTruthy();
+  expect(inbox.load).not.toHaveBeenCalled();
+  expect(inbox.add).not.toHaveBeenCalled();
+  fireEvent.changeText(editor, 'Keep this');
+  (inbox.add as jest.Mock).mockResolvedValueOnce(false);
+  fireEvent.press(action);
+  expect(await page.findByText(inbox.notice)).toBeTruthy();
+  expect(page.getByDisplayValue('Keep this')).toBeTruthy();
+  expect(navigate).not.toHaveBeenCalled();
+  expect(dismissSharedItem).not.toHaveBeenCalled();
+  (readPendingShares as jest.Mock).mockResolvedValue([]);
+  fireEvent.press(action);
+  await waitFor(() => expect(dismissSharedItem).toHaveBeenCalledWith(item.id));
+  expect(navigate).toHaveBeenCalledTimes(1);
+});
+
+it('offers the inbox only after image text is available and keeps only the corrected text', async () => {
+  const image = {
+    ...item,
+    kind: 'image',
+    name: 'Notes.png',
+    type: 'image/png',
+    uri: '/local/secret.png',
+    text: '',
+  };
+  (readPendingShares as jest.Mock).mockResolvedValue([image]);
+  (readSharedImage as jest.Mock).mockResolvedValue('Read this');
+  const page = render(<ShareIntakeReview navigate={jest.fn()} />);
+  const read = await page.findByText('Read text on device');
+  expect(page.queryByText('Add to reading inbox')).toBeNull();
+  fireEvent.press(read);
+  const add = await page.findByText('Add to reading inbox');
+  fireEvent.changeText(page.getByLabelText('Text from image'), 'Corrected');
+  (readPendingShares as jest.Mock).mockResolvedValue([]);
+  fireEvent.press(add);
+  await waitFor(() => expect(dismissSharedItem).toHaveBeenCalledWith(item.id));
+  expect(inbox.add).toHaveBeenCalledWith(
+    expect.objectContaining({kind: 'Text', text: 'Corrected'}),
+  );
+  expect(JSON.stringify((inbox.add as jest.Mock).mock.calls)).not.toMatch(
+    /secret|Read this|Notes\.png/,
+  );
+  expect(importSharedItem).not.toHaveBeenCalled();
 });

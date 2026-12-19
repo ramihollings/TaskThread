@@ -5,7 +5,7 @@ import {brief, rank} from '../../services/interests/brief';
 import {summaryRuntime} from '../../store/MeetingStore';
 import {Alert} from 'react-native';
 import React, {useState, useEffect, useSyncExternalStore} from 'react';
-import {View, Text, Image, Linking, StyleSheet} from 'react-native';
+import {View, Text, Linking, StyleSheet} from 'react-native';
 import {observer} from 'mobx-react';
 import {useNavigation} from '@react-navigation/native';
 import {ThreadSearch} from '../../components/ThreadTabs';
@@ -23,58 +23,23 @@ import {
   isContentNetworkAllowed,
   subscribeContentPolicy,
 } from '../../services/privacy/contentPolicy';
-import {interests as feed, readPublic} from '../../services/interests/store';
+import {interests as feed} from '../../services/interests/store';
+import {StoryArt} from '../inbox/StoryArt';
+import {FeedLists} from './FeedLists';
 import {Story, follow, presets, Source} from '../../services/interests/feed';
 import type {useThreadActivity} from './useThreadActivity';
 import {formatTaskDeadline} from '../../services/workspace/parseReminder';
 
-// Only the visible tab can start a request. The native reader bounds image
-// size and checks redirects. Never pass a remote URL to React Native Image.
-function Preview({url, automatic}: {url: string; automatic: boolean}) {
-  const [uri, setUri] = useState('');
-  const [attempt, retry] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const requested = automatic || attempt > 0;
-  useEffect(() => {
-    if (!requested) return;
-    const controller = new AbortController();
-    setFailed(false);
-    readPublic(url, true, controller.signal)
-      .then(image => {
-        if (!controller.signal.aborted) setUri(image);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-    return () => controller.abort();
-  }, [url, requested, attempt]);
-  return requested && uri && !failed ? (
-    <Image
-      accessibilityLabel="Story preview"
-      style={styles.image}
-      source={{uri}}
-      onError={() => {
-        setUri('');
-        setFailed(true);
-      }}
-    />
-  ) : (
-    <SuprButton
-      size="sm"
-      variant="secondary"
-      disabled={requested && !failed}
-      onPress={() => retry(n => n + 1)}>
-      {failed ? 'Retry image' : requested ? 'Loading…' : 'Show image'}
-    </SuprButton>
-  );
-}
-
 export const InterestPanel = observer(
   ({
     ideas,
+    initialManage = false,
     tasks,
     meetings,
-  }: ReturnType<typeof useThreadActivity> & {ideas: boolean}) => {
+  }: ReturnType<typeof useThreadActivity> & {
+    ideas: boolean;
+    initialManage?: boolean;
+  }) => {
     const nav = useNavigation<any>();
     const {colors} = useSuprTheme();
     const allowed = useSyncExternalStore(
@@ -86,7 +51,7 @@ export const InterestPanel = observer(
     const [moreTopics, setMoreTopics] = useState(false);
     const [topic, focus] = useState('');
     const [query, input] = useState('');
-    const [manage, edit] = useState(false);
+    const [manage, edit] = useState(initialManage);
     const [saved, filter] = useState(false);
     const [limit, show] = useState(8);
     const [notice, tell] = useState('');
@@ -216,14 +181,14 @@ export const InterestPanel = observer(
     const suggested = availableTopics.filter(p =>
       ['Science', 'Space', 'Environment', 'Food'].includes(p.name),
     );
-    const preview = (s: Story, index: number) =>
-      focused && allowed && s.image ? (
-        <Preview
-          key={s.image}
-          url={s.image}
-          automatic={autoImages && index < 3}
-        />
-      ) : null;
+    const preview = (s: Story, index: number) => (
+      <StoryArt
+        title={s.title}
+        kind={s.source.name}
+        url={s.image}
+        automatic={autoImages && index < 3}
+      />
+    );
     useEffect(() => {
       if (ideas) void reviews.load();
     }, [ideas]);
@@ -412,10 +377,7 @@ export const InterestPanel = observer(
                 Stay on this device in Settings → On-device workspace.
               </Text>
             ) : null}
-            {ready &&
-            setup &&
-            (allowed || sources.length > 0) &&
-            (!saved || manage) ? (
+            {ready && setup && (!saved || manage) ? (
               <ThreadSection title="Follow your interests">
                 {allowed ? (
                   <>
@@ -442,7 +404,7 @@ export const InterestPanel = observer(
                     />
                     <Text style={muted}>
                       Automatically request previews from image hosts for the
-                      first three stories in Feed and Ideas.
+                      first three stories in Feed, Ideas and Inbox.
                     </Text>
                     {query.trim() ? (
                       <SuprButton
@@ -474,6 +436,15 @@ export const InterestPanel = observer(
                     )}
                   </>
                 ) : null}
+                <FeedLists
+                  sources={sources}
+                  busy={feed.busy}
+                  allowed={allowed}
+                  follow={source => {
+                    edit(true);
+                    void feed.refresh(source);
+                  }}
+                />
                 {!!sources.length && (
                   <Text style={muted}>
                     Matches use downloaded stories. Daily on Home checks a
@@ -572,14 +543,17 @@ export const InterestPanel = observer(
               visible.slice(0, limit).map((s, index) => (
                 <View
                   key={s.url}
-                  style={[styles.story, {borderColor: colors.border}]}>
-                  <Text style={muted}>
+                  style={[styles.article, {borderBottomColor: colors.border}]}>
+                  {preview(s, index)}
+                  <Text numberOfLines={2} style={[styles.byline, muted]}>
                     {s.source.name +
                       (s.date
                         ? ' · ' + new Date(s.date).toLocaleDateString()
                         : '')}
                   </Text>
-                  <Text style={[styles.title, {color: colors.text}]}>
+                  <Text
+                    accessibilityRole="header"
+                    style={[styles.title, {color: colors.text}]}>
                     {s.title}
                   </Text>
                   {s.summary ? (
@@ -589,17 +563,22 @@ export const InterestPanel = observer(
                       {s.summary}
                     </Text>
                   ) : null}
-                  {preview(s, index)}
-                  <View style={styles.row}>
+                  <View style={styles.actions}>
                     <SuprButton
                       variant="secondary"
                       size="sm"
+                      accessibilityLabel={'Discuss ' + s.title}
                       onPress={() => discuss(s)}>
                       Discuss
                     </SuprButton>
                     <SuprButton
                       variant="ghost"
                       size="sm"
+                      accessibilityLabel={
+                        (bookmarks.some(b => b.url === s.url)
+                          ? 'Unsave '
+                          : 'Save ') + s.title
+                      }
                       onPress={() => feed.toggle(s)}>
                       {bookmarks.some(b => b.url === s.url)
                         ? '♥ Saved'
@@ -609,6 +588,7 @@ export const InterestPanel = observer(
                       <SuprButton
                         variant="ghost"
                         size="sm"
+                        accessibilityLabel={'Open article ' + s.title}
                         onPress={() =>
                           Linking.openURL(s.url).catch(() =>
                             tell('Could not open the article.'),
@@ -644,7 +624,30 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     paddingBottom: 16,
   },
-  image: {width: '100%', aspectRatio: 1.85, borderRadius: 16},
-  title: {fontSize: 20, fontWeight: '700', lineHeight: 26},
+  article: {
+    gap: 8,
+    paddingBottom: 18,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
+    alignItems: 'center',
+    paddingTop: 4,
+  },
+  byline: {
+    marginTop: 6,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '600',
+    letterSpacing: 0.25,
+  },
+  title: {
+    fontSize: 23,
+    fontWeight: '700',
+    lineHeight: 29,
+    letterSpacing: -0.45,
+  },
   body: {fontSize: 16, lineHeight: 23},
 });

@@ -13,6 +13,8 @@ import {Button, Text, TextInput} from 'react-native-paper';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {observer} from 'mobx-react-lite';
 import {LocalKnotReview} from '../../screens/KnotReview';
+import {fromIntake} from '../../services/inbox/items';
+import {inbox} from '../../services/inbox/store';
 import {interests} from '../../services/interests/store';
 import {
   previewInput,
@@ -35,15 +37,22 @@ import {
 } from '../../services/share/inbox';
 
 type Action =
-  'preview' | 'note' | 'read' | 'import' | 'saveText' | 'taskSaved' | 'dismiss';
+  | 'inbox'
+  | 'preview'
+  | 'note'
+  | 'read'
+  | 'import'
+  | 'saveText'
+  | 'taskSaved'
+  | 'dismiss';
 const instructions: Record<SharedItem['kind'], string> = {
   image:
-    'Read Latin-script text on this device. Check the words before using them. Only the edited text goes into your draft, notebook, task or document.',
-  text: 'Edit the words before using them. Opening a draft does not send a message.',
+    'Read Latin-script text on this device. Check the words before saving. Only the edited text is kept.',
+  text: 'Check the words and links before saving. Links stay unopened in your reading inbox.',
   audio:
     'Keep this audio in Capture. Transcribe it when you are ready. Importing does not send it to a provider.',
   document:
-    'Preview a text excerpt for a thread or add the whole file to Documents. Both options work on this device.',
+    'Add to Documents to see the whole file in your reading inbox, or review an excerpt for a thread.',
   error: 'The source app could not provide a supported item.',
 };
 
@@ -151,8 +160,16 @@ const ShareReview = ({
         return;
       }
       if (action === 'read') {
-        setText(await readSharedImage(item));
+        const result = await readSharedImage(item);
+        if (mounted.current && reviewing.current === item.id) setText(result);
         return;
+      }
+      if (action === 'inbox') {
+        const copy = fromIntake(previewInput(text));
+        await inbox.load();
+        if (!mounted.current || reviewing.current !== item.id) return;
+        if (!(await inbox.add(copy)))
+          throw Error(inbox.notice || 'Couldn’t add this item.');
       }
       if (action === 'import') await importSharedItem(item, text, navigate);
       if (action === 'note') {
@@ -162,7 +179,9 @@ const ShareReview = ({
       }
       if (action === 'saveText')
         await importSharedItem(item, text, navigate, 'document');
-      if (action !== 'dismiss') setCompleted(true);
+      if (action !== 'dismiss' && reviewing.current === item.id)
+        setCompleted(true);
+      if (action === 'inbox') navigate(ROUTES.ACTIVITY, {section: 'inbox'});
       if (action === 'taskSaved') navigate(ROUTES.PROJECTS, {all: true});
       await dismissSharedItem(item.id);
       await refresh();
@@ -279,8 +298,12 @@ const ShareReview = ({
               ) : null}
               {editable && tooLong && !completed ? (
                 <Text style={{color: theme.colors.textSecondary}}>
-                  Shorten the text to {WORKSPACE_LIMITS.taskTitle} characters to
-                  create a task, or save all of it as a document.
+                  {length > 4000
+                    ? 'Trim to 4,000 characters for the inbox or a knot.'
+                    : 'Trim to ' +
+                      WORKSPACE_LIMITS.taskTitle +
+                      ' characters for a task.'}{' '}
+                  Save all the text to Documents to keep a longer copy.
                 </Text>
               ) : null}
               {item.kind === 'document' || item.kind === 'audio' ? (
@@ -305,9 +328,18 @@ const ShareReview = ({
               <View style={styles.actions}>
                 {canUse ? (
                   <>
-                    {(editable || item.kind === 'document') && (
+                    {editable && (
                       <Button
                         mode="contained"
+                        disabled={disabled || length > 4000}
+                        loading={working === 'inbox'}
+                        onPress={() => run('inbox')}>
+                        Add to reading inbox
+                      </Button>
+                    )}
+                    {(editable || item.kind === 'document') && (
+                      <Button
+                        mode={editable ? 'outlined' : 'contained'}
                         disabled={disabled || length > 4000}
                         loading={working === 'preview'}
                         onPress={() => run('preview')}>
