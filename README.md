@@ -14,9 +14,10 @@ Save a thought on the welcome screen. For instance, *Ravens can remember human f
 - Write naturally. Thread looks for repeated words and familiar subjects locally. Tags are optional. **Your knowledge** includes everything you saved to this map, even material that has no clear subject yet.
 - Choose **Ask about these knots** to explore a question in Chat. Select up to five excerpts, flag anything uncertain and review the draft before sending. You can connect OpenAI in Assistant settings, choose another provider or use a local model.
 - Open **Explore → [Connections](docs/connections.md)** to collect text directly from an MCP server or preview GitHub stars, Drive files and Notion pages using your own Composio project. Review a knot before saving. Providers may charge for reads. No shared key or model is required.
+- Follow a source in **Activity → Feed**. When a downloaded story overlaps with saved knowledge, open **[Thread matches](docs/connections.md#thread-matches)** on Home or in Activity. See the shared words, trim the excerpt, and save only what you want to keep.
 - For offline recall, type a question on Home and choose **Ask privately**. Android can also export approved excerpts to the [read-only MCP connector](tools/thread-knowledge/README.md).
 
-The published 0.51.0 test build predates the map and Connections. [Build the current source](#build-from-source) to try this experience.
+The published 0.51.0 test build predates the map, Connections and Thread matches. [Build the current source](#build-from-source) to try this experience.
 
 [Product spec](spec.md) · [Phone walkthrough](docs/private-knowledge-agent.md) · [Roadmap](ROADMAP.md) · [MIT license](LICENSE)
 
@@ -97,12 +98,14 @@ Tap **+** or hold the **Home** tab to open **Quick actions**. A status pill appe
 
 **Coming soon in the standalone APK.** In a separately configured Firebase build, tap **Home → … → Draft on other devices**. Choose **Save to Firebase** to share up to 4,000 characters. On your other phone, open the same control to review the text and use it on Home. If you already have a draft, the new text is appended. Replacing or clearing the saved copy requires confirmation.
 
-### 5. Follow a story and turn it into a next step
+### 5. Follow a story and connect it to a thread
 
 1. Open **Activity → Feed** on Android. Choose a publisher, enter a topic for Google News, or paste a public HTTPS RSS or Atom feed URL. Use **Sources** to change your list. Choose up to ten sources.
 2. Tap **Show image** when a publisher supplies a preview. To request available images for the first three stories automatically, enable **Load story images** during setup or in **Sources**. This applies to Feed and Ideas on this phone. Image hosts receive requests. **Save** keeps the excerpt offline. **Discuss** opens an editable draft with the headline, excerpt and link.
 3. Check **Activity → Ideas** for suggestions based on open tasks, unfinished recordings and saved stories. Approvals stay visible across Activity.
 4. Open **Projects → Files** to search imported documents and spaces. **Media** shows recordings and local images from up to 100 recent image messages. Tap an image to return to its conversation.
+
+**Development branch** · Open **Sources** to pause Matches for any feed or enable **Daily on Home**. This optional foreground check contacts the selected feed at most once per 24 hours. Matching uses local words and tags. Composio and MCP imports always start with an explicit request.
 
 **For you** uses recency, publishers and words from saved headlines to rank stories on the phone. **Latest** restores date order. Opening Feed refreshes stale sources after 30 minutes. **Stay on this device** pauses requests and previews. Use public addresses without tokens or private credentials.
 

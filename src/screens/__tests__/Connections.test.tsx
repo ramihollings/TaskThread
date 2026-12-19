@@ -200,3 +200,43 @@ it('uses the typed key for one account lookup and one selected read on Android',
     Platform.OS = platform;
   }
 });
+
+it('ranks listed MCP descriptions locally before requesting any resource text', async () => {
+  const read = native!.readMcp as jest.Mock;
+  const original = read.getMockImplementation()!;
+  read.mockImplementation(async (...args) => {
+    const reply = await original(...args);
+    if (JSON.parse(args[2]).method === 'resources/list') {
+      const response = JSON.parse(reply.text);
+      response.result.resources = [
+        {uri: 'urn:a', name: 'Field report'},
+        {
+          uri: 'urn:b',
+          name: 'Spring sightings',
+          description: 'Ravens remember faces',
+        },
+      ];
+      reply.text = JSON.stringify(response);
+    }
+    return reply;
+  });
+  const view = render(<Connections onClose={jest.fn()} />);
+  fireEvent.press(view.getByText('MCP server'));
+  fireEvent.changeText(
+    view.getByLabelText('Server URL'),
+    'https://research.example/mcp',
+  );
+  fireEvent.press(view.getByText('List text resources'));
+  expect(await view.findByText(/Matched .*#birds/)).toBeTruthy();
+  expect(
+    view
+      .getAllByText(/Field report|Spring sightings/)
+      .map(n => n.props.children),
+  ).toEqual(['Spring sightings', 'Field report']);
+  expect(read.mock.calls.map(call => JSON.parse(call[2]).method)).toEqual([
+    'initialize',
+    'notifications/initialized',
+    'resources/list',
+  ]);
+  expect(interests.data.notes).toEqual([initial]);
+});

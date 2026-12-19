@@ -1,19 +1,19 @@
-import React, {useEffect, useRef, useState, useSyncExternalStore} from 'react';
-import {StyleSheet, Text, View} from 'react-native';
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import {StyleSheet, Text} from 'react-native';
 import {observer} from 'mobx-react-lite';
 import {Sheet} from '../components/Sheet';
-import {
-  SuprButton,
-  SuprCard,
-  SuprInput,
-  useSuprTheme,
-} from '../components/SuprSurface';
+import {SuprButton, SuprInput, useSuprTheme} from '../components/SuprSurface';
 import {WorkspaceLink} from '../navigation/WorkspaceLink';
 import {useScreenVisible} from '../hooks/useScreenVisible';
 import {composioSources} from '../services/connections/composio';
 import {mcpSource} from '../services/connections/mcp';
 import {
-  noteText,
   PAGE,
   type Candidate,
   type Source,
@@ -27,7 +27,8 @@ import {
   subscribeContentPolicy,
 } from '../services/privacy/contentPolicy';
 import {interests} from '../services/interests/store';
-import {noteEntry, related, storyEntry} from '../services/notebook/recall';
+import {buildMatcher, reason} from '../services/notebook/discovery';
+import {KnotReview} from './KnotReview';
 import {composioStore as project} from '../store/ComposioStore';
 import {threadHubStore} from '../store/ThreadHubStore';
 import {workspaceSyncStore as sync} from '../store/WorkspaceSyncStore';
@@ -103,7 +104,6 @@ const Reader = observer(
     const [origin, setOrigin] = useState('');
     const [items, setItems] = useState<Candidate[]>([]);
     const [preview, setPreview] = useState('');
-    const [thread, setThread] = useState('');
     const [message, setMessage] = useState('');
     const [pending, setPending] = useState(false);
     const session = useRef<AbortController | null>(null);
@@ -118,7 +118,6 @@ const Reader = observer(
     function back() {
       setMessage('');
       setPreview('');
-      setThread('');
       if (page === 'review' && !lock.current) {
         setPage('list');
         return;
@@ -180,20 +179,34 @@ const Reader = observer(
         const text = await item.preview(signal);
         if (signal.aborted) return;
         setPreview(text);
-        setThread('');
         setPage('review');
       }, 'Couldn’t read this item. Choose a single text resource under 1 MB.');
     }
 
-    const note = noteText(preview, thread);
-    const duplicate = !!note && interests.data.notes.some(n => n.text === note);
-    function save() {
+    const {notes, saved} = interests.data;
+    const match = useMemo(
+      () => (items.length ? buildMatcher({notes, saved}) : undefined),
+      [items, notes, saved],
+    );
+    const ranked = useMemo(
+      () =>
+        items
+          .map(item => ({item, hit: match?.(item.title, item.summary)}))
+          .sort((a, b) => (b.hit?.score ?? 0) - (a.hit?.score ?? 0)),
+      [items, match],
+    );
+    const [title, , ...body] = preview.split('\n');
+    function save(note: string) {
       return run(async signal => {
-        if (signal.aborted || !note || duplicate || !interests.ready) return;
+        if (
+          signal.aborted ||
+          !note ||
+          interests.data.notes.some(n => n.text === note)
+        )
+          return;
         await interests.capture(note);
         if (signal.aborted) return;
         setPreview('');
-        setThread('');
         setPage('list');
         setMessage(
           'Saved as a knot. Find it in Notebook or ask about it on Home.',
@@ -323,14 +336,20 @@ const Reader = observer(
             <Text style={heading}>{origin}</Text>
             <Text style={muted}>
               {items.length
-                ? 'Choose an item to review. Only the first page is shown.'
+                ? ranked[0]?.hit
+                  ? 'Matches from the first page appear first. I compared these results on your device.'
+                  : 'Choose an item to review. Only the first page is shown.'
                 : 'No readable items on the first page.'}
             </Text>
-            {items.map((item, i) => (
+            {ranked.map(({item, hit}, i) => (
               <WorkspaceLink
                 key={i}
                 title={item.title}
-                description={item.detail}
+                description={
+                  hit
+                    ? 'Matched ' + reason(hit) + ' · ' + item.detail
+                    : item.detail
+                }
                 icon="text-box-outline"
                 disabled={pending}
                 onPress={() => review(item)}
@@ -339,41 +358,13 @@ const Reader = observer(
           </>
         )}
         {page === 'review' && (
-          <>
-            <Text style={heading}>Review this knot</Text>
-            <Text style={muted}>
-              {syncs
-                ? 'Saved notes sync with Firebase.'
-                : 'Saves to Notebook on this device.'}{' '}
-              Keep only text you have permission to save.
-            </Text>
-            <SuprCard>
-              <Text selectable style={{color: colors.text}}>
-                {note || preview}
-              </Text>
-            </SuprCard>
-            <SuprInput
-              label="Thread (optional)"
-              placeholder="#topic"
-              value={thread}
-              autoCapitalize="none"
-              onChangeText={setThread}
-              editable={!pending}
-              error={
-                !note
-                  ? 'One tag, up to 40 letters, digits, underscores or dashes.'
-                  : undefined
-              }
-            />
-            {!thread && (
-              <SuggestedThread preview={preview} select={setThread} />
-            )}
-            <SuprButton
-              disabled={!note || pending || duplicate || !interests.ready}
-              onPress={save}>
-              {duplicate ? 'Already in Notebook' : 'Save knot'}
-            </SuprButton>
-          </>
+          <KnotReview
+            preview={preview}
+            match={match?.(title, body.join(' '))}
+            syncs={syncs}
+            pending={pending}
+            save={save}
+          />
         )}
         {pending && (
           <Text accessibilityLiveRegion="polite" style={muted}>
@@ -381,38 +372,6 @@ const Reader = observer(
           </Text>
         )}
       </Sheet.ScrollView>
-    );
-  },
-);
-
-const SuggestedThread = observer(
-  ({preview, select}: {preview: string; select: (tag: string) => void}) => {
-    const {colors} = useSuprTheme();
-    // Compare the actual title and excerpt, never a shared provider name or URL.
-    const [title, , ...rest] = preview.split('\n');
-    const item = noteEntry({
-      id: '',
-      text: [title, ...rest].join(' '),
-      updated: 0,
-    });
-    const match = related(item, [
-      ...interests.data.notes.map(noteEntry),
-      ...interests.data.saved.map(storyEntry),
-    ]).find(
-      hit =>
-        hit.entry.tags.length && item.terms.has(hit.why) && hit.why.length >= 4,
-    );
-    const tag = match?.entry.tags[0];
-    if (!match || !tag || !noteText(preview, tag)) return null;
-    return (
-      <View>
-        <Text style={{color: colors.textMuted}}>
-          “{match.why}” also appears in {tag}.
-        </Text>
-        <SuprButton size="sm" variant="ghost" onPress={() => select(tag)}>
-          {'Connect to ' + tag}
-        </SuprButton>
-      </View>
     );
   },
 );

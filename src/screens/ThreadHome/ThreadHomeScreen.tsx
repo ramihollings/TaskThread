@@ -2,7 +2,12 @@ import {SettingsButton} from '../../navigation/WorkspaceControls';
 import {interests as notebook} from '../../services/interests/store';
 import {PortraitDock} from '../../components/ThreadPresenceDock/PortraitDock';
 import {usePendingApprovals} from '../../hooks/usePendingApprovals';
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useState, useSyncExternalStore} from 'react';
+import {useScreenVisible} from '../../hooks/useScreenVisible';
+import {
+  isContentNetworkAllowed,
+  subscribeContentPolicy,
+} from '../../services/privacy/contentPolicy';
 import {
   Pressable,
   Keyboard,
@@ -49,6 +54,7 @@ import {AgreementEntry} from '../WorkspaceHome/Agreements';
 import {DeviceDraftButton} from './DeviceDraftButton';
 import {savedInsight} from '../../services/notebook/curate';
 import {Connections} from '../Connections';
+import {DiscoverySheet, matchSummary} from './DiscoverySheet';
 import {KnowledgeMap} from './KnowledgeMap';
 import {PrivateRecall} from './PrivateRecall';
 import {workspaceSyncStore} from '../../store/WorkspaceSyncStore';
@@ -433,10 +439,23 @@ export const ThreadHomeScreen: React.FC<{
   const {config, updateConfig} = useThreadAvatarConfig();
   const profile = threadHubStore.user?.uid;
   const pendingReview = useNextReview(profile);
+  const visible = useScreenVisible();
+  const allowed = useSyncExternalStore(
+    subscribeContentPolicy,
+    isContentNetworkAllowed,
+  );
+  const ready = notebook.ready;
+  useEffect(() => {
+    if (!visible || !ready || !allowed) return;
+    const controller = new AbortController();
+    void Promise.resolve().then(() => notebook.checkHome(controller.signal));
+    return () => controller.abort();
+  }, [visible, ready, allowed, profile]);
   const [resuming, resume] = useState<{uid: string; draft: Draft}>();
   useEffect(() => {
     resume(undefined);
   }, [profile]);
+  const [discovery, showDiscovery] = useState(false);
   const [customizing, setCustomizing] = useState(false);
   const [dotsSheetVisible, setDotsSheetVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -538,6 +557,7 @@ export const ThreadHomeScreen: React.FC<{
         workspaceStore.tasks ?? [],
         uiStore.localBriefings,
       );
+  const matches = notebook.discoveries;
   const priorities = [
     pendingApprovals
       ? {
@@ -559,6 +579,15 @@ export const ThreadHomeScreen: React.FC<{
               ? 'Open findings · Draft a follow-up'
               : 'Private recap · Check what arrived',
           onPress: () => resume({uid: profile, draft: pendingReview}),
+        }
+      : null,
+    matches.length && timing !== 'Overdue' && timing !== 'Due today'
+      ? {
+          key: 'thread-matches',
+          icon: 'source-branch',
+          title: matchSummary(matches.length),
+          description: matches[0].story.title,
+          onPress: () => showDiscovery(true),
         }
       : null,
     brief
@@ -634,6 +663,7 @@ export const ThreadHomeScreen: React.FC<{
         totalDots={totalDots}
         onDots={() => setDotsSheetVisible(true)}
       />
+      {discovery && <DiscoverySheet onClose={() => showDiscovery(false)} />}
       {resuming && resuming.uid === profile && (
         <AgreementEntry
           resume={resuming.draft}

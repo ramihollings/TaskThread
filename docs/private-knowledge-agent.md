@@ -32,6 +32,10 @@ The Loop & Knot avatar stays the common identity. A visible action should reflec
 3. Add another thought on Home. Use tags if you like. Thread also looks for familiar subjects and repeated words. Tap **Your knowledge** to see all knots, including ungrouped ones. Unsaved feed stories, recordings, chats and project files stay off the map.
 4. Choose **Ask about these knots** and select specific excerpts. Each can be marked **Needs verification**. **Review in Chat** prepares a question about connections or gaps. Check your draft before sending. If you choose a cloud model, its provider receives what you send and may charge for the request. OpenAI setup is available in Assistant settings. The map and private recall need no model.
 
+## Find something related
+
+Open **Activity → Feed** and follow a public feed. [Thread matches](connections.md#thread-matches) compares downloaded headlines and excerpts to your saved knowledge. If a story connects, open the match in Activity or on Home. Review the shared words and the original note. Edit the excerpt, connect a tag and choose **Save knot**, or skip it. Matches work with cached stories in airplane mode. In **Sources**, each feed has its own switch for matches and an optional daily check when Home opens.
+
 ## Share a selection with another agent
 
 On Android, ask privately about birds and tap **Choose excerpts for an agent**. Start with an empty selection. Select passages you have permission to share. Mark uncertain observations **Needs verification**. Save the selection to a private location with the system picker.

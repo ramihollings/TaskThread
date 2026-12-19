@@ -10,12 +10,13 @@ Task Thread helps people collect ideas and follow connections. A thread is a top
 - Ask privately across personal sources on the device. To explore a thread in Chat, pick up to five excerpts and review a draft. OpenAI is the first cloud setup option. Local and other configured models remain available.
 - Give another agent a reviewed file through the [MIT-licensed MCP connector](tools/thread-knowledge/README.md). It searches a chosen snapshot and has no live access to the library.
 - [Connections](docs/connections.md) can collect text over direct MCP or metadata from GitHub, Google Drive and Notion through a personal Composio project. Review one knot, see a local thread suggestion and save it in Notebook. The desktop MCP companion also offers the approved file as a resource.
+- **Thread matches** compare downloaded feed stories and manually requested Connections results with notes and bookmarks on the phone. See the evidence, edit the excerpt and approve a knot, or skip a story. Public feeds each have an optional daily check on Home. Connected accounts stay manual.
 
 ## Connections milestones
 
 1. **Validate the first three apps and direct MCP on Android.** Use test accounts to verify sign-in, narrow scopes, request counts, cancellation and revocation. With Composio removed, confirm that MCP imports and old knots still work. Block release on any publisher-funded fallback.
-2. **Make ongoing curation useful.** Add manual pagination, editable excerpts, stable source references and a review queue for changed material. Show the old and new text side by side. Preserve local corrections and let users discard suggestions.
-3. **Expand by demand.** Add independent readers through the open interface. Prioritize providers people actually collect from and test switching adapters without losing saved knowledge. Require explicit scope, a cost ceiling and a stop switch before offering any scheduled checks.
+2. **Validate matches and handle changes.** Measure how often people recognize the connection and keep a suggestion. Test daily opt-in, failed reads, local-only mode and revocation across devices. Add manual pagination, stable source references and side-by-side review for revised material. Preserve local corrections.
+3. **Expand by demand.** Add independent readers through the open interface. Prioritize providers people actually collect from and test switching adapters without losing saved knowledge. Require explicit scope, a cost ceiling and a stop switch before offering scheduled checks of connected accounts.
 4. **Keep actions separate.** Evaluate per-action approvals only after read access and revocation work reliably. Review what would leave the device, where it would go and whose account would pay.
 
 ## What we will build next

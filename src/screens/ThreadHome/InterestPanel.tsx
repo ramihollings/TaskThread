@@ -1,3 +1,4 @@
+import {DiscoverySheet, matchSummary} from './DiscoverySheet';
 import {useScreenVisible} from '../../hooks/useScreenVisible';
 import {revisit, reviews} from '../../services/notebook/revisit';
 import {brief, rank} from '../../services/interests/brief';
@@ -81,6 +82,7 @@ export const InterestPanel = observer(
       isContentNetworkAllowed,
     );
     const focused = useScreenVisible();
+    const [discovery, showDiscovery] = useState(false);
     const [moreTopics, setMoreTopics] = useState(false);
     const [topic, focus] = useState('');
     const [query, input] = useState('');
@@ -245,6 +247,16 @@ export const InterestPanel = observer(
             {notice || feed.notice}
           </Text>
         ) : null}
+        {discovery && <DiscoverySheet onClose={() => showDiscovery(false)} />}
+        {!!feed.discoveries.length &&
+          (ideas || (!manage && !saved && !selected && personal)) && (
+            <WorkspaceLink
+              title={matchSummary(feed.discoveries.length)}
+              description="Review stories related to your saved knowledge."
+              icon="source-branch"
+              onPress={() => showDiscovery(true)}
+            />
+          )}
         {ideas ? (
           <ThreadSection title="Ideas for you">
             {rows.length > 1 ? (
@@ -461,30 +473,77 @@ export const InterestPanel = observer(
                     )}
                   </>
                 ) : null}
+                {!!sources.length && (
+                  <Text style={muted}>
+                    Matches use downloaded stories. Daily on Home checks a
+                    chosen feed when you open Home, at most once every 24 hours.
+                    Your notes stay out of these requests.
+                  </Text>
+                )}
                 {sources.map(s => (
-                  <View key={s.url} style={styles.row}>
-                    <SuprButton
-                      size="sm"
-                      variant="secondary"
-                      onPress={() => {
-                        focus(s.url);
-                        filter(false);
-                        edit(false);
-                      }}>
-                      {s.name}
-                    </SuprButton>
-                    <SuprButton
-                      size="sm"
-                      variant="ghost"
-                      accessibilityLabel={'Unfollow ' + s.name}
-                      disabled={feed.busy}
-                      onPress={() => {
-                        focus('');
-                        if (sources.length === 1) edit(false);
-                        feed.remove(s.url);
-                      }}>
-                      Unfollow
-                    </SuprButton>
+                  <View
+                    key={s.url}
+                    style={[styles.story, {borderBottomColor: colors.border}]}>
+                    <View style={styles.row}>
+                      <SuprButton
+                        size="sm"
+                        variant="secondary"
+                        onPress={() => {
+                          focus(s.url);
+                          filter(false);
+                          edit(false);
+                        }}>
+                        {s.name}
+                      </SuprButton>
+                      <SuprButton
+                        size="sm"
+                        variant="ghost"
+                        accessibilityLabel={'Unfollow ' + s.name}
+                        disabled={feed.busy}
+                        onPress={() => {
+                          focus('');
+                          if (sources.length === 1) edit(false);
+                          feed.remove(s.url);
+                        }}>
+                        Unfollow
+                      </SuprButton>
+                    </View>
+                    <View style={styles.controls}>
+                      <SuprSwitch
+                        checked={!feed.data.mutedFeeds?.includes(s.url)}
+                        label="Matches"
+                        accessibilityLabel={'Suggest matches from ' + s.name}
+                        disabled={feed.busy}
+                        onCheckedChange={value => {
+                          void feed
+                            .suggestFrom(s.url, value)
+                            .catch(() => tell('Could not update matches.'));
+                        }}
+                      />
+                      {!feed.data.mutedFeeds?.includes(s.url) && (
+                        <SuprSwitch
+                          checked={
+                            !!feed.data.homeChecks?.some(c => c.url === s.url)
+                          }
+                          label="Daily on Home"
+                          accessibilityLabel={
+                            'Check ' + s.name + ' daily on Home'
+                          }
+                          disabled={
+                            feed.busy ||
+                            (!allowed &&
+                              !feed.data.homeChecks?.some(c => c.url === s.url))
+                          }
+                          onCheckedChange={value => {
+                            void feed
+                              .checkOnHome(s.url, value)
+                              .catch(() =>
+                                tell('Could not update daily checks.'),
+                              );
+                          }}
+                        />
+                      )}
+                    </View>
                   </View>
                 ))}
               </ThreadSection>
@@ -573,6 +632,12 @@ export const InterestPanel = observer(
 );
 const styles = StyleSheet.create({
   row: {flexDirection: 'row', flexWrap: 'wrap', gap: 6},
+  controls: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+    paddingVertical: 4,
+  },
   story: {
     gap: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,

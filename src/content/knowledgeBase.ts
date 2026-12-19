@@ -132,6 +132,7 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
         ? syncComingSoon
         : 'To get feedback, sign in under Settings → Account & sync. Open a recap and tap Invite a reviewer. Check the preview before sharing. Private drafts stay in the profile that saved them.',
       'For questions, tap Chat and review your text before sending. Task Thread prepares an installed assistant or restores a connection. Use Settings → Assistant settings to set up replies or Manage models for downloads and connections.',
+      'Thread matches compare downloaded stories with notes and saved stories on your device. Open a match on Home or in Activity to see the shared words, trim the excerpt and choose a tag. Save knot adds the displayed note. You can skip it instead. In Feed → Sources, turn Matches off for any feed or opt into Daily on Home to check a public feed when you open Home, at most once every 24 hours. This sends the feed address to the publisher or the topic to Google News. Connections to Composio and MCP stay manual.',
       'In Activity → Feed follow a topic or publisher. Tap Show image to request a preview, or turn on Load story images in Sources. Feed and Ideas can request images from publishers for the first three stories. Stay on this device pauses these requests.',
       'Open Explore and search for a feature by name, including Patterns, Spaces, Memories and Routines. Tap the Home avatar to try six Loop & Knot styles.',
     ].join('\n\n'),

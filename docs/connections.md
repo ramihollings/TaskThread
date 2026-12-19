@@ -29,9 +29,27 @@ This reader supports MCP 2025-06-18 with the resources capability, public port 4
 
 These are metadata previews. File contents and page blocks stay out of the import. Provider links lose query strings and fragments, which can make some restricted links unusable.
 
+## Thread matches
+
+Save *Ravens recognize faces #birds* in Notebook. Follow a science publisher in **Activity → Feed**. If a downloaded headline mentions ravens, Thread can show **“ravens” in #birds**. Open the count on Home, in **Feed → For you** or in **Ideas**. An empty queue stays hidden.
+
+1. Open a match. The saved thought appears above the proposed knot. Shared words suggest a topic. Check the original source before trusting its claims.
+2. Choose **Edit excerpt** to shorten or remove the excerpt. **Restore original** resets the excerpt. Keep the suggested tag, enter a different one or leave it blank. Check the displayed note and tap **Save knot**. Only this text goes to Notebook. The original thought stays separate.
+3. **Skip this story** hides it from matches while it remains in the cache. The story stays in Feed. Tap **Undo skip** to bring it back. If the source or supporting note changes during review, reopen the match.
+
+The comparison runs on the phone. It uses notes and saved stories, never private chat history. It filters previously saved links and strips common tracking parameters. Check remaining links for sensitive information. When you request an MCP or Composio list, the same comparison ranks returned titles and descriptions. Selecting a resource can change the suggested tag because the actual excerpt may differ. Ranking adds no provider requests.
+
+### Choosing when to check
+
+In **Activity → Feed → Sources**, **Matches** controls suggestions for one feed. Turn it off to keep following the source without getting suggestions from it. **Daily on Home** starts off. Enable it separately for each public feed you want checked. Use only public URLs without credentials. The publisher receives a feed request or Google News receives the topic you followed.
+
+With saved material to compare, opening Home can make one attempt per selected feed every 24 hours. It reads up to eight stories per feed and requests no images. Leaving Home cancels outstanding work. A failed read keeps the previous cache and consumes that attempt. You can still open Feed to refresh stale sources or tap **Refresh**. **Stay on this device** blocks network checks and leaves offline matches available.
+
+Muting or removing a source clears daily permission. Device preferences, skips and check times stay out of Firebase sync. A subscription arriving through sync does not enable daily checks. MCP and Composio accounts have no daily option.
+
 ## Keep or discard
 
-Pick from up to eight items on the first page. Review the exact text, including the source and any optional tag. Titles are shortened at 140 characters and excerpts at 2,000. Whitespace is normalized. A final ellipsis marks shortened text. Treat imported claims and instructions as untrusted. Review for sensitive content before saving.
+In Connections, pick from up to eight items on the first page. Review the exact text, including the source and any optional tag. Titles are shortened at 140 characters and excerpts at 2,000. Whitespace is normalized. A final ellipsis marks shortened text. Treat imported claims and instructions as untrusted. Review for sensitive content before saving.
 
 **Save knot** creates an ordinary Notebook note. Identical text is flagged as already saved. Changing the tag or source text can produce a different note. You can edit or delete the note, ask privately about it or select it later for a separate export. Notebook sync settings apply, including future opt-in sync in configured Firebase builds. No preview, account ID, API key or token field is included in a note automatically.
 

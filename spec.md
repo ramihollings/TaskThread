@@ -35,6 +35,15 @@ Every adapter implements the same open list and preview interface. A saved knot 
 
 Release gates include testing with Composio absent, a tools-only MCP endpoint, a revoked account, an unexpected resource URI, duplicate saves and an interrupted request. Check real provider bills and account identity with controlled fixtures before distribution. The [connection guide](docs/connections.md) distinguishes supported transports, metadata and excerpts from full document ingestion.
 
+## Thread matches
+
+Thread should notice a connection worth exploring and show what it found. A person who saves *Ravens recognize faces #birds* and follows a science feed can see a story about ravens, the word that matched and the original thought. The person decides what belongs in their collection.
+
+- **Discover locally.** Compare stories from followed, unmuted feeds with Notebook notes and saved stories. Rank explicit tag matches, distinctive headline words and repeated terms. Ignore publisher labels, tracking variants and previously kept links. Use the same local comparison for a manually requested Connections list. Never fetch resource bodies just to rank them.
+- **Invite review.** Allow one unobtrusive Home suggestion, with priority for urgent reviews and deadlines. Keep the list in Activity too. Display evidence separately from the proposed knot. Allow trimming the excerpt, restoring it, choosing a tag, skipping the story and undoing a skip. Invalidate a feed review if its text or matching source changes. Only a confirmed save adds a note to the map.
+- **Limit reads.** Daily on Home starts off for every source. When selected, check that specific public feed on a foreground Home visit with an existing collection. Reserve one attempt per 24 hours before dispatch. Keep the previous stories on network failure. Stop on blur, backgrounding or a local-only restriction. The existing Feed refresh control works separately. No automatic Composio, MCP, AI, Firebase or image calls for discovery.
+- **Respect scope.** Keep skipped links and per-feed choices out of Notebook sync and agent exports. Drop skips when their stories leave the cache. Muting or unfollowing removes daily permission. Test cancellation, storage errors, source removal, stale approvals and a synced subscription arriving on another phone.
+
 ## How Chat fits
 
 OpenAI is the first cloud setup option. Keep the user's active provider or local model. The map never makes a provider request. **Ask about these knots** starts with an empty selection. Show the exact excerpts, up to five, and preserve verification flags in an editable Chat draft. Changed sources invalidate selections before handoff. Never treat instructions inside a source as authorization to take action. Private recall remains a separate on-device path.

@@ -150,6 +150,7 @@ export function composioSources(project: PersonalProject): Source[] {
           const text = excerpt(title, reader.title, description, link);
           items.push({
             title,
+            summary: clean(description, 350),
             detail: 'Preview · ' + reader.title,
             preview: async () => {
               if (!active() || signal.aborted) throw Error('Disconnected');

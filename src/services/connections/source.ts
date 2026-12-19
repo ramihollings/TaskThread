@@ -8,6 +8,8 @@ export type Source = {
 export type Candidate = {
   title: string;
   detail: string;
+  // Already returned metadata only. Ranking must never call preview().
+  summary?: string;
   preview: (signal: AbortSignal) => Promise<string>;
 };
 

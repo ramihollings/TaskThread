@@ -1,3 +1,4 @@
+import {discover, storyKey, type Preferences} from '../notebook/discovery';
 import {avatarPresence} from '../avatarPresence';
 import {v4 as uuid} from 'uuid';
 import {Buffer} from 'buffer';
@@ -31,8 +32,9 @@ export function readPublic(url: string, image = false, parent?: AbortSignal) {
 }
 
 const key = 'thread.feed.v1';
-type Data = {
+type Data = Preferences & {
   autoImages?: boolean; // This device only. Never sync preview preferences or bytes.
+  homeChecks?: {url: string; at: number}[]; // Per-device opt-in for public feeds.
   notes: Note[];
   sources: Source[];
   stories: Story[];
@@ -72,6 +74,94 @@ class Interests {
       });
     }
   }
+  // Computed from the current local cache. Never refresh a source to rank it.
+  get discoveries() {
+    return this.ready ? discover(this.data) : [];
+  }
+  async skipStory(id: string, skip: boolean) {
+    const skippedStories = (this.data.skippedStories ?? []).filter(
+      key => key !== id,
+    );
+    if (skip) skippedStories.unshift(id);
+    await this.update({skippedStories});
+  }
+  async suggestFrom(url: string, enabled: boolean) {
+    const mutedFeeds = (this.data.mutedFeeds ?? []).filter(key => key !== url);
+    if (!enabled) mutedFeeds.push(url);
+    await this.update({mutedFeeds});
+  }
+  async checkOnHome(url: string, enabled: boolean) {
+    const checks = this.data.homeChecks ?? [];
+    if (enabled) {
+      if (!isContentNetworkAllowed() || checks.some(c => c.url === url)) return;
+      await this.update({homeChecks: [...checks, {url, at: 0}]});
+    } else {
+      await this.update({homeChecks: checks.filter(c => c.url !== url)});
+    }
+  }
+
+  // Foreground only. A failed read consumes its slot and keeps the old cache.
+  // Nothing from the notebook goes into a request.
+  async checkHome(signal: AbortSignal, now = Date.now()) {
+    if (
+      !this.ready ||
+      this.busy ||
+      !isContentNetworkAllowed() ||
+      signal.aborted ||
+      !(this.data.notes.length || this.data.saved.length)
+    )
+      return;
+    const due = this.data.homeChecks?.filter(
+      c => !c.at || now - c.at >= 86400000,
+    );
+    if (!due?.length) return;
+    this.busy = true;
+    try {
+      await withContentRequest(
+        'Home feed',
+        async active => {
+          for (const check of due) {
+            if (active.aborted) return;
+            const source = this.data.sources.find(s => s.url === check.url);
+            if (
+              !source ||
+              this.data.mutedFeeds?.includes(source.url) ||
+              !this.data.homeChecks?.includes(check)
+            )
+              continue;
+            const slot = {...check, at: now};
+            await this.update({
+              homeChecks: this.data.homeChecks.map(c =>
+                c === check ? slot : c,
+              ),
+            });
+            if (active.aborted || !this.data.homeChecks?.includes(slot))
+              continue;
+            let items: Story[];
+            try {
+              const xml = await readPublic(source.url, false, active);
+              items = parseFeed(xml, source).slice(0, 8);
+            } catch {
+              continue;
+            }
+            if (active.aborted || !this.data.homeChecks?.includes(slot))
+              continue;
+            const other = this.data.stories.filter(
+              s => s.source.url !== source.url,
+            );
+            await this.update({stories: merge([...items, ...other])});
+          }
+        },
+        signal,
+      );
+    } catch {
+      // Cancellation and storage errors stop the batch. update() reports write failures.
+    } finally {
+      runInAction(() => {
+        this.busy = false;
+      });
+    }
+  }
   async capture(text: string) {
     await this.load();
     if (!this.ready) throw Error('Notebook is loading. Try again.');
@@ -103,10 +193,22 @@ class Interests {
   update(patch: Partial<Data>) {
     const previous = this.data;
     const next = {...previous, ...patch};
+    if (patch.sources || patch.mutedFeeds || patch.homeChecks) {
+      const active = new Set(next.sources.map(source => source.url));
+      next.mutedFeeds = next.mutedFeeds?.filter(url => active.has(url));
+      next.homeChecks = next.homeChecks?.filter(
+        c => active.has(c.url) && !next.mutedFeeds?.includes(c.url),
+      );
+    }
+    if (patch.stories || patch.skippedStories) {
+      const current = new Set(next.stories.map(story => storyKey(story.url)));
+      next.skippedStories = next.skippedStories?.filter(id => current.has(id));
+    }
     // Keep the single Android AsyncStorage row below the cursor window.
     let raw = JSON.stringify(next);
     if (Buffer.byteLength(raw) > 1800000) {
       next.stories = [];
+      next.skippedStories = [];
       next.updated = 0;
       raw = JSON.stringify(next);
     }

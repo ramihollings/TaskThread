@@ -88,7 +88,7 @@ export function mcpSource(
       const items: Candidate[] = [];
       for (const resource of await client.listResources()) {
         if (!resource || typeof resource !== 'object') continue;
-        const {name, title, uri, mimeType} = resource as Record<
+        const {name, title, uri, mimeType, description} = resource as Record<
           string,
           unknown
         >;
@@ -106,6 +106,7 @@ export function mcpSource(
           continue;
         items.push({
           title: label,
+          summary: clean(description, 350),
           detail: 'Read excerpt · ' + url.host,
           async preview(current) {
             if (current.aborted || signal.aborted) throw Error('Closed');
