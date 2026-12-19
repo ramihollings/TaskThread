@@ -128,15 +128,13 @@ describe('preparing a conversation', () => {
   });
 });
 
-it('offers the sample on a quiet Home and returns without starting a conversation', () => {
+it('centers Home on saved knowledge, with no demo links in More', () => {
   const page = render(<ThreadHomeScreen />);
-  expect(page.queryByText('Try a sample review')).toBeNull();
+  expect(page.getByText('Notebook')).toBeTruthy();
   fireEvent.press(page.getByTestId('home-more'));
-  fireEvent.press(page.getByText('Try a sample review'));
-  expect(page.getByText('Did the designer get it right?')).toBeTruthy();
-  fireEvent.press(page.getByLabelText('Close editor'));
-  expect(page.queryByText('Did the designer get it right?')).toBeNull();
-  expect(page.getByTestId('home-sample')).toBeTruthy();
+  expect(page.queryByText('Try a sample review')).toBeNull();
+  expect(page.queryByText('Connect sample notes')).toBeNull();
+  expect(page.getByTestId('home-presence-customize')).toBeTruthy();
 });
 
 it('starts an empty recap on Home and carries dated terms into a private review without opening Chat', () => {

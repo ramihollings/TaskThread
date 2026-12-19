@@ -48,7 +48,7 @@ import {useNextReview, type Draft} from '../WorkspaceHome/privateDrafts';
 import {AgreementEntry} from '../WorkspaceHome/Agreements';
 import {DeviceDraftButton} from './DeviceDraftButton';
 import {savedInsight} from '../../services/notebook/curate';
-import {KnowledgeExamples} from './KnowledgeExamples';
+import {KnowledgeMap} from './KnowledgeMap';
 import {PrivateRecall} from './PrivateRecall';
 import {workspaceSyncStore} from '../../store/WorkspaceSyncStore';
 import {RecentChats} from './RecentChats';
@@ -189,9 +189,7 @@ const HomeComposer = observer(
     const [draft, setDraft] = useState('');
     const inputRef = React.useRef<TextInput>(null);
     const [more, setMore] = useState(false);
-    const [examples, showExamples] = useState(false);
     const [asking, ask] = useState(false);
-    const [showSample, setShowSample] = useState(false);
     const [saving, setSaving] = useState(false);
     const [feedback, setFeedback] = useState('');
     const [savedId, setSavedId] = useState('');
@@ -205,12 +203,12 @@ const HomeComposer = observer(
       setFeedback('');
       setSavedId('');
       ask(false);
-      showExamples(false);
     };
     const saveNote = async () => {
       setSaving(true);
       try {
         const id = await notebook.capture(draft);
+        Keyboard.dismiss();
         setSavedId(id);
         setDraft(current => (current === draft ? '' : current));
         setFeedback(
@@ -248,7 +246,7 @@ const HomeComposer = observer(
             onChangeText={edit}
             multiline
             accessibilityLabel="Note or question"
-            placeholder="What do you want to remember?"
+            placeholder="Save a thought, paste a link or ask a question…"
             inputStyle={styles.input}
           />
 
@@ -335,7 +333,7 @@ const HomeComposer = observer(
                 {text ? (
                   <SuprButton
                     size="sm"
-                    variant="ghost"
+                    variant="primary"
                     disabled={saving || text.length > 4000}
                     onPress={saveNote}>
                     Save note
@@ -343,7 +341,7 @@ const HomeComposer = observer(
                 ) : (
                   <SuprButton
                     size="sm"
-                    variant="ghost"
+                    variant="primary"
                     onPress={() =>
                       navigation.navigate(ROUTES.WORKSPACE, {
                         section: 'notebook',
@@ -354,7 +352,7 @@ const HomeComposer = observer(
                 )}
                 <SuprButton
                   size="sm"
-                  variant={text ? 'secondary' : 'primary'}
+                  variant="ghost"
                   testID="home-new-chat"
                   disabled={saving || chatSessionStore.isPreparing}
                   onPress={openChat}>
@@ -365,6 +363,7 @@ const HomeComposer = observer(
           </View>
           {!!text && text.length <= 512 && !asking && (
             <SuprButton
+              variant="secondary"
               disabled={saving}
               onPress={() => {
                 Keyboard.dismiss();
@@ -386,12 +385,6 @@ const HomeComposer = observer(
           ) : null}
           {more && (
             <View style={styles.actionsRow}>
-              <SuprButton
-                size="sm"
-                variant="ghost"
-                onPress={() => showExamples(!examples)}>
-                {examples ? 'Close examples' : 'Connect sample notes'}
-              </SuprButton>
               {!modelStore.isContextLoading &&
                 !modelStore.availableModels?.length && (
                   <SuprButton
@@ -403,13 +396,6 @@ const HomeComposer = observer(
                 )}
               <AgreementEntry initial={text} />
               <AgreementEntry compact />
-              <SuprButton
-                size="sm"
-                testID="home-sample"
-                variant="ghost"
-                onPress={() => setShowSample(true)}>
-                Try a sample review
-              </SuprButton>
               <SuprButton
                 testID="home-connected-dots"
                 variant="ghost"
@@ -424,11 +410,7 @@ const HomeComposer = observer(
             </View>
           )}
         </SuprCard>
-        {more && examples && <KnowledgeExamples />}
         {asking && !!text && <PrivateRecall question={text} />}
-        {showSample && (
-          <AgreementEntry sample onClose={() => setShowSample(false)} />
-        )}
       </>
     );
   },
@@ -615,33 +597,24 @@ export const ThreadHomeScreen: React.FC<{
         </View>
       }>
       <View style={styles.hero}>
-        <PortraitDock
-          size={compact ? 76 : 104}
-          motion={config.motionSpeed !== 0}
-          onPress={() => setCustomizing(true)}>
-          <HomeAvatar
-            compact={compact}
-            hasAttention={pendingApprovals > 0}
-            nodes={
-              threadHubStore.dots.length +
-              workspaceStore.tasks.filter(t => t.status !== 'done').length
-            }
-          />
-        </PortraitDock>
-        <Text
-          accessibilityRole="header"
-          style={{
-            color: supr.colors.text,
-            fontSize: supr.typography.sizes['2xl'].fontSize,
-            fontWeight: supr.typography.weights.semibold,
-            textAlign: 'center',
-          }}>
-          What’s on your mind?
-        </Text>
+        <KnowledgeMap>
+          <PortraitDock
+            size={compact ? 76 : 104}
+            motion={config.motionSpeed !== 0}
+            onPress={() => setCustomizing(true)}>
+            <HomeAvatar
+              compact={compact}
+              hasAttention={pendingApprovals > 0}
+              nodes={notebook.data.notes.length + notebook.data.saved.length}
+            />
+          </PortraitDock>
+        </KnowledgeMap>
         <Text style={[styles.subhead, {color: supr.colors.textMuted}]}>
           {modelStore.activeModel?.origin === ModelOrigin.REMOTE
             ? 'Private search stays here · Chat uses cloud AI'
-            : 'Save a thought. I’ll look for connections.'}
+            : notebook.data.notes.length || notebook.data.saved.length
+              ? 'Use #topics to tie a knot into several threads.'
+              : 'Each save is a knot. Use #topics to tie knots into threads.'}
         </Text>
         {modelStore.isContextLoading ? (
           <Text style={{color: supr.colors.textMuted}}>Getting ready</Text>

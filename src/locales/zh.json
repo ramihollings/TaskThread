@@ -1498,12 +1498,15 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "我是 Thread。\n一起发现联系。",
-      "titleAccent": "一起发现联系。",
-      "body": "我会把你保存的内容联系起来，提醒你注意容易忽略的细节。试试下面的英文示例吧。",
+      "title": "让你的知识\n连接起来。",
+      "titleAccent": "连接起来。",
+      "body": "每个主题是一条线，保存的笔记或链接是一个结。添加两个 #主题，就能把它们连起来。",
       "cta": "查看聊天设置",
       "eyebrow": "欢迎使用Task Thread",
-      "privateStart": "私密开始"
+      "privateStart": "私密开始",
+      "prompt": "今天你发现了什么？",
+      "save": "保存第一个结",
+      "failure": "无法保存笔记，请重试。"
     },
     "screen2": {
       "title": "随时，\n随地。",

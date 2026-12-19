@@ -70,71 +70,12 @@ export function AgentReview({sources}: {sources: Source[]}) {
               Choose exactly what the agent can read. Your question and AI
               answer stay out.
             </Text>
-            {sources.map((source, i) => {
-              const {kind, excerpt, date, page} = agentExcerpt(source);
-              const checked = current.chosen.has(source);
-              const flagged = current.chosen.get(source) === true;
-              const choose = (value?: boolean) => {
-                const chosen = new Map(current.chosen);
-                if (value === undefined) chosen.delete(source);
-                else chosen.set(source, value);
-                setReview({sources, chosen});
-              };
-              const label = [kind, date, page ? 'Page ' + page : null]
-                .filter(Boolean)
-                .join(' · ');
-              return (
-                <View key={i}>
-                  <Pressable
-                    accessibilityRole="checkbox"
-                    accessibilityLabel={label + '. ' + excerpt}
-                    accessibilityState={{checked, disabled: busy}}
-                    disabled={busy}
-                    onPress={() => choose(checked ? undefined : false)}
-                    style={[
-                      styles.option,
-                      {
-                        backgroundColor: colors.surface,
-                        borderColor: checked ? colors.brand : colors.border,
-                      },
-                    ]}>
-                    <Icon
-                      name={
-                        checked ? 'checkbox-marked' : 'checkbox-blank-outline'
-                      }
-                      color={checked ? colors.brand : colors.textMuted}
-                      size={22}
-                    />
-                    <View style={styles.detail}>
-                      <Text style={{color: colors.textMuted}}>{label}</Text>
-                      <Text style={{color: colors.text}}>{excerpt}</Text>
-                    </View>
-                  </Pressable>
-                  {checked && (
-                    <Pressable
-                      accessibilityRole="switch"
-                      accessibilityLabel={'Needs verification. ' + excerpt}
-                      accessibilityState={{checked: flagged, disabled: busy}}
-                      disabled={busy}
-                      onPress={() => choose(!flagged)}
-                      style={styles.flag}>
-                      <Icon
-                        name={
-                          flagged
-                            ? 'toggle-switch'
-                            : 'toggle-switch-off-outline'
-                        }
-                        color={flagged ? colors.brand : colors.textMuted}
-                        size={28}
-                      />
-                      <Text style={{color: colors.text, flex: 1}}>
-                        Needs verification
-                      </Text>
-                    </Pressable>
-                  )}
-                </View>
-              );
-            })}
+            <ExcerptPicker
+              sources={sources}
+              selected={current.chosen}
+              busy={busy}
+              onChange={chosen => setReview({sources, chosen})}
+            />
             <Text style={{color: colors.textMuted}}>
               This saves an unencrypted JSON file. A cloud folder or agent may
               upload or keep a copy. Edits and deletions in Task Thread won’t
@@ -157,6 +98,84 @@ export function AgentReview({sources}: {sources: Source[]}) {
           </Sheet.ScrollView>
         </Sheet>
       )}
+    </>
+  );
+}
+export function ExcerptPicker({
+  sources,
+  selected,
+  busy = false,
+  onChange,
+}: {
+  sources: Source[];
+  selected: Map<Source, boolean>;
+  busy?: boolean;
+  onChange: (next: Map<Source, boolean>) => void;
+}) {
+  const {colors} = useSuprTheme();
+  return (
+    <>
+      {' '}
+      {sources.map((source, i) => {
+        const {kind, excerpt, date, page} = agentExcerpt(source);
+        const checked = selected.has(source);
+        const disabled = busy || (!checked && selected.size >= 5);
+        const flagged = selected.get(source) === true;
+        const choose = (value?: boolean) => {
+          const chosen = new Map(selected);
+          if (value === undefined) chosen.delete(source);
+          else chosen.set(source, value);
+          onChange(chosen);
+        };
+        const label = [kind, date, page ? 'Page ' + page : null]
+          .filter(Boolean)
+          .join(' · ');
+        return (
+          <View key={i}>
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityLabel={label + '. ' + excerpt}
+              accessibilityState={{checked, disabled}}
+              disabled={disabled}
+              onPress={() => choose(checked ? undefined : false)}
+              style={[
+                styles.option,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: checked ? colors.brand : colors.border,
+                },
+              ]}>
+              <Icon
+                name={checked ? 'checkbox-marked' : 'checkbox-blank-outline'}
+                color={checked ? colors.brand : colors.textMuted}
+                size={22}
+              />
+              <View style={styles.detail}>
+                <Text style={{color: colors.textMuted}}>{label}</Text>
+                <Text style={{color: colors.text}}>{excerpt}</Text>
+              </View>
+            </Pressable>
+            {checked && (
+              <Pressable
+                accessibilityRole="switch"
+                accessibilityLabel={'Needs verification. ' + excerpt}
+                accessibilityState={{checked: flagged, disabled: busy}}
+                disabled={busy}
+                onPress={() => choose(!flagged)}
+                style={styles.flag}>
+                <Icon
+                  name={flagged ? 'toggle-switch' : 'toggle-switch-off-outline'}
+                  color={flagged ? colors.brand : colors.textMuted}
+                  size={28}
+                />
+                <Text style={{color: colors.text, flex: 1}}>
+                  Needs verification
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        );
+      })}
     </>
   );
 }

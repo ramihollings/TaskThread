@@ -1,8 +1,10 @@
 import React from 'react';
-import {fireEvent, render} from '../../../../jest/test-utils';
+import {act, fireEvent, render} from '../../../../jest/test-utils';
 import {Onboarding1Screen} from '../Onboarding1Screen';
 import {tutorialStore} from '../../Tutorial/tutorialStore';
 import {uiStore} from '../../../store';
+import {interests} from '../../../services/interests/store';
+afterEach(() => jest.restoreAllMocks());
 
 it('goes straight to a private workspace without a required model or a second tour', () => {
   const complete = jest
@@ -29,30 +31,31 @@ it('goes straight to a private workspace without a required model or a second to
   }
 });
 
-it('tries both comparisons without saving examples or starting setup', () => {
+it('starts with real knowledge, waits for a successful save, and retains text on failure', async () => {
   const complete = jest
     .spyOn(uiStore, 'completeOnboarding')
     .mockImplementation(() => {});
-  const {interests} = require('../../../services/interests/store');
-  const capture = jest.spyOn(interests, 'capture');
-  try {
-    const page = render(<Onboarding1Screen />, {
-      withNavigation: true,
-      withSafeArea: true,
-    });
-    fireEvent.press(page.getByText('Plan a trip'));
-    expect(page.getByText(/75 min after/)).toBeTruthy();
-    fireEvent.press(page.getByText('Try an earlier train'));
-    expect(page.getByText(/90 min before/)).toBeTruthy();
-    fireEvent.press(page.getByText('Check a quote'));
-    expect(page.getByText(/250 over budget/)).toBeTruthy();
-    fireEvent.press(page.getByText('Try a lower quote'));
-    expect(page.getByText(/150 under budget/)).toBeTruthy();
-    expect(page.getByText('Start privately')).toBeTruthy();
-    expect(complete).not.toHaveBeenCalled();
-    expect(capture).not.toHaveBeenCalled();
-  } finally {
-    complete.mockRestore();
-    capture.mockRestore();
-  }
+  jest.spyOn(tutorialStore, 'dismissTutorial').mockImplementation(() => {});
+  const save = jest
+    .spyOn(interests, 'capture')
+    .mockRejectedValueOnce(Error('disk full'))
+    .mockResolvedValueOnce('a');
+  const page = render(<Onboarding1Screen />, {
+    withNavigation: true,
+    withSafeArea: true,
+  });
+  expect(
+    page.queryByText(/Plan a trip|Check a quote|review a design/),
+  ).toBeNull();
+  expect(save).not.toHaveBeenCalled();
+  const note = 'Ravens remember faces #birds #memory';
+  fireEvent.changeText(page.getByTestId('first-knot'), note);
+  expect(page.queryByTestId('onboarding-primary')).toBeNull();
+  await act(async () => fireEvent.press(page.getByText('Save my first knot')));
+  expect(complete).not.toHaveBeenCalled();
+  expect(page.getByRole('alert')).toBeTruthy();
+  expect(page.getByTestId('first-knot').props.value).toBe(note);
+  await act(async () => fireEvent.press(page.getByText('Save my first knot')));
+  expect(save).toHaveBeenLastCalledWith(note);
+  expect(complete).toHaveBeenCalledTimes(1);
 });

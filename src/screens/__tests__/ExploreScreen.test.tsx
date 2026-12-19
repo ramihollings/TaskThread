@@ -15,7 +15,8 @@ it('links to specific tools and keeps account sync separate from model setup', (
       view.getByLabelText('Find a feature or setting'),
       term,
     );
-  expect(view.getByText('Try a sample review')).toBeTruthy();
+  expect(view.queryByText('Try a sample review')).toBeNull();
+  expect(view.getByText('Notebook')).toBeTruthy();
   fireEvent.press(view.getByLabelText('Settings'));
   expect(mockNavigate).toHaveBeenLastCalledWith('Settings');
   find('firebase');
@@ -36,7 +37,7 @@ it('links to specific tools and keeps account sync separate from model setup', (
   expect(mockNavigate).toHaveBeenLastCalledWith('Models', undefined);
   find('xxx');
   expect(view.getByText(/No matches/)).toBeTruthy();
-  find('');
-  fireEvent.press(view.getByText('Try a sample review'));
-  expect(view.getByText('Did the designer get it right?')).toBeTruthy();
+  find('agreements');
+  fireEvent.press(view.getByText('My agreements'));
+  expect(view.getByText('Open device drafts')).toBeTruthy();
 });

@@ -1554,12 +1554,15 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "I’m Thread.\nLet’s connect.",
-      "titleAccent": "connect.",
-      "body": "I connect what you save and point out details that are easy to miss. Want to try it?",
+      "title": "Your knowledge,\nconnected.",
+      "titleAccent": "connected.",
+      "body": "A thread is a topic. Each note or link you save is a knot. Add two #topics to tie them together.",
       "cta": "Explore chat setup",
       "eyebrow": "Welcome to Task Thread",
-      "privateStart": "Start privately"
+      "privateStart": "Start privately",
+      "prompt": "What did you discover today?",
+      "save": "Save my first knot",
+      "failure": "Couldn’t save your note. Try again."
     },
     "screen2": {
       "title": "Your ideas.\nWithin reach.",

@@ -1498,12 +1498,15 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "Sou o Thread.\nVamos conectar ideias.",
-      "titleAccent": "Vamos conectar ideias.",
-      "body": "Relaciono o que você salva e mostro detalhes que podem passar despercebidos. Experimente um exemplo em inglês.",
+      "title": "Seu conhecimento\nse conecta.",
+      "titleAccent": "se conecta.",
+      "body": "Cada tema é um fio. Cada nota ou link salvo é um nó. Adicione dois #temas para ligar os fios.",
       "cta": "Ver opções do chat",
       "eyebrow": "Bem-vindo ao Task Thread",
-      "privateStart": "Começar em modo privado"
+      "privateStart": "Começar em modo privado",
+      "prompt": "O que você descobriu hoje?",
+      "save": "Salvar meu primeiro nó",
+      "failure": "Não foi possível salvar a nota. Tente novamente."
     },
     "screen2": {
       "title": "A Qualquer Hora,\nEm Qualquer Lugar.",

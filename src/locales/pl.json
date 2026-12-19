@@ -1441,12 +1441,15 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "Jestem Thread.\nPołączmy fakty.",
-      "titleAccent": "Połączmy fakty.",
-      "body": "Łączę zapisane informacje i wskazuję szczegóły, które łatwo przeoczyć. Wypróbuj przykład po angielsku.",
+      "title": "Twoja wiedza\nłączy się.",
+      "titleAccent": "łączy się.",
+      "body": "Wątek to temat. Każda zapisana notatka lub odnośnik to węzeł. Dodaj dwa #tematy, aby je połączyć.",
       "cta": "Zobacz ustawienia czatu",
       "eyebrow": "Witaj w Task Thread",
-      "privateStart": "Zacznij prywatnie"
+      "privateStart": "Zacznij prywatnie",
+      "prompt": "Co dziś odkrywasz?",
+      "save": "Zapisz pierwszy węzeł",
+      "failure": "Nie udało się zapisać notatki. Spróbuj ponownie."
     },
     "screen3": {
       "cta": "Rozumiem",

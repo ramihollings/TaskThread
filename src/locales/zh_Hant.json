@@ -1530,12 +1530,15 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "我是 Thread。\n一起找出關聯。",
-      "titleAccent": "一起找出關聯。",
-      "body": "我會連結你儲存的內容，提醒你留意容易忽略的細節。試試下方的英文範例吧。",
+      "title": "讓你的知識\n連結起來。",
+      "titleAccent": "連結起來。",
+      "body": "每個主題是一條線，儲存的筆記或連結是一個結。加上兩個 #主題，就能把它們連起來。",
       "cta": "查看聊天設定",
       "eyebrow": "歡迎來到 Task Thread",
-      "privateStart": "以私人模式開始"
+      "privateStart": "以私人模式開始",
+      "prompt": "今天你發現了什麼？",
+      "save": "儲存第一個結",
+      "failure": "無法儲存筆記，請再試一次。"
     },
     "screen2": {
       "title": "隨時，\n隨地。",

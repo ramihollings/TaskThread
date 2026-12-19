@@ -5,6 +5,7 @@ import {act, fireEvent, render} from '../../../../jest/test-utils';
 import NativeEvidencePlayer from '../../../specs/NativeEvidencePlayer';
 import {firebaseCloudClient} from '../../../services/firebase';
 import {AgreementEditor} from '../Agreements';
+import {SampleReview} from '../SampleReview';
 
 jest.mock('../../../specs/NativeEvidencePlayer', () => ({
   speakSample: jest.fn().mockResolvedValue(null),
@@ -18,14 +19,37 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-const sample = () => {
-  const page = render(
+// Keep the archived fixture testable outside the user's agreement flow.
+function Practice() {
+  const [mode, setMode] = React.useState<'sample' | 'recap' | 'closed'>(
+    'sample',
+  );
+  if (mode === 'closed') return null;
+  if (mode === 'recap')
+    return (
+      <AgreementEditor
+        initial=""
+        cloud={false}
+        uid="anon_test"
+        onClose={() => setMode('closed')}
+      />
+    );
+  return (
+    <SampleReview
+      onClose={() => setMode('closed')}
+      onStart={() => setMode('recap')}
+    />
+  );
+}
+const sample = () => render(<Practice />, {withSafeArea: true});
+it('keeps the archived launch example outside the agreement editor', () => {
+  const view = render(
     <AgreementEditor cloud={false} uid="anon_test" onClose={jest.fn()} />,
     {withSafeArea: true},
   );
-  fireEvent.press(page.getByText('Try a sample review'));
-  return page;
-};
+  expect(view.getByText('New recap')).toBeTruthy();
+  expect(view.queryByText('Try a sample review')).toBeNull();
+});
 
 it('opens a bundled example and keeps sample notes and files out of real recaps', async () => {
   const cloud = jest.spyOn(firebaseCloudClient, 'agreement');
@@ -123,8 +147,8 @@ it('blocks a match when playback fails and allows a successful retry', async () 
   expect(page.getByText(/label couldn’t load/)).toBeTruthy();
 });
 
-it('returns to Agreements and clears the draft when the practice session ends', () => {
-  const page = sample();
+it('clears the draft when the practice session ends', () => {
+  let page = sample();
   fireEvent.press(page.getByText('Transcript'));
   fireEvent(page.getByTestId('sample-label'), 'load');
   fireEvent.press(page.getByText('Needs edits'));
@@ -132,7 +156,9 @@ it('returns to Agreements and clears the draft when the practice session ends', 
   fireEvent.changeText(page.getByLabelText('Your reply'), 'temporary');
   fireEvent.press(page.getByLabelText('Close editor'));
   fireEvent.press(page.getByLabelText('Close editor'));
-  fireEvent.press(page.getByText('Try a sample review'));
+  expect(page.queryByText('Transcript')).toBeNull();
+  page.unmount();
+  page = sample();
   expect(page.queryByText('temporary')).toBeNull();
   expect(page.queryByText('Draft correction')).toBeNull();
   expect(page.getByText('Transcript')).toBeTruthy();

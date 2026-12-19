@@ -1498,12 +1498,15 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "Saya Thread.\nMari hubungkan ide.",
-      "titleAccent": "Mari hubungkan ide.",
-      "body": "Saya menghubungkan hal yang Anda simpan dan menyoroti detail yang mudah terlewat. Coba contoh dalam bahasa Inggris.",
+      "title": "Pengetahuanmu\nsaling terhubung.",
+      "titleAccent": "saling terhubung.",
+      "body": "Satu topik adalah seutas benang. Setiap catatan atau tautan yang disimpan menjadi simpul. Tambahkan dua #topik untuk menghubungkannya.",
       "cta": "Lihat pengaturan chat",
       "eyebrow": "Selamat Datang di Task Thread",
-      "privateStart": "Mulai secara pribadi"
+      "privateStart": "Mulai secara pribadi",
+      "prompt": "Apa yang kamu temukan hari ini?",
+      "save": "Simpan simpul pertama",
+      "failure": "Catatan gagal disimpan. Coba lagi."
     },
     "screen2": {
       "title": "Kapan Saja,\nDi Mana Saja.",

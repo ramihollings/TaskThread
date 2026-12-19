@@ -1498,12 +1498,15 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "Sou o Thread.\nVamos ligar as ideias.",
-      "body": "Relaciono o que guardas e mostro pormenores que podem passar despercebidos. Experimenta um exemplo em inglês.",
+      "title": "O teu conhecimento\nganha ligações.",
+      "body": "Cada tema é um fio. Cada nota ou ligação guardada é um nó. Junta dois #temas para ligar os fios.",
       "cta": "Ver opções da conversa",
       "eyebrow": "Bem-vindo ao Task Thread",
-      "titleAccent": "Vamos ligar as ideias.",
-      "privateStart": "Começar em privado"
+      "titleAccent": "ganha ligações.",
+      "privateStart": "Começar em privado",
+      "prompt": "O que descobriste hoje?",
+      "save": "Guardar o primeiro nó",
+      "failure": "Não foi possível guardar a nota. Tenta novamente."
     },
     "screen2": {
       "title": "A Qualquer Hora,\nEm Qualquer Lugar.",

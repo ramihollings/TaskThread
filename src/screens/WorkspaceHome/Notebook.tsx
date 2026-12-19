@@ -42,7 +42,11 @@ import {ROUTES} from '../../utils/navigationConstants';
 import {useThreadActivity} from '../ThreadHome/useThreadActivity';
 import {useLocalSimilarity, usePassages} from './useNotebookSearch';
 
-type Props = {reviewId?: string; onReviewed?: () => void};
+type Props = {
+  reviewId?: string;
+  reviewKind?: 'Note' | 'Story';
+  onReviewed?: () => void;
+};
 
 // Observe the source stores outside the typing path. Never pass an unfiltered
 // memory list into semantic search, suggestions or a pending chat draft.
@@ -102,6 +106,7 @@ function NotebookView({
   ready,
   error,
   reviewId,
+  reviewKind,
   onReviewed,
 }: Props & {items: Entry[]; ready: boolean; error: string}) {
   const nav = useNavigation<any>();
@@ -138,11 +143,16 @@ function NotebookView({
   );
   useEffect(() => {
     if (!reviewId || !ready) return;
-    const key = 'Note:' + reviewId;
+    const key = (reviewKind === 'Story' ? 'Story:' : 'Note:') + reviewId;
     if (items.some(e => e.key === key)) select([key]);
-    else tell('That note is no longer available.');
+    else
+      tell(
+        reviewKind === 'Story'
+          ? 'That story is no longer saved.'
+          : 'That note is no longer available.',
+      );
     onReviewed?.();
-  }, [ready, reviewId, items, onReviewed]);
+  }, [ready, reviewId, reviewKind, items, onReviewed]);
   useEffect(() => {
     if (current?.kind === 'Note') void reviews.pause(current.id);
   }, [current?.kind, current?.id]);

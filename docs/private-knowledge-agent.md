@@ -27,19 +27,14 @@ The Loop & Knot avatar stays the common identity. A visible action should reflec
 
 ## Try the first minute
 
-Open **Plan a trip** on the welcome screen. Read the two Lisbon notes. The train arrives at 7:15 pm and check-in closes at 6 pm. Thread shows a 75-minute gap and suggests checking late arrival with the host. Tap **Try an earlier train**. With a 4:30 pm arrival, the useful question changes to travel time. The avatar focuses when you explore an example. **Check a quote** offers a second example with a budget.
-
-These are temporary local examples. They never enter personal search or sync. Use **Home → … → Connect sample notes** to repeat them. Choose **Start privately** for the workspace without setting up chat.
-
-1. In an empty Notebook, save “Studio budget is $1,200.” on Home. Tap **Do you have a quote to compare?** Thread starts an editable second note with “Studio quote is $” and waits.
-2. Finish and save “Studio quote is $1,450.” The quote is $250 over budget. Check the two originals, read the scope and currency assumption, then choose whether to draft a follow-up.
-3. Try two different quotes for a separate subject, then save its budget. Thread should offer to review the possible matches together. Choosing a permanent replacement is planned.
-
-These comparisons depend on recognizable words, one amount or time per note and a shared topic or tag. The fallback is a related note or private lookup. Check the original wording every time.
+1. Save an observation on the welcome screen, such as “Ravens recognize familiar faces #birds #memory”. Leave the field empty and tap **Start privately** if you prefer to begin on Home.
+2. A thread is a topic. A knot is one original note or saved story. Tap **#birds** on the map. Follow **#memory** beneath the knot. Both point to the same original. Tap it to read or edit it in Notebook.
+3. Add another thought on Home. Use tags if you like. Thread also looks for familiar subjects and repeated words. Tap **Your knowledge** to see all knots, including ungrouped ones. Unsaved feed stories, recordings, chats and project files stay off the map.
+4. Choose **Ask about these knots** and select specific excerpts. Each can be marked **Needs verification**. **Review in Chat** prepares a question about connections or gaps. Check your draft before sending. If you choose a cloud model, its provider receives what you send and may charge for the request. OpenAI setup is available in Assistant settings. The map and private recall need no model.
 
 ## Share a selection with another agent
 
-On Android, ask privately about the studio and tap **Choose excerpts for an agent**. Start with an empty selection. Select the budget and quote. Mark the quote **Needs verification** if you still need to check whether it includes tax. Save the selection to a private location with the system picker.
+On Android, ask privately about birds and tap **Choose excerpts for an agent**. Start with an empty selection. Select passages you have permission to share. Mark uncertain observations **Needs verification**. Save the selection to a private location with the system picker.
 
 The [local connector guide](../tools/thread-knowledge/README.md) includes a fictional example, MCP configuration and test instructions. A second agent can search and cite the selected material. It cannot edit your library through the connector. This is a snapshot. An agent or cloud folder can retain copies, and later phone edits do not reach them. Review the exact text for personal information before saving. The unencrypted export includes source kind, available date, document page and any verification flag. Search questions and model answers stay out.
 
@@ -50,7 +45,7 @@ The [local connector guide](../tools/thread-knowledge/README.md) includes a fict
 3. **Answer on device** appears when a local model is loaded. It receives the question and bounded excerpts only. The answer must reference a supplied excerpt, include a literal quote and pass a numeric consistency check. These checks cannot guarantee interpretation. Read the evidence before acting. When the model fails, the original matches remain.
 4. Tap **Draft task** on a note or document passage. Edit the wording and date, then save or cancel. Nothing gets assigned, scheduled or sent by the lookup. A saved task follows the workspace sync setting.
 5. Choose **Done** to clear the question. Open **Notebook** to edit or delete a note. At the bottom of the unfiltered Notebook, **Export Notebook** saves a readable text copy of notes and saved stories through Android’s file picker. It is an unencrypted export, with no automatic restore.
-6. For a client handoff, use **Home → … → Start recap** or **My agreements**. The saved examples are under **Try a sample review**. The written path works with recording permissions denied.
+6. For a client handoff, use **Home → … → Start recap** or **My agreements**. The written path works with recording permissions denied.
 
 ## Privacy and limits
 

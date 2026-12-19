@@ -33,7 +33,6 @@ import {
   syncReminder,
 } from './AgreementReminder';
 import {DeliveryChecklist} from './DeliveryChecklist';
-import {SampleReview} from './SampleReview';
 import {EvidenceReview, RecapAnalysis} from './EvidenceReview';
 import {MoreOptions} from '../../components/ThreadScaffold';
 import {WorkspaceLink} from '../../navigation/WorkspaceLink';
@@ -71,13 +70,11 @@ export const AgreementEntry = observer(
     onClose,
     compact,
     resume,
-    sample,
   }: {
     initial?: string;
     onClose?: () => void;
     compact?: boolean;
     resume?: Draft;
-    sample?: boolean;
   }) => {
     const [open, setOpen] = useState(false);
     const user = threadHubStore.user;
@@ -115,7 +112,6 @@ export const AgreementEntry = observer(
             cloud={cloud}
             initial={initial}
             resume={resume}
-            startWithSample={sample}
             onClose={onClose ?? (() => setOpen(false))}
           />
         )}
@@ -129,14 +125,12 @@ export function AgreementEditor({
   cloud,
   initial,
   resume,
-  startWithSample = false,
   onClose,
 }: {
   uid: string;
   cloud: boolean;
   initial?: string;
   resume?: Draft;
-  startWithSample?: boolean;
   onClose: () => void;
 }) {
   const {colors} = useSuprTheme();
@@ -149,7 +143,6 @@ export function AgreementEditor({
         : null),
   );
   const [unsplit, setUnsplit] = useState<string>();
-  const [sample, setSample] = useState(startWithSample);
   const [preview, setPreview] = useState(false);
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [items, setItems] = useState<OwnerView[]>();
@@ -205,7 +198,6 @@ export function AgreementEditor({
   useEffect(() => {
     if (
       !cloud ||
-      sample ||
       busy ||
       draft ||
       checking ||
@@ -287,7 +279,7 @@ export function AgreementEditor({
       clearInterval(timer);
       inFlight?.abort();
     };
-  }, [uid, cloud, sample, busy, draft, checking, resolution, item, watchList]);
+  }, [uid, cloud, busy, draft, checking, resolution, item, watchList]);
 
   const request = (command: OwnerCommand) =>
     perform(async () => {
@@ -351,16 +343,8 @@ export function AgreementEditor({
 
   const newRecap = () => {
     select();
-    setSample(false);
     setDraft({id: uuid(), terms: '', reviewer: ''});
   };
-  if (sample)
-    return (
-      <SampleReview
-        onClose={startWithSample ? onClose : () => setSample(false)}
-        onStart={newRecap}
-      />
-    );
   const checklist = (lines: string[]) => (
     <DeliveryChecklist
       terms={lines}
@@ -972,16 +956,6 @@ export function AgreementEditor({
               : 'Start with what you remember. Check a delivery privately or invite someone to confirm the terms.'}
           </Text>
           {btn('New recap', newRecap, true)}
-          <WorkspaceLink
-            title="Try a sample review"
-            description="Check a design video or try the fence invoice."
-            icon="play-circle-outline"
-            disabled={busy}
-            onPress={() => {
-              setError(null);
-              setSample(true);
-            }}
-          />
           {btn('Open device drafts', () =>
             perform(async () => {
               const local = await readDrafts(uid);

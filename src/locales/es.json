@@ -1498,12 +1498,15 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "Soy Thread.\nConectemos ideas.",
-      "titleAccent": "Conectemos ideas.",
-      "body": "Relaciono lo que guardas y te señalo detalles que podrías pasar por alto. Prueba un ejemplo en inglés.",
+      "title": "Tu conocimiento,\nconectado.",
+      "titleAccent": "conectado.",
+      "body": "Un hilo es un tema. Cada nota o enlace que guardas es un nudo. Añade dos #temas para unirlos.",
       "cta": "Configurar el chat",
       "eyebrow": "Te damos la bienvenida a Task Thread",
-      "privateStart": "Empezar en privado"
+      "privateStart": "Empezar en privado",
+      "prompt": "¿Qué descubriste hoy?",
+      "save": "Guardar mi primer nudo",
+      "failure": "No se pudo guardar la nota. Inténtalo de nuevo."
     },
     "screen2": {
       "title": "En cualquier momento,\nEn cualquier lugar.",

@@ -19,7 +19,15 @@ import {getWorkspaceDestinations} from '../../navigation/destinations';
 import {workspaceStore} from '../../store/WorkspaceStore';
 import {ROUTES} from '../../utils/navigationConstants';
 
-type Props = {route?: {params?: {reviewId?: string; section?: string}}};
+type Props = {
+  route?: {
+    params?: {
+      reviewId?: string;
+      reviewKind?: 'Note' | 'Story';
+      section?: string;
+    };
+  };
+};
 export const WorkspaceHomeScreen: React.FC<Props> = observer(({route}) => {
   const reviewId = route?.params?.reviewId;
   const [tab, setTab] = useState(0);
@@ -64,7 +72,10 @@ export const WorkspaceHomeScreen: React.FC<Props> = observer(({route}) => {
       {tab === 3 ? (
         <Notebook
           reviewId={reviewId}
-          onReviewed={() => navigation.setParams({reviewId: undefined})}
+          reviewKind={route?.params?.reviewKind}
+          onReviewed={() =>
+            navigation.setParams({reviewId: undefined, reviewKind: undefined})
+          }
         />
       ) : tab ? (
         <ProjectLibrary media={tab === 2} />

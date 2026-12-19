@@ -121,11 +121,13 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     category: 'Start here',
     title: 'Getting started with Task Thread',
     body: [
-      'Try Plan a trip or Check a quote on the welcome screen, or use Home → … → Connect sample notes. Change the time or the price to see how the advice changes. These examples never enter your Notebook.',
+      'Save a thought or link as your first knot. A thread is a topic. Task Thread finds recurring subjects in saved notes and stories. You can also add #topics to connect a knot to several threads.',
+      'Tap a topic near the avatar to browse its knots. Follow another topic under a knot to see what connects them. Tap Your knowledge to browse everything you saved. Tap a knot to open its original in Notebook.',
+      'Choose Ask about these knots to select up to five excerpts. Mark anything uncertain Needs verification. Review in Chat creates an editable question. Check the model before sending. Cloud providers receive the text you send and may charge for usage.',
       'On Home, type a thought and tap Save note. If Thread asks for a missing detail, tap to start a second note. Check it before you save. Ask privately looks for evidence on your phone in notes, saved stories, personal document pages and open Inbox tasks without an attached source. It skips project material, recordings and chat history. Tap a result to open the source. Draft task lets you edit before saving.',
       'Answer on device uses a loaded local model and shows a quote you can check. It never uses a connected provider. If the answer is unclear, read the original. Done clears your question. For a plain text copy of saved notes and stories, open Notebook on Android and choose Export Notebook at the bottom. Use a private destination. Uninstalling can lose local notes.',
       'On Android, tap Choose excerpts for an agent under private results. Select only the text you want to share. Mark uncertain details Needs verification. Save selected creates an unencrypted JSON copy for a trusted agent. Changing your notes afterward leaves the copy unchanged.',
-      'On Home, write one term per line and tap … → Start recap. Check privately lets you record a finding for each term. Use My agreements → Open device drafts to return. Choose Try a sample review, play ten seconds of feedback and make your call. Tap a saved Astra finding to see the source, replay the moment and compare it with the proof. Hear Thread plays a saved AI voice. Try the fence invoice to compare a quote with a bill. Practice stays separate from your own recaps.',
+      'On Home, write one term per line and tap … → Start recap. Check privately lets you record a finding for each term. Use My agreements → Open device drafts to return.',
       standalone
         ? syncComingSoon
         : 'To get feedback, sign in under Settings → Account & sync. Open a recap and tap Invite a reviewer. Check the preview before sharing. Private drafts stay in the profile that saved them.',

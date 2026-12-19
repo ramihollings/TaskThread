@@ -1498,12 +1498,15 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "저는 Thread예요.\n함께 연결해 봐요.",
-      "titleAccent": "함께 연결해 봐요.",
-      "body": "저장한 내용을 연결하고 놓치기 쉬운 부분을 알려 드려요. 영어 예시로 체험해 보세요.",
+      "title": "내 지식을\n연결하세요.",
+      "titleAccent": "연결하세요.",
+      "body": "주제는 실이고 저장한 메모나 링크는 매듭이에요. #주제 두 개를 추가해 연결해 보세요.",
       "cta": "채팅 설정 보기",
       "eyebrow": "Task Thread에 오신 걸 환영해요",
-      "privateStart": "비공개로 시작"
+      "privateStart": "비공개로 시작",
+      "prompt": "오늘 무엇을 발견했나요?",
+      "save": "첫 매듭 저장",
+      "failure": "저장하지 못했어요. 다시 시도해 주세요."
     },
     "screen2": {
       "title": "언제나,\n어디서나.",

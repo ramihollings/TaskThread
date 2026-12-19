@@ -53,6 +53,7 @@ export const OnboardingScaffold: React.FC<OnboardingScaffoldProps> = ({
           testID={`onboarding-scroll-${step}`}
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           <Animated.View
             entering={fadeInEntering}

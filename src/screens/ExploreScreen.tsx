@@ -26,7 +26,7 @@ export function ExploreScreen() {
   const navigation = useNavigation<any>();
   const {colors} = useSuprTheme();
   const [query, setQuery] = useState('');
-  const [review, setReview] = useState<'sample' | 'agreements'>();
+  const [review, setReview] = useState(false);
   const term = query.trim().toLowerCase();
   const link = (
     title: string,
@@ -42,38 +42,20 @@ export function ExploreScreen() {
   });
   const groups: [string, Feature[]][] = [
     [
-      'Review a delivery',
-      [
-        {
-          title: 'Try a sample review',
-          icon: 'play-circle-outline',
-          description:
-            'Compare client feedback with a design. Three saved Astra reviews, no setup.',
-          open: () => setReview('sample'),
-        },
-        {
-          title: 'My agreements',
-          icon: 'clipboard-check-outline',
-          description: 'Draft a recap, check evidence or invite a reviewer.',
-          open: () => setReview('agreements'),
-        },
-      ],
-    ],
-    [
       'Capture & remember',
       [
-        link(
-          'Capture',
-          'microphone-outline',
-          'Save a recording with consent and transcribe meetings.',
-          ROUTES.CAPTURE,
-        ),
         link(
           'Notebook',
           'notebook-outline',
           'Find saved notes, links and highlights.',
           ROUTES.WORKSPACE,
           'notebook',
+        ),
+        link(
+          'Capture',
+          'microphone-outline',
+          'Save a recording with consent and transcribe meetings.',
+          ROUTES.CAPTURE,
         ),
         link(
           'Files',
@@ -107,6 +89,12 @@ export function ExploreScreen() {
     [
       'Plan & follow up',
       [
+        {
+          title: 'My agreements',
+          icon: 'clipboard-check-outline',
+          description: 'Draft a recap, check evidence or invite a reviewer.',
+          open: () => setReview(true),
+        },
         link(
           'Today',
           'calendar-today',
@@ -257,12 +245,7 @@ export function ExploreScreen() {
           No matches. Try “notes”, “voice” or “sync”.
         </Text>
       )}
-      {review && (
-        <AgreementEntry
-          sample={review === 'sample'}
-          onClose={() => setReview(undefined)}
-        />
-      )}
+      {review && <AgreementEntry onClose={() => setReview(false)} />}
     </ThreadPage>
   );
 }

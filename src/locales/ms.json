@@ -1498,12 +1498,15 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "Saya Thread.\nMari kaitkan idea.",
-      "titleAccent": "Mari kaitkan idea.",
-      "body": "Saya menghubungkan maklumat yang anda simpan dan menunjukkan butiran yang mudah terlepas pandang. Cuba contoh dalam bahasa Inggeris.",
+      "title": "Pengetahuan anda\nsaling berkait.",
+      "titleAccent": "saling berkait.",
+      "body": "Setiap topik ialah benang. Nota atau pautan yang disimpan ialah simpulan. Tambah dua #topik untuk mengikatnya.",
       "cta": "Lihat tetapan sembang",
       "eyebrow": "Selamat datang ke Task Thread",
-      "privateStart": "Mula secara peribadi"
+      "privateStart": "Mula secara peribadi",
+      "prompt": "Apa yang anda temui hari ini?",
+      "save": "Simpan simpulan pertama",
+      "failure": "Nota gagal disimpan. Cuba lagi."
     },
     "screen2": {
       "title": "Bila-bila,\nDi mana-mana.",
