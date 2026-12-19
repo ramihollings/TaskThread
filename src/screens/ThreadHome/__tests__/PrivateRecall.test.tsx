@@ -108,13 +108,19 @@ afterEach(() => {
   AppState.currentState = original;
   jest.restoreAllMocks();
 });
+async function saveUntagged(page: ReturnType<typeof render>) {
+  await act(async () => fireEvent.press(page.getByText('Review knot')));
+  fireEvent.changeText(page.getByLabelText('Thread'), '');
+  await act(async () => fireEvent.press(page.getByText('Save to Notebook')));
+}
+
 it('saves from Home, resurfaces one related note and opens it by ID', async () => {
   const page = render(<ThreadHomeScreen />);
   fireEvent.changeText(
     page.getByTestId('home-draft'),
     'Bring blankets to the cabin',
   );
-  await act(async () => fireEvent.press(page.getByText('Save note')));
+  await saveUntagged(page);
   expect(interests.data.notes[0].text).toBe('Bring blankets to the cabin');
   expect(page.getByText('Related note · cabin')).toBeTruthy();
   fireEvent.press(page.getByText(note));
@@ -207,7 +213,7 @@ it('turns the first save into a private lookup without needing model setup', asy
     page.getByTestId('home-draft'),
     'Lisbon street food tour.',
   );
-  await act(async () => fireEvent.press(page.getByText('Save note')));
+  await saveUntagged(page);
   fireEvent.press(page.getByText('Find more about “lisbon”'));
   expect(page.getByText('From your own sources')).toBeTruthy();
   expect(page.getByText('Lisbon street food tour.')).toBeTruthy();
@@ -222,7 +228,7 @@ it('uses the real notes for a comparison and waits for a tap before drafting a t
     page.getByTestId('home-draft'),
     'Florence arrival 4:35 pm.',
   );
-  await act(async () => fireEvent.press(page.getByText('Save note')));
+  await saveUntagged(page);
   expect(page.getByText(/35 min after/)).toBeTruthy();
   expect(page.getByText('Earlier note')).toBeTruthy();
   expect(mockNavigate).not.toHaveBeenCalled();
@@ -247,7 +253,7 @@ it('asks me to review competing quotes instead of guessing which one applies', a
     page.getByTestId('home-draft'),
     'Studio budget is $125.',
   );
-  await act(async () => fireEvent.press(page.getByText('Save note')));
+  await saveUntagged(page);
   expect(page.queryByText(/over budget|under budget/)).toBeNull();
   fireEvent.press(page.getByText('Which “studio” note is current?'));
   expect(page.getByText('Studio quote is $100.')).toBeTruthy();
@@ -258,12 +264,12 @@ it('invites the missing detail, prefills a second note and waits for confirmatio
   const page = render(<ThreadHomeScreen />);
   const field = page.getByTestId('home-draft');
   fireEvent.changeText(field, 'Studio budget is $1,200.');
-  await act(async () => fireEvent.press(page.getByText('Save note')));
+  await saveUntagged(page);
   fireEvent.press(page.getByText('Do you have a quote to compare?'));
   expect(field.props.value).toBe('Studio quote is $');
   expect(interests.data.notes).toHaveLength(1);
   fireEvent.changeText(field, field.props.value + '1,450.');
-  await act(async () => fireEvent.press(page.getByText('Save note')));
+  await saveUntagged(page);
   expect(interests.data.notes).toHaveLength(2);
   expect(page.getByText('The quote is $250 over budget.')).toBeTruthy();
 });

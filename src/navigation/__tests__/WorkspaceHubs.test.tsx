@@ -1,5 +1,5 @@
 import React from 'react';
-import {fireEvent, render, waitFor} from '@testing-library/react-native';
+import {act, fireEvent, render, waitFor} from '@testing-library/react-native';
 import {WorkspaceHomeScreen} from '../../screens/WorkspaceHome';
 import {ExploreScreen} from '../../screens/ExploreScreen';
 
@@ -52,8 +52,10 @@ it('captures and searches tagged notes in the notebook', async () => {
   fireEvent.press(view.getByText('Notebook'));
   const input = await view.findByLabelText('Note or link');
   fireEvent.changeText(input, 'Garden notes #basil');
-  await waitFor(() => expect(view.getByText('Save note')).toBeEnabled());
-  fireEvent.press(view.getByText('Save note'));
+  await waitFor(() => expect(view.getByText('Review knot')).toBeEnabled());
+  await act(async () => fireEvent.press(view.getByText('Review knot')));
+  await act(async () => fireEvent.press(view.getByText('Save to #basil')));
+  await waitFor(() => expect(view.queryByText('Review your knot')).toBeNull());
   expect(await view.findByText('Garden notes #basil')).toBeTruthy();
   fireEvent.changeText(
     view.getByPlaceholderText('Search notes, #tags, stories and titles'),

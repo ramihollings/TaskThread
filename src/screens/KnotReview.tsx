@@ -1,5 +1,5 @@
-import React, {useState} from 'react';
-import {StyleSheet, Text} from 'react-native';
+import React, {useMemo, useState} from 'react';
+import {StyleSheet, Text, View} from 'react-native';
 import {observer} from 'mobx-react-lite';
 import {
   SuprButton,
@@ -7,13 +7,16 @@ import {
   SuprInput,
   useSuprTheme,
 } from '../components/SuprSurface';
+import {tagsIn} from '../services/notebook/recall';
+import {destination, type Intake} from '../services/notebook/intake';
 import {noteText} from '../services/connections/source';
-import {reason, type Match} from '../services/notebook/discovery';
+import {buildMatcher, reason, type Match} from '../services/notebook/discovery';
 import {interests} from '../services/interests/store';
 
 type Props = {
   preview: string;
   match?: Match;
+  local?: Intake;
   syncs: boolean;
   pending: boolean;
   save: (note: string) => void;
@@ -21,26 +24,53 @@ type Props = {
 
 // Evidence stays on the device. Only the text in the preview card is saved.
 export const KnotReview = observer(
-  ({preview, match, syncs, pending, save}: Props) => {
+  ({preview, match, local, syncs, pending, save}: Props) => {
     const {colors} = useSuprTheme();
-    const [thread, setThread] = useState('');
+    const [thread, setThread] = useState(() =>
+      local && !tagsIn(preview).length && preview.length <= 3993
+        ? '#inbox'
+        : '',
+    );
+    const {notes, saved} = interests.data;
+    const choices = useMemo(() => {
+      if (!local) return [];
+      const tags = new Set<string>();
+      for (const item of [...notes, ...saved]) {
+        for (const tag of tagsIn(
+          'text' in item ? item.text : item.title + ' ' + item.summary,
+        )) {
+          if (tag !== match?.tag && noteText('x', tag)) tags.add(tag);
+          if (tags.size === 3) return [...tags];
+        }
+      }
+      return [...tags];
+    }, [local, notes, saved, match?.tag]);
     const [editing, edit] = useState(false);
-    const lines = preview.split('\n');
-    // Preserve the provider, title and canonical link even if the excerpt is trimmed.
-    const hasBody =
-      lines.length > 2 &&
-      (lines.length > 3 || !lines[2].startsWith('https://'));
-    const original = hasBody ? lines.pop()! : '';
+    // A local file has a fixed filename and a multiline editable excerpt.
+    // Connected sources provide a title, origin, optional link and one-line body.
+    const lines = local
+      ? [local.kind === 'file' ? local.source : preview]
+      : preview.split('\n');
+    const hasBody = local
+      ? local.kind === 'file'
+      : lines.length > 2 &&
+        (lines.length > 3 || !lines[2].startsWith('https://'));
+    const original = hasBody ? (local ? preview : lines.pop()!) : '';
     const [body, change] = useState(original);
     const text = [...lines, body.trim()].filter(Boolean).join('\n');
-    const note = noteText(text, thread);
+    const {note, label} = local
+      ? destination(text, thread)
+      : {note: noteText(text, thread), label: 'Save knot'};
+    const tooLong = note.length > 4000;
+    const empty = local?.kind === 'file' && !body.trim();
     const duplicate = !!note && interests.data.notes.some(n => n.text === note);
     const muted = {color: colors.textMuted};
     return (
       <>
         <Text style={[styles.heading, {color: colors.text}]}>
-          Review this knot
+          {local?.source ?? 'Review this knot'}
         </Text>
+        {local && <Text style={muted}>{local.detail}</Text>}
         {match && (
           <>
             <Text style={{color: colors.brand}}>
@@ -55,7 +85,7 @@ export const KnotReview = observer(
           {syncs
             ? 'Saved notes sync with Firebase.'
             : 'Saves to Notebook on this device.'}{' '}
-          Keep only text you have permission to save.
+          {!local && 'Keep only text you have permission to save.'}
         </Text>
         <SuprCard>
           <Text selectable style={{color: colors.text}}>
@@ -70,7 +100,14 @@ export const KnotReview = observer(
                 value={body}
                 onChangeText={change}
                 multiline
-                maxLength={Math.min(2001, 3950 - lines.join('\n').length)}
+                maxLength={
+                  local
+                    ? 3700
+                    : Math.max(
+                        0,
+                        Math.min(2001, 3950 - lines.join('\n').length),
+                      )
+                }
                 editable={!pending}
               />
               <SuprButton
@@ -88,7 +125,14 @@ export const KnotReview = observer(
               Edit excerpt
             </SuprButton>
           ))}
-        {!thread && match?.tag && (
+        {local && (
+          <Text style={{color: colors.text}}>
+            {tagsIn(text).length
+              ? 'Keep the tags in the text or add another thread.'
+              : 'Choose a thread or name a new one.'}
+          </Text>
+        )}
+        {(local || !thread) && match?.tag && (
           <SuprButton
             size="sm"
             variant="secondary"
@@ -97,8 +141,23 @@ export const KnotReview = observer(
             {'Connect to ' + match.tag}
           </SuprButton>
         )}
+        {!!choices.length && (
+          <View style={styles.choices}>
+            {choices.map(tag => (
+              <SuprButton
+                key={tag}
+                size="sm"
+                variant={thread === tag ? 'secondary' : 'outline'}
+                disabled={pending}
+                onPress={() => setThread(tag)}>
+                {tag}
+              </SuprButton>
+            ))}
+          </View>
+        )}
         <SuprInput
-          label="Thread (optional)"
+          label={local ? 'Thread' : 'Thread (optional)'}
+          selectTextOnFocus={!!local}
           placeholder="#topic"
           value={thread}
           autoCapitalize="none"
@@ -107,17 +166,75 @@ export const KnotReview = observer(
           error={
             !note
               ? 'One tag, up to 40 letters, digits, underscores or dashes.'
-              : undefined
+              : tooLong
+                ? 'A knot including its tag can have up to 4,000 characters.'
+                : empty
+                  ? 'Keep some text from the file.'
+                  : undefined
           }
         />
         <SuprButton
-          disabled={!note || pending || duplicate || !interests.ready}
+          disabled={
+            !note ||
+            empty ||
+            tooLong ||
+            pending ||
+            duplicate ||
+            !interests.ready
+          }
           onPress={() => save(note)}>
-          {duplicate ? 'Already in Notebook' : 'Save knot'}
+          {duplicate ? 'Already in Notebook' : label}
         </SuprButton>
       </>
     );
   },
 );
 
-const styles = StyleSheet.create({heading: {fontSize: 20, fontWeight: '700'}});
+export const LocalKnotReview = observer(
+  ({
+    review,
+    syncs,
+    pending,
+    save,
+  }: Pick<Props, 'pending' | 'save' | 'syncs'> & {review: Intake}) => {
+    const [part, select] = useState(0);
+    const preview = review.excerpts[part];
+    const {notes, saved} = interests.data;
+    const match = useMemo(
+      () => buildMatcher({notes, saved})(preview),
+      [notes, saved, preview],
+    );
+    return (
+      <>
+        {review.excerpts.length > 1 && (
+          <View style={styles.choices}>
+            {review.excerpts.map((_, index) => (
+              <SuprButton
+                key={index}
+                size="sm"
+                disabled={pending}
+                variant={part === index ? 'secondary' : 'ghost'}
+                onPress={() => select(index)}>
+                {'Part ' + (index + 1)}
+              </SuprButton>
+            ))}
+          </View>
+        )}
+        <KnotReview
+          key={part}
+          local={review}
+          preview={preview}
+          match={match}
+          syncs={syncs}
+          pending={pending}
+          save={save}
+        />
+      </>
+    );
+  },
+);
+
+const styles = StyleSheet.create({
+  choices: {flexDirection: 'row', flexWrap: 'wrap', gap: 6},
+  heading: {fontSize: 20, fontWeight: '700'},
+});

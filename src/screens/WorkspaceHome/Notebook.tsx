@@ -13,6 +13,7 @@ import {
 import {observer} from 'mobx-react';
 import {useNavigation} from '@react-navigation/native';
 import {Sheet} from '../../components/Sheet';
+import {IntakeButton} from '../IntakeButton';
 import {ThreadSearch} from '../../components/ThreadTabs';
 import {SuprButton, useSuprTheme} from '../../components/SuprSurface';
 import {WorkspaceLink} from '../../navigation/WorkspaceLink';
@@ -115,7 +116,6 @@ function NotebookView({
   const [draft, type] = useState('');
   const [notice, tell] = useState('');
   const [limit, more] = useState(12);
-  const [saving, save] = useState(false);
   const [topic, filter] = useState('');
   const [trail, select] = useState<string[]>([]);
   const current = items.find(e => e.key === trail[trail.length - 1]);
@@ -156,19 +156,11 @@ function NotebookView({
   useEffect(() => {
     if (current?.kind === 'Note') void reviews.pause(current.id);
   }, [current?.kind, current?.id]);
-  const capture = async () => {
-    save(true);
-    try {
-      await book.capture(draft);
-      type('');
-      search('');
-      filter('');
-      tell('');
-    } catch (e) {
-      tell(e instanceof Error ? e.message : 'Could not save to this device.');
-    } finally {
-      save(false);
-    }
+  const captured = () => {
+    type('');
+    search('');
+    filter('');
+    tell('');
   };
   const ask = (text: string, question?: string) => {
     if (chatSessionStore.isGenerating || chatSessionStore.isPreparing) {
@@ -261,7 +253,6 @@ function NotebookView({
       {!term || draft ? (
         <View style={styles.compose}>
           <TextInput
-            editable={!saving}
             multiline
             maxLength={4000}
             accessibilityLabel="Note or link"
@@ -274,11 +265,7 @@ function NotebookView({
             placeholderTextColor={colors.textMuted}
             placeholder="Save a thought, link or #tag"
           />
-          {draft.trim() ? (
-            <SuprButton size="sm" disabled={!ready || saving} onPress={capture}>
-              Save note
-            </SuprButton>
-          ) : null}
+          <IntakeButton draft={draft} onSaved={captured} />
         </View>
       ) : null}
       {refs.length ? (

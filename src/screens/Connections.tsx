@@ -263,8 +263,8 @@ const Reader = observer(
             />
             <Text style={heading}>Composio</Text>
             <Text style={muted}>
-              GitHub stars, recent Drive files and Notion pages. Each list uses
-              one tool call on your project.
+              Choose a connected app. Each list uses one tool call on your own
+              project.
             </Text>
             {apps.map((source, i) => (
               <WorkspaceLink

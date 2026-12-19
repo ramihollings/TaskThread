@@ -4,9 +4,9 @@
 
 ## Remember something on the development branch
 
-Start by saving an observation. Add #topics to connect it to different subjects. Each saved note or story is a knot. A thread is a topic that holds related knots. Tap a thread near the avatar, follow a second topic under a knot, or open its original. **Ask about these knots** lets you choose excerpts for an editable Chat draft.
+A thread is a topic. Each knot holds one note, link, excerpt or saved story. Start on the welcome screen or Home. Type “A lunar eclipse happens at full moon”, paste a link or choose a file. Tap **Review knot** for text or links. The file picker opens a preview when you choose a readable document.
 
-Save “The cabin deposit is $320” with **Home → Save note**. Type “How much was the cabin deposit?” and tap **Ask privately**. Open the source, draft a task or tap **Answer on device** with a local model loaded. Open **Notebook** to edit, delete or export your saved material. The [private knowledge walkthrough](private-knowledge-agent.md) explains exactly what is searched and which data syncs.
+Check the source and pick a thread such as **#astronomy**. Confirm **Save to #astronomy**, then open that topic near the avatar. To try private search, type “When can a lunar eclipse happen?” on Home and tap **Ask privately**. Open the source or tap **Answer on device** with a local model loaded. **Notebook** lets you edit, delete or export your saved material. The [private knowledge walkthrough](private-knowledge-agent.md) explains what is searched and what syncs.
 
 Want another agent to use a detail? On Android tap **Choose excerpts for an agent** under the private results. Review each passage, mark unresolved information **Needs verification** and save the selection privately. The [connector guide](../tools/thread-knowledge/README.md) explains how to use this plain JSON copy.
 

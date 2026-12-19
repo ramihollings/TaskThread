@@ -625,6 +625,7 @@ export const SuprInput: React.FC<{
   accessibilityLabel?: string;
   error?: string | null;
   secureTextEntry?: boolean;
+  selectTextOnFocus?: boolean;
   keyboardType?: KeyboardTypeOptions;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   maxLength?: number;
@@ -644,6 +645,7 @@ export const SuprInput: React.FC<{
   accessibilityLabel,
   error,
   secureTextEntry,
+  selectTextOnFocus,
   keyboardType,
   autoCapitalize,
   maxLength,
@@ -679,6 +681,7 @@ export const SuprInput: React.FC<{
         placeholder={placeholder}
         placeholderTextColor={t.colors.textMuted}
         secureTextEntry={secureTextEntry}
+        selectTextOnFocus={selectTextOnFocus}
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
         maxLength={maxLength}

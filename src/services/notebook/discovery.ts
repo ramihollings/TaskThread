@@ -37,6 +37,7 @@ export function buildMatcher(book: Book) {
     // Skip the origin line on imported knots so one save cannot seed a
     // chain of suggestions based solely on the provider.
     const lines = note.text.split('\n');
+    if (lines[0].startsWith('File · ')) lines.shift();
     if (
       /^(?:Feed · |MCP · |GitHub stars$|Recent Drive files$|Notion pages$)/.test(
         lines[1] ?? '',

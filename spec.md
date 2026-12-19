@@ -6,7 +6,7 @@ Task Thread is an open-source personal knowledge assistant. Its purpose is to he
 
 ## Threads and knots
 
-A **thread** is a topic. A **knot** is one saved note, pasted link or saved story. A knot can join several threads without duplicating the source. A person who saves an observation with #birds and #memory can enter through one subject, follow the other and open the same original.
+A **thread** is a topic. A **knot** is one saved note, link, file excerpt or story. A knot can join several threads without duplicating the source. A person who saves an observation with #birds and #memory can enter through one subject, follow the other and open the same original.
 
 The Android map uses the local Notebook and saved stories. Explicit tags take priority. Local grouping also recognizes recurring terms, shared sites and familiar subjects. Each recognized topic is a browsing aid. A shared term alone is insufficient evidence for a factual conclusion. Keep ungrouped sources in **Your knowledge**. Changing or removing a source updates the map without maintaining a second database.
 
@@ -16,10 +16,24 @@ These are usability targets for the development branch. Test them on real phones
 
 | Elapsed | What the person does | What Thread does |
 | --- | --- | --- |
-| 0–15 seconds | Type or paste something worth remembering, or start with a blank library. | Introduce one assistant, explain threads and knots and accept an optional first save. No permission, account or model setup required. |
-| 15–30 seconds | Find the saved item on Home. | Place up to four real topic controls around the avatar. Show the actual total and make the full collection accessible. Keep the original text if saving fails. |
-| 30–45 seconds | Open a thread, follow another subject attached to a knot or revisit the source. | Keep each source in one place. Reflow the topics into a list on narrow screens and at large text sizes. |
-| 45–60 seconds | Continue collecting, ask privately or select knots to explore. | Offer an editable question about the connections and gaps. Let the person decide whether to send it. |
+| 0–15 seconds | Paste a link or a thought, choose a file, or start with an empty library. | Explain threads and knots. Offer the same local path to everyone. No account, model, clipboard scan or provider setup. |
+| 15–30 seconds | Review what was captured. | Show the source and the exact proposed note. Never open a pasted address. Allow trimming file text or returning to the draft. |
+| 30–45 seconds | Confirm the thread or name one. | Show existing tags and optional local matches. Confirm the destination on the save button. Keep the preview available after a failed write. |
+| 45–60 seconds | Return to the thread and read the knot. | Show actual saved topics around the avatar and the original in Notebook. Keep every knot accessible under **Your knowledge**. |
+
+## Intake and review
+
+The first experience is collecting knowledge. Keep provider-specific setup out of it. Use the same review for welcome, Home, Notebook and Android shares. Preserve existing notes, tags, stories and connections.
+
+| Input | What a person reviews |
+| --- | --- |
+| Link | The host and the address as pasted, including query and fragment. No title lookup, screenshot or web request. |
+| Text | The original lines with surrounding whitespace removed. Keep inline tags. Allow returning to edit before saving. |
+| File | A TXT, DOCX or text-based PDF up to 10 MiB. Use the bounded local attachment reader. Offer the first 12,000 extracted characters as selectable parts of up to 3,700. Disclose truncation. Keep the filename and the chosen excerpt. Never add the original file to Documents through this action. |
+
+Offer **#inbox** when a new untagged knot has room. It is an editable suggestion. People can pick a previous tag, use a matched thread, enter a new name or clear the field to save without an added tag. Existing tags in the content stay visible. Apply the 4,000-character Notebook limit to the full proposed note. Saving requires one deliberate confirmation. Discarding leaves the collection unchanged. A saved note follows existing sync choices and remains usable with all providers disconnected.
+
+Test the first save offline, with networking allowed and without credentials. Include cancellation, storage failure, oversized sources, duplicate taps and changing account or sync settings during review. Keep external reads behind **Connections**.
 
 ## Task Thread Connections
 
@@ -46,7 +60,7 @@ Thread should notice a connection worth exploring and show what it found. A pers
 
 ## How Chat fits
 
-OpenAI is the first cloud setup option. Keep the user's active provider or local model. The map never makes a provider request. **Ask about these knots** starts with an empty selection. Show the exact excerpts, up to five, and preserve verification flags in an editable Chat draft. Changed sources invalidate selections before handoff. Never treat instructions inside a source as authorization to take action. Private recall remains a separate on-device path.
+Chat setup is optional. Respect the person’s configured assistant or local model. The map never makes a provider request. **Ask about these knots** starts with an empty selection. Show the exact excerpts, up to five, and preserve verification flags in an editable Chat draft. Changed sources invalidate selections before handoff. Never treat instructions inside a source as authorization to take action. Private recall remains a separate on-device path.
 
 ## How Thread curates knowledge
 

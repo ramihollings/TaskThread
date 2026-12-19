@@ -133,13 +133,14 @@ export async function importSharedItem(
   if (item.kind === 'error') {
     throw new Error(item.error || 'This share cannot be imported.');
   }
+  if (destination === 'note') {
+    if (item.kind === 'audio') throw Error('Choose a text source.');
+    await interests.capture(editedText);
+    return;
+  }
   if (item.kind === 'text' || item.kind === 'image') {
     if (!editedText.trim() || editedText.length > 100_000) {
       throw new Error('Shared text must contain 1 to 100,000 characters.');
-    }
-    if (destination === 'note') {
-      await interests.capture(editedText);
-      return;
     }
     if (destination === 'document') return saveText(item, editedText, navigate);
     await openWorkspaceChat(

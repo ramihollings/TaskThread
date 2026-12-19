@@ -4,20 +4,21 @@
 
 **An open-source knowledge assistant for Android.** Save something interesting and come back to it from any topic it touches.
 
-A **thread** is a topic. A **knot** is one saved note, link or story. A single knot can tie several threads together. Edit it once and the change appears everywhere on your map.
+A **thread** is a topic. A **knot** is one saved note, link, file excerpt or story. A single knot can tie several threads together. Edit it once and the change appears everywhere on your map.
 
 ## Try it on the development branch
 
-Save a thought on the welcome screen. For instance, *Ravens can remember human faces. #birds #memory*.
+You can try the whole first save in airplane mode without signing in.
 
-- Tap **#birds** beside the avatar. Follow **#memory** under the note to see what else connects. Tap the note to open the original.
-- Write naturally. Thread looks for repeated words and familiar subjects locally. Tags are optional. **Your knowledge** includes everything you saved to this map, even material that has no clear subject yet.
-- Choose **Ask about these knots** to explore a question in Chat. Select up to five excerpts, flag anything uncertain and review the draft before sending. You can connect OpenAI in Assistant settings, choose another provider or use a local model.
-- Open **Explore → [Connections](docs/connections.md)** to collect text directly from an MCP server or preview GitHub stars, Drive files and Notion pages using your own Composio project. Review a knot before saving. Providers may charge for reads. No shared key or model is required.
+1. On the welcome screen, type *Ravens recognize familiar faces*, paste a link or choose a local file. On Home, the paperclip opens the file picker.
+2. Tap **Review knot** for text or a link. Files open a preview after selection. Check the source and the exact text. A link stays unopened.
+3. Replace **#inbox** with **birds** and tap **Save to #birds**. Open **#birds** beside the avatar to find the original in Notebook. A thought containing **#birds #memory** can belong to both threads.
+4. To use sources from other apps, open **Explore → [Connections](docs/connections.md)**. This is optional. Providers may charge for reads.
+
 - Follow a source in **Activity → Feed**. When a downloaded story overlaps with saved knowledge, open **[Thread matches](docs/connections.md#thread-matches)** on Home or in Activity. See the shared words, trim the excerpt, and save only what you want to keep.
 - For offline recall, type a question on Home and choose **Ask privately**. Android can also export approved excerpts to the [read-only MCP connector](tools/thread-knowledge/README.md).
 
-The published 0.51.0 test build predates the map, Connections and Thread matches. [Build the current source](#build-from-source) to try this experience.
+The published 0.51.0 test build predates this intake flow, the map, Connections and Thread matches. [Build the current source](#build-from-source) to try this experience.
 
 [Product spec](spec.md) · [Phone walkthrough](docs/private-knowledge-agent.md) · [Roadmap](ROADMAP.md) · [MIT license](LICENSE)
 
@@ -29,7 +30,7 @@ The published 0.51.0 test build predates the map, Connections and Thread matches
 | **Activity** | Review approvals, revisit conversations, follow RSS sources and turn an idea into a next step. |
 | **Projects** | Organize tasks, meeting notes, documents and reminders. Browse Files and Media or search your Notebook. |
 | **Explore** | Search for Capture, Dots, Memories, Skills, assistant styles, Patterns, Spaces and Routines. Find settings and help here too. |
-| **+ and the gear** | Save a quick thought or start a recap from any main tab. Use the gear to set up your OpenAI key, an on-device model or the avatar. |
+| **+ and the gear** | Save a quick thought or start a recap from any main tab. Use the gear to configure an assistant, an on-device model or the avatar. |
 
 [Feature guide](docs/feature-tour.md) · [Build from source](#build-from-source)
 
@@ -60,7 +61,7 @@ Use **Home**, **Activity**, **Projects** and **Explore** at the bottom of the ph
 
 ### 1. Start on Home
 
-Start with a note, pasted link or question. Tap **Save note** to keep it. Use **Your knowledge** to see how your sources fit together. **Notebook** opens the larger library including files. The **…** menu keeps other workflows such as private recaps and agreements available.
+Start with a note, pasted link or question. To keep it, tap **Review knot**, confirm the source and choose a thread. Use **Your knowledge** to see how your sources fit together. **Notebook** opens the larger library including files. The **…** menu keeps other workflows such as private recaps and agreements available.
 
 Open **Settings → Assistant settings**. **Device picks** recommends models for this phone. **Enable catalog updates** checks the Task Thread list on GitHub now and on startup when the daily cache expires. **Check catalog** refreshes it on demand. Your downloads stay unchanged. **Browse Hugging Face** searches live GGUF listings. File size, memory needs and runtime support vary. **Manage models** is where you import files or change providers. Search Settings for advanced controls or expand **More settings**.
 
@@ -113,7 +114,7 @@ Tap **+** or hold the **Home** tab to open **Quick actions**. A status pill appe
 
 ![Illustration of automatic Notebook groups, a note connected to a memory and task, and an older note suggested in Ideas.](doc/screenshots/task-thread/notebook.png)
 
-1. Type a thought on **Home** and tap **Save note** (**… → Save to Notebook** in 0.51.0), or share a link or text from Android. When you share an image, review the extracted text before saving it. Only the reviewed text goes into Notebook.
+1. Type a thought on **Home** and tap **Review knot** and confirm the destination (**… → Save to Notebook** in 0.51.0), or share a link or text from Android. When you share an image, review the extracted text before saving it. Only the reviewed text goes into Notebook.
 2. Open **Projects → Notebook**. A single row groups notes and saved stories by tags, recurring words, subjects and websites. Tap a group to filter and tap it again to clear. The groups update when you edit or delete items. Adding your own `#tags` is optional.
 3. Search across notes, saved stories, general memories and the titles of documents, projects, spaces, open tasks and recordings. Document passage search starts at three characters. Exact matches appear first. Search for `#garden` to match that tag precisely.
 4. Tap a note or saved story to see up to three **Related** items and why they match. Follow a link to open its source. In a note you can also edit, delete, or open an HTTPS link. Use **Discuss** or ask about up to five search results to prepare an editable chat draft. General memories can be opened for review but are excluded from these drafts. Project-specific memories stay out of Notebook.

@@ -67,14 +67,21 @@ for (const [topic, words] of Object.entries({
 }))
   for (const word of words.split(' ')) subjects.set(word, topic);
 
-function describe(text: string) {
-  const normalized = fold(text);
-  const tags = [
+function tagsFrom(normalized: string) {
+  return [
     ...new Set(
       normalized.match(/(?:^|\s)#[\p{L}\p{N}_-]+/gu)?.map(tag => tag.trim()) ??
         [],
     ),
   ];
+}
+
+export const tagsIn = (text: string) =>
+  tagsFrom(fold(text.replace(/https?:\/\/\S+/gi, ' ')));
+
+function describe(text: string) {
+  const normalized = fold(text);
+  const tags = tagsFrom(normalized);
   const terms = new Set(contextTerms(normalized).filter(t => !common.has(t)));
   const topics = new Set<string>();
   for (const word of terms) {

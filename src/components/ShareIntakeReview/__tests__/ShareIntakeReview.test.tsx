@@ -143,3 +143,30 @@ it('preserves the edited share when task creation is canceled and clears it afte
   );
   expect(dismissSharedItem).toHaveBeenCalledWith(item.id);
 });
+
+it('keeps a shared link in review until the reader approves its destination', async () => {
+  const navigate = jest.fn();
+  const url = 'https://example.org/trails';
+  const link = {...item, text: url};
+  (readPendingShares as jest.Mock).mockResolvedValue([link]);
+  const view = render(<ShareIntakeReview navigate={navigate} />);
+  fireEvent.press(await view.findByText('Review knot'));
+  expect(await view.findByText('Link · example.org')).toBeTruthy();
+  fireEvent.press(view.getByText('Back to share'));
+  expect(dismissSharedItem).not.toHaveBeenCalled();
+  expect(importSharedItem).not.toHaveBeenCalled();
+  fireEvent.press(view.getByText('Review knot'));
+  fireEvent.changeText(await view.findByLabelText('Thread'), 'trails');
+  expect(view.getByText(url + '\n#trails')).toBeTruthy();
+  expect(importSharedItem).not.toHaveBeenCalled();
+  (readPendingShares as jest.Mock).mockResolvedValue([]);
+  fireEvent.press(view.getByText('Save to #trails'));
+  await waitFor(() => expect(dismissSharedItem).toHaveBeenCalledWith(link.id));
+  expect(importSharedItem).toHaveBeenCalledWith(
+    link,
+    url + '\n#trails',
+    navigate,
+    'note',
+  );
+  expect(navigate).not.toHaveBeenCalled();
+});

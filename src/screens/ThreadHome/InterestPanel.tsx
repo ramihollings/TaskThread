@@ -213,6 +213,9 @@ export const InterestPanel = observer(
     const availableTopics = presets.filter(
       p => !sources.some(s => s.url === p.url),
     );
+    const suggested = availableTopics.filter(p =>
+      ['Science', 'Space', 'Environment', 'Food'].includes(p.name),
+    );
     const preview = (s: Story, index: number) =>
       focused && allowed && s.image ? (
         <Preview
@@ -449,19 +452,17 @@ export const InterestPanel = observer(
                       </SuprButton>
                     ) : (
                       <View style={styles.row}>
-                        {availableTopics
-                          .slice(0, moreTopics ? undefined : 4)
-                          .map(p => (
-                            <SuprButton
-                              size="sm"
-                              variant="secondary"
-                              key={p.url}
-                              disabled={feed.busy}
-                              onPress={() => add(p)}>
-                              {'+ ' + p.name}
-                            </SuprButton>
-                          ))}
-                        {availableTopics.length > 4 && (
+                        {(moreTopics ? availableTopics : suggested).map(p => (
+                          <SuprButton
+                            size="sm"
+                            variant="secondary"
+                            key={p.url}
+                            disabled={feed.busy}
+                            onPress={() => add(p)}>
+                            {'+ ' + p.name}
+                          </SuprButton>
+                        ))}
+                        {availableTopics.length > suggested.length && (
                           <SuprButton
                             size="sm"
                             variant="ghost"

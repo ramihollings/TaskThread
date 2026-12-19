@@ -4,6 +4,10 @@
 
 A connection lets you review something from another app before adding it to your knowledge. For example, if you already saved *Ravens remember faces #birds*, a new excerpt about ravens can suggest **Connect to #birds**. The shared word is the reason for the suggestion. You can choose another tag or skip it.
 
+## Start without an account
+
+For a link, pasted text or a local file, use the [intake review](private-knowledge-agent.md#bring-in-a-source) on the welcome screen, Home or Notebook. It works with all connections turned off. The same review shows the proposed note, any local match and your Notebook sync status. Choose a thread before confirming. Open Connections only when you want to request something from another service.
+
 ## Choose a source
 
 ### Direct MCP

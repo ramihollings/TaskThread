@@ -198,3 +198,20 @@ it('saves only reviewed text in Notebook without opening chat', async () => {
     importSharedItem(item(), 'x'.repeat(4001), navigate, 'note'),
   ).rejects.toThrow();
 });
+it('keeps only the approved excerpt from a shared document and still validates its inbox location', async () => {
+  const doc = item({
+    kind: 'document',
+    uri: RNFS.CachesDirectoryPath + '/thread-shares/' + id + '/shared.pdf',
+    name: 'Notes.pdf',
+    type: 'application/pdf',
+  });
+  const text = 'File · Notes.pdf\nWater level rose.\n#oceans';
+  const navigate = jest.fn();
+  await importSharedItem(doc, text, navigate, 'note');
+  expect(interests.data.notes[0].text).toBe(text);
+  expect(documentStore.importDocument).not.toHaveBeenCalled();
+  expect(navigate).not.toHaveBeenCalled();
+  await expect(
+    importSharedItem({...doc, uri: '/other/file.pdf'}, text, navigate, 'note'),
+  ).rejects.toThrow('outside');
+});

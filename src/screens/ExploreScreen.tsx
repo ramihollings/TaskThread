@@ -56,8 +56,7 @@ export function ExploreScreen() {
         {
           title: 'Connections',
           icon: 'connection',
-          description:
-            'Read MCP directly or use Composio for GitHub, Drive and Notion.',
+          description: 'Choose an optional source and review what to keep.',
           open: () => showConnections(true),
         },
         link(

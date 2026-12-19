@@ -72,7 +72,7 @@ export const ThreadQuestion = observer(
         <Text style={{color: colors.textMuted}}>
           {modelStore.activeModel?.name
             ? 'Chat uses ' + modelStore.activeModel.name + '. '
-            : 'Choose OpenAI or another assistant in settings. '}
+            : 'Choose an assistant in settings. '}
           Sending to a cloud model shares this text and may cost money.
         </Text>
         <ExcerptPicker

@@ -1556,11 +1556,11 @@
     "screen1": {
       "title": "Your knowledge,\nconnected.",
       "titleAccent": "connected.",
-      "body": "A thread is a topic. Each note or link you save is a knot. Add two #topics to tie them together.",
+      "body": "A thread is a topic. A knot is a note, link or excerpt you save to it. Start with something you want to remember.",
       "cta": "Explore chat setup",
       "eyebrow": "Welcome to Task Thread",
       "privateStart": "Start privately",
-      "prompt": "What did you discover today?",
+      "prompt": "Paste a link or text, or write a thought…",
       "save": "Save my first knot",
       "failure": "Couldn’t save your note. Try again."
     },

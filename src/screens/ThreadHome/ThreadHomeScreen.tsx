@@ -54,6 +54,7 @@ import {AgreementEntry} from '../WorkspaceHome/Agreements';
 import {DeviceDraftButton} from './DeviceDraftButton';
 import {savedInsight} from '../../services/notebook/curate';
 import {Connections} from '../Connections';
+import {IntakeButton} from '../IntakeButton';
 import {DiscoverySheet, matchSummary} from './DiscoverySheet';
 import {KnowledgeMap} from './KnowledgeMap';
 import {PrivateRecall} from './PrivateRecall';
@@ -198,7 +199,6 @@ const HomeComposer = observer(
     const [connections, showConnections] = useState(false);
     const [more, setMore] = useState(false);
     const [asking, ask] = useState(false);
-    const [saving, setSaving] = useState(false);
     const [feedback, setFeedback] = useState('');
     const [savedId, setSavedId] = useState('');
     const text = draft.trim();
@@ -212,23 +212,15 @@ const HomeComposer = observer(
       setSavedId('');
       ask(false);
     };
-    const saveNote = async () => {
-      setSaving(true);
-      try {
-        const id = await notebook.capture(draft);
-        Keyboard.dismiss();
-        setSavedId(id);
-        setDraft(current => (current === draft ? '' : current));
-        setFeedback(
-          syncs
-            ? 'Saved in Notebook · Firebase sync enabled.'
-            : 'Saved in Notebook on this device.',
-        );
-      } catch {
-        setFeedback('Could not save. Check the Notebook in Projects.');
-      } finally {
-        setSaving(false);
-      }
+    const saved = (id: string) => {
+      setSavedId(id);
+      setDraft('');
+      setMore(false);
+      setFeedback(
+        syncs
+          ? 'Saved in Notebook · Firebase sync enabled.'
+          : 'Saved in Notebook on this device.',
+      );
     };
     const reminder = draft.trim() ? parseReminder(draft) : null;
     const openChat = () => {
@@ -250,7 +242,6 @@ const HomeComposer = observer(
             testID="home-draft"
             inputRef={inputRef}
             value={draft}
-            editable={!saving}
             onChangeText={edit}
             multiline
             accessibilityLabel="Note or question"
@@ -316,6 +307,7 @@ const HomeComposer = observer(
                     color={supr.colors.text}
                   />
                 </Pressable>
+                {!text && <IntakeButton compact draft="" onSaved={saved} />}
                 <Pressable
                   testID="home-more"
                   accessibilityLabel="More capture options"
@@ -339,13 +331,7 @@ const HomeComposer = observer(
             ) : (
               <>
                 {text ? (
-                  <SuprButton
-                    size="sm"
-                    variant="primary"
-                    disabled={saving || text.length > 4000}
-                    onPress={saveNote}>
-                    Save note
-                  </SuprButton>
+                  <IntakeButton draft={draft} onSaved={saved} />
                 ) : (
                   <SuprButton
                     size="sm"
@@ -362,7 +348,7 @@ const HomeComposer = observer(
                   size="sm"
                   variant="ghost"
                   testID="home-new-chat"
-                  disabled={saving || chatSessionStore.isPreparing}
+                  disabled={chatSessionStore.isPreparing}
                   onPress={openChat}>
                   Chat
                 </SuprButton>
@@ -372,7 +358,6 @@ const HomeComposer = observer(
           {!!text && text.length <= 512 && !asking && (
             <SuprButton
               variant="secondary"
-              disabled={saving}
               onPress={() => {
                 Keyboard.dismiss();
                 setMore(false);
@@ -383,7 +368,7 @@ const HomeComposer = observer(
           )}
           {text.length > 512 && text.length <= 4000 ? (
             <Text style={{color: supr.colors.textMuted}}>
-              Save this as a note, then ask a shorter question.
+              Review this knot, then ask a shorter question.
             </Text>
           ) : null}
           {syncs && !!text && !asking ? (
@@ -791,7 +776,6 @@ export const ThreadHomeScreen: React.FC<{
                 accessibilityLabel="Drop a thought, #tag, or @task"
                 placeholder="Drop a thought, #tag, or @task…"
                 placeholderTextColor={supr.colors.textMuted}
-                editable={!saving}
                 value={dotDraft}
                 onChangeText={setDotDraft}
                 onSubmitEditing={() => {

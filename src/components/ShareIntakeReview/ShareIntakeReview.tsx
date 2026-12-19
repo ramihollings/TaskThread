@@ -11,6 +11,16 @@ import {
 } from 'react-native';
 import {Button, Text, TextInput} from 'react-native-paper';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {observer} from 'mobx-react-lite';
+import {LocalKnotReview} from '../../screens/KnotReview';
+import {interests} from '../../services/interests/store';
+import {
+  previewInput,
+  previewFile,
+  type Intake,
+} from '../../services/notebook/intake';
+import {threadHubStore} from '../../store/ThreadHubStore';
+import {workspaceSyncStore as sync} from '../../store/WorkspaceSyncStore';
 import {useTheme} from '../../hooks/useTheme';
 import {ThreadAvatar} from '../ThreadAvatar';
 import {TaskEditor} from '../../screens/ProjectsScreen/TaskEditor';
@@ -24,7 +34,8 @@ import {
   type SharedItem,
 } from '../../services/share/inbox';
 
-type Action = 'note' | 'read' | 'import' | 'saveText' | 'taskSaved' | 'dismiss';
+type Action =
+  'preview' | 'note' | 'read' | 'import' | 'saveText' | 'taskSaved' | 'dismiss';
 const instructions: Record<SharedItem['kind'], string> = {
   image:
     'Read Latin-script text on this device. Check the words before using them. Only the edited text goes into your draft, notebook, task or document.',
@@ -32,16 +43,25 @@ const instructions: Record<SharedItem['kind'], string> = {
   audio:
     'Keep this audio in Capture. Transcribe it when you are ready. Importing does not send it to a provider.',
   document:
-    'Add this file to your local document library. Importing does not send its content to a model.',
+    'Preview a text excerpt for a thread or add the whole file to Documents. Both options work on this device.',
   error: 'The source app could not provide a supported item.',
 };
 
-export const ShareIntakeReview = ({
+const ShareReview = ({
   navigate,
 }: {
   navigate: (route: string, params?: any) => void;
 }) => {
   const theme = useTheme();
+  const uid = threadHubStore.user?.uid;
+  const syncs =
+    !!uid && sync.enabled && sync.includeInterests && sync.owner === uid;
+  const [review, show] = useState<Intake>();
+  const reading = useRef<AbortController | null>(null);
+  useEffect(() => {
+    show(undefined);
+    return () => reading.current?.abort();
+  }, [uid, syncs]);
   const [items, setItems] = useState<SharedItem[]>([]);
   const [text, setText] = useState('');
   const [working, setWorking] = useState<Action | null>(null);
@@ -63,6 +83,8 @@ export const ShareIntakeReview = ({
         // for the same share must leave the user's edits intact.
         const next = result[0];
         if (reviewing.current !== next?.id) {
+          reading.current?.abort();
+          show(undefined);
           reviewing.current = next?.id;
           setText(next?.text ?? '');
           setCreatingTask(false);
@@ -101,19 +123,43 @@ export const ShareIntakeReview = ({
       state.remove();
     };
   }, [refresh]);
-  const run = async (action: Action) => {
+  const run = async (action: Action, approved?: string) => {
     if (!item || locked.current || (completed && action !== 'dismiss')) return;
     locked.current = true;
     setWorking(action);
     setError(null);
     try {
+      if (action === 'preview') {
+        const request = new AbortController();
+        reading.current = request;
+        const data =
+          item.kind === 'document'
+            ? await previewFile(item, request.signal)
+            : previewInput(text);
+        await interests.load();
+        if (request.signal.aborted || reviewing.current !== item.id) return;
+        if (!interests.ready) throw Error('Couldn’t open Notebook. Try again.');
+        show(
+          data.kind === 'text'
+            ? {
+                ...data,
+                source:
+                  item.kind === 'image' ? 'Text from image' : 'Shared text',
+              }
+            : data,
+        );
+        return;
+      }
       if (action === 'read') {
         setText(await readSharedImage(item));
         return;
       }
       if (action === 'import') await importSharedItem(item, text, navigate);
-      if (action === 'note')
-        await importSharedItem(item, text, navigate, 'note');
+      if (action === 'note') {
+        if (!review || !approved || reviewing.current !== item.id) return;
+        await importSharedItem(item, approved, navigate, 'note');
+        show(undefined);
+      }
       if (action === 'saveText')
         await importSharedItem(item, text, navigate, 'document');
       if (action !== 'dismiss') setCompleted(true);
@@ -151,132 +197,170 @@ export const ShareIntakeReview = ({
       visible
       animationType="slide"
       onRequestClose={() => {
-        if (!busy) {
+        if (review && !busy) show(undefined);
+        else if (!busy) {
           void run('dismiss');
         }
       }}>
       <SafeAreaView
         style={[styles.root, {backgroundColor: theme.colors.background}]}>
         <ScrollView
+          key={review ? 'review' : 'share'}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled">
-          <ThreadAvatar size={64} paused />
-          <Text variant="headlineMedium" accessibilityRole="header">
-            Review this share
-          </Text>
-          <Text variant="titleMedium">{item.name}</Text>
-          <Text style={{color: theme.colors.textSecondary}}>
-            {instructions[item.kind]}
-          </Text>
-          {image ? (
+          {review ? (
             <>
-              <Image
-                accessible
-                accessibilityLabel="Shared image preview"
-                style={styles.image}
-                source={{uri: 'file://' + item.uri}}
-                resizeMethod="resize"
-                resizeMode="contain"
+              <LocalKnotReview
+                key={item.id}
+                review={review}
+                syncs={syncs}
+                pending={busy}
+                save={approved => run('note', approved)}
               />
-              {!length && !completed ? (
-                <Button
-                  mode="contained"
-                  loading={working === 'read'}
-                  disabled={busy}
-                  onPress={() => run('read')}>
-                  Read text on device
-                </Button>
-              ) : null}
+              {error && (
+                <Text
+                  accessibilityRole="alert"
+                  style={{color: theme.colors.error}}>
+                  {error}
+                </Text>
+              )}
+              <Button
+                disabled={busy}
+                onPress={() => {
+                  show(undefined);
+                  setError(null);
+                }}>
+                Back to share
+              </Button>
             </>
-          ) : null}
-          {editable ? (
-            <TextInput
-              mode="outlined"
-              multiline
-              label={image ? 'Text from image' : 'Shared text'}
-              accessibilityLabel={image ? 'Text from image' : 'Shared text'}
-              value={text}
-              onChangeText={setText}
-              maxLength={100_000}
-              disabled={busy || completed}
-              style={styles.editor}
-            />
-          ) : null}
-          {editable && tooLong && !completed ? (
-            <Text style={{color: theme.colors.textSecondary}}>
-              Shorten the text to {WORKSPACE_LIMITS.taskTitle} characters to
-              create a task, or save all of it as a document.
-            </Text>
-          ) : null}
-          {item.kind === 'document' || item.kind === 'audio' ? (
-            <Text>
-              {(item.size / 1024 / 1024).toFixed(1)} MiB · temporary local copy
-            </Text>
-          ) : null}
-          {error || item.error ? (
-            <Text accessibilityRole="alert" style={{color: theme.colors.error}}>
-              {error ?? item.error}
-            </Text>
-          ) : null}
-          {completed ? (
-            <Text>
-              Imported successfully. Remove the temporary shared copy to finish.
-            </Text>
-          ) : null}
-          <View style={styles.actions}>
-            {canUse ? (
-              <>
-                <Button
-                  mode="contained"
-                  loading={working === 'import'}
-                  disabled={disabled}
-                  onPress={() => run('import')}>
-                  {editable
-                    ? 'Open editable draft'
-                    : item.kind === 'audio'
-                      ? 'Import into Capture'
-                      : 'Add to Documents'}
-                </Button>
-                {editable ? (
+          ) : (
+            <>
+              <ThreadAvatar size={64} paused />
+              <Text variant="headlineMedium" accessibilityRole="header">
+                Review this share
+              </Text>
+              <Text variant="titleMedium">{item.name}</Text>
+              <Text style={{color: theme.colors.textSecondary}}>
+                {instructions[item.kind]}
+              </Text>
+              {image ? (
+                <>
+                  <Image
+                    accessible
+                    accessibilityLabel="Shared image preview"
+                    style={styles.image}
+                    source={{uri: 'file://' + item.uri}}
+                    resizeMethod="resize"
+                    resizeMode="contain"
+                  />
+                  {!length && !completed ? (
+                    <Button
+                      mode="contained"
+                      loading={working === 'read'}
+                      disabled={busy}
+                      onPress={() => run('read')}>
+                      Read text on device
+                    </Button>
+                  ) : null}
+                </>
+              ) : null}
+              {editable ? (
+                <TextInput
+                  mode="outlined"
+                  multiline
+                  label={image ? 'Text from image' : 'Shared text'}
+                  accessibilityLabel={image ? 'Text from image' : 'Shared text'}
+                  value={text}
+                  onChangeText={setText}
+                  maxLength={100_000}
+                  disabled={busy || completed}
+                  style={styles.editor}
+                />
+              ) : null}
+              {editable && tooLong && !completed ? (
+                <Text style={{color: theme.colors.textSecondary}}>
+                  Shorten the text to {WORKSPACE_LIMITS.taskTitle} characters to
+                  create a task, or save all of it as a document.
+                </Text>
+              ) : null}
+              {item.kind === 'document' || item.kind === 'audio' ? (
+                <Text>
+                  {(item.size / 1024 / 1024).toFixed(1)} MiB · temporary local
+                  copy
+                </Text>
+              ) : null}
+              {error || item.error ? (
+                <Text
+                  accessibilityRole="alert"
+                  style={{color: theme.colors.error}}>
+                  {error ?? item.error}
+                </Text>
+              ) : null}
+              {completed ? (
+                <Text>
+                  Imported successfully. Remove the temporary shared copy to
+                  finish.
+                </Text>
+              ) : null}
+              <View style={styles.actions}>
+                {canUse ? (
                   <>
+                    {(editable || item.kind === 'document') && (
+                      <Button
+                        mode="contained"
+                        disabled={disabled || length > 4000}
+                        loading={working === 'preview'}
+                        onPress={() => run('preview')}>
+                        Review knot
+                      </Button>
+                    )}
                     <Button
-                      mode="outlined"
-                      disabled={disabled || tooLong}
-                      onPress={() => setCreatingTask(true)}>
-                      Create task
-                    </Button>
-                    <Button
-                      mode="outlined"
-                      disabled={disabled || text.trim().length > 4000}
-                      loading={working === 'note'}
-                      onPress={() => run('note')}>
-                      Save to Notebook
-                    </Button>
-                    <Button
-                      mode="outlined"
+                      mode={item.kind === 'audio' ? 'contained' : 'outlined'}
+                      loading={working === 'import'}
                       disabled={disabled}
-                      loading={working === 'saveText'}
-                      onPress={() => run('saveText')}>
-                      Save text to Documents
+                      onPress={() => run('import')}>
+                      {editable
+                        ? 'Open editable draft'
+                        : item.kind === 'audio'
+                          ? 'Import into Capture'
+                          : 'Add to Documents'}
                     </Button>
+                    {editable ? (
+                      <>
+                        <Button
+                          mode="outlined"
+                          disabled={disabled || tooLong}
+                          onPress={() => setCreatingTask(true)}>
+                          Create task
+                        </Button>
+                        <Button
+                          mode="outlined"
+                          disabled={disabled}
+                          loading={working === 'saveText'}
+                          onPress={() => run('saveText')}>
+                          Save text to Documents
+                        </Button>
+                      </>
+                    ) : null}
                   </>
                 ) : null}
-              </>
-            ) : null}
-            <Button disabled={busy} onPress={() => run('dismiss')}>
-              {completed ? 'Remove temporary copy' : 'Dismiss'}
-            </Button>
-          </View>
-          <Text style={{color: theme.colors.textSecondary}}>
-            Pending shares expire after 24 hours and may be removed by Android
-            when storage is low.{' '}
-            {items.length > 1 ? `${items.length - 1} more waiting.` : ''}
-          </Text>
+                <Button disabled={busy} onPress={() => run('dismiss')}>
+                  {completed ? 'Remove temporary copy' : 'Dismiss'}
+                </Button>
+              </View>
+              <Text style={{color: theme.colors.textSecondary}}>
+                Pending shares expire after 24 hours and may be removed by
+                Android when storage is low.{' '}
+                {items.length > 1 ? `${items.length - 1} more waiting.` : ''}
+              </Text>
+            </>
+          )}
         </ScrollView>
       </SafeAreaView>
     </Modal>
   );
 };
+export const ShareIntakeReview = observer(ShareReview);
 const styles = StyleSheet.create({
   root: {flex: 1},
   content: {

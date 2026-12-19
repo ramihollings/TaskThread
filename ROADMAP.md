@@ -6,10 +6,10 @@ Task Thread helps people collect ideas and follow connections. A thread is a top
 
 ## In the development branch
 
-- Save a first note directly from the welcome screen or start with an empty library. The avatar anchors a map of real topics from notes and saved stories. Open any knot, follow another thread or browse **Your knowledge**.
-- Ask privately across personal sources on the device. To explore a thread in Chat, pick up to five excerpts and review a draft. OpenAI is the first cloud setup option. Local and other configured models remain available.
+- Paste text or a link, or choose a TXT, DOCX or text-based PDF without signing in. Review the source, select a thread and confirm the exact knot. Welcome, Home, Notebook and Android Share use the same review. The avatar anchors a map of real topics from notes and saved stories. Open any knot, follow another thread or browse **Your knowledge**.
+- Ask privately across personal sources on the device. To explore a thread in Chat, pick up to five excerpts and review a draft. Chat can use a local model or an optional provider.
 - Give another agent a reviewed file through the [MIT-licensed MCP connector](tools/thread-knowledge/README.md). It searches a chosen snapshot and has no live access to the library.
-- [Connections](docs/connections.md) can collect text over direct MCP or metadata from GitHub, Google Drive and Notion through a personal Composio project. Review one knot, see a local thread suggestion and save it in Notebook. The desktop MCP companion also offers the approved file as a resource.
+- [Connections](docs/connections.md) offers optional external readers using your own account or server. Review one knot, see a local thread suggestion and save it in Notebook. The desktop MCP companion also offers the approved file as a resource.
 - **Thread matches** compare downloaded feed stories and manually requested Connections results with notes and bookmarks on the phone. See the evidence, edit the excerpt and approve a knot, or skip a story. Public feeds each have an optional daily check on Home. Connected accounts stay manual.
 
 ## Connections milestones
@@ -23,7 +23,7 @@ Task Thread helps people collect ideas and follow connections. A thread is a top
 
 | Order | Deliverable | How we will know it works |
 | --- | --- | --- |
-| 1 | **Make the first minute useful on real phones.** Check small screens, TalkBack, large text and returning users. Test an untagged capture and a knot that joins two threads. | Four of five new testers find and verify a meaningful connection in 60 seconds in airplane mode. No unexpected network request, permission, task or model setup. |
+| 1 | **Make the first minute useful on real phones.** Try a pasted link, multiline text and a local file with no account. Check Android picker and Share permissions, small screens, TalkBack, large text and returning users. | Four of five new testers can preview, save and reopen a knot in their chosen thread within 60 seconds in airplane mode. Canceling creates no note. No unexpected network request, permission, task or model setup. |
 | 2 | **Improve curation.** Let people rename or dismiss an inferred topic, merge related threads, mark a statement superseded and undo corrections. Keep source links on approved tasks. | A corrected fact replaces the earlier claim in future answers. Conflicting sources stay visible and a private note never enters another project. |
 | 3 | **Curate for reuse.** Name a collection, preview changes and refresh the agent copy. Add a review inbox for proposed corrections. | A second client can cite the correct version, preserve uncertainty and find no excluded text. A proposed update needs a person's approval. |
 | 4 | **Earn repeat visits.** Offer one optional briefing from chosen interests, saved material and actions. Include a source, a reason to care today and a way to dismiss or snooze it. | Repeated or dismissed suggestions stay quiet. A meaningful change can reopen a question with evidence. |
