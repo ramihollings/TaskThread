@@ -72,7 +72,7 @@ class MailboxModule(private val context: ReactApplicationContext) : NativeMailbo
   }
 
   // Only the installed mail app can send. No message body, attachment or secret leaves here.
-  override fun compose(address: String, subject: String, promise: Promise) {
+  override fun compose(address: String, subject: String, body: String, promise: Promise) {
     try {
       require(address.isEmpty() || validMailAddress(address))
       val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(address, "@")))
@@ -80,6 +80,7 @@ class MailboxModule(private val context: ReactApplicationContext) : NativeMailbo
       if (subject.isNotBlank()) {
         intent.putExtra(Intent.EXTRA_SUBJECT, subject.take(250).replace(Regex("""[\p{Cc}\p{Cf}]"""), " "))
       }
+      if (body.isNotEmpty()) intent.putExtra(Intent.EXTRA_TEXT, body.take(12000))
       context.startActivity(intent)
       promise.resolve(true)
     } catch (_: Exception) {

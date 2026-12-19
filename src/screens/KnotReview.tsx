@@ -7,6 +7,7 @@ import {
   SuprInput,
   useSuprTheme,
 } from '../components/SuprSurface';
+import {suggestedTopic, knotFingerprint} from '../services/notebook/curation';
 import {tagsIn} from '../services/notebook/recall';
 import {destination, type Intake} from '../services/notebook/intake';
 import {noteText} from '../services/connections/source';
@@ -35,6 +36,8 @@ export const KnotReview = observer(
     const choices = useMemo(() => {
       if (!local) return [];
       const tags = new Set<string>();
+      const suggested = suggestedTopic(preview);
+      if (suggested && suggested !== match?.tag) tags.add(suggested);
       for (const item of [...notes, ...saved]) {
         for (const tag of tagsIn(
           'text' in item ? item.text : item.title + ' ' + item.summary,
@@ -44,7 +47,7 @@ export const KnotReview = observer(
         }
       }
       return [...tags];
-    }, [local, notes, saved, match?.tag]);
+    }, [local, preview, notes, saved, match?.tag]);
     const [editing, edit] = useState(false);
     // A local file has a fixed filename and a multiline editable excerpt.
     // Connected sources provide a title, origin, optional link and one-line body.
@@ -64,6 +67,12 @@ export const KnotReview = observer(
     const tooLong = note.length > 4000;
     const empty = local?.kind === 'file' && !body.trim();
     const duplicate = !!note && interests.data.notes.some(n => n.text === note);
+    const fingerprints = useMemo(
+      () => new Set(notes.map(n => knotFingerprint(n.text))),
+      [notes],
+    );
+    const similar =
+      !duplicate && !!note && fingerprints.has(knotFingerprint(note));
     const muted = {color: colors.textMuted};
     return (
       <>
@@ -92,6 +101,12 @@ export const KnotReview = observer(
             {note || text}
           </Text>
         </SuprCard>
+        {similar && (
+          <Text accessibilityLiveRegion="polite" style={muted}>
+            A similar knot is already in Notebook. You can still keep a separate
+            copy.
+          </Text>
+        )}
         {hasBody &&
           (editing ? (
             <>

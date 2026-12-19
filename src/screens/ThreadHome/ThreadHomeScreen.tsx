@@ -78,7 +78,7 @@ const HomeAvatar = observer(
     const {aiState, audioAmplitude} = useThreadAvatarState();
     return (
       <AvatarStage
-        avatarSize={compact ? 76 : 104}
+        avatarSize={compact ? 82 : 114}
         aiState={aiState}
         audioAmplitude={audioAmplitude}
         nodes={nodes}
@@ -622,7 +622,7 @@ export const ThreadHomeScreen: React.FC<{
       <View style={styles.hero}>
         <KnowledgeMap>
           <PortraitDock
-            size={compact ? 76 : 104}
+            size={compact ? 82 : 114}
             motion={config.motionSpeed !== 0}
             onPress={() => setCustomizing(true)}>
             <HomeAvatar
@@ -651,7 +651,11 @@ export const ThreadHomeScreen: React.FC<{
       <WorkspaceLink
         testID="home-reading"
         title="Reading inbox"
-        description="Feeds, email, articles and files"
+        description={
+          matches.length
+            ? 'Explore stories related to your threads'
+            : 'Feeds, email, articles and files'
+        }
         icon="inbox-multiple-outline"
         onPress={() => navigation.navigate(ROUTES.ACTIVITY, {section: 'inbox'})}
       />
@@ -899,7 +903,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   search: {minHeight: 48, paddingHorizontal: 12, borderRadius: 12},
-  subhead: {textAlign: 'center'},
+  subhead: {textAlign: 'center', lineHeight: 20, paddingHorizontal: 10},
   insight: {gap: 8},
   finding: {fontSize: 18, fontWeight: '700'},
   hero: {alignItems: 'center', gap: 4},

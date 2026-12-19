@@ -26,8 +26,13 @@ export const WorkspaceLink: React.FC<{
       style={({pressed}) => [
         styles.row,
         pressed && {backgroundColor: colors.surfaceRaised},
+        disabled && styles.dim,
       ]}>
-      <View style={[styles.icon, {backgroundColor: colors.cobaltGlowSoft}]}>
+      <View
+        style={[
+          styles.icon,
+          {backgroundColor: colors.cobaltGlowSoft, borderColor: colors.border},
+        ]}>
         <Icon
           name={icon}
           size={21}
@@ -70,12 +75,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 9,
   },
+  dim: {opacity: 0.65},
   icon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
+    width: 40,
+    height: 40,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  copy: {flex: 1, gap: 1},
+  copy: {flex: 1, gap: 3},
 });

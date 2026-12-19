@@ -32,7 +32,7 @@ export function suggestedHost(address: string): string {
     : '';
 }
 
-function validAddress(address: string) {
+export function validAddress(address: string) {
   return (
     address.length <= 254 &&
     addressPattern.test(address) &&
@@ -235,8 +235,15 @@ export class MailStore {
     }
   }
 
-  async compose() {
-    return openDraft('', '');
+  async compose(to = '', subject = '', body = '') {
+    const address = to.trim();
+    if ((address && !validAddress(address)) || body.length > 12000)
+      return false;
+    return openDraft(
+      address,
+      subject.replace(/[\r\n]/g, ' ').slice(0, 240),
+      body,
+    );
   }
 
   async reply(item: Pick<MailItem, 'sender' | 'title'>) {
@@ -246,9 +253,9 @@ export class MailStore {
   }
 }
 
-async function openDraft(address: string, subject: string) {
+async function openDraft(address: string, subject: string, body = '') {
   try {
-    return (await mailbox?.compose(address, subject)) ?? false;
+    return (await mailbox?.compose(address, subject, body)) ?? false;
   } catch {
     return false;
   }

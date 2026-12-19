@@ -1,6 +1,7 @@
 import {Parser} from 'htmlparser2';
 import {XMLParser} from 'fast-xml-parser';
 
+export const MAX_FEEDS = 32;
 export type Source = {name: string; url: string};
 export type Story = {
   source: Source;

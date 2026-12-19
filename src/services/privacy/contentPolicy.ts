@@ -32,6 +32,14 @@ export function assertContentNetworkAllowed(operation: string): void {
 export function applyContentPolicy(next: ContentPolicyState): void {
   state = {...next};
   if (state.localOnly || !state.hydrated) {
+    // Revoke the native schedule too, even if Inbox has never mounted.
+    try {
+      const feed = require('../../specs/NativeInterestFeed')
+        .default as typeof import('../../specs/NativeInterestFeed').default;
+      void feed?.setScheduled?.([])?.catch(() => {});
+    } catch {
+      /* Native scheduling unavailable on this platform. */
+    }
     // Resolve the optional bridge only after the policy is set. An empty
     // identifier cancels all pending reminders on this phone.
     try {

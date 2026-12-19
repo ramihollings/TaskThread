@@ -9,8 +9,9 @@ import native from '../../specs/NativeInterestFeed';
 import {
   isContentNetworkAllowed,
   withContentRequest,
+  subscribeContentPolicy,
 } from '../privacy/contentPolicy';
-import {Source, Story, merge, parseFeed} from './feed';
+import {MAX_FEEDS, Source, Story, merge, parseFeed} from './feed';
 
 let seq = 0;
 export function readPublic(url: string, image = false, parent?: AbortSignal) {
@@ -31,7 +32,7 @@ export function readPublic(url: string, image = false, parent?: AbortSignal) {
   );
 }
 
-const key = 'thread.feed.v1';
+const storageKey = 'thread.feed.v1';
 type Data = Preferences & {
   autoImages?: boolean; // This device only. Never sync preview preferences or bytes.
   homeChecks?: {url: string; at: number}[]; // Per-device opt-in for public feeds.
@@ -44,6 +45,9 @@ type Data = Preferences & {
 let writes = Promise.resolve();
 class Interests {
   data: Data = {notes: [], sources: [], stories: [], saved: [], updated: 0};
+  scheduled: string[] = [];
+  scheduleRevision = 0;
+  scheduling = false;
   busy = false;
   ready = false;
   notice = '';
@@ -54,7 +58,7 @@ class Interests {
     if (this.ready || this.busy) return;
     this.busy = true;
     try {
-      const raw = await AsyncStorage.getItem(key);
+      const raw = await AsyncStorage.getItem(storageKey);
       const next: Data = raw ? JSON.parse(raw) : this.data;
       if (![next.stories, next.saved, next.sources].every(Array.isArray))
         throw Error();
@@ -71,6 +75,118 @@ class Interests {
     } finally {
       runInAction(() => {
         this.busy = false;
+      });
+    }
+  }
+  get canSchedule() {
+    return !!native?.setScheduled;
+  }
+  async schedule(url: string, enable: boolean) {
+    if (!native?.setScheduled || this.scheduling || !this.ready) return;
+    const next = this.scheduled.filter(current => current !== url);
+    if (enable) {
+      if (
+        !isContentNetworkAllowed() ||
+        !this.data.sources.some(s => s.url === url) ||
+        !storyKey(url)
+      )
+        return;
+      if (next.length >= 4) {
+        this.notice = 'Choose up to four background feeds.';
+        return;
+      }
+      next.push(url);
+    }
+    const revision = ++this.scheduleRevision;
+    this.scheduling = true;
+    try {
+      if (!(await native.setScheduled(next))) throw Error();
+      if (revision !== this.scheduleRevision || !isContentNetworkAllowed())
+        return;
+      const active = next.filter(candidate =>
+        this.data.sources.some(s => s.url === candidate),
+      );
+      if (active.length !== next.length) await native.setScheduled(active);
+      if (revision !== this.scheduleRevision || !isContentNetworkAllowed())
+        return;
+      runInAction(() => {
+        this.scheduled = active;
+        this.notice = '';
+      });
+      if (enable && this.data.homeChecks?.some(c => c.url === url))
+        await this.checkOnHome(url, false);
+    } catch {
+      runInAction(() => {
+        this.notice = 'Couldn’t update background feeds. Please try again.';
+      });
+    } finally {
+      runInAction(() => {
+        this.scheduling = false;
+      });
+    }
+  }
+  async loadScheduled(readCache = true) {
+    if (
+      !native?.scheduled ||
+      !this.ready ||
+      this.scheduling ||
+      !isContentNetworkAllowed()
+    )
+      return;
+    try {
+      const revision = this.scheduleRevision;
+      const all = await native.scheduled();
+      if (
+        revision !== this.scheduleRevision ||
+        !isContentNetworkAllowed() ||
+        this.scheduling
+      )
+        return;
+      const urls = all.filter(
+        url => this.data.sources.some(s => s.url === url) && !!storyKey(url),
+      );
+      runInAction(() => {
+        this.scheduled = urls;
+      });
+      if (urls.length !== all.length) await native.setScheduled(urls);
+      if (!readCache) return;
+      for (const url of urls) {
+        if (
+          !isContentNetworkAllowed() ||
+          this.busy ||
+          this.scheduling ||
+          !this.scheduled.includes(url)
+        )
+          return;
+        const cached = await native.cached(url);
+        const source = this.data.sources.find(s => s.url === url);
+        if (
+          !source ||
+          !cached.xml ||
+          cached.at <= this.data.updated ||
+          this.busy ||
+          this.scheduling ||
+          !isContentNetworkAllowed() ||
+          !this.scheduled.includes(url)
+        )
+          continue;
+        let stories: Story[];
+        try {
+          stories = parseFeed(cached.xml, source).slice(0, 8);
+          if (!stories.length) continue;
+        } catch {
+          continue;
+        }
+        const next = merge([
+          ...stories,
+          ...this.data.stories.filter(s => s.source.url !== url),
+        ]);
+        if (JSON.stringify(next) !== JSON.stringify(this.data.stories))
+          await this.update({stories: next});
+      }
+    } catch {
+      runInAction(() => {
+        this.notice = 'Background updates unavailable. Refresh manually.';
       });
     }
   }
@@ -195,6 +311,20 @@ class Interests {
     const next = {...previous, ...patch};
     if (patch.sources || patch.mutedFeeds || patch.homeChecks) {
       const active = new Set(next.sources.map(source => source.url));
+      if (patch.sources && this.scheduled.some(url => !active.has(url))) {
+        this.scheduled = this.scheduled.filter(url => active.has(url));
+        void native?.setScheduled?.(this.scheduled).catch(() => {
+          runInAction(() => {
+            this.notice = 'Check your background feed permissions.';
+          });
+        });
+      } else if (
+        patch.sources &&
+        previous.sources.some(source => !active.has(source.url))
+      ) {
+        // Sync can remove a subscription before the inbox ever mounts.
+        void this.loadScheduled(false);
+      }
       next.mutedFeeds = next.mutedFeeds?.filter(url => active.has(url));
       next.homeChecks = next.homeChecks?.filter(
         c => active.has(c.url) && !next.mutedFeeds?.includes(c.url),
@@ -206,6 +336,13 @@ class Interests {
     }
     // Keep the single Android AsyncStorage row below the cursor window.
     let raw = JSON.stringify(next);
+    while (next.stories.length > 8 && Buffer.byteLength(raw) > 1800000) {
+      next.stories = next.stories.slice(
+        0,
+        Math.floor(next.stories.length * 0.75),
+      );
+      raw = JSON.stringify(next);
+    }
     if (Buffer.byteLength(raw) > 1800000) {
       next.stories = [];
       next.skippedStories = [];
@@ -220,7 +357,7 @@ class Interests {
       return failure;
     }
     this.data = next;
-    const result = writes.then(() => AsyncStorage.setItem(key, raw));
+    const result = writes.then(() => AsyncStorage.setItem(storageKey, raw));
     if (patch.notes || patch.saved) {
       void result.then(
         () => avatarPresence.signal('SUCCESS'),
@@ -261,7 +398,7 @@ class Interests {
       this.notice = 'Already following this source.';
       return false;
     }
-    if (add && sources.length >= 10) {
+    if (add && sources.length >= MAX_FEEDS) {
       this.notice = 'Unfollow a source to add another.';
       return false;
     }
@@ -270,16 +407,22 @@ class Interests {
     const failed: string[] = [];
     const results: Story[] = [];
     try {
-      for (const source of add ? [add] : sources) {
+      const pending = add ? [add] : sources;
+      for (let i = 0; i < pending.length; i += 3) {
         if (!isContentNetworkAllowed()) return false;
-        try {
-          results.push(
-            ...parseFeed(await readPublic(source.url), source).slice(0, 8),
-          );
-        } catch {
-          failed.push(source.name);
-          results.push(...stories.filter(s => s.source.url === source.url));
-        }
+        await Promise.all(
+          pending.slice(i, i + 3).map(async source => {
+            if (!isContentNetworkAllowed()) return false;
+            try {
+              results.push(
+                ...parseFeed(await readPublic(source.url), source).slice(0, 8),
+              );
+            } catch {
+              failed.push(source.name);
+              results.push(...stories.filter(s => s.source.url === source.url));
+            }
+          }),
+        );
       }
       if (!isContentNetworkAllowed()) return false;
       runInAction(() => {
@@ -304,3 +447,11 @@ class Interests {
   }
 }
 export const interests = new Interests();
+
+subscribeContentPolicy(() => {
+  if (!isContentNetworkAllowed())
+    runInAction(() => {
+      interests.scheduleRevision++;
+      interests.scheduled = [];
+    });
+});

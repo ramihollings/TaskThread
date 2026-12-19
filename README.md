@@ -6,7 +6,7 @@
 
 A **thread** is a topic. A **knot** is one saved note, link, file excerpt or story. A single knot can tie several threads together. Edit it once and the change appears everywhere on your map.
 
-## Try it on the development branch
+## Try Task Thread 0.52
 
 You can try the whole first save in airplane mode without signing in.
 
@@ -16,11 +16,11 @@ You can try the whole first save in airplane mode without signing in.
 4. To use sources from other apps, open **Explore → [Connections](docs/connections.md)**. This is optional. Providers may charge for reads.
 
 - Open **Home → [Reading inbox](docs/private-knowledge-agent.md#reading-inbox)** for RSS, newsletters, web articles, personal PDFs and recent email. Switch between [large covers and compact thumbnails](docs/reading-covers.png), pin stories, find passages, save article text offline or clip one quote into a thread.
-- Use the envelope for optional read-only IMAP with an app password. Previews stay in memory. Compose and Reply open the installed email app. No shared email backend or model key is required.
+- Use the envelope for optional read-only IMAP with an app password. Previews stay in memory. Write a draft here, then review and send it in your mail app. Replies open there too. No shared email backend or model key is required.
 - Follow a source in **Activity → Feed**. When a downloaded story overlaps with saved knowledge, open **[Thread matches](docs/connections.md#thread-matches)** on Home or in Activity. See the shared words, trim the excerpt, and save only what you want to keep.
 - For offline recall, type a question on Home and choose **Ask privately**. Android can also export approved excerpts to the [read-only MCP connector](tools/thread-knowledge/README.md).
 
-The published 0.51.0 test build predates the reading inbox, email, intake flow, map, Connections and Thread matches. [Build the current source](#build-from-source) to try this experience.
+**New in 0.52** · Open **Your reading brief** once you have three unread items outside your mailbox. It picks stories from different sources and favors links to your threads. Open an item and tap **Add to folder** to keep it together with other reading. You can follow 32 sources and opt up to four public feeds into background checks on unmetered networks.
 
 [Product spec](spec.md) · [Phone walkthrough](docs/private-knowledge-agent.md) · [Roadmap](ROADMAP.md) · [MIT license](LICENSE)
 
@@ -42,18 +42,14 @@ Next we want to make it easier to correct a connection, follow how an idea chang
 
 ## Get Task Thread
 
-**Task Thread 0.51.0** · build **4012** · Android 7+ · ARM64 · `com.taskthread.app`
+**Task Thread 0.52.0** · build **4013** · Android 7+ · ARM64 · `com.taskthread.app`
 
-- **Earlier test build** with offline notes, chat setup, checklists and agreement review. The private knowledge map and reviewed agent handoffs are in source.
+- **Android test build** with private search, the knowledge map, reading inbox, Connections and reviewed agent handoffs. [Try the phone walkthrough](docs/private-knowledge-agent.md#reading-inbox).
 - **Optional setup** for local models or your own provider credentials. Cloud requests can incur charges. The standalone APK includes no shared API key or publisher Firebase configuration.
 - **Coming soon** · ChatGPT sign-in, cloud accounts, sync and shared reviews. Existing Firebase users should back up cloud-only work before switching. The standalone APK cannot retrieve it. Scheduled cloud briefings are paused. Daily briefings on your phone still work offline.
 - **Test device only** — This APK uses a development signing key. Use sample data. Google Play billing may be unavailable. Back up existing work before updating. If Android reports a signature conflict, preserve your installation and use another test device.
 
-[Download the test ZIP on GitHub](https://github.com/ramihollings/TaskThread/actions/runs/50362676985/artifacts/17258066210) · [Build log](https://github.com/ramihollings/TaskThread/actions/runs/50362676985) · [Source for this APK](https://github.com/ramihollings/TaskThread/commit/90af9aa0fe89467c3f1f5f1d828b50f6d672799b) · [Phone checklist](docs/testing-handoff.md#first-device-check-for-0510)
-
-Sign in to GitHub, download the **taskthread-0.51.0-apk** artifact and unzip it. Run `sha256sum -c SHA256SUMS.txt` before installing `TaskThread-0.51.0.apk`. This artifact expires January 17, 2027. [Earlier releases](https://github.com/ramihollings/TaskThread/releases) predate this walkthrough.
-
-APK SHA-256 · `c4cde52aed5b214ffd0337c6ab841bf320f38e601f078437d9892f27ee802a58`
+[Build from source](#build-from-source) or use the [Android test APK workflow](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml). Select a successful run for 0.52.0 and download the **taskthread-0.52.0-apk** artifact if available. Extract the ZIP and run `sha256sum -c SHA256SUMS.txt` before installing. The earlier 0.51 build predates the reading inbox and knowledge map.
 
 ## Walkthrough
 
@@ -125,7 +121,7 @@ Tap **+** or hold the **Home** tab to open **Quick actions**. A status pill appe
 
 **Search by meaning** is optional. In **Settings → Assistant memory → Find related memories**, download the 23 MB English MiniLM pack once. Searching for “vacation in Japan” can then find “Book a flight to Tokyo.” The same pack powers related items without a model picker. It compares the beginnings of notes and saved stories, then recent titles and general memories, up to 256 items in total. Document passages use keyword search. Similarity calculations stay on the phone. Text search, topic groups and word-based connections work without the pack.
 
-Notebook supports up to 150 notes of 4,000 characters each, ten subscriptions and 40 saved story excerpts, subject to a shared local storage limit. These are separate from assistant memories. Notes are only included in chat when you choose them.
+Notebook supports up to 150 notes of 4,000 characters each, 32 subscriptions and 40 saved story excerpts, subject to a shared local storage limit. These are separate from assistant memories. Notes are only included in chat when you choose them.
 
 ## Meet your Thread
 

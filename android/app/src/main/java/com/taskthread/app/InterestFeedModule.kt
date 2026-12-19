@@ -23,23 +23,26 @@ import java.util.concurrent.TimeUnit
 @ReactModule(name = NativeInterestFeedSpec.NAME)
 class InterestFeedModule(context: ReactApplicationContext) : NativeInterestFeedSpec(context) {
   private val calls = ConcurrentHashMap<String, Call>()
-  private val client = OkHttpClient.Builder()
-    .dns(object : Dns {
-      override fun lookup(hostname: String) = Dns.SYSTEM.lookup(hostname).filter(::publicAddress)
-        .ifEmpty { throw java.net.UnknownHostException("Public hosts only") }
-    })
-    .proxy(java.net.Proxy.NO_PROXY)
-    .followSslRedirects(false)
-    .addNetworkInterceptor { chain ->
-      val url = chain.request().url
-      if (!url.isHttps || url.port != 443 || url.username.isNotEmpty() || url.password.isNotEmpty()
-          || chain.connection()?.route()?.socketAddress?.address?.let(::publicAddress) != true)
-        throw IOException("Public HTTPS only")
-      chain.proceed(chain.request())
-    }
-    .callTimeout(18, TimeUnit.SECONDS)
-    .build()
-
+  private val client = feedClient()
+  override fun setScheduled(urls: ReadableArray, promise: Promise) {
+    try {
+      val selected = (0 until urls.size()).map { requireNotNull(urls.getString(it)) }
+      promise.resolve(FeedWorker.configure(reactApplicationContext, selected))
+    } catch (_: Exception) { promise.reject("E_FEED", "Could not schedule these feeds.") }
+  }
+  override fun scheduled(promise: Promise) {
+    promise.resolve(Arguments.fromList(FeedWorker.sources(reactApplicationContext).toList()))
+  }
+  override fun cached(url: String, promise: Promise) {
+    try {
+      val file = FeedWorker.file(reactApplicationContext, url)
+      val allowed = url in FeedWorker.sources(reactApplicationContext) && file.length() in 1..2097152L
+      promise.resolve(Arguments.createMap().apply {
+        putDouble("at", if (allowed) file.lastModified().toDouble() else 0.0)
+        putString("xml", if (allowed) file.readText() else "")
+      })
+    } catch (_: Exception) { promise.reject("E_FEED", "Could not read the saved feed.") }
+  }
   override fun getName() = NativeInterestFeedSpec.NAME
   override fun cancel(id: String) { calls.remove(id)?.cancel() }
   override fun invalidate() {
@@ -162,3 +165,20 @@ class InterestFeedPackage : TurboReactPackage() {
       NativeInterestFeedSpec.NAME, false, false, false, false, true))
   }
 }
+
+internal fun feedClient() = OkHttpClient.Builder()
+    .dns(object : Dns {
+      override fun lookup(hostname: String) = Dns.SYSTEM.lookup(hostname).filter(::publicAddress)
+        .ifEmpty { throw java.net.UnknownHostException("Public hosts only") }
+    })
+    .proxy(java.net.Proxy.NO_PROXY)
+    .followSslRedirects(false)
+    .addNetworkInterceptor { chain ->
+      val url = chain.request().url
+      if (!url.isHttps || url.port != 443 || url.username.isNotEmpty() || url.password.isNotEmpty()
+          || chain.connection()?.route()?.socketAddress?.address?.let(::publicAddress) != true)
+        throw IOException("Public HTTPS only")
+      chain.proceed(chain.request())
+    }
+    .callTimeout(18, TimeUnit.SECONDS)
+    .build()

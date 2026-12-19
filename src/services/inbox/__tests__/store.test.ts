@@ -1,3 +1,4 @@
+import {briefing, folders} from '../briefing';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {ReadingStore} from '../store';
 import {collect, select, type Copy} from '../items';
@@ -163,4 +164,35 @@ it('keeps the last good state after an oversized write and refuses to overwrite 
   expect(await broken.layout(true)).toBe(false);
   await broken.load();
   expect(broken.data.copies).toEqual([copy]);
+});
+
+it('keeps filed feed stories offline, drops empty folders and never persists mail folders', async () => {
+  const store = await open();
+  await store.pin(story, {folder: 'Research'});
+  await store.pin(mail, {folder: 'Private'});
+  expect(folders(store.marks)).toEqual(['Private', 'Research']);
+  const restored = await open();
+  expect(folders(restored.marks)).toEqual(['Research']);
+  expect(visible(restored)[0].title).toBe(story.title);
+  await restored.pin(story, {folder: undefined});
+  expect(folders(restored.marks)).toEqual([]);
+  expect(visible(restored)).toHaveLength(0);
+});
+it('prioritizes thread matches, varies publishers and excludes mail, archived and read items', () => {
+  const candidates = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, date) => ({
+    ...copy,
+    id,
+    date,
+    source: date < 3 ? 'same' : id,
+  }));
+  const marks = {a: {star: true}, e: {read: true}, f: {archive: true}};
+  const links = new Map([
+    ['b', '#thread'],
+    [mail.id, '#mail'],
+  ]);
+  expect(briefing([mail, ...candidates], marks, links).map(i => i.id)).toEqual([
+    'b',
+    'd',
+    'a',
+  ]);
 });

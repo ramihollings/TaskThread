@@ -156,7 +156,24 @@ it('hands off only an explicit recipient and subject, ignoring malformed address
   ).toBe(false);
   expect(send).not.toHaveBeenCalled();
   expect(await mail.reply(letter)).toBe(true);
-  expect(send).toHaveBeenCalledWith(letter.sender, 'Re: Research');
+  expect(send).toHaveBeenCalledWith(letter.sender, 'Re: Research', '');
   expect(await mail.compose()).toBe(false);
-  expect(send).toHaveBeenCalledWith('', '');
+  expect(send).toHaveBeenCalledWith('', '', '');
+});
+
+it('validates draft handoff and keeps body line breaks out of headers', async () => {
+  const mail = new MailStore();
+  expect(
+    await mail.compose('user@example.org?bcc=other', 'title', 'secret'),
+  ).toBe(false);
+  expect(send).not.toHaveBeenCalled();
+  send.mockResolvedValueOnce(true);
+  expect(
+    await mail.compose('user@example.org', 'Title\nnext', 'Body\nMore'),
+  ).toBe(true);
+  expect(send).toHaveBeenCalledWith(
+    'user@example.org',
+    'Title next',
+    'Body\nMore',
+  );
 });

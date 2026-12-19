@@ -5,7 +5,7 @@ import {
   SuprInput,
   useSuprTheme,
 } from '../../components/SuprSurface';
-import type {Source} from '../../services/interests/feed';
+import {MAX_FEEDS, type Source} from '../../services/interests/feed';
 import {
   exportOpml,
   maxOpmlLength,
@@ -82,7 +82,7 @@ export function FeedLists({sources, busy, allowed, follow}: Props) {
         <>
           <Text accessibilityLiveRegion="polite" style={muted}>
             {preview.length} {preview.length === 1 ? 'feed' : 'feeds'} found ·{' '}
-            {sources.length} of 10 slots used
+            {sources.length} of {MAX_FEEDS} slots used
           </Text>
           {preview.slice(0, limit).map(source => {
             const followed = sources.some(s => s.url === source.url);
@@ -95,7 +95,7 @@ export function FeedLists({sources, busy, allowed, follow}: Props) {
                   size="sm"
                   variant="secondary"
                   disabled={
-                    followed || busy || !allowed || sources.length >= 10
+                    followed || busy || !allowed || sources.length >= MAX_FEEDS
                   }
                   accessibilityLabel={
                     (followed ? 'Following ' : 'Follow ') + source.url

@@ -38,6 +38,22 @@ it('keeps login private, loads one mailbox on demand and confirms removal', asyn
     'reader@gmail.com',
     'testonly',
   );
+  fireEvent.press(view.getByText('Write email'));
+  fireEvent.changeText(view.getByLabelText('To'), 'person@example.org');
+  fireEvent.changeText(view.getByLabelText('Subject'), 'Ideas');
+  fireEvent.changeText(view.getByLabelText('Message'), 'Notes');
+  fireEvent.press(view.getByText('Cancel'));
+  expect(mailbox!.compose).not.toHaveBeenCalled();
+  fireEvent.press(view.getByText('Keep writing'));
+  expect(view.getByLabelText('Message').props.value).toBe('Notes');
+  (mailbox!.compose as jest.Mock).mockResolvedValueOnce(true);
+  fireEvent.press(view.getByText('Review in mail app'));
+  expect(await view.findByText('View inbox')).toBeTruthy();
+  expect(mailbox!.compose).toHaveBeenCalledWith(
+    'person@example.org',
+    'Ideas',
+    'Notes',
+  );
   fireEvent.press(view.getByText('Disconnect email'));
   expect(Keychain.resetGenericPassword).not.toHaveBeenCalled();
   fireEvent.press(view.getByText('Disconnect'));

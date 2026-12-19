@@ -58,19 +58,23 @@ export const InterestPanel = observer(
     const {sources, stories, saved: bookmarks, updated} = feed.data;
     const ready = feed.ready;
     useEffect(() => {
+      if (ready && focused && allowed) void feed.loadScheduled();
+    }, [ready, focused, allowed]);
+    useEffect(() => {
       void feed.load();
     }, []);
     useEffect(() => {
       if (
         focused &&
         !ideas &&
+        !manage &&
         ready &&
         allowed &&
         sources.length &&
         Date.now() - updated > 1800000
       )
         void feed.refresh();
-    }, [ready, focused, allowed, ideas, sources.length, updated]);
+    }, [ready, focused, allowed, ideas, manage, sources.length, updated]);
     const discuss = (s: Story) => {
       if (chatSessionStore.isGenerating || chatSessionStore.isPreparing) {
         tell('Finish the current reply before starting a discussion.');
@@ -449,7 +453,9 @@ export const InterestPanel = observer(
                   <Text style={muted}>
                     Matches use downloaded stories. Daily on Home checks a
                     chosen feed when you open Home, at most once every 24 hours.
-                    Your notes stay out of these requests.
+                    Background checks run about twice a day on unmetered
+                    networks for up to four selected feeds. Stay on this device
+                    clears that permission.
                   </Text>
                 )}
                 {sources.map(s => (
@@ -471,7 +477,7 @@ export const InterestPanel = observer(
                         size="sm"
                         variant="ghost"
                         accessibilityLabel={'Unfollow ' + s.name}
-                        disabled={feed.busy}
+                        disabled={feed.busy || feed.scheduling}
                         onPress={() => {
                           focus('');
                           if (sources.length === 1) edit(false);
@@ -492,29 +498,45 @@ export const InterestPanel = observer(
                             .catch(() => tell('Could not update matches.'));
                         }}
                       />
-                      {!feed.data.mutedFeeds?.includes(s.url) && (
+                      {feed.canSchedule && (
                         <SuprSwitch
-                          checked={
-                            !!feed.data.homeChecks?.some(c => c.url === s.url)
-                          }
-                          label="Daily on Home"
+                          label="Background"
+                          checked={feed.scheduled.includes(s.url)}
+                          disabled={feed.scheduling || feed.busy || !allowed}
                           accessibilityLabel={
-                            'Check ' + s.name + ' daily on Home'
-                          }
-                          disabled={
-                            feed.busy ||
-                            (!allowed &&
-                              !feed.data.homeChecks?.some(c => c.url === s.url))
+                            'Check ' + s.name + ' in background'
                           }
                           onCheckedChange={value => {
-                            void feed
-                              .checkOnHome(s.url, value)
-                              .catch(() =>
-                                tell('Could not update daily checks.'),
-                              );
+                            void feed.schedule(s.url, value);
                           }}
                         />
                       )}
+                      {!feed.scheduled.includes(s.url) &&
+                        !feed.data.mutedFeeds?.includes(s.url) && (
+                          <SuprSwitch
+                            checked={
+                              !!feed.data.homeChecks?.some(c => c.url === s.url)
+                            }
+                            label="Daily on Home"
+                            accessibilityLabel={
+                              'Check ' + s.name + ' daily on Home'
+                            }
+                            disabled={
+                              feed.busy ||
+                              (!allowed &&
+                                !feed.data.homeChecks?.some(
+                                  c => c.url === s.url,
+                                ))
+                            }
+                            onCheckedChange={value => {
+                              void feed
+                                .checkOnHome(s.url, value)
+                                .catch(() =>
+                                  tell('Could not update daily checks.'),
+                                );
+                            }}
+                          />
+                        )}
                     </View>
                   </View>
                 ))}

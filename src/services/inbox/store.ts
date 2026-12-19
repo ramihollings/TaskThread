@@ -21,6 +21,7 @@ const schema = z.object({
       later: flag,
       read: flag,
       archive: flag,
+      folder: z.string().trim().min(1).max(36).optional(),
       page: z.number().int().positive().max(500).optional(),
     }),
   ),
@@ -123,7 +124,7 @@ export class ReadingStore {
       const current = marks[item.id];
       const copies = d.copies.filter(c => c.id !== item.id || !c.pinned);
       if (
-        (current.star || current.later) &&
+        (current.star || current.later || current.folder) &&
         !copies.some(c => c.id === item.id)
       )
         copies.push(copySchema.parse({...item, pinned: true}));

@@ -3,7 +3,13 @@ import {Linking, StyleSheet, Text, View} from 'react-native';
 import {observer} from 'mobx-react-lite';
 import {useNavigation} from '@react-navigation/native';
 import {Sheet} from '../../components/Sheet';
-import {SuprButton, useSuprTheme} from '../../components/SuprSurface';
+import {folders} from '../../services/inbox/briefing';
+import {
+  SuprInput,
+  SuprChip,
+  SuprButton,
+  useSuprTheme,
+} from '../../components/SuprSurface';
 import {ThreadReveal} from '../../components/ThreadReveal';
 import {follow} from '../../services/interests/feed';
 import {reason} from '../../services/notebook/discovery';
@@ -37,6 +43,21 @@ export const InboxDetail = observer(({item, syncs, close}: Props) => {
   const [article, display] = useState<Article>();
   const [review, show] = useState<ReturnType<typeof clipping>>();
   const [busy, wait] = useState(false);
+  const folder = inbox.marks[item.id]?.folder;
+  const [filing, toggleFiling] = useState(false);
+  const [name, setName] = useState('');
+  const names = folders(inbox.marks);
+  function file(value?: string) {
+    const chosen =
+      names.find(n => n.toLowerCase() === value?.trim().toLowerCase()) ||
+      value?.trim();
+    run(async () => {
+      if (await inbox.pin(item, {folder: chosen})) {
+        toggleFiling(false);
+        tell(chosen ? 'Filed in ' + chosen : 'Removed from folder');
+      } else tell(inbox.notice);
+    });
+  }
   const [remove, confirm] = useState(false);
   const [message, tell] = useState('');
   const request = useRef<AbortController | null>(null);
@@ -337,7 +358,61 @@ export const InboxDetail = observer(({item, syncs, close}: Props) => {
                   }>
                   Mark unread
                 </SuprButton>
+                <SuprButton
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => {
+                    setName(folder || '');
+                    toggleFiling(!filing);
+                  }}>
+                  {folder ? 'Folder · ' + folder : 'Add to folder'}
+                </SuprButton>
               </View>
+              {filing && (
+                <ThreadReveal style={styles.stack}>
+                  <SuprInput
+                    label="Folder name"
+                    maxLength={36}
+                    value={name}
+                    onChangeText={setName}
+                  />
+                  {item.id.startsWith('mail:') && (
+                    <Text style={{color: colors.textMuted}}>
+                      Mail folders last for this session.
+                    </Text>
+                  )}
+                  <View style={styles.wrap}>
+                    {names
+                      .filter(n =>
+                        n.toLowerCase().includes(name.trim().toLowerCase()),
+                      )
+                      .slice(0, 8)
+                      .map(n => (
+                        <SuprChip
+                          key={n}
+                          selected={n === folder}
+                          onPress={() => setName(n)}>
+                          {n}
+                        </SuprChip>
+                      ))}
+                  </View>
+                  <View style={styles.wrap}>
+                    <SuprButton
+                      disabled={!name.trim() || busy}
+                      onPress={() => file(name)}>
+                      Save folder
+                    </SuprButton>
+                    {!!folder && (
+                      <SuprButton
+                        disabled={busy}
+                        variant="ghost"
+                        onPress={() => file()}>
+                        Remove from folder
+                      </SuprButton>
+                    )}
+                  </View>
+                </ThreadReveal>
+              )}
             </>
           )}
           {!!message && (

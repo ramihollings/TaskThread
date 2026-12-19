@@ -358,7 +358,7 @@ export const SuprButton: React.FC<{
         accessibilityState={{disabled}}
         disabled={disabled}
         onPressIn={() => {
-          scale.value = withSpring(0.97, t.motion.springSnappy);
+          scale.value = withSpring(0.978, t.motion.springSnappy);
         }}
         onPressOut={() => {
           scale.value = withSpring(1, t.motion.springSnappy);
@@ -403,8 +403,7 @@ export const SuprButton: React.FC<{
         {typeof children === 'string' ? (
           <Text
             style={{
-              flexShrink: 1,
-              textAlign: 'center',
+              ...styles.buttonCopy,
               color: textColor,
               fontSize: typeSize.fontSize,
               lineHeight: typeSize.lineHeight,
@@ -432,6 +431,8 @@ export const SuprCard: React.FC<{
         {
           backgroundColor: raised ? t.colors.surfaceRaised : t.colors.surface,
           borderRadius: t.radii.extraRounded,
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: raised ? t.colors.cobaltGlowLine : t.colors.border,
           padding: t.spacing[4],
           gap: t.spacing[3],
         },
@@ -481,10 +482,9 @@ export const SuprSwitch: React.FC<{
       disabled={disabled}
       onPress={() => onCheckedChange(!checked)}
       style={{
-        flexDirection: 'row',
-        alignItems: 'center',
+        ...styles.switchLine,
         gap: t.spacing[2],
-        opacity: disabled ? 0.5 : 1,
+        ...(disabled ? styles.mutedControl : {}),
       }}>
       <View
         style={{
@@ -492,7 +492,7 @@ export const SuprSwitch: React.FC<{
           height: trackHeight,
           borderRadius: t.radii.circular,
           backgroundColor: checked ? t.colors.brand : t.colors.track,
-          justifyContent: 'center',
+          ...styles.trackCenter,
           paddingHorizontal: t.spacing[1] / 2,
         }}>
         <Animated.View
@@ -543,7 +543,7 @@ export const SuprTabsList: React.FC<{children: React.ReactNode}> = ({
     <View
       accessibilityRole="tablist"
       style={{
-        flexDirection: 'row',
+        ...styles.horizontal,
         gap: t.spacing[1],
         backgroundColor: t.colors.surface,
         borderRadius: t.radii.rounded,
@@ -570,17 +570,18 @@ export const SuprTabsTrigger: React.FC<{
       accessibilityState={{selected: active}}
       onPress={() => ctx.onValueChange(value)}
       style={{
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
+        ...styles.tab,
         gap: t.spacing[1],
         paddingHorizontal: t.spacing[3],
         paddingVertical: t.spacing[2],
         borderRadius: t.radii.rounded,
-        backgroundColor: active ? t.colors.surfaceRaised : 'transparent',
-        borderWidth: active ? t.borderWidth.thin : t.borderWidth.none,
-        borderColor: active ? t.colors.brand : 'transparent',
+        borderWidth: t.borderWidth.thin,
+        ...(active
+          ? {
+              backgroundColor: t.colors.surfaceRaised,
+              borderColor: t.colors.brand,
+            }
+          : {}),
       }}>
       <Text
         style={{
@@ -599,7 +600,7 @@ export const SuprTabsTrigger: React.FC<{
             backgroundColor: active ? t.colors.brand : t.colors.surfaceRaised,
             borderRadius: t.radii.circular,
             paddingHorizontal: t.spacing[2] - 2,
-            paddingVertical: 1,
+            ...styles.badge,
           }}>
           <Text
             style={{
@@ -693,11 +694,10 @@ export const SuprInput: React.FC<{
         onBlur={() => setFocused(false)}
         style={[
           {
-            minHeight: multiline ? 120 : t.spacing[10],
+            ...(multiline ? styles.longInput : styles.shortInput),
             paddingTop: multiline ? t.spacing[3] : t.spacing[2],
             paddingHorizontal: t.spacing[3],
             paddingBottom: multiline ? t.spacing[3] : t.spacing[2],
-            textAlignVertical: multiline ? 'top' : 'center',
             borderRadius: t.radii.rounded,
             borderWidth: t.borderWidth.thin,
             borderColor: error
@@ -708,7 +708,7 @@ export const SuprInput: React.FC<{
             backgroundColor: t.colors.surfaceRaised,
             color: t.colors.text,
             fontSize: t.typography.sizes.sm.fontSize,
-            opacity: editable ? 1 : 0.6,
+            ...(!editable ? styles.mutedControl : {}),
           },
           inputStyle,
         ]}
@@ -818,6 +818,23 @@ export const SuprThemeToggle: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  buttonCopy: {flexShrink: 1, textAlign: 'center'},
+  horizontal: {flexDirection: 'row'},
+  switchLine: {flexDirection: 'row', alignItems: 'center', minHeight: 44},
+  mutedControl: {opacity: 0.55},
+  trackCenter: {justifyContent: 'center'},
+  tab: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 42,
+    borderColor: 'transparent',
+    backgroundColor: 'transparent',
+  },
+  badge: {paddingVertical: 1},
+  longInput: {minHeight: 120, textAlignVertical: 'top'},
+  shortInput: {minHeight: 44, textAlignVertical: 'center'},
   svgHost: {
     position: 'absolute',
     top: 0,

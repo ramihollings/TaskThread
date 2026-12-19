@@ -12,7 +12,7 @@ The Android map uses the local Notebook and saved stories. Explicit tags take pr
 
 ## The first 60 seconds
 
-These are usability targets for the development branch. Test them on real phones.
+These are usability targets for Android 0.52. Test them on real phones.
 
 | Elapsed | What the person does | What Thread does |
 | --- | --- | --- |
@@ -41,9 +41,11 @@ The [reading walkthrough](docs/private-knowledge-agent.md#reading-inbox) covers 
 
 - Combine RSS and Atom stories and bookmarks, local links and files, imported EML newsletters, personal Documents, and recent IMAP previews. Filter project-linked documents before page retrieval. Fail closed while scope is unknown. Merge web addresses using canonical public URLs and keep the source visible in review.
 - Give articles a prominent cover. Use on-device art until an image is requested. Skip tiny tracking images, choose responsive renditions and use the bounded public HTTPS reader. Allow the first three previews in a view only by device opt-in. Never load remote email content.
+- With three eligible unread items, offer a three-item reading brief. Prefer local thread matches, stars and Later, then recency. Vary publishers before repeating one. Exclude archived, read and mailbox items. Refill as items are read. No model call is needed.
+- Allow one named folder per item, up to 36 characters. Filing a feed item pins its summary. Folder names, reading state and schedules are device-specific. Mail folders disappear with the previews.
 - Support compact mode, unread state, stars, Later, archive and undo. Keep a pinned feed summary until the last pin is removed. Keep offline text only on request. Read an article without scripts, cookies or model calls. Offer an advertised same-origin feed for a separate follow decision. Accept and export a reviewed list of public feeds as OPML.
 - Search the queue and matching personal document pages locally. Resume a document, adjust text size, search within the reader and play selected passages with supported downloaded voices. Show the exact quote and attribution before saving to a thread. A thread recommendation changes nothing until confirmed.
-- Use a single optional read-only mailbox over verified IMAP TLS on port 993. Use an app password in secure device storage. Load up to 25 previews on sign-in or manual refresh. Never fetch attachments for display, alter server flags, or send mail. Hand composition to the installed email app. Keep previews and mail flags in memory and clear them on disconnect. Do not send them to Firebase, a model, MCP or Composio.
+- Use a single optional read-only mailbox over verified IMAP TLS on port 993. Use an app password in secure device storage. Load up to 25 previews on sign-in or manual refresh. Never fetch attachments for display, alter server flags, or send mail. Keep new drafts in memory. Hand one validated recipient, subject and body to the chosen mail app on explicit review. Replies open externally. Keep previews and mail flags in memory and clear them on disconnect. Do not send them to Firebase, a model, MCP or Composio.
 - Store imports, offline text, retained summaries and reading state locally. Bound copies to 80, metadata to 600 recent items and the combined row to 1.6 MB. Surface failed writes without losing the previous state. Existing optional sync applies to followed sources, saved stories and confirmed Notebook notes. No operator account funds reads.
 - Exercise navigation with large text and reduced motion. Test address filtering, tagged matches, duplicate links, storage limits, article extraction, mail MIME handling, disconnect, offline retrieval and scope changes. Device acceptance includes live provider tests with an isolated mailbox.
 
@@ -67,6 +69,7 @@ Thread should notice a connection worth exploring and show what it found. A pers
 
 - **Discover locally.** Compare stories from followed, unmuted feeds with Notebook notes and saved stories. Rank explicit tag matches, distinctive headline words and repeated terms. Ignore publisher labels, tracking variants and previously kept links. Use the same local comparison for a manually requested Connections list. Never fetch resource bodies just to rank them.
 - **Invite review.** Allow one unobtrusive Home suggestion, with priority for urgent reviews and deadlines. Keep the list in Activity too. Display evidence separately from the proposed knot. Allow trimming the excerpt, restoring it, choosing a tag, skipping the story and undoing a skip. Invalidate a feed review if its text or matching source changes. Only a confirmed save adds a note to the map.
+- **Android background refresh.** Follow up to 32 feeds. Allow an explicit selection of up to four public HTTPS feeds per device. WorkManager targets 12-hour intervals with unmetered network, battery and storage constraints. Keep the last usable stories on failure. Unfollowing removes permission. Stay on this device cancels scheduled checks. Never schedule mail or agent reads.
 - **Limit reads.** Daily on Home starts off for every source. When selected, check that specific public feed on a foreground Home visit with an existing collection. Reserve one attempt per 24 hours before dispatch. Keep the previous stories on network failure. Stop on blur, backgrounding or a local-only restriction. The existing Feed refresh control works separately. No automatic Composio, MCP, AI, Firebase or image calls for discovery.
 - **Respect scope.** Keep skipped links and per-feed choices out of Notebook sync and agent exports. Drop skips when their stories leave the cache. Muting or unfollowing removes daily permission. Test cancellation, storage errors, source removal, stale approvals and a synced subscription arriving on another phone.
 

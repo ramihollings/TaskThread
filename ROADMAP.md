@@ -4,7 +4,7 @@
 
 Task Thread helps people collect ideas and follow connections. A thread is a topic. Each knot holds one saved source and can connect several topics.
 
-## In the development branch
+## Android 0.52 test build
 
 - [Reading inbox](docs/private-knowledge-agent.md#reading-inbox) brings RSS and Atom, web pages, newsletters, personal documents and one optional IMAP mailbox into one reading list. Use illustrated or publisher covers, compact mode, local search, page resume, read later, stars, archive with undo and offline article text. Clip a passage into a thread with its source. Existing Feed subscriptions support OPML review and export.
 - Paste text or a link, or choose a text-based PDF, DOCX, plain text, Markdown, data, code, HTML or EML file without signing in. Other formats can become file references. Review the source, select a thread and confirm the exact knot. Welcome, Home, Notebook and Android Share use the same review. The avatar anchors a map of real topics from notes and saved stories. Open any knot, follow another thread or browse **Your knowledge**.
@@ -12,12 +12,15 @@ Task Thread helps people collect ideas and follow connections. A thread is a top
 - Give another agent a reviewed file through the [MIT-licensed MCP connector](tools/thread-knowledge/README.md). It searches a chosen snapshot and has no live access to the library.
 - [Connections](docs/connections.md) offers optional external readers using your own account or server. Review one knot, see a local thread suggestion and save it in Notebook. The desktop MCP companion also offers the approved file as a resource.
 - **Thread matches** compare downloaded feed stories and manually requested Connections results with notes and bookmarks on the phone. See the evidence, edit the excerpt and approve a knot, or skip a story. Public feeds each have an optional daily check on Home. Connected accounts stay manual.
+- **Reading brief and folders.** Three local picks balance thread matches, stars, Later and different publishers. File items into named folders and retain filed story previews across refreshes. Mail stays in memory. Write a draft and hand it to a mail app for review.
+- **Personal curation.** Review suggested topics and similar knots before saving. The avatar has a brighter pearl, subtler reflections and more distinct expressions.
+- **Background feeds.** Follow up to 32 sources. Enable Android background checks for up to four public feeds individually. The schedule is device-specific.
 
 ## Reading milestones
 
-1. **Validate on Android.** Check scrolling, typography, reduced motion, TalkBack, picture loading, noisy HTML, scanned documents, large collections and Android Share on two phone sizes. Verify saved articles and bookmarks after a cold start offline.
+1. **Validate on Android.** Test the 12-hour schedule on unmetered networks, battery restrictions, unfollow and local-only revocation. Check that the brief surfaces useful reading and avoids repeating one publisher. Check scrolling, typography, reduced motion, TalkBack, picture loading, noisy HTML, scanned documents, large collections and Android Share on two phone sizes. Verify saved articles and bookmarks after a cold start offline.
 2. **Verify real mail providers.** Use a test account with revocable app credentials. Check TLS, unchanged read state, message privacy, cancellation, offline access and disconnect. Validate provider-specific OAuth separately for accounts that disallow app passwords. Keep sending in the user’s mail app until outbound permissions are designed and tested.
-3. **Scale local storage.** Measure the current ten-feed limit and bounded offline queue. Evaluate a per-item searchable store with storage controls, configurable retention, larger archives and richer attachment support. Keep imports portable and remote tracking images blocked.
+3. **Scale local storage.** Measure the 32-feed limit and bounded offline queue. Evaluate a per-item searchable store with storage controls, configurable retention, larger archives and richer attachment support. Keep imports portable and remote tracking images blocked.
 
 ## Connections milestones
 

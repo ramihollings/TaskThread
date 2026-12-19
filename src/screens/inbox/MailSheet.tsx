@@ -11,7 +11,7 @@ import {
   useSuprTheme,
 } from '../../components/SuprSurface';
 import {ThreadReveal} from '../../components/ThreadReveal';
-import {mail, suggestedHost} from '../../services/mail';
+import {mail, suggestedHost, validAddress} from '../../services/mail';
 import {
   isContentNetworkAllowed,
   subscribeContentPolicy,
@@ -25,6 +25,7 @@ export const MailSheet = observer(({onClose}: Props) => {
     subscribeContentPolicy,
     isContentNetworkAllowed,
   );
+  const [draft, compose] = useState(false);
   const [address, setAddress] = useState('');
   const [server, setServer] = useState('');
   const [secret, setSecret] = useState('');
@@ -62,6 +63,8 @@ export const MailSheet = observer(({onClose}: Props) => {
     if (await mail.disconnect())
       tell('Disconnected. Mail previews and login removed.');
   }
+  if (draft && mail.connected)
+    return <Draft key={mail.account} back={() => compose(false)} />;
   return (
     <Sheet
       isVisible
@@ -147,16 +150,8 @@ export const MailSheet = observer(({onClose}: Props) => {
                     }}>
                     {mail.busy ? 'Checking mail…' : 'Refresh mail'}
                   </SuprButton>
-                  <SuprButton
-                    variant="outline"
-                    onPress={async () => {
-                      tell(
-                        (await mail.compose())
-                          ? ''
-                          : 'Install a mail app to compose a message.',
-                      );
-                    }}>
-                    Compose in mail app
+                  <SuprButton variant="outline" onPress={() => compose(true)}>
+                    Write email
                   </SuprButton>
                   <Text style={muted}>
                     Refreshing replaces these previews without changing read
@@ -255,6 +250,109 @@ export const MailSheet = observer(({onClose}: Props) => {
     </Sheet>
   );
 });
+
+function Draft({back}: {back: () => void}) {
+  const {colors} = useSuprTheme();
+  const [to, recipient] = useState('');
+  const [subject, title] = useState('');
+  const [body, write] = useState('');
+  const [error, showError] = useState(false);
+  const [confirm, ask] = useState(false);
+  const [pending, wait] = useState(false);
+  const [presentation, reopen] = useState(0);
+  const invalid = !!to.trim() && !validAddress(to.trim());
+  function close() {
+    if (!pending) {
+      if (to || subject || body) ask(true);
+      else back();
+    }
+  }
+  async function handoff() {
+    Keyboard.dismiss();
+    wait(true);
+    const opened = await mail.compose(to, subject, body);
+    wait(false);
+    if (opened) back();
+    else showError(true);
+  }
+  return (
+    <Sheet
+      isVisible
+      key={presentation}
+      title="New message"
+      snapPoints={['90%', '96%']}
+      onClose={() => {
+        // Sheet closes itself on Android back. Keep draft state above it.
+        if (to || subject || body) reopen(v => v + 1);
+        close();
+      }}>
+      <Sheet.ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.sheet}>
+        <ThreadReveal style={styles.stack}>
+          <SuprInput
+            label="To"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            value={to}
+            onChangeText={recipient}
+            maxLength={254}
+            error={invalid ? 'Enter one email address.' : undefined}
+          />
+          <SuprInput
+            label="Subject"
+            value={subject}
+            onChangeText={title}
+            maxLength={240}
+          />
+          <SuprInput
+            label="Message"
+            multiline
+            numberOfLines={7}
+            value={body}
+            onChangeText={write}
+            maxLength={12000}
+          />
+          <Text style={[styles.body, {color: colors.textMuted}]}>
+            This draft stays here until you open your mail app. Check the
+            sending account and message there before sending.
+          </Text>
+          {error && (
+            <Text accessibilityRole="alert" style={{color: colors.danger}}>
+              Couldn’t open a mail app. Your draft is still here.
+            </Text>
+          )}
+          {confirm ? (
+            <View style={styles.row}>
+              <SuprButton variant="outline" onPress={() => ask(false)}>
+                Keep writing
+              </SuprButton>
+              <SuprButton variant="danger" onPress={back}>
+                Discard
+              </SuprButton>
+            </View>
+          ) : (
+            <>
+              <SuprButton
+                disabled={
+                  pending ||
+                  invalid ||
+                  !to.trim() ||
+                  !(subject.trim() || body.trim())
+                }
+                onPress={handoff}>
+                Review in mail app
+              </SuprButton>
+              <SuprButton variant="ghost" onPress={close}>
+                Cancel
+              </SuprButton>
+            </>
+          )}
+        </ThreadReveal>
+      </Sheet.ScrollView>
+    </Sheet>
+  );
+}
 
 const styles = StyleSheet.create({
   sheet: {paddingHorizontal: 18, paddingTop: 8, paddingBottom: 56},

@@ -84,12 +84,12 @@ export const Strand = React.memo(function Strand({
           x2={165}
           y2={100}>
           <Stop offset="0" stopColor={cool} />
-          <Stop offset="0.25" stopColor={shadeThreadColor(cool, 1.08, 0.38)} />
+          <Stop offset="0.23" stopColor={shadeThreadColor(cool, 1.08, 0.38)} />
           <Stop
             offset="0.5"
             stopColor={state === 'ERROR' ? '#FFE28D' : '#BEBDFF'}
           />
-          <Stop offset="0.76" stopColor={shadeThreadColor(warm, 1.12, 0.34)} />
+          <Stop offset="0.78" stopColor={shadeThreadColor(warm, 1.12, 0.34)} />
           <Stop offset="1" stopColor={warm} />
         </LinearGradient>
       </Defs>
@@ -121,6 +121,16 @@ export const Strand = React.memo(function Strand({
         strokeWidth={width * 0.28}
         strokeDasharray={dash}
       />
+      {!small && !dash && config.material === 'LUMINOUS' ? (
+        <Path
+          d={d}
+          stroke="#FFFFFF"
+          strokeWidth={width * 0.72}
+          strokeOpacity={0.82}
+          strokeDasharray={[1.6, 93 + index * 12]}
+          strokeLinecap="round"
+        />
+      ) : null}
       {!small && config.textureIntensity > 0.05 ? (
         <Path
           d={d}
@@ -159,6 +169,14 @@ export const Pearl = React.memo(function Pearl({config, state, id}: ArtProps) {
           />
           <Stop offset="1" stopColor="#D2E7FB" />
         </RadialGradient>
+        <RadialGradient id={id + '-blush'} cx="50%" cy="50%" r="50%">
+          <Stop
+            offset="0"
+            stopColor={warm}
+            stopOpacity={state === 'SUCCESS' ? 0.57 : 0.34}
+          />
+          <Stop offset="1" stopColor={warm} stopOpacity={0} />
+        </RadialGradient>
         <LinearGradient id={id + '-rim'} x1="0%" x2="100%" y1="30%" y2="70%">
           <Stop offset="0" stopColor={cool} stopOpacity=".65" />
           <Stop offset="0.18" stopColor={cool} stopOpacity=".06" />
@@ -175,6 +193,31 @@ export const Pearl = React.memo(function Pearl({config, state, id}: ArtProps) {
         strokeWidth={0.85}
       />
       <Circle cx={100} cy={100} r={radius} fill={'url(#' + id + '-rim)'} />
+      <Path
+        d="M58 122 C77 145 123 151 147 116 C130 157 77 162 58 122Z"
+        fill={cool}
+        opacity={0.18}
+      />
+      <Path
+        d="M61 76 C68 57 93 48 111 54 Q83 54 61 76Z"
+        fill="#FFFFFF"
+        opacity={0.8}
+      />
+      <Ellipse
+        cx={82}
+        cy={62}
+        rx={6}
+        ry={2.6}
+        transform="rotate(-22 82 62)"
+        fill="#FFFFFF"
+        opacity={0.88}
+      />
+      {config.eyeStyle === 'EXPRESSIVE_PAIR' && state !== 'STANDBY' && (
+        <G fill={'url(#' + id + '-blush)'}>
+          <Ellipse cx={69} cy={114} rx={13} ry={7} />
+          <Ellipse cx={131} cy={114} rx={13} ry={7} />
+        </G>
+      )}
       <Path
         d="M59 69 C77 44 115 40 136 64"
         stroke="#FFFFFF"
@@ -219,10 +262,18 @@ export function PearlEye({state, left}: {state: ThreadAiState; left: boolean}) {
   return (
     <G>
       <Ellipse cx={20} cy={28} rx={15.5} ry={24} fill="#0A172D" />
-      <Ellipse cx={19} cy={35} rx={11} ry={13} fill="#203450" />
-      <Ellipse cx={20} cy={25} rx={12} ry={16} fill="#101D30" />
-      <Circle cx={24} cy={16} r={4.6} fill="#FFFFFF" />
-      <Circle cx={14} cy={38} r={2} fill="#98D9FF" />
+      <Ellipse cx={19} cy={35} rx={11} ry={13} fill="#345377" />
+      <Ellipse cx={20} cy={25} rx={12} ry={16} fill="#09162D" />
+      <Circle cx={24} cy={16} r={5.2} fill="#FFFFFF" />
+      <Path
+        d="M11 36 Q16 46 26 42"
+        fill="none"
+        stroke="#82E8FF"
+        strokeWidth={2.5}
+        strokeLinecap="round"
+        opacity={0.85}
+      />
+      <Circle cx={15} cy={22} r={2.1} fill="#D5F8FF" />
     </G>
   );
 }
@@ -307,7 +358,7 @@ export const FiberWings = React.memo(function FiberWings({
         </LinearGradient>
         <LinearGradient id={id + '-echo'} x1="0%" y1="0%" x2="100%" y2="0%">
           <Stop offset="0" stopColor="#9879FB" stopOpacity={0} />
-          <Stop offset="0.25" stopColor="#9879FB" />
+          <Stop offset="0.23" stopColor="#9879FB" />
           <Stop offset="0.7" stopColor="#7B9BFA" />
           <Stop offset="0.82" stopColor={cool} />
           <Stop offset="1" stopColor={cool} stopOpacity={0} />

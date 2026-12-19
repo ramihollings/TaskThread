@@ -18,6 +18,9 @@ export interface Spec extends TurboModule {
     session: string,
     version: string,
   ): Promise<{status: number; type: string; session: string; text: string}>;
+  setScheduled(urls: string[]): Promise<boolean>;
+  scheduled(): Promise<string[]>;
+  cached(url: string): Promise<{xml: string; at: number}>;
   cancel(id: string): void;
 }
 

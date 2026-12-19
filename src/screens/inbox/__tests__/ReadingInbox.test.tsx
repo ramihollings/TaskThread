@@ -233,3 +233,29 @@ it('searches only personal document passages and opens the matching page', async
   expect(await view.findByText('Intro')).toBeTruthy();
   await waitFor(() => expect(inbox.marks['doc:personal']?.page).toBe(1));
 });
+
+it('browses a brief locally and filters filed stories after reopening', async () => {
+  const stories = ['Ferns', 'Trees', 'Moss', 'Fungi'].map((title, date) => ({
+    ...story,
+    title,
+    date,
+    url: url + '/' + date,
+  }));
+  await interests.update({stories, sources: [story.source]});
+  const view = mount();
+  fireEvent.press(view.getByText('Your reading brief'));
+  expect(view.queryByLabelText('Read Ferns')).toBeNull();
+  fireEvent.press(view.getByText('Back to all reading'));
+  fireEvent.press(view.getByLabelText('Read Ferns'));
+  fireEvent.press(view.getByText('Add to folder'));
+  fireEvent.changeText(view.getByLabelText('Folder name'), 'Botany');
+  fireEvent.press(view.getByText('Save folder'));
+  expect(await view.findByText('Filed in Botany')).toBeTruthy();
+  view.unmount();
+  const next = mount();
+  fireEvent.press(next.getByText('Folders'));
+  fireEvent.press(next.getByText('Botany'));
+  expect(next.getByLabelText('Read Ferns')).toBeTruthy();
+  expect(next.queryByLabelText('Read Trees')).toBeNull();
+  expect(interests.refresh).not.toHaveBeenCalled();
+});

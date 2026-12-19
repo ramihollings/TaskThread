@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {safe} from './feed';
+import {MAX_FEEDS, safe} from './feed';
 const address = z
   .string()
   .max(2048)
@@ -19,7 +19,7 @@ const note = z.object({
   updated: z.number().finite(),
 });
 const schema = z.object({
-  sources: z.array(source).max(10),
+  sources: z.array(source).max(MAX_FEEDS),
   saved: z.array(story).max(40),
   notes: z.array(note).max(150),
 });

@@ -30,6 +30,7 @@ import {
   type Item,
   type Flags,
 } from '../../services/inbox/items';
+import {briefing, folders} from '../../services/inbox/briefing';
 import {inbox} from '../../services/inbox/store';
 import {
   isContentNetworkAllowed,
@@ -204,6 +205,9 @@ export const ReadingInbox = observer(({sources}: {sources: () => void}) => {
   );
   const {colors} = useSuprTheme();
   const [filter, choose] = useState<Filter>('All');
+  const [browsing, browse] = useState(false);
+  const [folder, setFolder] = useState('');
+  const [focus, setFocus] = useState(false);
   const [query, search] = useState('');
   const [limit, expand] = useState(7);
   const [selected, read] = useState<string>();
@@ -221,6 +225,10 @@ export const ReadingInbox = observer(({sources}: {sources: () => void}) => {
     if (!workspaceStore.loaded) void workspaceStore.load().catch(() => {});
     if (!documentStore.loaded) void documentStore.load().catch(() => {});
   }, [visible]);
+  const feedReady = interests.ready;
+  useEffect(() => {
+    if (feedReady && visible && allowed) void interests.loadScheduled();
+  }, [feedReady, visible, allowed]);
   const account = mail.account;
   useEffect(() => {
     if (!account) inbox.clearMail();
@@ -268,7 +276,19 @@ export const ReadingInbox = observer(({sources}: {sources: () => void}) => {
     interests.discoveries.map(d => ['web:' + d.id, d.match.tag]),
   );
   const marks = inbox.marks;
-  const items = select(all, marks, filter, query);
+  const names = folders(marks);
+  const picks = briefing(all, marks, related);
+  const linked = picks.filter(i => related.has(i.id)).length;
+  const items = select(
+    focus
+      ? picks
+      : folder
+        ? all.filter(i => marks[i.id]?.folder === folder)
+        : all,
+    marks,
+    filter,
+    query,
+  );
   const current = selected ? all.find(i => i.id === selected) : undefined;
   const unread = select(all, marks, 'Unread', '').length;
   const muted = {color: colors.textMuted};
@@ -277,6 +297,9 @@ export const ReadingInbox = observer(({sources}: {sources: () => void}) => {
   const connected = mail.connected || !!feeds.length;
   function reset(next: Filter = 'All') {
     choose(next);
+    setFolder('');
+    browse(false);
+    setFocus(false);
     expand(7);
     tell('');
     offer(undefined);
@@ -405,15 +428,76 @@ export const ReadingInbox = observer(({sources}: {sources: () => void}) => {
               keyboardShouldPersistTaps="handled"
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.filters}>
+              {(!!names.length || !!folder) && (
+                <SuprChip
+                  selected={browsing || !!folder}
+                  onPress={() => browse(!browsing)}>
+                  {folder ? 'Folder · ' + folder : 'Folders'}
+                </SuprChip>
+              )}
               {filters.map(f => (
                 <SuprChip
                   key={f}
-                  selected={f === filter}
+                  selected={!focus && !folder && f === filter}
                   onPress={() => reset(f)}>
                   {f}
                 </SuprChip>
               ))}
             </ScrollView>
+            {browsing && (
+              <ThreadReveal style={styles.actions}>
+                {names.map(name => (
+                  <SuprChip
+                    key={name}
+                    selected={name === folder}
+                    onPress={() => {
+                      reset();
+                      if (folder !== name) setFolder(name);
+                    }}>
+                    {name}
+                  </SuprChip>
+                ))}
+              </ThreadReveal>
+            )}
+            {(focus ||
+              (!query && !folder && filter === 'All' && picks.length >= 3)) && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{selected: focus}}
+                onPress={() => {
+                  reset();
+                  setFocus(!focus);
+                }}
+                style={({pressed}) => [
+                  styles.brief,
+                  {
+                    backgroundColor: colors.surfaceRaised,
+                    borderColor: colors.border,
+                  },
+                  pressed && styles.dim,
+                ]}>
+                <Icon name="creation" size={24} color={colors.brand} />
+                <View style={styles.grow}>
+                  <Text style={[styles.medium, {color: colors.text}]}>
+                    {focus ? 'Back to all reading' : 'Your reading brief'}
+                  </Text>
+                  <Text style={[styles.date, muted]}>
+                    {picks.length
+                      ? picks.length +
+                        ' unread' +
+                        (linked
+                          ? '  ·  ' + linked + ' tied to your threads'
+                          : '  ·  From your sources')
+                      : 'You’re caught up.'}
+                  </Text>
+                </View>
+                <Icon
+                  name={focus ? 'close' : 'arrow-right'}
+                  size={20}
+                  color={colors.brand}
+                />
+              </Pressable>
+            )}
             {mail.connected &&
               (!mail.checkedAt ||
                 filter === 'Email' ||
@@ -427,7 +511,9 @@ export const ReadingInbox = observer(({sources}: {sources: () => void}) => {
             {passages.error && (
               <Text style={muted}>Document text couldn’t be searched.</Text>
             )}
-            <ThreadReveal key={filter} style={styles.rows}>
+            <ThreadReveal
+              key={focus ? 'brief' : folder ? 'folder:' + folder : filter}
+              style={styles.rows}>
               {items.slice(0, limit).map((item, i) => (
                 <Card
                   key={item.id}
@@ -455,9 +541,9 @@ export const ReadingInbox = observer(({sources}: {sources: () => void}) => {
                       ? 'Checking document pages…'
                       : query
                         ? 'No matches in this view.'
-                        : filter === 'Unread'
+                        : focus || filter === 'Unread'
                           ? 'You’re caught up.'
-                          : filter === 'All'
+                          : !folder && filter === 'All'
                             ? 'Nothing here yet. Add a source or refresh.'
                             : 'Nothing in this view yet.'}
                   </Text>
@@ -466,7 +552,7 @@ export const ReadingInbox = observer(({sources}: {sources: () => void}) => {
                       Connect email
                     </SuprButton>
                   ) : (
-                    (!!query || filter !== 'All') && (
+                    (!!query || !!folder || focus || filter !== 'All') && (
                       <SuprButton
                         variant="ghost"
                         onPress={() => {
@@ -564,6 +650,14 @@ export const ReadingInbox = observer(({sources}: {sources: () => void}) => {
   );
 });
 const styles = StyleSheet.create({
+  brief: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   stack: {gap: 12},
   rows: {gap: 20},
   story: {

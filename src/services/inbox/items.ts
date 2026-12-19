@@ -50,6 +50,7 @@ export type Flags = {
   star?: boolean;
   later?: boolean;
   archive?: boolean;
+  folder?: string;
   page?: number;
 };
 export type Marks = Record<string, Flags>;

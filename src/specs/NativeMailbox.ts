@@ -17,7 +17,7 @@ export interface Spec extends TurboModule {
     password: string,
   ): Promise<Array<MailItem>>;
   cancel(): void;
-  compose(address: string, subject: string): Promise<boolean>;
+  compose(address: string, subject: string, body: string): Promise<boolean>;
 }
 
 export default TurboModuleRegistry.get<Spec>('Mailbox');
