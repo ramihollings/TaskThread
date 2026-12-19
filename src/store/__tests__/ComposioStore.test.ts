@@ -5,14 +5,14 @@ import {composioStore} from '../ComposioStore';
 import {ComposioApiError} from '../../services/composio/client';
 
 const mockClient = {
-  validateKey: jest.fn(async () => undefined),
+  validateKey: jest.fn(async () => [
+    {connectedAccountId: 'ca-1', toolkitSlug: 'gmail', status: 'ACTIVE'},
+  ]),
   createToolRouterSession: jest.fn(async () => ({sessionId: 'sess-1'})),
   listConnectedAccounts: jest.fn(async () => [
     {connectedAccountId: 'ca-1', toolkitSlug: 'gmail', status: 'ACTIVE'},
   ]),
-  createConnectLink: jest.fn(
-    async () => 'https://auth.composio.dev/start',
-  ),
+  createConnectLink: jest.fn(async () => 'https://auth.composio.dev/start'),
   deleteConnectedAccount: jest.fn(async () => undefined),
 };
 
@@ -27,12 +27,13 @@ jest.mock('../../services/composio/client', () => {
 describe('ComposioStore', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockClient.validateKey.mockResolvedValue(undefined);
+
     mockClient.listConnectedAccounts.mockResolvedValue([
       {connectedAccountId: 'ca-1', toolkitSlug: 'gmail', status: 'ACTIVE'},
     ]);
     runInAction(() => {
       composioStore.hasApiKey = false;
+      composioStore.chatToolsEnabled = false;
       composioStore.connections = [];
       composioStore.sessionId = null;
       composioStore.status = 'idle';
@@ -54,6 +55,7 @@ describe('ComposioStore', () => {
     expect(userId).toBeTruthy();
     await composioStore.setApiKey('ak-live');
     expect(mockClient.validateKey).toHaveBeenCalledWith(userId);
+    expect(mockClient.listConnectedAccounts).not.toHaveBeenCalled();
     expect(Keychain.setGenericPassword).toHaveBeenCalledWith(
       'apiKey',
       'ak-live',
@@ -64,7 +66,12 @@ describe('ComposioStore', () => {
     expect(composioStore.connectionFor('gmail')?.connectedAccountId).toBe(
       'ca-1',
     );
+    expect(mockClient.createToolRouterSession).not.toHaveBeenCalled();
+    expect(composioStore.chatToolsEnabled).toBe(false);
+    await composioStore.setChatToolsEnabled(true);
     expect(composioStore.sessionId).toBe('sess-1');
+    await composioStore.setChatToolsEnabled(false);
+    expect(composioStore.sessionId).toBeNull();
   });
 
   it('does not store a key that fails validation', async () => {
@@ -96,6 +103,27 @@ describe('ComposioStore', () => {
     });
     const url = await composioStore.connectApp('gmail', 'Gmail');
     expect(url).toBe('https://auth.composio.dev/start');
+  });
+
+  it('drops an outstanding account refresh after local key removal', async () => {
+    await composioStore.setApiKey('ak-test');
+    let finish!: (value: any[]) => void;
+    mockClient.listConnectedAccounts.mockImplementationOnce(
+      () =>
+        new Promise(done => {
+          finish = done;
+        }),
+    );
+    const pending = composioStore.refreshConnections();
+    await new Promise(done => setTimeout(done, 0));
+    await composioStore.clearApiKey();
+    finish([
+      {connectedAccountId: 'old', toolkitSlug: 'github', status: 'ACTIVE'},
+    ]);
+    await pending;
+    expect(composioStore.connections).toEqual([]);
+    expect(composioStore.status).toBe('idle');
+    await expect(composioStore.getClient()).resolves.toBeNull();
   });
 
   it('records an error state when the refresh fails', async () => {
@@ -134,7 +162,7 @@ describe('ComposioStore', () => {
         }),
     );
 
-    const pending = composioStore.refreshConnections();
+    const pending = composioStore.setChatToolsEnabled(true);
     await new Promise(r => setTimeout(r, 0));
 
     // Both calls must be in-flight simultaneously before either resolves.

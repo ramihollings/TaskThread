@@ -13,9 +13,10 @@ Save a thought on the welcome screen. For instance, *Ravens can remember human f
 - Tap **#birds** beside the avatar. Follow **#memory** under the note to see what else connects. Tap the note to open the original.
 - Write naturally. Thread looks for repeated words and familiar subjects locally. Tags are optional. **Your knowledge** includes everything you saved to this map, even material that has no clear subject yet.
 - Choose **Ask about these knots** to explore a question in Chat. Select up to five excerpts, flag anything uncertain and review the draft before sending. You can connect OpenAI in Assistant settings, choose another provider or use a local model.
+- Open **Explore → [Connections](docs/connections.md)** to collect text directly from an MCP server or preview GitHub stars, Drive files and Notion pages using your own Composio project. Review a knot before saving. Providers may charge for reads. No shared key or model is required.
 - For offline recall, type a question on Home and choose **Ask privately**. Android can also export approved excerpts to the [read-only MCP connector](tools/thread-knowledge/README.md).
 
-The published 0.51.0 test build predates the map. [Build the current source](#build-from-source) to try this experience.
+The published 0.51.0 test build predates the map and Connections. [Build the current source](#build-from-source) to try this experience.
 
 [Product spec](spec.md) · [Phone walkthrough](docs/private-knowledge-agent.md) · [Roadmap](ROADMAP.md) · [MIT license](LICENSE)
 

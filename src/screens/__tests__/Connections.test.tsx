@@ -1,0 +1,202 @@
+import React from 'react';
+import {AppState, Platform} from 'react-native';
+import {runInAction} from 'mobx';
+import {act, fireEvent, render, waitFor} from '../../../jest/test-utils';
+import {interests} from '../../services/interests/store';
+import {applyContentPolicy} from '../../services/privacy/contentPolicy';
+import {knowledgeThreads} from '../../services/notebook/threads';
+import {composioStore} from '../../store/ComposioStore';
+import {ComposioClient} from '../../services/composio/client';
+import native from '../../specs/NativeInterestFeed';
+import {Connections} from '../Connections';
+import {ExploreScreen} from '../ExploreScreen';
+
+jest.mock('@react-navigation/native', () => ({
+  ...jest.requireActual('@react-navigation/native'),
+  useNavigation: () => ({navigate: jest.fn()}),
+}));
+jest.mock('../../specs/NativeInterestFeed', () => ({
+  __esModule: true,
+  default: {readMcp: jest.fn(), requestComposio: jest.fn(), cancel: jest.fn()},
+}));
+const previous = AppState.currentState;
+const initial = {text: 'Ravens remember faces #birds', id: 'raven', updated: 6};
+
+beforeEach(async () => {
+  AppState.currentState = 'active';
+  applyContentPolicy({hydrated: true, localOnly: false});
+  await interests.load();
+  await interests.update({notes: [initial], saved: []});
+  runInAction(() => {
+    composioStore.userId = 'install';
+    composioStore.hasApiKey = false;
+    composioStore.connections = [];
+  });
+  (native!.readMcp as jest.Mock).mockImplementation(async (_id, _url, body) => {
+    const {id, method} = JSON.parse(body);
+    const result =
+      method === 'initialize'
+        ? {capabilities: {resources: {}}, protocolVersion: '2025-06-18'}
+        : method === 'resources/list'
+          ? {resources: [{uri: 'urn:birds', name: 'Ravens at play'}]}
+          : {contents: [{uri: 'urn:birds', text: 'New observations'}]};
+    return {
+      status: 200,
+      type: 'application/json',
+      session: 'private-session',
+      text: JSON.stringify({jsonrpc: '2.0', id, result}),
+    };
+  });
+});
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.clearAllMocks();
+  applyContentPolicy({hydrated: true, localOnly: false});
+  AppState.currentState = previous;
+});
+
+it('collects from Explore without Composio and suggests a real local thread before approval', async () => {
+  const view = render(<ExploreScreen />, {withSafeArea: true});
+  fireEvent.press(view.getByText('Connections'));
+  fireEvent.press(view.getByText('MCP server'));
+  fireEvent.changeText(
+    view.getByLabelText('Server URL'),
+    'https://research.example/mcp',
+  );
+  fireEvent.changeText(
+    view.getByLabelText('Bearer token (optional)'),
+    'my-token',
+  );
+  expect(native!.readMcp).not.toHaveBeenCalled();
+  fireEvent.press(view.getByText('List text resources'));
+  fireEvent.press(await view.findByText('Ravens at play'));
+  fireEvent.press(await view.findByText('Connect to #birds'));
+  const note =
+    'Ravens at play\nMCP · research.example\nNew observations\n#birds';
+  expect(view.getByText(note)).toBeTruthy();
+  expect(interests.data.notes).toEqual([initial]);
+  fireEvent.press(view.getByText('Save knot'));
+  await waitFor(() => expect(interests.data.notes[0].text).toBe(note));
+  expect(
+    knowledgeThreads(interests.data).groups.find(
+      group => group.label === '#birds',
+    )?.items,
+  ).toHaveLength(2);
+  fireEvent.press(await view.findByText('Ravens at play'));
+  fireEvent.changeText(
+    await view.findByLabelText('Thread (optional)'),
+    'birds',
+  );
+  expect(view.getByText('Already in Notebook')).toBeTruthy();
+  act(() => applyContentPolicy({hydrated: true, localOnly: true}));
+  expect(view.queryByText(note)).toBeNull();
+  expect(view.getByText(/Connections are paused/)).toBeTruthy();
+  expect(interests.data.notes).toHaveLength(2);
+});
+
+it('drops transient previews when Composio disconnects and never starts a chat session', async () => {
+  runInAction(() => {
+    composioStore.hasApiKey = true;
+    composioStore.connections = [
+      {toolkitSlug: 'github', status: 'ACTIVE', connectedAccountId: 'ca_12345'},
+    ];
+  });
+  const client = new ComposioClient('fixture');
+  const read = jest
+    .spyOn(client, 'executeTool')
+    .mockResolvedValue({successful: true, data: [{full_name: 'only/preview'}]});
+  jest.spyOn(composioStore, 'getClient').mockResolvedValue(client);
+  const view = render(<Connections onClose={jest.fn()} />);
+  expect(read).not.toHaveBeenCalled();
+  fireEvent.press(view.getByText(/GitHub stars ·/));
+  fireEvent.press(await view.findByText('only/preview'));
+  expect(await view.findByText('Save knot')).toBeTruthy();
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(composioStore.sessionId).toBeNull();
+  act(() =>
+    runInAction(() => {
+      composioStore.connections = [];
+    }),
+  );
+  expect(view.queryByText('Save knot')).toBeNull();
+  expect(interests.data.notes).toEqual([initial]);
+});
+
+it('cancels the native request on close and never fetches an item in the background', async () => {
+  let resolve!: (result: unknown) => void;
+  (native!.readMcp as jest.Mock).mockImplementationOnce(
+    () =>
+      new Promise(done => {
+        resolve = done;
+      }),
+  );
+  const view = render(<Connections onClose={jest.fn()} />);
+  fireEvent.press(view.getByText('MCP server'));
+  fireEvent.changeText(
+    view.getByLabelText('Server URL'),
+    'https://research.example/mcp',
+  );
+  fireEvent.press(view.getByText('List text resources'));
+  await waitFor(() => expect(native!.readMcp).toHaveBeenCalledTimes(1));
+  view.unmount();
+  expect(native!.cancel).toHaveBeenCalled();
+  await act(async () => resolve({status: 200, text: ''}));
+  expect(native!.readMcp).toHaveBeenCalledTimes(1);
+  expect(interests.data.notes).toEqual([initial]);
+});
+
+it('uses the typed key for one account lookup and one selected read on Android', async () => {
+  const platform = Platform.OS;
+  Platform.OS = 'android';
+  const request = native!.requestComposio as jest.Mock;
+  request
+    .mockResolvedValueOnce({
+      status: 200,
+      text: JSON.stringify({
+        items: [
+          {
+            id: 'ca_personal',
+            user_id: 'install',
+            toolkit: {slug: 'github'},
+            status: 'ACTIVE',
+          },
+        ],
+      }),
+    })
+    .mockResolvedValueOnce({
+      status: 200,
+      text: JSON.stringify({
+        successful: true,
+        data: [{full_name: 'knowledge/graph'}],
+      }),
+    });
+  try {
+    const view = render(<Connections onClose={jest.fn()} />);
+    fireEvent.press(view.getByText('Connect my Composio project'));
+    fireEvent.changeText(
+      view.getByTestId('composio-api-key-input'),
+      'test-only',
+    );
+    fireEvent.press(view.getByTestId('composio-save-key'));
+    expect(await view.findByText('github — ACTIVE')).toBeTruthy();
+    expect(view.queryByText('Enable chat tools')).toBeNull();
+    fireEvent.press(view.getByText('All sources'));
+    fireEvent.press(await view.findByText(/GitHub stars ·/));
+    expect(await view.findByText('knowledge/graph')).toBeTruthy();
+    expect(request).toHaveBeenCalledTimes(2);
+    for (const [, url, , , key] of request.mock.calls) {
+      expect(url.startsWith('https://backend.composio.dev/api/v3.1/')).toBe(
+        true,
+      );
+      expect(key).toBe('test-only');
+    }
+    expect(JSON.parse(request.mock.calls[1][3]).connected_account_id).toBe(
+      'ca_personal',
+    );
+    expect(interests.data.notes).toEqual([initial]);
+    view.unmount();
+    await composioStore.clearApiKey();
+  } finally {
+    Platform.OS = platform;
+  }
+});

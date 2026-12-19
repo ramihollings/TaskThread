@@ -3,6 +3,21 @@ import {TurboModuleRegistry} from 'react-native';
 
 export interface Spec extends TurboModule {
   read(id: string, url: string, image: boolean): Promise<string>;
+  requestComposio(
+    id: string,
+    url: string,
+    method: string,
+    body: string,
+    key: string,
+  ): Promise<{status: number; text: string}>;
+  readMcp(
+    id: string,
+    url: string,
+    body: string,
+    authorization: string,
+    session: string,
+    version: string,
+  ): Promise<{status: number; type: string; session: string; text: string}>;
   cancel(id: string): void;
 }
 

@@ -10,6 +10,9 @@ import com.facebook.react.module.model.ReactModuleInfoProvider
 import com.taskthread.app.specs.NativeInterestFeedSpec
 import okhttp3.*
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 import java.io.IOException
 import java.net.InetAddress
 import java.util.concurrent.ConcurrentHashMap
@@ -54,6 +57,74 @@ class InterestFeedModule(context: ReactApplicationContext) : NativeInterestFeedS
     calls.clear()
     super.invalidate()
   }
+  // Isolated from WebView cookies. Reuse the public DNS and socket checks above.
+  // Never forward a token/session on a redirect, or retry a metered request.
+  private val connections = client.newBuilder().followRedirects(false).retryOnConnectionFailure(false).build()
+
+  override fun requestComposio(id: String, url: String, method: String, body: String, key: String, promise: Promise) {
+    val call = try {
+      val target = url.toHttpUrl()
+      require(target.isHttps && target.host == "backend.composio.dev" && target.port == 443 &&
+        target.username.isEmpty() && target.password.isEmpty() && target.encodedPath.startsWith("/api/v3.1/") &&
+        method in setOf("GET", "POST", "DELETE") && key.isNotBlank())
+      val payload = if (method == "POST") body.toRequestBody("application/json".toMediaType()) else null
+      connections.newCall(Request.Builder().url(target).header("x-api-key", key).method(method, payload).build())
+    } catch (_: Exception) {
+      promise.reject("E_CONNECTION", "Invalid project request.")
+      return
+    }
+    enqueueConnection(id, call, promise)
+  }
+
+  override fun readMcp(id: String, url: String, body: String, authorization: String,
+                       session: String, version: String, promise: Promise) {
+    val call = try {
+      val target = url.toHttpUrl()
+      require(target.isHttps && target.port == 443 && target.username.isEmpty() && target.password.isEmpty()
+        && target.query == null && target.fragment == null)
+      val rpc = JSONObject(body)
+      require(rpc.getString("jsonrpc") == "2.0" && rpc.getString("method") in
+        setOf("initialize", "notifications/initialized", "resources/list", "resources/read"))
+      val request = Request.Builder().url(target)
+        .header("Accept", "application/json, text/event-stream")
+        .post(body.toRequestBody("application/json".toMediaType()))
+      if (authorization.isNotEmpty()) request.header("Authorization", authorization)
+      if (session.isNotEmpty()) request.header("Mcp-Session-Id", session)
+      if (version.isNotEmpty()) request.header("MCP-Protocol-Version", version)
+      connections.newCall(request.build())
+    } catch (_: Exception) {
+      promise.reject("E_CONNECTION", "Invalid source request.")
+      return
+    }
+    enqueueConnection(id, call, promise)
+  }
+
+  private fun enqueueConnection(id: String, call: Call, promise: Promise) {
+    calls[id] = call
+    call.enqueue(object : okhttp3.Callback {
+      override fun onFailure(call: Call, e: IOException) {
+        calls.remove(id)
+        promise.reject("E_CONNECTION", "Source unavailable.")
+      }
+      override fun onResponse(call: Call, response: Response) {
+        try {
+          response.use {
+            val source = requireNotNull(it.body).source()
+            require(!source.request(1_048_577L))
+            promise.resolve(Arguments.createMap().apply {
+              putInt("status", it.code)
+              putString("type", it.header("Content-Type").orEmpty())
+              putString("session", it.header("Mcp-Session-Id").orEmpty())
+              putString("text", if (it.isSuccessful) source.readUtf8() else "")
+            })
+          }
+        } catch (_: Exception) {
+          promise.reject("E_CONNECTION", "Could not read this source.")
+        } finally { calls.remove(id) }
+      }
+    })
+  }
+
   override fun read(id: String, url: String, image: Boolean, promise: Promise) {
     val call = try {
       val target = url.toHttpUrl()

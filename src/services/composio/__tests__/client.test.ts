@@ -61,8 +61,32 @@ describe('ComposioClient', () => {
     const {fetchFn} = makeFetch([
       jsonResponse({
         items: [
-          {id: 'ca-1', toolkit: {slug: 'Gmail'}, status: 'ACTIVE'},
-          {id: 'ca-2', toolkit_slug: 'github', status: 'ACTIVE'},
+          {
+            id: 'ca-1',
+            user_id: 'user-1',
+            toolkit: {slug: 'Gmail'},
+            status: 'ACTIVE',
+          },
+          {
+            id: 'ca-2',
+            user_id: 'user-1',
+            toolkit_slug: 'github',
+            status: 'ACTIVE',
+          },
+          {
+            id: 'ca-3',
+            user_id: 'other',
+            toolkit_slug: 'github',
+            status: 'ACTIVE',
+          },
+          {
+            id: 'ca-4',
+            user_id: 'user-1',
+            experimental: {account_type: 'SHARED'},
+            toolkit_slug: 'github',
+            status: 'ACTIVE',
+          },
+          {id: 'ca-5', toolkit_slug: 'github', status: 'ACTIVE'},
           {id: '', toolkit: {slug: 'broken'}, status: 'ACTIVE'},
         ],
       }),
@@ -83,7 +107,10 @@ describe('ComposioClient', () => {
             slug: 'GMAIL_SEND_EMAIL',
             name: 'Send email',
             description: 'Send an email',
-            input_parameters: {type: 'object', properties: {to: {type: 'string'}}},
+            input_parameters: {
+              type: 'object',
+              properties: {to: {type: 'string'}},
+            },
           },
         ],
       }),
@@ -91,7 +118,10 @@ describe('ComposioClient', () => {
     const client = new ComposioClient('ak', fetchFn as any);
     const tools = await client.listToolsForToolkit('gmail');
     expect(tools).toHaveLength(1);
-    expect(tools[0]).toMatchObject({slug: 'GMAIL_SEND_EMAIL', toolkitSlug: 'gmail'});
+    expect(tools[0]).toMatchObject({
+      slug: 'GMAIL_SEND_EMAIL',
+      toolkitSlug: 'gmail',
+    });
     expect(tools[0].parameters.type).toBe('object');
   });
 
@@ -103,7 +133,11 @@ describe('ComposioClient', () => {
     const result = await client.executeTool('GMAIL_SEND_EMAIL', 'user-1', {
       to: 'a@b.c',
     });
-    expect(result).toEqual({successful: true, data: {id: 'msg-1'}, error: undefined});
+    expect(result).toEqual({
+      successful: true,
+      data: {id: 'msg-1'},
+      error: undefined,
+    });
     expect(calls[0].url).toContain('/tools/execute/GMAIL_SEND_EMAIL');
     expect(JSON.parse(calls[0].init.body)).toEqual({
       arguments: {to: 'a@b.c'},
@@ -123,12 +157,27 @@ describe('ComposioClient', () => {
 
   it('returns the hosted-auth redirect URL from the link flow', async () => {
     const {fetchFn} = makeFetch([
-      jsonResponse({items: [{id: 'ac-1'}]}),
+      jsonResponse({items: [{id: 'ac-1', toolkit: {slug: 'gmail'}}]}),
       jsonResponse({redirect_url: 'https://auth.composio.dev/start'}),
     ]);
     const client = new ComposioClient('ak', fetchFn as any);
     const url = await client.createConnectLink('user-1', 'gmail', 'Gmail');
     expect(url).toBe('https://auth.composio.dev/start');
+  });
+
+  it('rejects mismatched auth configs and off-site login URLs', async () => {
+    const {fetchFn} = makeFetch([
+      jsonResponse({items: [{id: 'wrong', toolkit: {slug: 'gmail'}}]}),
+      jsonResponse({items: [{id: 'right', toolkit: {slug: 'github'}}]}),
+      jsonResponse({
+        redirect_url: 'https://connect.composio.dev.evil.example/login',
+      }),
+    ]);
+    const client = new ComposioClient('ak', fetchFn as any);
+    await expect(client.findAuthConfigId('github')).resolves.toBeNull();
+    await expect(
+      client.createConnectLink('user-1', 'github', 'GitHub'),
+    ).rejects.toThrow(/sign-in link/);
   });
 
   it('explains the dashboard step when no auth config exists', async () => {

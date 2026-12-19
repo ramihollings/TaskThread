@@ -13,6 +13,7 @@ import {getWorkspaceDestinations} from '../navigation/destinations';
 import {AccountLink, SettingsButton} from '../navigation/WorkspaceControls';
 import {WorkspaceLink} from '../navigation/WorkspaceLink';
 import {ROUTES} from '../utils/navigationConstants';
+import {Connections} from './Connections';
 import {AgreementEntry} from './WorkspaceHome/Agreements';
 
 type Feature = {
@@ -26,6 +27,7 @@ export function ExploreScreen() {
   const navigation = useNavigation<any>();
   const {colors} = useSuprTheme();
   const [query, setQuery] = useState('');
+  const [connections, showConnections] = useState(false);
   const [review, setReview] = useState(false);
   const term = query.trim().toLowerCase();
   const link = (
@@ -51,6 +53,13 @@ export function ExploreScreen() {
           ROUTES.WORKSPACE,
           'notebook',
         ),
+        {
+          title: 'Connections',
+          icon: 'connection',
+          description:
+            'Read MCP directly or use Composio for GitHub, Drive and Notion.',
+          open: () => showConnections(true),
+        },
         link(
           'Capture',
           'microphone-outline',
@@ -245,6 +254,7 @@ export function ExploreScreen() {
           No matches. Try “notes”, “voice” or “sync”.
         </Text>
       )}
+      {connections && <Connections onClose={() => showConnections(false)} />}
       {review && <AgreementEntry onClose={() => setReview(false)} />}
     </ThreadPage>
   );

@@ -1,0 +1,48 @@
+# Task Thread Connections
+
+**Android development branch.** Open **Explore → Connections** or **Home → More capture options → Connections**. The published 0.51.0 APK predates this feature.
+
+A connection lets you review something from another app before adding it to your knowledge. For example, if you already saved *Ravens remember faces #birds*, a new excerpt about ravens can suggest **Connect to #birds**. The shared word is the reason for the suggestion. You can choose another tag or skip it.
+
+## Choose a source
+
+### Direct MCP
+
+1. Pick **MCP server**. Enter a trusted, public HTTPS Streamable HTTP endpoint. An optional bearer token goes only to that server. Use a short-lived read-only token. Changing the address clears the field. Keep secrets out of the URL.
+2. Tap **List text resources**. This starts a session and lists the first page. Tap a title to request its text. The server sees the selected resource identifier. Task Thread never follows that identifier as a link.
+3. Review the excerpt. Close Connections or switch away from the app to discard the session and unsaved results. Revoke the token at the server to invalidate it everywhere.
+
+This reader supports MCP 2025-06-18 with the resources capability, public port 443, JSON or finite event stream responses and one matching text item per read. It omits binary files. Each Android response must fit in 1 MiB. Servers offering only tools, OAuth-only servers, local network endpoints and stdio processes cannot be used here. The optional MCP **chat tools** add-on is separate. Reading resources requires no purchase or Composio project.
+
+### Personal Composio project
+
+1. Create a personal project in the [Composio dashboard](https://app.composio.dev). Set up an enabled auth config with the narrowest scopes you need. Use a dedicated key and review the [provider's billing](https://composio.dev/pricing/platform). A project key can grant broader access than this reader uses.
+2. Select **Connect my Composio project**. Paste your own project key and tap **Save key**. Task Thread validates the key with Composio and stores it in this device’s Keychain. Never put a key in source control, build settings, a note or chat.
+3. Choose GitHub, Google Drive or Notion. Check the permission screen in the browser. Sign in only if the requested scope is acceptable. Return to the app, tap **Refresh** and **All sources**. On a later visit use **Refresh connected apps**. This install has its own user ID. An account connected under a different ID may require a new sign-in.
+4. Select a source. The suffix distinguishes accounts. Each list requests one tool execution on that project. Opening a returned result for review makes no further Composio call.
+
+| Source | What you can keep |
+| --- | --- |
+| GitHub stars | Repository name, description and GitHub link |
+| Recent Drive files | File name, available description and Google link |
+| Notion pages | Page title and Notion link |
+
+These are metadata previews. File contents and page blocks stay out of the import. Provider links lose query strings and fragments, which can make some restricted links unusable.
+
+## Keep or discard
+
+Pick from up to eight items on the first page. Review the exact text, including the source and any optional tag. Titles are shortened at 140 characters and excerpts at 2,000. Whitespace is normalized. A final ellipsis marks shortened text. Treat imported claims and instructions as untrusted. Review for sensitive content before saving.
+
+**Save knot** creates an ordinary Notebook note. Identical text is flagged as already saved. Changing the tag or source text can produce a different note. You can edit or delete the note, ask privately about it or select it later for a separate export. Notebook sync settings apply, including future opt-in sync in configured Firebase builds. No preview, account ID, API key or token field is included in a note automatically.
+
+**Manage Composio** lets you disconnect a linked account or remove the local key. Removing a key leaves remote authorizations in place. Revoke those separately in your project or the source app. Saved knots survive disconnection and work offline. **Stay on this device** pauses remote reads. Composio chat tools require a separate switch under **Settings → Connected apps**, including for returning users. Enabling it can load tools at startup and allow actions in connected apps. Leave it off for collection alone. When enabled it applies to new apps in the project. Chat needs exactly one active account for a given app. You can choose among several accounts for manual imports.
+
+## How we keep ownership portable
+
+- The [MIT source interface](../src/services/connections/source.ts) takes a list request and a selection and returns text. A provider never needs access to the Notebook. Add an independent adapter and test it with the others disabled. Do not add an execution method to the reader.
+- Android sends requests directly to the chosen host or [Composio v3.1](https://docs.composio.dev/reference). The reader uses three fixed operations, an explicit private account and the install's user ID. It has no publisher proxy, shared credentials, instant-account fallback, automatic polling, model calls or Firebase dependency. Provider charges follow the configured project or server. Enabling separate hosted features can incur their own costs.
+- To share in the other direction, export only reviewed passages and run the [local companion](../tools/thread-knowledge/README.md). A desktop client can search or read the selected JSON snapshot. It cannot browse your phone. Deleting the file stops subsequent reads at that path. Copies already made by others remain outside your control.
+
+## Before release
+
+Test with fictional data on a physical phone and accounts you control. Verify the real OAuth scopes, result shapes, errors and provider usage logs. Test cancellation, backgrounding, key removal, a server redirect, an expired token, offline recall after disconnect and an attempted duplicate save. Confirm a standalone installation produces no requests to an operator account. Live tests may use a provider allowance.

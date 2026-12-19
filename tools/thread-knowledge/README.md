@@ -1,6 +1,6 @@
 # Task Thread knowledge connector
 
-Let a compatible assistant search a small file of passages you chose in Task Thread. The connector uses the Model Context Protocol (MCP) over local standard input and output. Its only tool is `search_knowledge`. It runs on Node.js 22 or newer with no npm install, hosted account, API key or Firebase project.
+Let a compatible assistant search a small file of passages you chose in Task Thread. The connector uses the Model Context Protocol (MCP) over local standard input and output. Its only tool is `search_knowledge`. Clients that support MCP resources can also read the same approved excerpts as JSON at `taskthread://approved/knowledge`. Both paths reopen the selected file on every read. This desktop process has no HTTP endpoint. See [Connections](../../docs/connections.md) for importing from a separate HTTPS server on Android. It runs on Node.js 22 or newer with no npm install, hosted account, API key or Firebase project.
 
 ## Try it with fictional notes
 

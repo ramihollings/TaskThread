@@ -52,6 +52,14 @@ test(
     child.stdin.write(
       '{"jsonrpc":"2.0","method":"notifications/initialized"}\n',
     );
+    assert.deepEqual(init.result.capabilities.resources, {});
+    const {resources} = (await call('resources/list')).result;
+    assert.equal(resources.length, 1);
+    const uri = resources[0].uri;
+    const read = () => call('resources/read', {uri});
+    const contents = async () =>
+      JSON.parse((await read()).result.contents[0].text).untrustedExcerpts;
+    assert.deepEqual(await contents(), await excerpts());
     const tools = (await call('tools/list')).result.tools;
     assert.equal(tools.length, 1);
     assert.equal(tools[0].annotations.readOnlyHint, true);
@@ -69,7 +77,7 @@ test(
     );
     assert.equal(
       (await call('resources/read', {uri: 'file:///other'})).error.code,
-      -32601,
+      -32002,
     );
     const data = JSON.parse(example);
     data.entries = [
@@ -85,6 +93,7 @@ test(
     assert.deepEqual(await excerpts('resume'), [
       {source: 1, ...data.entries[0]},
     ]);
+    assert.deepEqual(await contents(), [{source: 1, ...data.entries[0]}]);
     for (const bad of [
       JSON.stringify({
         ...data,
@@ -99,11 +108,13 @@ test(
       'x'.repeat(33000),
     ]) {
       await writeFile(file, bad);
+      assert.equal((await read()).error.code, -32002);
       const problem = await search({});
       assert.equal(problem.result.isError, true);
       assert.equal(JSON.stringify(problem).includes(dir), false);
     }
     await unlink(file);
+    assert.equal((await read()).error.code, -32002);
     assert.equal((await search({})).result.isError, true);
     const done = once(child, 'exit');
     child.stdin.end();

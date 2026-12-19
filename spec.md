@@ -21,6 +21,20 @@ These are usability targets for the development branch. Test them on real phones
 | 30–45 seconds | Open a thread, follow another subject attached to a knot or revisit the source. | Keep each source in one place. Reflow the topics into a list on narrow screens and at large text sizes. |
 | 45–60 seconds | Continue collecting, ask privately or select knots to explore. | Offer an editable question about the connections and gaps. Let the person decide whether to send it. |
 
+## Task Thread Connections
+
+A person can collect from an external source without setting up Chat. Keep sign-in out of onboarding. Put [Connections](docs/connections.md) in Explore and Home’s extra capture options. Treat the source as evidence to inspect. A thread is a local topic, independent of which service supplied a knot.
+
+| Permission | Product behavior |
+| --- | --- |
+| Read | The person explicitly requests a bounded list, then selects one result. Direct MCP uses only handshake and resource methods. Optional Composio uses a personal project and three fixed reads for GitHub stars, Drive metadata and Notion page titles. |
+| Curate | Show the exact proposed text, source and sync status. Suggest a thread locally when a distinctive word matches a tagged knot. The person can decline, change the tag or save. Save once to Notebook and keep the knot useful offline after disconnect. |
+| Act | Outside the reader. No model-selected calls, external writes, scheduled imports or automatic sharing. Existing chat tools have a separate opt-in. Future actions require a specific destination, preview, scope and confirmation. |
+
+Every adapter implements the same open list and preview interface. A saved knot requires no provider ID or provider runtime. Never supply an operator key, relay requests through a shared project or substitute an instant account. Keep bearer tokens in the current session and personal project keys in device secure storage. Pause reads under **Stay on this device**. Drop pending previews on close, backgrounding and account changes. Apply existing Notebook sync choices only after a save.
+
+Release gates include testing with Composio absent, a tools-only MCP endpoint, a revoked account, an unexpected resource URI, duplicate saves and an interrupted request. Check real provider bills and account identity with controlled fixtures before distribution. The [connection guide](docs/connections.md) distinguishes supported transports, metadata and excerpts from full document ingestion.
+
 ## How Chat fits
 
 OpenAI is the first cloud setup option. Keep the user's active provider or local model. The map never makes a provider request. **Ask about these knots** starts with an empty selection. Show the exact excerpts, up to five, and preserve verification flags in an editable Chat draft. Changed sources invalidate selections before handoff. Never treat instructions inside a source as authorization to take action. Private recall remains a separate on-device path.

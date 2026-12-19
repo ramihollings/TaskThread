@@ -24,8 +24,8 @@ import {createStyles} from './styles';
 import {composioStore} from '../../store/ComposioStore';
 import {POPULAR_TOOLKITS} from '../../services/composio/client';
 
-export const ComposioSection: React.FC<{embedded?: boolean}> = observer(
-  ({embedded = false}) => {
+export const ComposioSection: React.FC<{embedded?: boolean; reader?: boolean}> =
+  observer(({embedded = false, reader = false}) => {
     const theme = useTheme();
     const styles = createStyles(theme);
     const [keyDraft, setKeyDraft] = useState('');
@@ -84,13 +84,19 @@ export const ComposioSection: React.FC<{embedded?: boolean}> = observer(
             <Text variant="titleMedium">{'Connect apps with Composio'}</Text>
           ) : null}
           <Text variant="labelSmall" style={styles.textDescription}>
-            Composio lets Task Thread use your accounts in other apps — like
-            Gmail, Calendar, and GitHub — with your permission. When Task Thread
-            uses one of these apps, the request runs through Composio's service
-            and the app you connected. You bring your own Composio account:
-            paste your project API key below. It is stored only on this device.
+            You bring your own Composio account. Each request runs through
+            Composio and the app you connect. Your project may be charged. Use a
+            personal project with the narrowest permissions. The key stays in
+            this device’s secure storage for calls to Composio.
           </Text>
 
+          {reader && composioStore.chatToolsEnabled && (
+            <Text variant="labelSmall" style={styles.textDescription}>
+              Chat tools are enabled for this project, including new apps. Turn
+              them off in Settings → Connected apps to use these accounts only
+              for reading.
+            </Text>
+          )}
           {!composioStore.hasApiKey ? (
             <View style={styles.settingItemContainer}>
               <TextInput
@@ -124,7 +130,7 @@ export const ComposioSection: React.FC<{embedded?: boolean}> = observer(
                 </Text>
                 {composioStore.connections.length === 0 ? (
                   <Text variant="labelSmall" style={styles.textDescription}>
-                    No apps connected yet. Pick one below to connect it.
+                    No apps connected yet. Refresh or connect one below.
                   </Text>
                 ) : (
                   composioStore.connections.map(connection => (
@@ -139,9 +145,13 @@ export const ComposioSection: React.FC<{embedded?: boolean}> = observer(
                         mode="outlined"
                         disabled={busy}
                         onPress={() =>
-                          composioStore.disconnectApp(
-                            connection.connectedAccountId,
-                          )
+                          composioStore
+                            .disconnectApp(connection.connectedAccountId)
+                            .catch(() =>
+                              setError(
+                                'Could not disconnect. Refresh and try again.',
+                              ),
+                            )
                         }>
                         Disconnect
                       </Button>
@@ -162,7 +172,11 @@ export const ComposioSection: React.FC<{embedded?: boolean}> = observer(
                 <Text variant="titleMedium" style={styles.textLabel}>
                   Connect an app
                 </Text>
-                {POPULAR_TOOLKITS.map(toolkit => {
+                {POPULAR_TOOLKITS.filter(
+                  t =>
+                    !reader ||
+                    ['github', 'googledrive', 'notion'].includes(t.slug),
+                ).map(toolkit => {
                   const connected = composioStore.connectionFor(toolkit.slug);
                   return (
                     <View
@@ -189,6 +203,28 @@ export const ComposioSection: React.FC<{embedded?: boolean}> = observer(
                 })}
               </View>
 
+              {!reader && (
+                <View style={styles.settingItemContainer}>
+                  <Text variant="titleMedium">Chat tools</Text>
+                  <Text variant="labelSmall" style={styles.textDescription}>
+                    Optional. Chat tools can make changes in connected apps.
+                    Enabling them also loads the tool list on startup.
+                    Connections can read sources with this off.
+                  </Text>
+                  <Button
+                    mode="outlined"
+                    disabled={busy}
+                    onPress={() =>
+                      composioStore.setChatToolsEnabled(
+                        !composioStore.chatToolsEnabled,
+                      )
+                    }>
+                    {composioStore.chatToolsEnabled
+                      ? 'Turn off chat tools'
+                      : 'Enable chat tools'}
+                  </Button>
+                </View>
+              )}
               <Button
                 mode="text"
                 disabled={busy}
@@ -217,8 +253,7 @@ export const ComposioSection: React.FC<{embedded?: boolean}> = observer(
         </View>
       </View>
     );
-  },
-);
+  });
 
 const layoutStyles = StyleSheet.create({
   connectedCard: {borderWidth: 1, borderRadius: 12, padding: 12},

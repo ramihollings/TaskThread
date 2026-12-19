@@ -1,5 +1,7 @@
 # MCP client add-on (remote servers, Streamable HTTP)
 
+[Connections](../../../docs/connections.md) also uses this protocol client for resource reads on Android. That path has its own isolated network transport, transient credentials and no chat tools or purchase check. The chat add-on is described below.
+
 Task Thread talks to **remote** MCP servers over Streamable HTTP — no server
 to host, no new backend. The user adds server URLs in Settings → MCP
 servers; the client lists each server's tools and exposes them in chat

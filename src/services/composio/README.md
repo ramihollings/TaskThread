@@ -6,6 +6,8 @@ user's own Composio project API key. There is no Task Thread server and no
 shared key: the key is pasted by the user in Settings and stored only
 in the device Keychain.
 
+[Connections](../../../docs/connections.md) uses this client for explicit reads. The store loads a private account list when the person saves a key or taps Refresh. Returning users must enable chat tools separately before the app starts a Tool Router session or registers dynamic tools. Android uses the isolated native HTTPS reader with redirects disabled.
+
 ## Pieces
 
 | File | Role |

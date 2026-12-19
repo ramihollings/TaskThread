@@ -124,6 +124,7 @@ describe('bounded-parallel sync benchmark, timeout isolation, and privacy', () =
       mcpStore.requestTimeoutMs = undefined;
       mcpStore.notificationTimeoutMs = undefined;
       composioStore.hasApiKey = false;
+      composioStore.chatToolsEnabled = false;
       composioStore.connections = [];
       composioStore.sessionId = null;
       composioStore.userId = 'bench-user';
@@ -240,6 +241,7 @@ describe('bounded-parallel sync benchmark, timeout isolation, and privacy', () =
     const client = new ComposioClient('ak-bench', mockComposioFetch as any);
     runInAction(() => {
       composioStore.hasApiKey = true;
+      composioStore.chatToolsEnabled = true;
       composioStore.connections = toolkitSlugs.map((slug, idx) => ({
         connectedAccountId: `ca-${idx}`,
         toolkitSlug: slug,
@@ -361,6 +363,7 @@ describe('bounded-parallel sync benchmark, timeout isolation, and privacy', () =
     );
     runInAction(() => {
       composioStore.hasApiKey = true;
+      composioStore.chatToolsEnabled = true;
       composioStore.connections = ['hanging', 'gmail', 'slack', 'github'].map(
         (slug, idx) => ({
           connectedAccountId: `ca-${idx}`,

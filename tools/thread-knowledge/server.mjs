@@ -27,6 +27,12 @@ const tool = {
     additionalProperties: false,
   },
 };
+const resource = {
+  uri: 'taskthread://approved/knowledge',
+  name: 'Approved Task Thread excerpts',
+  description: tool.description,
+  mimeType: 'application/json',
+};
 const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const only = (x, fields) =>
   record(x) && Object.keys(x).every(k => fields.includes(k));
@@ -119,11 +125,23 @@ function handle(request) {
       protocolVersion: versions.includes(params?.protocolVersion)
         ? params.protocolVersion
         : versions[0],
-      serverInfo: {name: 'task-thread-knowledge', version: '1.0.0'},
-      capabilities: {tools: {}},
+      serverInfo: {name: 'task-thread-knowledge', version: '1.1.0'},
+      capabilities: {tools: {}, resources: {}},
     });
   }
   if (!initialized) return fail(id, -32002, 'Initialize first');
+  if (method === 'resources/list') return reply({resources: [resource]});
+  if (method === 'resources/read') {
+    if (params?.uri !== resource.uri)
+      return fail(id, -32002, 'Unknown resource');
+    try {
+      const {uri, mimeType} = resource;
+      const text = search('').content[0].text;
+      return reply({contents: [{uri, mimeType, text}]});
+    } catch {
+      return fail(id, -32002, 'Approved file missing or invalid');
+    }
+  }
   if (method === 'tools/list') return reply({tools: [tool]});
   if (method !== 'tools/call') return fail(id, -32601, 'Unknown method');
   const args = params?.arguments === undefined ? {} : params.arguments;

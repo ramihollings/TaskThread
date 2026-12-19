@@ -29,7 +29,7 @@ import {
  * streaming body, no `TransformStream`, no Node modules.
  *
  * Protocol subset (v1): `initialize` (+ `notifications/initialized`),
- * `tools/list` (with cursor pagination), `tools/call`. No sampling,
+ * `tools/list`, `tools/call`, `resources/list` and `resources/read`. No sampling,
  * no roots, no elicitation — the chat agent never offers those.
  */
 
@@ -177,6 +177,12 @@ function isJsonRpcError(msg: unknown): msg is McpJsonRpcResponse & {
   );
 }
 
+export class ResourcesUnavailableError extends McpError {
+  constructor() {
+    super('Use an MCP server with resource support.');
+  }
+}
+
 export class McpClient {
   private readonly url: string;
   private readonly deps: McpClientDeps;
@@ -186,6 +192,8 @@ export class McpClient {
   private nextId = 1;
   private sessionId: string | null = null;
   private initialized = false;
+  private resources = false;
+  private version?: string;
 
   constructor(url: string, deps: McpClientDeps) {
     this.url = url;
@@ -218,6 +226,10 @@ export class McpClient {
     if (typeof result.protocolVersion !== 'string') {
       throw new McpError('MCP server returned an invalid initialize result.');
     }
+    if (result.protocolVersion === MCP_PROTOCOL_VERSION) {
+      this.version = MCP_PROTOCOL_VERSION;
+      this.resources = !!result.capabilities?.resources;
+    }
     // The initialized notification needs no response; fire-and-forget
     // so a server that answers it with an empty 202 doesn't stall us.
     try {
@@ -230,6 +242,33 @@ export class McpClient {
       // counts as connected once initialize succeeded — ignore.
     }
     this.initialized = true;
+  }
+
+  /** A bounded first page. URI is an opaque identifier on this server. */
+  async listResources(): Promise<unknown[]> {
+    await this.initialize();
+    if (!this.resources) throw new ResourcesUnavailableError();
+    const result = await this.post('resources/list', {});
+    if (!Array.isArray(result.resources))
+      throw new McpError('Invalid resource list.');
+    return result.resources;
+  }
+
+  async readResource(uri: string): Promise<string> {
+    if (!this.resources || !this.initialized)
+      throw new ResourcesUnavailableError();
+    const {contents} = await this.post('resources/read', {uri});
+    if (
+      !Array.isArray(contents) ||
+      contents.length !== 1 ||
+      contents[0]?.uri !== uri ||
+      typeof contents[0].text !== 'string' ||
+      contents[0].blob != null ||
+      !contents[0].text.trim()
+    ) {
+      throw new McpError('Expected one matching text resource.');
+    }
+    return contents[0].text;
   }
 
   /** List every tool the server exposes (follows `nextCursor`). */
@@ -426,6 +465,7 @@ export class McpClient {
       Accept: 'application/json, text/event-stream',
       'Content-Type': 'application/json',
     };
+    if (this.version) headers['MCP-Protocol-Version'] = this.version;
     if (this.sessionId) {
       headers[MCP_SESSION_ID_HEADER] = this.sessionId;
     }

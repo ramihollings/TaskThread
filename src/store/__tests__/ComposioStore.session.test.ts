@@ -9,7 +9,7 @@ import {composioStore} from '../ComposioStore';
  * refresh live in ComposioStore.test.ts.)
  */
 const mockClient = {
-  validateKey: jest.fn(async () => undefined),
+  validateKey: jest.fn(async () => []),
   createToolRouterSession: jest.fn(async () => ({sessionId: 'sess-1'})),
   listConnectedAccounts: jest.fn(async () => []),
   createConnectLink: jest.fn(async () => 'https://auth.composio.dev/start'),
@@ -42,6 +42,7 @@ describe('ComposioStore.ensureSession', () => {
     });
     // clearApiKey resets the cached key; simulate a saved key again.
     await composioStore.setApiKey('ak-live');
+    await composioStore.setChatToolsEnabled(true);
     runInAction(() => {
       composioStore.sessionId = null;
     });

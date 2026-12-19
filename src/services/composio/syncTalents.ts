@@ -41,7 +41,7 @@ function clearRegisteredEngines(): void {
 }
 
 async function doSync(): Promise<void> {
-  if (!composioStore.hasApiKey) {
+  if (!composioStore.hasApiKey || !composioStore.chatToolsEnabled) {
     clearRegisteredEngines();
     setComposioCatalogSnapshot({
       hasKey: false,
@@ -66,7 +66,7 @@ async function doSync(): Promise<void> {
     client.listToolsForToolkit(connection.toolkitSlug),
   );
 
-  if (!composioStore.hasApiKey) {
+  if (!composioStore.hasApiKey || !composioStore.chatToolsEnabled) {
     clearRegisteredEngines();
     setComposioCatalogSnapshot({
       hasKey: false,
@@ -106,7 +106,28 @@ async function doSync(): Promise<void> {
   const nextEngines = tools.map(
     tool =>
       new ComposioToolEngine(tool, {
-        execute: args => client.executeTool(tool.slug, userId, args),
+        execute: async args => {
+          const matches = connections.filter(
+            c =>
+              c.toolkitSlug === tool.toolkitSlug &&
+              composioStore.connections.includes(c) &&
+              isActive(c.status),
+          );
+          if (
+            !composioStore.chatToolsEnabled ||
+            !composioStore.hasApiKey ||
+            composioStore.userId !== userId ||
+            matches.length !== 1
+          ) {
+            throw new Error('Chat needs one active account for this app.');
+          }
+          return client.executeTool(
+            tool.slug,
+            userId,
+            args,
+            matches[0].connectedAccountId,
+          );
+        },
       }),
   );
   const nextNames = new Set(nextEngines.map(e => e.name));

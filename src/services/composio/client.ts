@@ -1,3 +1,5 @@
+import {Platform} from 'react-native';
+import native from '../../specs/NativeInterestFeed';
 import {
   ContentNetworkBlockedError,
   isContentNetworkAllowed,
@@ -58,6 +60,35 @@ type FetchFn = (
   text: () => Promise<string>;
 }>;
 
+let seq = 0;
+const projectRequest: FetchFn = async (url, init) => {
+  if (Platform.OS !== 'android')
+    return fetch(url, {...init, credentials: 'omit', redirect: 'error'});
+  if (!native?.requestComposio || init.signal?.aborted)
+    throw Error('Secure connection unavailable');
+  const id = 'composio-' + ++seq;
+  const cancel = () => native?.cancel(id);
+  init.signal?.addEventListener('abort', cancel);
+  try {
+    const {status, text} = await native.requestComposio(
+      id,
+      url,
+      init.method,
+      init.body ?? '',
+      init.headers['x-api-key'],
+    );
+    return {
+      status,
+      ok: status >= 200 && status < 300,
+      statusText: '',
+      text: async () => text,
+      json: async () => JSON.parse(text),
+    };
+  } finally {
+    init.signal?.removeEventListener('abort', cancel);
+  }
+};
+
 export class ComposioApiError extends Error {
   readonly status: number;
   constructor(status: number, message: string) {
@@ -98,7 +129,7 @@ export class ComposioClient {
 
   constructor(
     apiKey: string,
-    fetchFn: FetchFn = fetch as unknown as FetchFn,
+    fetchFn: FetchFn = projectRequest,
     base: string = COMPOSIO_API_BASE,
     timeoutMs: number = DEFAULT_COMPOSIO_TIMEOUT_MS,
   ) {
@@ -112,8 +143,12 @@ export class ComposioClient {
     method: string,
     path: string,
     body?: Record<string, unknown>,
+    parent?: AbortSignal,
   ): Promise<T> {
     const controller = new AbortController();
+    const abort = () => controller.abort();
+    if (parent?.aborted) abort();
+    parent?.addEventListener('abort', abort);
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
@@ -154,6 +189,7 @@ export class ComposioClient {
       );
     } finally {
       clearTimeout(timer);
+      parent?.removeEventListener('abort', abort);
     }
     const payload = await response.json().catch(() => undefined);
     if (!response.ok) {
@@ -167,8 +203,8 @@ export class ComposioClient {
   }
 
   /** Lightweight authenticated call used to validate a pasted API key. */
-  async validateKey(userId: string): Promise<void> {
-    await this.listConnectedAccounts(userId);
+  async validateKey(userId: string) {
+    return this.listConnectedAccounts(userId);
   }
 
   /** Create (or reuse server-side) a Tool Router session for the user. */
@@ -191,15 +227,23 @@ export class ComposioClient {
   ): Promise<ComposioToolkitConnection[]> {
     const payload = await this.request<any>(
       'GET',
-      `/connected_accounts?user_ids=${encodeURIComponent(userId)}&page_size=100`,
+      `/connected_accounts?user_ids=${encodeURIComponent(userId)}&account_type=PRIVATE&limit=100`,
     );
+    if (![payload, payload?.items, payload?.data].some(Array.isArray))
+      throw new ComposioApiError(0, 'Composio did not return an account list.');
     return asArray(payload)
+      .filter(
+        item =>
+          item?.user_id === userId &&
+          item.experimental?.account_type !== 'SHARED' &&
+          item.auth_config?.is_disabled !== true,
+      )
       .map(item => ({
         connectedAccountId: String(
           item?.id ?? item?.connected_account_id ?? '',
         ),
         toolkitSlug: toolkitSlugOf(item).toLowerCase(),
-        status: String(item?.status ?? 'ACTIVE'),
+        status: String(item?.status ?? 'UNKNOWN'),
       }))
       .filter(c => c.connectedAccountId && c.toolkitSlug);
   }
@@ -207,7 +251,7 @@ export class ComposioClient {
   async listToolsForToolkit(toolkitSlug: string): Promise<ComposioToolInfo[]> {
     const payload = await this.request<any>(
       'GET',
-      `/tools?toolkit_slug=${encodeURIComponent(toolkitSlug)}&page_size=50`,
+      `/tools?toolkit_slug=${encodeURIComponent(toolkitSlug)}&limit=50`,
     );
     return asArray(payload)
       .map(item => ({
@@ -228,11 +272,27 @@ export class ComposioClient {
     toolSlug: string,
     userId: string,
     args: Record<string, unknown>,
+    connectedAccountId?: string,
+    signal?: AbortSignal,
   ): Promise<ComposioExecuteResult> {
+    if (
+      connectedAccountId !== undefined &&
+      (!connectedAccountId.trim() ||
+        connectedAccountId.trim().toLowerCase() === 'instant_account')
+    ) {
+      throw new ComposioApiError(0, 'Choose a personal account.');
+    }
     const payload = await this.request<any>(
       'POST',
       `/tools/execute/${encodeURIComponent(toolSlug)}`,
-      {arguments: args, user_id: userId},
+      {
+        arguments: args,
+        user_id: userId,
+        ...(connectedAccountId
+          ? {connected_account_id: connectedAccountId}
+          : {}),
+      },
+      signal,
     );
     const data = payload?.data ?? payload;
     const error = payload?.error;
@@ -251,9 +311,13 @@ export class ComposioClient {
   async findAuthConfigId(toolkitSlug: string): Promise<string | null> {
     const payload = await this.request<any>(
       'GET',
-      `/auth_configs?toolkit_slug=${encodeURIComponent(toolkitSlug)}&page_size=10`,
+      `/auth_configs?toolkit_slug=${encodeURIComponent(toolkitSlug)}&limit=10`,
     );
-    const first = asArray(payload)[0];
+    const first = asArray(payload).find(
+      item =>
+        toolkitSlugOf(item).toLowerCase() === toolkitSlug &&
+        item.status !== 'DISABLED',
+    );
     const id = first?.id ?? first?.auth_config_id;
     return typeof id === 'string' && id ? id : null;
   }
@@ -284,7 +348,10 @@ export class ComposioClient {
       },
     );
     const redirectUrl = payload?.redirect_url ?? payload?.redirectUrl;
-    if (typeof redirectUrl !== 'string' || !redirectUrl) {
+    if (
+      typeof redirectUrl !== 'string' ||
+      !/^https:\/\/(?:[a-z0-9-]+\.)*composio\.(?:dev|io)\//i.test(redirectUrl)
+    ) {
       throw new ComposioApiError(
         0,
         'Composio did not return a sign-in link for this app.',
@@ -314,6 +381,11 @@ export const POPULAR_TOOLKITS: Array<{
     blurb: 'See and manage your calendar events.',
   },
   {slug: 'github', label: 'GitHub', blurb: 'Repos, issues, and pull requests.'},
+  {
+    slug: 'googledrive',
+    label: 'Google Drive',
+    blurb: 'Recent files and descriptions.',
+  },
   {slug: 'slack', label: 'Slack', blurb: 'Read and post messages.'},
   {slug: 'notion', label: 'Notion', blurb: 'Pages and databases.'},
 ];

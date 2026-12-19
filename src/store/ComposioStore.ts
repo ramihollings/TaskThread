@@ -16,8 +16,7 @@ import {
  * The project API key lives ONLY in the device Keychain (service
  * `taskthread-composio-api-key`); this store persists just the non-secret state:
  * a stable per-install `userId` (the end-user id Composio scopes
- * connected accounts and Tool Router sessions to), a has-key flag, and
- * the last-seen connection list.
+ * connected accounts and Tool Router sessions to), a has-key flag, and explicit chat consent.
  *
  * Talent sync (registering `composio_*` engines for the chat agent) is
  * triggered through a lazy require of services/composio/syncTalents —
@@ -32,6 +31,9 @@ export type ComposioStatus = 'idle' | 'loading' | 'ready' | 'error';
 class ComposioStore {
   userId: string = '';
   hasApiKey = false;
+  // Knowledge imports never imply consent to discover or run chat tools.
+  chatToolsEnabled = false;
+  private generation = 0;
   connections: ComposioToolkitConnection[] = [];
   status: ComposioStatus = 'idle';
   errorMessage: string | null = null;
@@ -43,7 +45,7 @@ class ComposioStore {
     makeAutoObservable(this);
     makePersistable(this, {
       name: 'ComposioStore',
-      properties: ['userId', 'hasApiKey'],
+      properties: ['userId', 'hasApiKey', 'chatToolsEnabled'],
       storage: AsyncStorage,
     }).then(() => {
       runInAction(() => {
@@ -51,7 +53,7 @@ class ComposioStore {
           this.userId = uuidv4();
         }
       });
-      if (this.hasApiKey) {
+      if (this.hasApiKey && this.chatToolsEnabled) {
         // Returning user with a saved key: refresh connections and
         // re-register the chat-agent tools for this install.
         void this.refreshConnections();
@@ -63,10 +65,11 @@ class ComposioStore {
     if (this.apiKeyCache) {
       return this.apiKeyCache;
     }
+    const generation = this.generation;
     const creds = await Keychain.getGenericPassword({
       service: KEYCHAIN_SERVICE,
     });
-    if (creds && creds.password) {
+    if (generation === this.generation && creds && creds.password) {
       this.apiKeyCache = creds.password;
       return creds.password;
     }
@@ -75,6 +78,7 @@ class ComposioStore {
 
   /** A client for the user's project, or null when no key is saved. */
   async getClient(): Promise<ComposioClient | null> {
+    if (!this.hasApiKey) return null;
     const key = await this.readKey();
     return key ? new ComposioClient(key) : null;
   }
@@ -103,22 +107,31 @@ class ComposioStore {
       });
     }
     const client = new ComposioClient(trimmed);
-    await client.validateKey(this.userId);
-    await Keychain.setGenericPassword('apiKey', trimmed, {
+    const connections = await client.validateKey(this.userId);
+    const stored = await Keychain.setGenericPassword('apiKey', trimmed, {
       service: KEYCHAIN_SERVICE,
     });
-    this.apiKeyCache = trimmed;
+    if (stored === false)
+      throw new Error('Could not store the key on this device.');
     runInAction(() => {
+      this.generation++;
+      this.apiKeyCache = trimmed;
+      this.sessionId = null;
+      this.connections = connections;
+      this.status = 'ready';
+      this.chatToolsEnabled = false;
       this.hasApiKey = true;
       this.errorMessage = null;
     });
-    await this.refreshConnections();
+    this.notifyCatalogChanged();
   }
 
   async clearApiKey(): Promise<void> {
     await Keychain.resetGenericPassword({service: KEYCHAIN_SERVICE});
-    this.apiKeyCache = null;
     runInAction(() => {
+      this.generation++;
+      this.apiKeyCache = null;
+      this.chatToolsEnabled = false;
       this.hasApiKey = false;
       this.connections = [];
       this.sessionId = null;
@@ -128,8 +141,19 @@ class ComposioStore {
     this.notifyCatalogChanged();
   }
 
+  async setChatToolsEnabled(enabled: boolean) {
+    this.chatToolsEnabled = enabled && this.hasApiKey;
+    this.generation++;
+    this.sessionId = null;
+    this.status = 'idle';
+    if (this.chatToolsEnabled) await this.refreshConnections();
+    else this.notifyCatalogChanged();
+  }
+
   /** Create/reuse the Tool Router session for this install's user id. */
   async ensureSession(): Promise<string | null> {
+    if (!this.chatToolsEnabled) return null;
+    const generation = this.generation;
     if (this.sessionId) {
       return this.sessionId;
     }
@@ -137,7 +161,9 @@ class ComposioStore {
     if (!client) {
       return null;
     }
+    if (generation !== this.generation) return null;
     const {sessionId} = await client.createToolRouterSession(this.userId);
+    if (generation !== this.generation) return null;
     runInAction(() => {
       this.sessionId = sessionId;
     });
@@ -145,28 +171,26 @@ class ComposioStore {
   }
 
   async refreshConnections(): Promise<void> {
-    const client = await this.getClient();
-    if (!client) {
-      runInAction(() => {
-        this.connections = [];
-      });
-      return;
-    }
-    runInAction(() => {
-      this.status = 'loading';
-    });
+    const generation = ++this.generation;
+    this.status = 'loading';
     try {
+      const client = await this.getClient();
+      if (generation !== this.generation) return;
+      if (!client) throw new Error('Check your Composio key.');
       const [, connections] = await Promise.all([
-        this.ensureSession(),
+        this.chatToolsEnabled ? this.ensureSession() : null,
         client.listConnectedAccounts(this.userId),
       ]);
+      if (generation !== this.generation) return;
       runInAction(() => {
         this.connections = connections;
         this.status = 'ready';
         this.errorMessage = null;
       });
     } catch (err) {
+      if (generation !== this.generation) return;
       runInAction(() => {
+        this.connections = [];
         this.status = 'error';
         this.errorMessage = err instanceof Error ? err.message : String(err);
       });

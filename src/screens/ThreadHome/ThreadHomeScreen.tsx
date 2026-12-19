@@ -48,6 +48,7 @@ import {useNextReview, type Draft} from '../WorkspaceHome/privateDrafts';
 import {AgreementEntry} from '../WorkspaceHome/Agreements';
 import {DeviceDraftButton} from './DeviceDraftButton';
 import {savedInsight} from '../../services/notebook/curate';
+import {Connections} from '../Connections';
 import {KnowledgeMap} from './KnowledgeMap';
 import {PrivateRecall} from './PrivateRecall';
 import {workspaceSyncStore} from '../../store/WorkspaceSyncStore';
@@ -188,6 +189,7 @@ const HomeComposer = observer(
     const supr = useSuprTheme();
     const [draft, setDraft] = useState('');
     const inputRef = React.useRef<TextInput>(null);
+    const [connections, showConnections] = useState(false);
     const [more, setMore] = useState(false);
     const [asking, ask] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -385,6 +387,12 @@ const HomeComposer = observer(
           ) : null}
           {more && (
             <View style={styles.actionsRow}>
+              <SuprButton
+                size="sm"
+                variant="ghost"
+                onPress={() => showConnections(true)}>
+                Connections
+              </SuprButton>
               {!modelStore.isContextLoading &&
                 !modelStore.availableModels?.length && (
                   <SuprButton
@@ -410,6 +418,7 @@ const HomeComposer = observer(
             </View>
           )}
         </SuprCard>
+        {connections && <Connections onClose={() => showConnections(false)} />}
         {asking && !!text && <PrivateRecall question={text} />}
       </>
     );

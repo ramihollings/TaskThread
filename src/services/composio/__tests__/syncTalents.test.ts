@@ -46,12 +46,11 @@ describe('syncComposioTalents', () => {
     getSnapshot = require('../catalogSnapshot').getComposioCatalogSnapshot;
     store = require('../../../store/ComposioStore').composioStore;
     client = {
-      listToolsForToolkit: jest.fn(async (slug: string) =>
-        makeTools(slug, 3),
-      ),
+      listToolsForToolkit: jest.fn(async (slug: string) => makeTools(slug, 3)),
       executeTool: jest.fn(async () => ({successful: true, data: {ok: true}})),
     };
     store.hasApiKey = true;
+    store.chatToolsEnabled = true;
     store.userId = 'install-user-1';
     store.connections = [
       {connectedAccountId: 'ca-1', toolkitSlug: 'gmail', status: 'ACTIVE'},
@@ -116,8 +115,17 @@ describe('syncComposioTalents', () => {
       'GMAIL_TOOL_0',
       'install-user-1',
       {to: 'a@b.c'},
+      'ca-1',
     );
     expect(result.type).toBe('text');
+  });
+
+  it('refuses a previously registered chat tool after consent is removed', async () => {
+    await syncComposioTalents();
+    const engine = talentRegistry.get('composio_gmail_tool_0')!;
+    store.chatToolsEnabled = false;
+    await engine.execute({});
+    expect(client.executeTool).not.toHaveBeenCalled();
   });
 
   it('produces the exact same 25-tool subset in account order when parallel responses arrive out of order', async () => {
@@ -183,6 +191,13 @@ describe('syncComposioTalents', () => {
       'composio_slack_tool_0',
       'composio_slack_tool_1',
     ]);
+  });
+
+  it('keeps the catalog closed when only reading knowledge', async () => {
+    store.chatToolsEnabled = false;
+    await syncComposioTalents();
+    expect(store.getClient).not.toHaveBeenCalled();
+    expect(getRegisteredComposioEngineNames()).toEqual([]);
   });
 
   it('coalesces triggers arriving during an active sync into one trailing pass', async () => {
