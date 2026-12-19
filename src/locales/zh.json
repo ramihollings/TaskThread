@@ -1498,11 +1498,12 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "认识您的 Thread。",
-      "titleAccent": "Thread。",
-      "body": "住在您手机里的聪明小伙伴。\n来花一分钟把它们设置好吧。",
-      "cta": "带我去看看",
-      "eyebrow": "欢迎使用Task Thread"
+      "title": "我是 Thread。\n一起发现联系。",
+      "titleAccent": "一起发现联系。",
+      "body": "我会把你保存的内容联系起来，提醒你注意容易忽略的细节。试试下面的英文示例吧。",
+      "cta": "查看聊天设置",
+      "eyebrow": "欢迎使用Task Thread",
+      "privateStart": "私密开始"
     },
     "screen2": {
       "title": "随时，\n随地。",

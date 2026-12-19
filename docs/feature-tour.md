@@ -4,7 +4,11 @@
 
 ## Remember something on the development branch
 
+Try **Plan a trip** on the welcome screen, then **Try an earlier train**. Thread recalculates the time left and offers a different next step. Tap **Start privately** when ready. If you already use the app, choose **Home → … → Connect sample notes**.
+
 Save “The cabin deposit is $320” with **Home → Save note**. Type “How much was the cabin deposit?” and tap **Ask privately**. Open the source, draft a task or tap **Answer on device** with a local model loaded. Open **Notebook** to edit, delete or export your saved material. The [private knowledge walkthrough](private-knowledge-agent.md) explains exactly what is searched and which data syncs.
+
+Want another agent to use a detail? On Android tap **Choose excerpts for an agent** under the private results. Review each passage, mark unresolved information **Needs verification** and save the selection privately. The [connector guide](../tools/thread-knowledge/README.md) explains how to use this plain JSON copy.
 
 On this branch, use the **…** menu on Home for recaps, agreements and sample reviews. The following walkthrough describes the 0.51.0 test APK.
 

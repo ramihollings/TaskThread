@@ -1441,11 +1441,12 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "Poznaj swoich kumpli.",
-      "titleAccent": "kumple.",
-      "body": "Sprytni mali przyjaciele, którzy mieszkają w Twoim telefonie.\nZacznijmy konfigurację – to zajmie tylko chwilę.",
-      "cta": "Oprowadź mnie",
-      "eyebrow": "Witaj w Task Thread"
+      "title": "Jestem Thread.\nPołączmy fakty.",
+      "titleAccent": "Połączmy fakty.",
+      "body": "Łączę zapisane informacje i wskazuję szczegóły, które łatwo przeoczyć. Wypróbuj przykład po angielsku.",
+      "cta": "Zobacz ustawienia czatu",
+      "eyebrow": "Witaj w Task Thread",
+      "privateStart": "Zacznij prywatnie"
     },
     "screen3": {
       "cta": "Rozumiem",

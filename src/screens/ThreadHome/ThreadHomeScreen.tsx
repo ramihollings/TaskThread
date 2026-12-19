@@ -8,6 +8,7 @@ import {
   Keyboard,
   StyleSheet,
   Text,
+  type TextInput,
   View,
   useWindowDimensions,
 } from 'react-native';
@@ -46,7 +47,8 @@ import {
 import {useNextReview, type Draft} from '../WorkspaceHome/privateDrafts';
 import {AgreementEntry} from '../WorkspaceHome/Agreements';
 import {DeviceDraftButton} from './DeviceDraftButton';
-import {noteEntry, related} from '../../services/notebook/recall';
+import {savedInsight} from '../../services/notebook/curate';
+import {KnowledgeExamples} from './KnowledgeExamples';
 import {PrivateRecall} from './PrivateRecall';
 import {workspaceSyncStore} from '../../store/WorkspaceSyncStore';
 import {RecentChats} from './RecentChats';
@@ -80,28 +82,104 @@ const HomeAvatar = observer(
 
 // Suggest a single connection after a deliberate save. Recompute on edits,
 // including writes from another linked phone. Never surface assistant memories.
-const SavedConnection = observer(({id}: {id: string}) => {
-  const navigation = useNavigation<any>();
-  const notes = notebook.data.notes;
-  const note = notes.find(n => n.id === id);
-  if (!note) return null;
-  const link = related(noteEntry(note), notes.map(noteEntry)).find(
-    hit => hit.score >= 2,
-  );
-  return link ? (
-    <WorkspaceLink
-      icon="link-variant"
-      title={link.entry.title}
-      description={'Related note · ' + link.why}
-      onPress={() =>
-        navigation.navigate(ROUTES.WORKSPACE, {
-          section: 'notebook',
-          reviewId: link.entry.id,
-        })
-      }
-    />
-  ) : null;
-});
+const SavedConnection = observer(
+  ({
+    id,
+    onAsk,
+    onDraft,
+  }: {
+    id: string;
+    onAsk: (topic: string) => void;
+    onDraft: (text: string) => void;
+  }) => {
+    const navigation = useNavigation<any>();
+    const {colors} = useSuprTheme();
+    const notes = notebook.data.notes;
+    const note = notes.find(n => n.id === id);
+    if (!note) return null;
+    const {hit, connection, query, ambiguous, prompt} = savedInsight(
+      note,
+      notes,
+    );
+    const open = (reviewId: string) =>
+      navigation.navigate(ROUTES.WORKSPACE, {section: 'notebook', reviewId});
+    if (prompt)
+      return (
+        <WorkspaceLink
+          icon="note-edit-outline"
+          title={prompt.question}
+          description={'Start a second note · ' + prompt.draft + '…'}
+          onPress={() => onDraft(prompt.draft)}
+        />
+      );
+    if (ambiguous && query && query.length <= 40)
+      return (
+        <WorkspaceLink
+          icon="help-circle-outline"
+          title={'Which “' + query + '” note is current?'}
+          description="I found more than one match. Review them together."
+          onPress={() => onAsk(query)}
+        />
+      );
+    if (connection && hit)
+      return (
+        <View style={styles.insight} accessibilityLiveRegion="polite">
+          <Text style={[styles.finding, {color: colors.text}]}>
+            {connection.headline}
+          </Text>
+          <Text style={{color: colors.text}}>{connection.suggestion}</Text>
+          <Text style={{color: colors.textMuted}}>{connection.assumption}</Text>
+          {[{id: note.id, title: note.text}, hit.entry].map(
+            ({id: sourceId, title}) => (
+              <WorkspaceLink
+                key={sourceId}
+                title={title}
+                description={sourceId === id ? 'Just saved' : 'Earlier note'}
+                icon="note-text-outline"
+                onPress={() => open(sourceId)}
+              />
+            ),
+          )}
+          <SuprButton
+            size="sm"
+            variant="secondary"
+            onPress={() =>
+              navigation.navigate(ROUTES.PROJECTS, {
+                createTask: true,
+                projectId: null,
+                taskTitle: connection.suggestion + ' · ' + connection.topic,
+              })
+            }>
+            Draft task
+          </SuprButton>
+        </View>
+      );
+    if (hit)
+      return (
+        <WorkspaceLink
+          icon="link-variant"
+          title={hit.entry.title}
+          description={'Related note · ' + hit.why}
+          onPress={() => open(hit.entry.id)}
+        />
+      );
+    return query && query.length <= 40 ? (
+      <WorkspaceLink
+        title={'Find more about “' + query + '”'}
+        description="Look through my personal sources on this device"
+        icon="magnify"
+        onPress={() => onAsk(query)}
+      />
+    ) : (
+      <WorkspaceLink
+        title="Open saved note"
+        description="Review or edit this thought"
+        icon="note-text-outline"
+        onPress={() => open(id)}
+      />
+    );
+  },
+);
 
 // Keep typing local so each keystroke doesn't sort activity or rebuild a brief.
 const HomeComposer = observer(
@@ -109,7 +187,9 @@ const HomeComposer = observer(
     const navigation = useNavigation<any>();
     const supr = useSuprTheme();
     const [draft, setDraft] = useState('');
+    const inputRef = React.useRef<TextInput>(null);
     const [more, setMore] = useState(false);
+    const [examples, showExamples] = useState(false);
     const [asking, ask] = useState(false);
     const [showSample, setShowSample] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -125,6 +205,7 @@ const HomeComposer = observer(
       setFeedback('');
       setSavedId('');
       ask(false);
+      showExamples(false);
     };
     const saveNote = async () => {
       setSaving(true);
@@ -161,6 +242,7 @@ const HomeComposer = observer(
         <SuprCard style={{gap: supr.spacing[2]}}>
           <SuprInput
             testID="home-draft"
+            inputRef={inputRef}
             value={draft}
             editable={!saving}
             onChangeText={edit}
@@ -169,7 +251,7 @@ const HomeComposer = observer(
             placeholder="What do you want to remember?"
             inputStyle={styles.input}
           />
-          {!text && savedId && <SavedConnection id={savedId} />}
+
           {feedback ? (
             <Text
               accessibilityLiveRegion="polite"
@@ -177,6 +259,21 @@ const HomeComposer = observer(
               {feedback}
             </Text>
           ) : null}
+          {!text && savedId && (
+            <SavedConnection
+              id={savedId}
+              onDraft={value => {
+                setMore(false);
+                edit(value);
+                inputRef.current?.focus();
+              }}
+              onAsk={q => {
+                edit(q);
+                setMore(false);
+                ask(true);
+              }}
+            />
+          )}
           {text.length > 4000 || (more && text.length > 2000) ? (
             <Text style={{color: supr.colors.textMuted}}>
               Notes hold up to 4,000 characters and recaps up to 2,000.
@@ -289,6 +386,21 @@ const HomeComposer = observer(
           ) : null}
           {more && (
             <View style={styles.actionsRow}>
+              <SuprButton
+                size="sm"
+                variant="ghost"
+                onPress={() => showExamples(!examples)}>
+                {examples ? 'Close examples' : 'Connect sample notes'}
+              </SuprButton>
+              {!modelStore.isContextLoading &&
+                !modelStore.availableModels?.length && (
+                  <SuprButton
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => navigation.navigate(ROUTES.MODELS)}>
+                    Set up chat
+                  </SuprButton>
+                )}
               <AgreementEntry initial={text} />
               <AgreementEntry compact />
               <SuprButton
@@ -312,6 +424,7 @@ const HomeComposer = observer(
             </View>
           )}
         </SuprCard>
+        {more && examples && <KnowledgeExamples />}
         {asking && !!text && <PrivateRecall question={text} />}
         {showSample && (
           <AgreementEntry sample onClose={() => setShowSample(false)} />
@@ -528,7 +641,7 @@ export const ThreadHomeScreen: React.FC<{
         <Text style={[styles.subhead, {color: supr.colors.textMuted}]}>
           {modelStore.activeModel?.origin === ModelOrigin.REMOTE
             ? 'Private search stays here · Chat uses cloud AI'
-            : 'Find answers in your notes, stories, tasks and files.'}
+            : 'Save a thought. I’ll look for connections.'}
         </Text>
         {modelStore.isContextLoading ? (
           <Text style={{color: supr.colors.textMuted}}>Getting ready</Text>
@@ -539,14 +652,6 @@ export const ThreadHomeScreen: React.FC<{
         totalDots={totalDots}
         onDots={() => setDotsSheetVisible(true)}
       />
-      {!modelStore.isContextLoading && !modelStore.availableModels?.length && (
-        <SuprButton
-          size="sm"
-          variant="ghost"
-          onPress={() => navigation.navigate(ROUTES.MODELS)}>
-          Set up chat
-        </SuprButton>
-      )}
       {resuming && resuming.uid === profile && (
         <AgreementEntry
           resume={resuming.draft}
@@ -800,6 +905,8 @@ const styles = StyleSheet.create({
   },
   search: {minHeight: 48, paddingHorizontal: 12, borderRadius: 12},
   subhead: {textAlign: 'center'},
+  insight: {gap: 8},
+  finding: {fontSize: 18, fontWeight: '700'},
   hero: {alignItems: 'center', gap: 4},
   input: {
     borderWidth: 0,

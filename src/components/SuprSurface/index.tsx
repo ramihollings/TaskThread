@@ -617,6 +617,7 @@ export const SuprTabsTrigger: React.FC<{
 };
 
 export const SuprInput: React.FC<{
+  inputRef?: React.Ref<TextInput>;
   value: string;
   onChangeText: (text: string) => void;
   placeholder?: string;
@@ -635,6 +636,7 @@ export const SuprInput: React.FC<{
   inputStyle?: StyleProp<TextStyle>;
   testID?: string;
 }> = ({
+  inputRef,
   value,
   onChangeText,
   placeholder,
@@ -669,6 +671,7 @@ export const SuprInput: React.FC<{
         </Text>
       ) : null}
       <TextInput
+        ref={inputRef}
         testID={testID}
         accessibilityLabel={accessibilityLabel ?? label ?? placeholder}
         value={value}

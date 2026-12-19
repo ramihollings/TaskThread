@@ -1498,11 +1498,12 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "Temui para thread Anda.",
-      "titleAccent": "thread.",
-      "body": "Teman-teman kecil pintar yang tinggal di dalam ponsel Anda.\nMari kita siapkan - akan memakan waktu sebentar.",
-      "cta": "Ajak Berkeliling",
-      "eyebrow": "Selamat Datang di Task Thread"
+      "title": "Saya Thread.\nMari hubungkan ide.",
+      "titleAccent": "Mari hubungkan ide.",
+      "body": "Saya menghubungkan hal yang Anda simpan dan menyoroti detail yang mudah terlewat. Coba contoh dalam bahasa Inggris.",
+      "cta": "Lihat pengaturan chat",
+      "eyebrow": "Selamat Datang di Task Thread",
+      "privateStart": "Mulai secara pribadi"
     },
     "screen2": {
       "title": "Kapan Saja,\nDi Mana Saja.",

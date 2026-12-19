@@ -4,9 +4,16 @@
 
 **A private knowledge assistant for Android.** Save a thought, find the source when you need it and turn it into a next step. Task Thread keeps notes, stories, files and tasks together. Agreement review helps you catch missed changes before you sign off.
 
-**In development · [Private knowledge agent](docs/private-knowledge-agent.md)**
+## Try the private assistant on the source branch
 
-On this source branch, type a thought on Home and choose **Save note**. Ask a question with **Ask privately** to see matching passages offline. A loaded local model can answer with a quotation. Open the original or draft a task. Agreement tools and examples are under **Home → …**. These changes are separate from the 0.51.0 test APK and browser demo below.
+1. Choose **Plan a trip**. The train gets in 75 minutes after check-in closes. Try the earlier train to see how the advice changes. Try **Check a quote** for the same idea with money. Both work offline. Returning users can choose **Home → … → Connect sample notes**.
+2. Tap **Start privately** and save two notes on Home. Try “Studio budget is $1,200.” Tap the question about a quote and finish the second note with “1,450.” Thread shows the $250 difference, both notes and a suggested next step. It waits for you to decide.
+3. Ask about the studio with **Ask privately**. Open the original or draft a task. With a local model loaded, you can also request an answer with a quotation.
+4. **Use that knowledge with another agent.** On Android, select excerpts and flag anything that needs verification. Save a plain JSON copy for an agent you trust. Try the [read-only MCP connector](tools/thread-knowledge/README.md) with the included sample and Node.js. It needs no API key or Firebase account.
+
+[Product spec](spec.md) · [Phone walkthrough](docs/private-knowledge-agent.md) · [Roadmap](ROADMAP.md) · [MIT license](LICENSE)
+
+The **0.51.0 test APK and browser demos** below retain the earlier experience. Agreement tools and sample reviews remain under **Home → …** in development.
 
 ## Try the delivery review
 
@@ -58,12 +65,12 @@ On Android choose **Home → Try a sample review → Try the fence invoice**. Bo
 | --- | --- |
 | **Live in the browser** | Three saved Astra reviews with AI voices, plus the field invoice example. A separate private workspace lets you check your own brief using local text rules. |
 | **Android 0.51.0 test build** | Both examples work offline. The Loop & Knot launcher opens the same workspace. The wider app includes projects, capture, chat and personal knowledge tools. |
-| **Source branch** | Private recall with original excerpts, optional on-device answers, Notebook export and optional Notebook and feed sync in Firebase-configured builds. |
+| **Source branch** | Offline onboarding, note comparisons, private recall, optional on-device answers, Notebook and agent exports, a local MCP connector and optional Notebook and feed sync in configured builds. |
 | **Coming soon** | ChatGPT plan sign-in needs approval. Account sync, shared reviews and the cloud Hub need trusted builds and a sustainable hosting arrangement. |
 | **Next** | Verify the build on physical phones, compare results on unfamiliar recordings, and test two-device handoffs, conflicts and offline recovery. |
 | **Later** | Explore consent-based shared capture, reusable checks and optional spoken reviews of personal work. |
 
-[Full roadmap and release checks](ROADMAP.md) · [Private knowledge specification](docs/private-knowledge-agent.md) · [Agreement specification](spec.md) · [Walkthrough](#walkthrough)
+[Full roadmap and release checks](ROADMAP.md) · [Private knowledge specification](docs/private-knowledge-agent.md) · [Agreement specification](spec.md#agreement-review-workflow) · [Walkthrough](#walkthrough)
 
 ## Get Task Thread
 

@@ -2,15 +2,29 @@
 
 *Updated December 19, 2026 · [Try the demo](https://task-thread.subdued-ellipse.workers.dev/demo/) · [Watch the walkthrough](https://task-thread.subdued-ellipse.workers.dev/demo/walkthrough.mp4)*
 
-Task Thread helps you remember what matters, see the evidence and choose the next step. Checking what arrived against an agreement is one way to use that knowledge.
+Task Thread helps people connect what they save and choose what to do next. A person can also give another agent a small, reviewed set of sources. The core and local connector are [open source under MIT](LICENSE).
 
 ## Private knowledge agent · In development
 
-The [working specification and phone walkthrough](docs/private-knowledge-agent.md) connect the original personal workspace design with the agreement workflow. The published Android 0.51.0 test build and browser demos are unchanged.
+[Product specification](spec.md) · [Phone walkthrough and privacy boundaries](docs/private-knowledge-agent.md) · [Try the local agent connector](tools/thread-knowledge/README.md)
 
-- **On this branch** you can save a thought on Home, open a related note, ask privately across personal sources, verify a local answer against a quote and draft a task. Android adds a plain text export. Configured Firebase builds offer a separate Notebook and feed sync option.
-- **Validate first** with a fictional library on real phones. Measure time to the correct passage, mistaken answers and missed corrections. Verify that private search never sends content to a connected provider and that Android backups leave Notebook and sync preferences out.
-- **Next** let users select sources, correct outdated knowledge and explicitly ask within one project. Preserve links from approved tasks to the source. Test two-device sync, conflicting offline changes, account boundaries, backup recovery and operating costs before enabling publisher services.
+The published Android 0.51.0 test build and public demos are unchanged. The following work is in the source branch.
+
+- **First minute.** Try a trip or a quote offline. Change one detail and see the advice change. Start privately, follow a question about a missing detail and connect a quote to a budget or an arrival to a check-in deadline. Review competing matches before acting.
+- **Private recall.** Search eligible personal sources, open the evidence, check a quotation from a loaded local model or draft a task. Android supports a readable Notebook export. Configured Firebase builds offer optional Notebook and feed sync.
+- **Other agents.** Choose up to five excerpts from a private search. Mark unresolved details, review exactly what will leave the app and save an unencrypted file. The local MCP connector lets an agent search just that file. Access to the live library remains closed.
+
+## What we will build next
+
+| Order | Deliverable | How we will know it works |
+| --- | --- | --- |
+| 1 | **Make the first minute useful on real phones.** Check small screens, TalkBack, large text and returning users. Test both examples and a personal save. | Four of five new testers find and verify a meaningful connection in 60 seconds in airplane mode. No unexpected network request, permission, task or model setup. |
+| 2 | **Remember corrections.** Let a person link a replacement to an old statement, undo a correction and ask within one chosen project. Keep source links on approved tasks. | A revised quote replaces the earlier amount in future results. Conflicting sources stay visible and a private note never enters another project. |
+| 3 | **Curate for reuse.** Name a collection, preview changes and refresh the agent copy. Add a review inbox for proposed corrections. | A second client can cite the correct version, preserve uncertainty and find no excluded text. A proposed update needs a person's approval. |
+| 4 | **Earn repeat visits.** Offer one optional briefing from chosen interests, saved material and actions. Include a source, a reason to care today and a way to dismiss or snooze it. | Repeated or dismissed suggestions stay quiet. A meaningful change can reopen a question with evidence. |
+| 5 | **Offer bounded live access.** Grant one agent read access to one collection for a limited time, with an access log and a stop switch. | Test expiry, revocation, account changes and hostile saved text against two clients before any live library connection. Existing copies remain outside our control. |
+
+**Optional Firebase work runs alongside these milestones.** Test two-device sync, conflicting offline edits, sign-out, deletion, account separation and backup recovery with fictional data. Separate notes from feed subscriptions. Measure reads, storage and costs before enabling any hosted service. Keep local capture, search, export and agent access independent of a paid account.
 
 ## Available now
 
@@ -31,7 +45,7 @@ The [working specification and phone walkthrough](docs/private-knowledge-agent.m
 
 ## One app, four destinations
 
-**Home** starts a conversation or a recap. **Activity** holds approvals, today’s work, the feed and ideas. **Projects** keeps tasks beside the files, media and notes they depend on. **Explore** finds tools across the app. [Tour the Android workspace](https://task-thread.subdued-ellipse.workers.dev/android/).
+**Home** lets you save a thought, ask privately, chat or start a recap. **Activity** holds approvals, today’s work, the feed and ideas. **Projects** keeps tasks beside the files, media and notes they depend on. **Explore** finds tools across the app. [Tour the Android workspace](https://task-thread.subdued-ellipse.workers.dev/android/).
 
 The featured example uses the [same saved findings](firebase/hosting/public/demo/replays.json) in Android and the browser. Marin reads the client’s words. Cedar reads short summaries. Both voices are AI-generated. Open a finding to replay the original clip. The prepared checklist stays separate.
 
@@ -44,7 +58,7 @@ GitHub distributes the source and standalone test APK. Cloudflare serves the [st
 
 [Build 4012 and phone checks](docs/testing-handoff.md#first-device-check-for-0510)
 
-## Next checks before wider release
+## Distribution and agreement checks before wider release
 
 1. **Verify Android distribution.** Use a private release signing key and register the correct app signing fingerprint. Test a Play Integrity token, protected shared review and account sync on two real phones. Keep App Check active. Never register the public development key.
 2. **Test harder feedback.** Collect permitted examples with reversed layouts, natural speech, hidden pointers and cropped deliveries. Record missed discrepancies and incorrect approvals separately. Show where the evidence runs out.

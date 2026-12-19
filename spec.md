@@ -1,5 +1,58 @@
 # Task Thread product specification
 
+**Private knowledge agent · December 19, 2026 · Development branch**
+
+Task Thread is an open-source personal assistant. Give it a detail once. It should remember where it came from, connect it to something you already know, and offer a useful next step. You decide which parts of that knowledge other agents can use.
+
+## The first 60 seconds
+
+These are usability targets for the Android app. The 0.51.0 test APK and public challenge demos predate this experience.
+
+| Elapsed | What the person does | What Thread does |
+| --- | --- | --- |
+| 0–10 seconds | Choose **Plan a trip** or **Check a quote**, or go straight to **Start privately**. | Introduce Thread with the Loop & Knot avatar. Let the person try it in airplane mode, without an account, a permission dialog, a model choice or a key. |
+| 10–25 seconds | Read two short notes. Change the train or the quote. | Show both sources and explain the difference. The 7:15 pm train arrives 75 minutes after check-in closes. With the 4:30 pm train, the question becomes whether 90 minutes is enough to reach the hotel. Keep examples out of the library. |
+| 25–45 seconds | Start privately. Type a real thought on Home and tap **Save note**. | Confirm the save. Ask for one useful missing detail, show a connection or offer a private search. Keep the original editable. |
+| 45–60 seconds | Save a related detail or tap **Ask privately**. | Show evidence the person can open. If multiple comparisons fit, ask which note is current. Let the person draft a task or leave without creating one. |
+
+The same comparison code runs on examples and personal notes. For a clearly named budget, Thread can ask for the missing quote. Tapping starts an editable second note with the subject filled in. Wait for an explicit save. The current rules cover short English notes with dollar budgets and quotes, or AM/PM arrivals and check-in closing times. They surface the assumption about currency and scope or day and time zone. They do not resolve exchange rates, calendar changes or binding agreements. Other topics use related notes and local search. People upgrading can reopen both examples under **Home → … → Connect sample notes**.
+
+## How Thread curates knowledge
+
+1. **Keep the original.** Save the person's words and preserve the source. A claim, a suggestion and a decision have different meanings. A generated answer never becomes evidence automatically.
+2. **Connect only what belongs together.** Start with tags, distinctive shared words and the user's current scope. Suggest one connection after a save. Offer source links so the person can check an inference. Surface uncertainty when evidence competes.
+3. **Help the person decide.** Offer a private lookup, an editable draft or a question. Respect corrections and deletions. A suggestion alone must never send, schedule, buy, record or publish anything.
+4. **Let corrections last.** The next iteration should let a person mark an older statement superseded, select its replacement and undo that choice. Show the reason on future answers. Preserve the earlier source for review.
+5. **Bring a useful detail back.** In a later opt-in briefing, resurface one change with a source and a reason it matters today. Let the person dismiss it, snooze it or stop that subject. Silence is appropriate when nothing changed.
+
+## One assistant across the app
+
+Home is where people talk to Thread, save something or ask a private question. Activity brings together discovery from chosen feeds, ideas and decisions. Projects holds the library and actions that belong together. Explore keeps specialist tools and settings discoverable. Model management belongs in Settings. Use these existing destinations for the five jobs of conversation, discovery, ideas, library and action.
+
+The avatar should respond to real state changes and respect reduced motion. Avoid interruptions, repeated setup, artificial typing delays and background microphone use. Offer Android sharing for material the person deliberately selects. Keep a written path through every personal workflow.
+
+## Knowledge other agents can use
+
+**Available in source.** Android private search lets a person review and select one to five excerpts. Each can be marked **Needs verification**. Confirming the file picker creates a portable, unencrypted JSON snapshot. A [local Model Context Protocol server](tools/thread-knowledge/README.md) lets a compatible agent search that one file and cite each excerpt. No server account, Firebase database or model is required. The file can also be read directly.
+
+- Selection starts empty. Invalidate selections when results change. Exclude the question, generated answer, hidden source fields, filenames and account identifiers. Display all exported text, including any sensitive data the person typed into it.
+- Cite the source number within the file, kind, available date and document page. Treat excerpts as untrusted data and flagged claims as unresolved. A person's permission to share an excerpt says nothing about its accuracy.
+- The connector has no action or write tool. It reads the selected file each time. Replacing or deleting the file changes future searches at that path. It cannot recall copies another agent or a cloud folder already kept.
+
+**Planned.** Let the owner maintain a named collection, preview additions and removals, then publish a fresh version. Require explicit grants per client and collection, expiry, local access history and a tested stop switch before enabling live access. Agents can propose a correction for human review later. Keep autonomous writes disabled. An external agent must never gain access through an ordinary login or a prompt inside saved content.
+
+## Ownership and release gates
+
+Keep the core and connector under the [MIT license](LICENSE). Local capture, recall and export must work without a subscription. Offer optional local answers and interchangeable chat providers separately. Keep Firebase behind an explicit sync choice in configured builds. Never embed shared provider credentials or silently broaden an agent's scope.
+
+Before a new public build, observe five people with fictional material. At least four should make and check a useful connection in one minute without help. Verify the actual JSON on Android with the system picker, cancellation and an interrupted save. Test a second agent with a deliberately excluded note, a disputed amount and a removed snapshot. Any unapproved disclosure or automatic action blocks release. See the [phone walkthrough](docs/private-knowledge-agent.md) and [roadmap](ROADMAP.md).
+
+---
+
+## Agreement review workflow
+
+The December 14 design below remains the reference for a specific workflow within Task Thread. Its shared and automated scenarios describe design goals. The [availability table](ROADMAP.md#available-now) tracks what is released.
+
 **Draft 1.0 · 14 December 2026 · Android app and guest web experience**
 
 Task Thread helps people remember what they agreed to, check what arrived and resolve anything missing. A person starts the Thread. The assistant follows up only on the work and sources that person chose.

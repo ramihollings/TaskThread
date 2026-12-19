@@ -12,7 +12,7 @@ The first audience is someone juggling personal and client work across screensho
 - The [December 13 walkthrough](https://github.com/ramihollings/TaskThread/blob/e04ec60a752bf28a5c54c69d302402f5c5f00c51/README.md#6-build-a-personal-notebook) described the second brain in practice. Android share intake, editable notes, saved stories, automatic groups, related items, optional MiniLM search and a single older note worth revisiting were already present.
 - The [December 14 specification](https://github.com/ramihollings/TaskThread/blob/af5f2652caa1332154be4a454d62f1adb4667d88/spec.md) explored a specific job. Remember what people agreed on, distinguish suggestions from requirements and check a delivery. Preserve this workflow, including consent, revisions and human review.
 
-This document combines those directions. The first pass below is new development. The published 0.51.0 test APK and the browser examples still have their original behavior.
+This document combines those directions. The walkthrough below describes the development branch. The published 0.51.0 test APK and the browser examples still have their original behavior.
 
 ## One assistant
 
@@ -25,7 +25,25 @@ This document combines those directions. The first pass below is new development
 
 The Loop & Knot avatar stays the common identity. A visible action should reflect real work. Never start the microphone, publish a note, send a message or create a task just because a suggestion appears.
 
-## First pass on this branch
+## Try the first minute
+
+Open **Plan a trip** on the welcome screen. Read the two Lisbon notes. The train arrives at 7:15 pm and check-in closes at 6 pm. Thread shows a 75-minute gap and suggests checking late arrival with the host. Tap **Try an earlier train**. With a 4:30 pm arrival, the useful question changes to travel time. The avatar focuses when you explore an example. **Check a quote** offers a second example with a budget.
+
+These are temporary local examples. They never enter personal search or sync. Use **Home → … → Connect sample notes** to repeat them. Choose **Start privately** for the workspace without setting up chat.
+
+1. In an empty Notebook, save “Studio budget is $1,200.” on Home. Tap **Do you have a quote to compare?** Thread starts an editable second note with “Studio quote is $” and waits.
+2. Finish and save “Studio quote is $1,450.” The quote is $250 over budget. Check the two originals, read the scope and currency assumption, then choose whether to draft a follow-up.
+3. Try two different quotes for a separate subject, then save its budget. Thread should offer to review the possible matches together. Choosing a permanent replacement is planned.
+
+These comparisons depend on recognizable words, one amount or time per note and a shared topic or tag. The fallback is a related note or private lookup. Check the original wording every time.
+
+## Share a selection with another agent
+
+On Android, ask privately about the studio and tap **Choose excerpts for an agent**. Start with an empty selection. Select the budget and quote. Mark the quote **Needs verification** if you still need to check whether it includes tax. Save the selection to a private location with the system picker.
+
+The [local connector guide](../tools/thread-knowledge/README.md) includes a fictional example, MCP configuration and test instructions. A second agent can search and cite the selected material. It cannot edit your library through the connector. This is a snapshot. An agent or cloud folder can retain copies, and later phone edits do not reach them. Review the exact text for personal information before saving. The unencrypted export includes source kind, available date, document page and any verification flag. Search questions and model answers stay out.
+
+## Find the original and follow through
 
 1. On Home, enter “The cabin deposit is $320. Pay by January 12.” Tap **Save note**. Save another note about the cabin and open the suggested connection. No manual tagging is required.
 2. Ask “How much was the cabin deposit?” and tap **Ask privately**. Look for up to five original excerpts with dates and source controls. Open the note or a matching page in a personal document. A task includes its actual due date when set.
@@ -43,6 +61,8 @@ The Loop & Knot avatar stays the common identity. A visible action should reflec
 - **Public builds** keep publisher Firebase and shared model credentials disabled. Sign-in, scheduled briefings and cloud AI are independent of this search. Permission from everyone being recorded is required for meeting capture.
 
 ## Next product decisions
+
+The [roadmap](../ROADMAP.md) covers reusable collections and the access controls required before live agent access. All of the following need further work.
 
 1. **Make answers trustworthy in messy notebooks.** Test later corrections, contradictory notes, amounts, partial evidence and unanswered questions. Let people choose evidence, mark an item outdated and undo a correction. Show which version supplied an answer.
 2. **Offer a project-specific question.** Explicitly select one project. Include only that project's linked sources, with page, timestamp or message links. Start with user-approved transcript passages. Never widen the scope silently.

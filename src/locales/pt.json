@@ -1498,11 +1498,12 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "Conheça os seus threads.",
-      "body": "Pequenos amigos inteligentes que vivem dentro do seu telemóvel.\nVamos ajudá-lo a configurar - vai levar só um minuto.",
-      "cta": "Mostre-me Como Funciona",
+      "title": "Sou o Thread.\nVamos ligar as ideias.",
+      "body": "Relaciono o que guardas e mostro pormenores que podem passar despercebidos. Experimenta um exemplo em inglês.",
+      "cta": "Ver opções da conversa",
       "eyebrow": "Bem-vindo ao Task Thread",
-      "titleAccent": "threads."
+      "titleAccent": "Vamos ligar as ideias.",
+      "privateStart": "Começar em privado"
     },
     "screen2": {
       "title": "A Qualquer Hora,\nEm Qualquer Lugar.",

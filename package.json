@@ -2,6 +2,7 @@
   "name": "TaskThread",
   "version": "0.51.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "prepare": "husky",
     "postinstall": "bash ./scripts/postinstall.sh",

@@ -53,3 +53,39 @@ it('cleans up when the picker is cancelled or fails', async () => {
   await expect(exportNotebook(data)).rejects.toThrow();
   expect(fs.unlink).toHaveBeenCalledTimes(2);
 });
+
+it('writes only approved excerpts and visible attribution into an agent file', async () => {
+  const {exportForAgent} = require('../export') as typeof import('../export');
+  const {entry} = require('../recall') as typeof import('../recall');
+  const item = entry(
+    'Document',
+    'hidden-id',
+    {data: 'secret'},
+    'private filename',
+    0,
+    'full unselected page',
+  );
+  const excerpt = 'The train arrives at 6 pm.';
+  jest
+    .mocked(saveDocuments)
+    .mockResolvedValueOnce([
+      {name: 'export', uri: 'content://selection', error: null},
+    ]);
+  expect(
+    await exportForAgent([
+      {item, excerpt, page: 2, needsReview: true, reason: 'hidden reason'},
+    ]),
+  ).toBe(true);
+  expect(JSON.parse(jest.mocked(fs.writeFile).mock.calls[0][1])).toEqual({
+    format: 'task-thread.knowledge.v1',
+    entries: [{kind: 'Document', page: 2, needsReview: true, excerpt}],
+  });
+  expect(saveDocuments).toHaveBeenCalledWith(
+    expect.objectContaining({mimeType: 'application/json'}),
+  );
+  expect(fs.unlink).toHaveBeenCalled();
+  expect(() => exportForAgent([])).toThrow();
+  expect(() =>
+    exportForAgent([{item: {...item, kind: 'Memory'}, excerpt, reason: ''}]),
+  ).toThrow();
+});

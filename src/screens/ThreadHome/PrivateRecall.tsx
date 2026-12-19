@@ -1,8 +1,9 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {Linking, StyleSheet, Text, View} from 'react-native';
+import {Linking, Platform, StyleSheet, Text, View} from 'react-native';
 import {observer} from 'mobx-react';
 import {useNavigation} from '@react-navigation/native';
 import {SuprButton, SuprCard, useSuprTheme} from '../../components/SuprSurface';
+import {AgentReview} from './AgentReview';
 import {useScreenVisible} from '../../hooks/useScreenVisible';
 import {interests as book} from '../../services/interests/store';
 import {safe} from '../../services/interests/feed';
@@ -105,6 +106,9 @@ function Results({
       {!pending && sources.length > 0 ? (
         <LocalAnswer sources={sources} question={question} />
       ) : null}
+      {Platform.OS === 'android' && !pending && sources.length > 0 && (
+        <AgentReview sources={sources} />
+      )}
       {sources.map((source, i) => (
         <Evidence
           key={source.item.key + '-' + i}

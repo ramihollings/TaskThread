@@ -1,0 +1,7 @@
+{
+  "format": "task-thread.knowledge.v1",
+  "entries": [
+    {"kind": "Note", "excerpt": "Lisbon check-in closes at 6 pm."},
+    {"kind": "Note", "excerpt": "My Lisbon train arrives at 7:15 pm."}
+  ]
+}

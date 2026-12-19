@@ -1530,11 +1530,12 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "認識您的 thread。",
-      "titleAccent": "thread。",
-      "body": "住在您手機裡的聰明小夥伴。\n讓我們開始設定吧——只需花一點時間即可。",
-      "cta": "帶我導覽",
-      "eyebrow": "歡迎來到 Task Thread"
+      "title": "我是 Thread。\n一起找出關聯。",
+      "titleAccent": "一起找出關聯。",
+      "body": "我會連結你儲存的內容，提醒你留意容易忽略的細節。試試下方的英文範例吧。",
+      "cta": "查看聊天設定",
+      "eyebrow": "歡迎來到 Task Thread",
+      "privateStart": "以私人模式開始"
     },
     "screen2": {
       "title": "隨時，\n隨地。",

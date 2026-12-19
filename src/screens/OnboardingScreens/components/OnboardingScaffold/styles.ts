@@ -8,6 +8,7 @@ export const createStyles = (theme: Theme, compact: boolean) =>
       flex: 1,
       backgroundColor: theme.colors.background,
     },
+    welcome: {flex: 1},
     main: {
       flex: 1,
       // Top chrome is an overlay outside this safe-area view. Reserve

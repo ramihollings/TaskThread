@@ -48,7 +48,7 @@ export const OnboardingScaffold: React.FC<OnboardingScaffoldProps> = ({
       testID={`onboarding-screen-${step}`}
       style={styles.root}
       edges={['top', 'bottom']}>
-      <View style={styles.main}>
+      <View style={step === 1 ? styles.welcome : styles.main}>
         <ScrollView
           testID={`onboarding-scroll-${step}`}
           style={styles.scroll}

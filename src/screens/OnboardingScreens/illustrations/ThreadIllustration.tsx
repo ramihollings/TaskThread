@@ -10,15 +10,23 @@ import {useTheme} from '../../../hooks';
 type Props = {
   scene: 'welcome' | 'personal' | 'models' | 'privacy';
   avatarTestID?: string;
+  preview?: boolean;
 };
 
 /** One personal identity throughout the introduction, with restrained orbit lines. */
-export const ThreadIllustration: React.FC<Props> = ({scene, avatarTestID}) => {
+export const ThreadIllustration: React.FC<Props> = ({
+  scene,
+  avatarTestID,
+  preview,
+}) => {
   const theme = useTheme();
   const {config} = useThreadAvatarConfig();
   const {width, height} = useWindowDimensions();
   const stageWidth = Math.min(340, width - 48);
-  const avatarSize = Math.min(stageWidth - 36, height < 700 ? 168 : 208);
+  const avatarSize = Math.min(
+    stageWidth - 36,
+    preview ? 96 : height < 700 ? 140 : 190,
+  );
   return (
     <View
       accessible={false}
@@ -72,11 +80,13 @@ export const ThreadIllustration: React.FC<Props> = ({scene, avatarTestID}) => {
         config={config}
         paused={scene !== 'welcome'}
         aiState={
-          scene === 'personal'
-            ? 'LISTENING'
-            : scene === 'models'
-              ? 'THINKING'
-              : 'IDLE'
+          preview
+            ? 'FOCUS'
+            : scene === 'personal'
+              ? 'LISTENING'
+              : scene === 'models'
+                ? 'THINKING'
+                : 'IDLE'
         }
         testID={avatarTestID}
       />

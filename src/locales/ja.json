@@ -1498,11 +1498,12 @@
       "brand": "Task Thread"
     },
     "screen1": {
-      "title": "あなたのパルに会いましょう。",
-      "titleAccent": "パルに。",
-      "body": "あなたのスマホの中に住む、賢くて小さな友だち。\nセットアップを始めましょう。すぐに終わります。",
-      "cta": "案内してもらう",
-      "eyebrow": "Task Threadへようこそ"
+      "title": "Thread です。\n情報をつなげましょう。",
+      "titleAccent": "情報をつなげましょう。",
+      "body": "保存した情報を結びつけて、見落としやすい点をお知らせします。英語の例で試してみましょう。",
+      "cta": "チャットの設定を見る",
+      "eyebrow": "Task Threadへようこそ",
+      "privateStart": "非公開で始める"
     },
     "screen2": {
       "title": "いつでも、\nどこでも。",
