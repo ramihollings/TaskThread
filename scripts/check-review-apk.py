@@ -1,4 +1,4 @@
-"""Verify saved findings and packaged Android media against the web demo."""
+"""Verify the knowledge workspace, standalone privacy and native review media."""
 
 import hashlib
 import json
@@ -50,9 +50,15 @@ if len(sys.argv) > 1:
         bundle = apk.read("assets/index.android.bundle")
         require(b"task-thread-e8aad" not in bundle and b"task-thread-e8aad" not in apk.read("resources.arsc"),
                 "Unexpected publisher Firebase configuration")
-        for label in [b"Saved Astra review", b"explore-screen", b"account-sync",
-                      b"openai-setup", b"Try the fence invoice", b"Compare totals"]:
+        # The native evidence player still bundles the sample media checked
+        # above. The knowledge workspace no longer imports the launch replay UI.
+        for label in (b"explore-screen", b"account-sync", b"openai-setup",
+                      b"knowledge-map-all", b"home-reading", b"inbox-search",
+                      b"Review knot", b"Ask privately", b"Mail & newsletters",
+                      b"MCP server", b"Thread matches"):
             require(label in bundle, f"Missing Android feature: {label!r}")
-        for recording in archive["takes"]:
-            require(recording["clipSha256"].encode() in bundle, "Stale Android replay archive")
-    print("Verified Android workspace, replay identifiers and all six packaged media files.")
+        # If a build includes the optional replay viewer, require its full archive.
+        if b"Saved Astra review" in bundle:
+            for recording in archive["takes"]:
+                require(recording["clipSha256"].encode() in bundle, "Stale Android replay archive")
+    print("Verified Android knowledge workspace and all six native review media files.")
