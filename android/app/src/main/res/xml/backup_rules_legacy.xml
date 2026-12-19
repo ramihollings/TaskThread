@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
+        <!-- Notebook, feed and sync consent share the AsyncStorage database. -->
+        <exclude domain="database" path="RKStorage"/>
+        <exclude domain="database" path="RKStorage-wal"/>
+        <exclude domain="database" path="RKStorage-shm"/>
+        <exclude domain="database" path="RKStorage-journal"/>
+        <exclude domain="database" path="AsyncStorage"/>
+        <exclude domain="database" path="AsyncStorage-wal"/>
+        <exclude domain="database" path="AsyncStorage-shm"/>
+        <exclude domain="database" path="AsyncStorage-journal"/>
+        <exclude domain="file" path="sync-v1/"/>
         <exclude domain="database" path="downloads.db"/>
         <exclude domain="database" path="downloads.db-wal"/>
         <exclude domain="database" path="downloads.db-shm"/>

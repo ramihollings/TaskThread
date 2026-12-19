@@ -35,5 +35,10 @@ class DownloadSecurityTests(unittest.TestCase):
                 exclusions = {(e.get('domain'), e.get('path')) for e in section.findall('exclude')}
                 for path in ['downloads.db', 'downloads.db-wal', 'downloads.db-shm', 'downloads.db-journal']:
                     self.assertIn(('database', path), exclusions)
+                for db in ['RKStorage', 'AsyncStorage']:
+                    for suffix in ['', '-wal', '-shm', '-journal']:
+                        self.assertIn(('database', db + suffix), exclusions)
+                self.assertIn(('file', 'sync-v1/'), exclusions)
+                self.assertNotIn(('database', 'taskthread.db'), exclusions)
                 self.assertNotIn(('database', '.'), exclusions)
 if __name__ == '__main__': unittest.main()

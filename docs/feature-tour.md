@@ -2,6 +2,12 @@
 
 [Walkthrough and Android download](../README.md)
 
+## Remember something on the development branch
+
+Save “The cabin deposit is $320” with **Home → Save note**. Type “How much was the cabin deposit?” and tap **Ask privately**. Open the source, draft a task or tap **Answer on device** with a local model loaded. Open **Notebook** to edit, delete or export your saved material. The [private knowledge walkthrough](private-knowledge-agent.md) explains exactly what is searched and which data syncs.
+
+On this branch, use the **…** menu on Home for recaps, agreements and sample reviews. The following walkthrough describes the 0.51.0 test APK.
+
 ## One project from start to sign-off
 
 1. **Capture the request.** From Home, paste a brief or tap the microphone to record with everyone’s consent. The + button offers quick access across the app. Use Projects to link a conversation, its documents and the tasks you accept.

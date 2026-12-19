@@ -80,12 +80,9 @@ class Interests {
       throw Error('Use 1–4,000 characters for a note.');
     if (this.data.notes.length >= 150)
       throw Error('Notebook full. Remove a note first.');
-    await this.update({
-      notes: [
-        {id: uuid(), text: value, updated: Date.now()},
-        ...this.data.notes,
-      ],
-    });
+    const note = {id: uuid(), text: value, updated: Date.now()};
+    await this.update({notes: [note, ...this.data.notes]});
+    return note.id;
   }
   snapshot(): Snapshot {
     if (!this.ready || this.busy) throw Error('Feed busy');

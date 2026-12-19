@@ -2,6 +2,7 @@ import {useScreenVisible} from '../../hooks/useScreenVisible';
 import React, {useEffect, useMemo, useState} from 'react';
 import {
   Alert,
+  Platform,
   Text,
   TextInput,
   ScrollView,
@@ -28,6 +29,7 @@ import {
   storyEntry,
   type Entry,
 } from '../../services/notebook/recall';
+import {exportNotebook} from '../../services/notebook/export';
 import {reviews} from '../../services/notebook/revisit';
 import {isContentNetworkAllowed} from '../../services/privacy/contentPolicy';
 import {documentStore} from '../../store/DocumentStore';
@@ -308,7 +310,10 @@ function NotebookView({
           icon="file-document-outline"
           description={p.text.slice(0, 155)}
           onPress={() =>
-            nav.navigate(ROUTES.DOCUMENTS, {documentId: p.documentId})
+            nav.navigate(ROUTES.DOCUMENTS, {
+              documentId: p.documentId,
+              page: p.page,
+            })
           }
         />
       ))}
@@ -316,6 +321,14 @@ function NotebookView({
         <SuprButton variant="ghost" onPress={() => more(limit + 12)}>
           Show more
         </SuprButton>
+      ) : null}
+      {Platform.OS === 'android' &&
+      ready &&
+      !term &&
+      !topic &&
+      !draft &&
+      items.some(savedItem) ? (
+        <ExportNotebook />
       ) : null}
       <Sheet
         title={current?.kind}
@@ -360,6 +373,46 @@ function NotebookView({
         ) : null}
       </Sheet>
     </>
+  );
+}
+
+function ExportNotebook() {
+  const [busy, setBusy] = useState(false);
+  const confirm = () => {
+    const {notes, saved} = book.data;
+    Alert.alert(
+      'Save a plain text copy?',
+      'This includes ' +
+        notes.length +
+        ' notes and ' +
+        saved.length +
+        ' saved stories with their links. Choose a private folder. A cloud destination can upload this unencrypted file.',
+      [
+        {text: 'Cancel', style: 'cancel'},
+        {
+          text: 'Choose folder',
+          onPress: async () => {
+            setBusy(true);
+            try {
+              if (await exportNotebook({notes, saved}))
+                Alert.alert('Notebook exported');
+            } catch {
+              Alert.alert(
+                'Could not save the copy',
+                'Your Notebook is unchanged.',
+              );
+            } finally {
+              setBusy(false);
+            }
+          },
+        },
+      ],
+    );
+  };
+  return (
+    <SuprButton disabled={busy} variant="ghost" onPress={confirm}>
+      Export Notebook
+    </SuprButton>
   );
 }
 

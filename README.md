@@ -2,9 +2,13 @@
 
 <img src="firebase/hosting/public/demo/avatar.svg" width="120" alt="Task Thread’s Loop and Knot avatar" />
 
-**One Android workspace for the brief, the work and the follow-up.**
+**A private knowledge assistant for Android.** Save a thought, find the source when you need it and turn it into a next step. Task Thread keeps notes, stories, files and tasks together. Agreement review helps you catch missed changes before you sign off.
 
-Task Thread keeps conversations, notes, files and tasks together. Its featured workflow helps you **catch missed changes before you sign off**. You can try that part in a browser in ten seconds.
+**In development · [Private knowledge agent](docs/private-knowledge-agent.md)**
+
+On this source branch, type a thought on Home and choose **Save note**. Ask a question with **Ask privately** to see matching passages offline. A loaded local model can answer with a quotation. Open the original or draft a task. Agreement tools and examples are under **Home → …**. These changes are separate from the 0.51.0 test APK and browser demo below.
+
+## Try the delivery review
 
 [Play the Astra demo](https://task-thread.subdued-ellipse.workers.dev/demo/) · [Check the fence invoice](https://task-thread.subdued-ellipse.workers.dev/demo/field/) · [Watch the 53-second walkthrough](https://task-thread.subdued-ellipse.workers.dev/demo/walkthrough.mp4) · [Check your own brief](https://task-thread.subdued-ellipse.workers.dev/#new) · [Roadmap](#roadmap) · [Explore Android](https://task-thread.subdued-ellipse.workers.dev/android/) · [Get the test APK](#get-task-thread)
 
@@ -54,11 +58,12 @@ On Android choose **Home → Try a sample review → Try the fence invoice**. Bo
 | --- | --- |
 | **Live in the browser** | Three saved Astra reviews with AI voices, plus the field invoice example. A separate private workspace lets you check your own brief using local text rules. |
 | **Android 0.51.0 test build** | Both examples work offline. The Loop & Knot launcher opens the same workspace. The wider app includes projects, capture, chat and personal knowledge tools. |
+| **Source branch** | Private recall with original excerpts, optional on-device answers, Notebook export and optional Notebook and feed sync in Firebase-configured builds. |
 | **Coming soon** | ChatGPT plan sign-in needs approval. Account sync, shared reviews and the cloud Hub need trusted builds and a sustainable hosting arrangement. |
 | **Next** | Verify the build on physical phones, compare results on unfamiliar recordings, and test two-device handoffs, conflicts and offline recovery. |
 | **Later** | Explore consent-based shared capture, reusable checks and optional spoken reviews of personal work. |
 
-[Full roadmap and release checks](ROADMAP.md) · [Product specification](spec.md) · [Walkthrough](#walkthrough)
+[Full roadmap and release checks](ROADMAP.md) · [Private knowledge specification](docs/private-knowledge-agent.md) · [Agreement specification](spec.md) · [Walkthrough](#walkthrough)
 
 ## Get Task Thread
 
@@ -186,7 +191,7 @@ Tap **+** or hold the **Home** tab to open **Quick actions**. A status pill appe
 
 ![Illustration of automatic Notebook groups, a note connected to a memory and task, and an older note suggested in Ideas.](doc/screenshots/task-thread/notebook.png)
 
-1. Type a thought on **Home** and tap **… → Save to Notebook**, or share a link or text from Android. When you share an image, review the extracted text before saving it. Only the reviewed text goes into Notebook.
+1. Type a thought on **Home** and tap **Save note** (**… → Save to Notebook** in 0.51.0), or share a link or text from Android. When you share an image, review the extracted text before saving it. Only the reviewed text goes into Notebook.
 2. Open **Projects → Notebook**. A single row groups notes and saved stories by tags, recurring words, subjects and websites. Tap a group to filter and tap it again to clear. The groups update when you edit or delete items. Adding your own `#tags` is optional.
 3. Search across notes, saved stories, general memories and the titles of documents, projects, spaces, open tasks and recordings. Document passage search starts at three characters. Exact matches appear first. Search for `#garden` to match that tag precisely.
 4. Tap a note or saved story to see up to three **Related** items and why they match. Follow a link to open its source. In a note you can also edit, delete, or open an HTTPS link. Use **Discuss** or ask about up to five search results to prepare an editable chat draft. General memories can be opened for review but are excluded from these drafts. Project-specific memories stay out of Notebook.

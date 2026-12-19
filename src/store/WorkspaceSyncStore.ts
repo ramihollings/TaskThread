@@ -21,6 +21,7 @@ const signedIn = () =>
 export class WorkspaceSyncStore {
   owner = '';
   includeInterests = false;
+  notebookOnly = false;
   ready = false;
   enabled = false;
   busy = false;
@@ -45,7 +46,7 @@ export class WorkspaceSyncStore {
     const disposePolicy = subscribeContentPolicy(reset);
     const foreground = AppState.addEventListener('change', reset);
     const timer = setInterval(() => {
-      void this.sync();
+      if (!this.notebookOnly) void this.sync();
     }, 120000);
     void AsyncStorage.getItem(key)
       .then(raw => {
@@ -54,7 +55,15 @@ export class WorkspaceSyncStore {
         runInAction(() => {
           this.includeInterests = pref?.interests === true;
           this.owner = pref?.uid ?? '';
-          this.enabled = !!this.owner && pref.enabled === true;
+          // Old builds must see limited sync as disabled, even after a downgrade.
+          this.notebookOnly =
+            pref?.notebookOnly === true &&
+            pref.enabled === false &&
+            this.includeInterests;
+          this.enabled =
+            !!this.owner &&
+            (this.notebookOnly ||
+              (pref.notebookOnly === undefined && pref.enabled === true));
           this.ready = true;
           refresh();
         });
@@ -75,7 +84,13 @@ export class WorkspaceSyncStore {
   }
 
   async setInterests(enabled: boolean) {
-    if (this.busy || !this.enabled || this.owner !== signedIn()) return;
+    if (
+      this.notebookOnly ||
+      this.busy ||
+      !this.enabled ||
+      this.owner !== signedIn()
+    )
+      return;
     this.busy = true;
     try {
       await AsyncStorage.setItem(
@@ -97,9 +112,15 @@ export class WorkspaceSyncStore {
     }
     if (enabled) await this.sync();
   }
-  async toggle(uid: string, enabled: boolean) {
+  async toggle(
+    uid: string,
+    enabled: boolean,
+    scope: 'workspace' | 'notebook' = 'workspace',
+  ) {
+    const limited = enabled && scope === 'notebook';
     if (
       !this.ready ||
+      (enabled && (this.enabled || this.busy)) ||
       !uid ||
       uid !== signedIn() ||
       (this.owner && this.owner !== uid)
@@ -124,10 +145,16 @@ export class WorkspaceSyncStore {
       if (version !== this.generation || uid !== signedIn()) return;
       await AsyncStorage.setItem(
         key,
-        JSON.stringify({uid, enabled, interests: this.includeInterests}),
+        JSON.stringify(
+          limited
+            ? {uid, enabled: false, interests: true, notebookOnly: true}
+            : {uid, enabled, interests: false},
+        ),
       );
       runInAction(() => {
         this.owner = uid;
+        this.notebookOnly = limited;
+        this.includeInterests = limited;
         this.enabled = enabled;
         this.notice = '';
       });
@@ -161,6 +188,8 @@ export class WorkspaceSyncStore {
     try {
       const status = await firebaseNativeBridge.getStatus();
       if (
+        !status.initialized ||
+        status.currentUser?.provider === 'anonymous' ||
         !project ||
         status.projectId !== project ||
         status.currentUser?.uid !== uid
@@ -169,6 +198,7 @@ export class WorkspaceSyncStore {
       const {channels, syncChannel} =
         require('../services/firebase/syncChannels') as typeof import('../services/firebase/syncChannels');
       for (const name of channels) {
+        if (this.notebookOnly && name !== 'interests') continue;
         if (name === 'interests' && !this.includeInterests) continue;
         current();
         try {

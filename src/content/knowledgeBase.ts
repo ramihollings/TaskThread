@@ -100,7 +100,7 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
       'Shared files go to a temporary inbox that holds five items and up to 512 MiB of files. Copies are removed after use or dismissal. The inbox clears expired items on the next check after 24 hours. You choose when to transcribe shared audio.',
       standalone
         ? syncComingSoon
-        : 'For ongoing Android workspace sync, sign in on both phones with the same account and choose Enable workspace sync under Settings → Account & sync on each phone. Edits and deletions sync. To share only a draft, sign in with the same Firebase account and tap Home → … → Draft on other devices. Save up to 4,000 characters. Load the text on another phone and append it to any existing Home draft. If a newer copy is available, reload it before saving again.',
+        : 'To sync only notes, links, saved stories and subscriptions, sign in to the same account on both Android phones. Under Settings → Account & sync, choose Sync only Notebook and feed on each. Tap Sync now after edits. Enable workspace sync is a broader option that includes chats and document text. Firebase sync also propagates deletions and does not offer end-to-end encryption. To share only a draft, sign in with the same Firebase account and tap Home → … → Draft on other devices. Save up to 4,000 characters. Load the text on another phone and append it to any existing Home draft. If a newer copy is available, reload it before saving again.',
     ].join('\n\n'),
   },
   {
@@ -121,7 +121,9 @@ export const KNOWLEDGE_BASE_ARTICLES: readonly KnowledgeArticle[] = [
     category: 'Start here',
     title: 'Getting started with Task Thread',
     body: [
-      'On Home, write one term per line and tap Start recap. Check privately lets you record a finding for each term. Use My agreements → Open device drafts to return. Choose Try a sample review, play ten seconds of feedback and make your call. Tap a saved Astra finding to see the source, replay the moment and compare it with the proof. Hear Thread plays a saved AI voice. Try the fence invoice to compare a quote with a bill. Practice stays separate from your own recaps.',
+      'On Home, type a thought and tap Save note. Ask privately looks for evidence on your phone in notes, saved stories, personal document pages and open Inbox tasks without an attached source. It skips project material, recordings and chat history. Tap a result to open the source. Draft task lets you edit before saving.',
+      'Answer on device uses a loaded local model and shows a quote you can check. It never uses a connected provider. If the answer is unclear, read the original. Done clears your question. For a plain text copy of saved notes and stories, open Notebook on Android and choose Export Notebook at the bottom. Use a private destination. Uninstalling can lose local notes.',
+      'On Home, write one term per line and tap … → Start recap. Check privately lets you record a finding for each term. Use My agreements → Open device drafts to return. Choose Try a sample review, play ten seconds of feedback and make your call. Tap a saved Astra finding to see the source, replay the moment and compare it with the proof. Hear Thread plays a saved AI voice. Try the fence invoice to compare a quote with a bill. Practice stays separate from your own recaps.',
       standalone
         ? syncComingSoon
         : 'To get feedback, sign in under Settings → Account & sync. Open a recap and tap Invite a reviewer. Check the preview before sharing. Private drafts stay in the profile that saved them.',

@@ -1,0 +1,55 @@
+import {saveDocuments} from '@react-native-documents/picker';
+import * as fs from '@dr.pogodin/react-native-fs';
+import {exportNotebook} from '../export';
+
+jest.mock('@react-native-documents/picker', () => ({saveDocuments: jest.fn()}));
+jest.mock('@dr.pogodin/react-native-fs', () => ({
+  CachesDirectoryPath: '/private cache',
+  writeFile: jest.fn(),
+  unlink: jest.fn(async () => {}),
+}));
+
+const data = {
+  notes: [{id: 'hidden-id', updated: 6, text: 'Kitchen lease'}],
+  saved: [
+    {
+      title: 'News',
+      source: {name: 'Local', url: 'https://secret.test/feed'},
+      summary: 'Public excerpt',
+      url: 'https://public.test/story',
+      date: 5,
+      image: 'https://secret.test/photo',
+    },
+  ],
+  stories: [{title: 'unread'}],
+  sources: [{name: 'private feed'}],
+};
+beforeEach(() => jest.clearAllMocks());
+it('exports only readable notebook content using a temporary file', async () => {
+  jest
+    .mocked(saveDocuments)
+    .mockResolvedValueOnce([
+      {name: 'Notes', uri: 'content://export', error: null},
+    ]);
+  expect(await exportNotebook(data)).toBe(true);
+  const [path, content] = jest.mocked(fs.writeFile).mock.calls[0];
+  expect(content).toContain('Kitchen lease');
+  expect(content).toContain('https://public.test/story');
+  expect(content).not.toMatch(/secret|hidden-id|unread|private feed/);
+  expect(saveDocuments).toHaveBeenCalledWith(
+    expect.objectContaining({
+      sourceUris: [encodeURI('file://' + path)],
+      mimeType: 'text/plain',
+    }),
+  );
+  expect(fs.unlink).toHaveBeenCalledWith(path);
+});
+it('cleans up when the picker is cancelled or fails', async () => {
+  jest
+    .mocked(saveDocuments)
+    .mockRejectedValueOnce({code: 'OPERATION_CANCELED'})
+    .mockResolvedValueOnce([{uri: '', error: 'denied', name: null}]);
+  expect(await exportNotebook(data)).toBe(false);
+  await expect(exportNotebook(data)).rejects.toThrow();
+  expect(fs.unlink).toHaveBeenCalledTimes(2);
+});

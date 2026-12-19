@@ -104,3 +104,64 @@ it('only syncs interests after separate opt-in', async () => {
   await store.sync();
   expect(calls()).toHaveLength(1);
 });
+
+it('limits sync to the existing interests channel and cannot silently widen on downgrade or resume', async () => {
+  const store = new WorkspaceSyncStore();
+  store.ready = true;
+  await store.toggle('one', true, 'notebook');
+  expect(store.enabled).toBe(true);
+  expect(store.notebookOnly).toBe(true);
+  expect(AsyncStorage.setItem).toHaveBeenCalledWith(
+    'TaskThread.sync.v1',
+    JSON.stringify({
+      uid: 'one',
+      enabled: false,
+      interests: true,
+      notebookOnly: true,
+    }),
+  );
+  await store.setInterests(false);
+  await store.toggle('one', true);
+  await store.sync();
+  const channels = () => jest.mocked(syncChannel).mock.calls.map(c => c[0]);
+  expect(channels()).toEqual(['interests', 'interests']);
+  await store.toggle('one', false);
+  await store.sync();
+  expect(store.includeInterests).toBe(false);
+  expect(channels()).toHaveLength(2);
+  await store.toggle('one', true);
+  expect(channels().slice(2)).toEqual(['workspace', 'memories']);
+});
+it('restores limited sync without polling and rejects malformed scope preferences', async () => {
+  const {Platform} = require('react-native');
+  const platform = Platform.OS;
+  Platform.OS = 'android';
+  jest.useFakeTimers();
+  try {
+    for (const enabled of [false, true]) {
+      jest.clearAllMocks();
+      jest.mocked(AsyncStorage.getItem).mockResolvedValueOnce(
+        JSON.stringify({
+          uid: 'one',
+          enabled,
+          interests: true,
+          notebookOnly: true,
+        }),
+      );
+      const store = new WorkspaceSyncStore();
+      const stop = store.start();
+      try {
+        await jest.advanceTimersByTimeAsync(240000);
+        expect(store.enabled).toBe(!enabled);
+        expect(jest.mocked(syncChannel).mock.calls.map(c => c[0])).toEqual(
+          enabled ? [] : ['interests'],
+        );
+      } finally {
+        stop?.();
+      }
+    }
+  } finally {
+    jest.useRealTimers();
+    Platform.OS = platform;
+  }
+});

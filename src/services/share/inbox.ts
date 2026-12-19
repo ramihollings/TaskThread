@@ -138,7 +138,8 @@ export async function importSharedItem(
       throw new Error('Shared text must contain 1 to 100,000 characters.');
     }
     if (destination === 'note') {
-      return interests.capture(editedText);
+      await interests.capture(editedText);
+      return;
     }
     if (destination === 'document') return saveText(item, editedText, navigate);
     await openWorkspaceChat(

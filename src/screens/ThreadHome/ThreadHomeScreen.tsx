@@ -5,7 +5,7 @@ import {usePendingApprovals} from '../../hooks/usePendingApprovals';
 import React, {useEffect, useState} from 'react';
 import {
   Pressable,
-  Image,
+  Keyboard,
   StyleSheet,
   Text,
   View,
@@ -46,6 +46,9 @@ import {
 import {useNextReview, type Draft} from '../WorkspaceHome/privateDrafts';
 import {AgreementEntry} from '../WorkspaceHome/Agreements';
 import {DeviceDraftButton} from './DeviceDraftButton';
+import {noteEntry, related} from '../../services/notebook/recall';
+import {PrivateRecall} from './PrivateRecall';
+import {workspaceSyncStore} from '../../store/WorkspaceSyncStore';
 import {RecentChats} from './RecentChats';
 import {ModelOrigin} from '../../utils/types';
 import {ROUTES} from '../../utils/navigationConstants';
@@ -75,6 +78,31 @@ const HomeAvatar = observer(
   },
 );
 
+// Suggest a single connection after a deliberate save. Recompute on edits,
+// including writes from another linked phone. Never surface assistant memories.
+const SavedConnection = observer(({id}: {id: string}) => {
+  const navigation = useNavigation<any>();
+  const notes = notebook.data.notes;
+  const note = notes.find(n => n.id === id);
+  if (!note) return null;
+  const link = related(noteEntry(note), notes.map(noteEntry)).find(
+    hit => hit.score >= 2,
+  );
+  return link ? (
+    <WorkspaceLink
+      icon="link-variant"
+      title={link.entry.title}
+      description={'Related note · ' + link.why}
+      onPress={() =>
+        navigation.navigate(ROUTES.WORKSPACE, {
+          section: 'notebook',
+          reviewId: link.entry.id,
+        })
+      }
+    />
+  ) : null;
+});
+
 // Keep typing local so each keystroke doesn't sort activity or rebuild a brief.
 const HomeComposer = observer(
   ({totalDots, onDots}: {totalDots: number; onDots: () => void}) => {
@@ -82,14 +110,33 @@ const HomeComposer = observer(
     const supr = useSuprTheme();
     const [draft, setDraft] = useState('');
     const [more, setMore] = useState(false);
+    const [asking, ask] = useState(false);
+    const [showSample, setShowSample] = useState(false);
     const [saving, setSaving] = useState(false);
     const [feedback, setFeedback] = useState('');
+    const [savedId, setSavedId] = useState('');
+    const text = draft.trim();
+    const syncs =
+      workspaceSyncStore.enabled &&
+      workspaceSyncStore.includeInterests &&
+      workspaceSyncStore.owner === threadHubStore.user?.uid;
+    const edit = (value: string) => {
+      setDraft(value);
+      setFeedback('');
+      setSavedId('');
+      ask(false);
+    };
     const saveNote = async () => {
       setSaving(true);
       try {
-        await notebook.capture(draft);
+        const id = await notebook.capture(draft);
+        setSavedId(id);
         setDraft(current => (current === draft ? '' : current));
-        setFeedback('Saved in Projects → Notebook.');
+        setFeedback(
+          syncs
+            ? 'Saved in Notebook · Firebase sync enabled.'
+            : 'Saved in Notebook on this device.',
+        );
       } catch {
         setFeedback('Could not save. Check the Notebook in Projects.');
       } finally {
@@ -104,116 +151,172 @@ const HomeComposer = observer(
       chatSessionStore.resetActiveSession();
       if (draft.trim()) {
         deepLinkStore.setPendingMessage(draft.trim() + '\n\n', 'prepend');
-        setDraft('');
+        edit('');
       }
       navigation.navigate(ROUTES.CHAT);
     };
 
     return (
-      <SuprCard style={{gap: supr.spacing[2]}}>
-        <SuprInput
-          testID="home-draft"
-          value={draft}
-          onChangeText={value => {
-            setDraft(value);
-            setFeedback('');
-          }}
-          multiline
-          accessibilityLabel="Recap or question"
-          placeholder="Paste a brief, recap a conversation or ask a question…"
-          inputStyle={styles.input}
-        />
-        {feedback ? (
-          <Text
-            accessibilityLiveRegion="polite"
-            style={{color: supr.colors.textMuted}}>
-            {feedback}
-          </Text>
-        ) : null}
-        {draft.trim().length > 2000 ? (
-          <Text style={{color: supr.colors.textMuted}}>
-            Recaps can use up to 2,000 characters. Chat can use the full text.
-          </Text>
-        ) : null}
-        {reminder?.title ? (
-          <WorkspaceLink
-            testID="review-reminder"
-            title="Review reminder"
-            icon="bell-outline"
-            description={formatTaskDeadline(
-              reminder.startsAt ?? reminder.dueAt,
-            )}
-            onPress={() =>
-              navigation.navigate(ROUTES.PROJECTS, {
-                createTask: true,
-                taskTitle: draft.trim(),
-              })
-            }
+      <>
+        <SuprCard style={{gap: supr.spacing[2]}}>
+          <SuprInput
+            testID="home-draft"
+            value={draft}
+            editable={!saving}
+            onChangeText={edit}
+            multiline
+            accessibilityLabel="Note or question"
+            placeholder="What do you want to remember?"
+            inputStyle={styles.input}
           />
-        ) : null}
-        <View style={styles.actionsRow}>
-          <Pressable
-            testID="home-capture"
-            accessibilityLabel="Voice capture"
-            accessibilityRole="button"
-            onPress={() => navigation.navigate(ROUTES.CAPTURE)}
-            style={styles.iconButton}>
-            <Icon
-              name="microphone-outline"
-              size={23}
-              color={supr.colors.text}
-            />
-          </Pressable>
-          <Pressable
-            testID="home-more"
-            accessibilityLabel="More capture options"
-            accessibilityRole="button"
-            accessibilityState={{expanded: more}}
-            onPress={() => setMore(!more)}
-            style={styles.iconButton}>
-            <Icon
-              name={more ? 'chevron-up' : 'dots-horizontal'}
-              size={22}
-              color={supr.colors.text}
-            />
-          </Pressable>
-          <View style={styles.spacer} />
-          <SuprButton
-            testID="home-new-chat"
-            variant="ghost"
-            disabled={chatSessionStore.isPreparing}
-            onPress={openChat}>
-            Chat
-          </SuprButton>
-          <AgreementEntry initial={draft.trim()} />
-        </View>
-        {more && (
-          <View style={styles.actionsRow}>
-            {draft.trim() && draft.trim().length <= 4000 ? (
-              <SuprButton
-                size="sm"
-                variant="ghost"
-                disabled={saving}
-                onPress={saveNote}>
-                Save to Notebook
-              </SuprButton>
-            ) : null}
-            <SuprButton
-              testID="home-connected-dots"
-              variant="ghost"
-              size="sm"
-              onPress={onDots}>
-              {totalDots ? 'Dots (' + totalDots + ')' : 'Dots'}
-            </SuprButton>
-            <DeviceDraftButton
-              draft={draft}
-              onUse={text =>
-                setDraft(current => (current ? current + '\n\n' + text : text))
+          {!text && savedId && <SavedConnection id={savedId} />}
+          {feedback ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{color: supr.colors.textMuted}}>
+              {feedback}
+            </Text>
+          ) : null}
+          {text.length > 4000 || (more && text.length > 2000) ? (
+            <Text style={{color: supr.colors.textMuted}}>
+              Notes hold up to 4,000 characters and recaps up to 2,000.
+            </Text>
+          ) : null}
+          {!asking && reminder?.title ? (
+            <WorkspaceLink
+              testID="review-reminder"
+              title="Review reminder"
+              icon="bell-outline"
+              description={formatTaskDeadline(
+                reminder.startsAt ?? reminder.dueAt,
+              )}
+              onPress={() =>
+                navigation.navigate(ROUTES.PROJECTS, {
+                  createTask: true,
+                  taskTitle: draft.trim(),
+                })
               }
             />
+          ) : null}
+          <View style={styles.actionsRow}>
+            {!asking && (
+              <>
+                <Pressable
+                  testID="home-capture"
+                  accessibilityLabel="Voice capture"
+                  accessibilityRole="button"
+                  onPress={() => navigation.navigate(ROUTES.CAPTURE)}
+                  style={styles.iconButton}>
+                  <Icon
+                    name="microphone-outline"
+                    size={23}
+                    color={supr.colors.text}
+                  />
+                </Pressable>
+                <Pressable
+                  testID="home-more"
+                  accessibilityLabel="More capture options"
+                  accessibilityRole="button"
+                  accessibilityState={{expanded: more}}
+                  onPress={() => setMore(!more)}
+                  style={styles.iconButton}>
+                  <Icon
+                    name={more ? 'chevron-up' : 'dots-horizontal'}
+                    size={22}
+                    color={supr.colors.text}
+                  />
+                </Pressable>
+              </>
+            )}
+            <View style={styles.spacer} />
+            {asking ? (
+              <SuprButton variant="secondary" onPress={() => edit('')}>
+                Done
+              </SuprButton>
+            ) : (
+              <>
+                {text ? (
+                  <SuprButton
+                    size="sm"
+                    variant="ghost"
+                    disabled={saving || text.length > 4000}
+                    onPress={saveNote}>
+                    Save note
+                  </SuprButton>
+                ) : (
+                  <SuprButton
+                    size="sm"
+                    variant="ghost"
+                    onPress={() =>
+                      navigation.navigate(ROUTES.WORKSPACE, {
+                        section: 'notebook',
+                      })
+                    }>
+                    Notebook
+                  </SuprButton>
+                )}
+                <SuprButton
+                  size="sm"
+                  variant={text ? 'secondary' : 'primary'}
+                  testID="home-new-chat"
+                  disabled={saving || chatSessionStore.isPreparing}
+                  onPress={openChat}>
+                  Chat
+                </SuprButton>
+              </>
+            )}
           </View>
+          {!!text && text.length <= 512 && !asking && (
+            <SuprButton
+              disabled={saving}
+              onPress={() => {
+                Keyboard.dismiss();
+                setMore(false);
+                ask(true);
+              }}>
+              Ask privately
+            </SuprButton>
+          )}
+          {text.length > 512 && text.length <= 4000 ? (
+            <Text style={{color: supr.colors.textMuted}}>
+              Save this as a note, then ask a shorter question.
+            </Text>
+          ) : null}
+          {syncs && !!text && !asking ? (
+            <Text style={{color: supr.colors.textMuted}}>
+              Saved notes sync with Firebase. Private questions stay here.
+            </Text>
+          ) : null}
+          {more && (
+            <View style={styles.actionsRow}>
+              <AgreementEntry initial={text} />
+              <AgreementEntry compact />
+              <SuprButton
+                size="sm"
+                testID="home-sample"
+                variant="ghost"
+                onPress={() => setShowSample(true)}>
+                Try a sample review
+              </SuprButton>
+              <SuprButton
+                testID="home-connected-dots"
+                variant="ghost"
+                size="sm"
+                onPress={onDots}>
+                {totalDots ? 'Dots (' + totalDots + ')' : 'Dots'}
+              </SuprButton>
+              <DeviceDraftButton
+                draft={draft}
+                onUse={value => edit(draft ? draft + '\n\n' + value : value)}
+              />
+            </View>
+          )}
+        </SuprCard>
+        {asking && !!text && <PrivateRecall question={text} />}
+        {showSample && (
+          <AgreementEntry sample onClose={() => setShowSample(false)} />
         )}
-      </SuprCard>
+      </>
     );
   },
 );
@@ -230,7 +333,6 @@ export const ThreadHomeScreen: React.FC<{
   useEffect(() => {
     resume(undefined);
   }, [profile]);
-  const [showSample, setShowSample] = useState(false);
   const [customizing, setCustomizing] = useState(false);
   const [dotsSheetVisible, setDotsSheetVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -425,74 +527,31 @@ export const ThreadHomeScreen: React.FC<{
         </Text>
         <Text style={[styles.subhead, {color: supr.colors.textMuted}]}>
           {modelStore.activeModel?.origin === ModelOrigin.REMOTE
-            ? 'Recaps start privately · Chat uses cloud AI'
-            : 'Save an idea, check a delivery or plan your day.'}
+            ? 'Private search stays here · Chat uses cloud AI'
+            : 'Find answers in your notes, stories, tasks and files.'}
         </Text>
         {modelStore.isContextLoading ? (
           <Text style={{color: supr.colors.textMuted}}>Getting ready</Text>
         ) : null}
       </View>
       <HomeComposer
+        key={profile}
         totalDots={totalDots}
         onDots={() => setDotsSheetVisible(true)}
       />
-      <Pressable
-        testID="home-sample"
-        accessibilityRole="button"
-        accessibilityLabel="Try a sample review"
-        accessibilityHint="Compare ten seconds of client feedback with a delivered design. No sign-in needed."
-        onPress={() => setShowSample(true)}
-        style={({pressed}) => [
-          styles.spotlight,
-          {
-            borderColor: supr.colors.border,
-            backgroundColor: pressed
-              ? supr.colors.surfaceRaised
-              : supr.colors.surface,
-          },
-        ]}>
-        <View style={styles.preview}>
-          <Image
-            source={require('../../../firebase/hosting/public/demo/poster-A.jpg')}
-            style={StyleSheet.absoluteFill}
-            resizeMode="cover"
-          />
-          <View style={styles.play}>
-            <Icon name="play" size={22} color="#ffffff" />
-          </View>
-        </View>
-        <View style={styles.spotlightText}>
-          <Text style={[styles.eyebrow, {color: supr.colors.brand}]}>
-            SAVED ASTRA REVIEW · 0:10
-          </Text>
-          <Text style={[styles.cta, {color: supr.colors.text}]}>
-            Try a sample review
-          </Text>
-          <Text style={{color: supr.colors.textMuted}}>
-            Check a design video or a fence invoice. No setup needed.
-          </Text>
-        </View>
-      </Pressable>
-      <View style={[styles.actionsRow, styles.center]}>
-        <AgreementEntry compact />
-        {!modelStore.isContextLoading &&
-          !modelStore.availableModels?.length && (
-            <SuprButton
-              size="sm"
-              variant="ghost"
-              onPress={() => navigation.navigate(ROUTES.MODELS)}>
-              Set up chat
-            </SuprButton>
-          )}
-      </View>
+      {!modelStore.isContextLoading && !modelStore.availableModels?.length && (
+        <SuprButton
+          size="sm"
+          variant="ghost"
+          onPress={() => navigation.navigate(ROUTES.MODELS)}>
+          Set up chat
+        </SuprButton>
+      )}
       {resuming && resuming.uid === profile && (
         <AgreementEntry
           resume={resuming.draft}
           onClose={() => resume(undefined)}
         />
-      )}
-      {showSample && (
-        <AgreementEntry sample onClose={() => setShowSample(false)} />
       )}
       {suggestion ? (
         <View style={styles.row}>
@@ -740,29 +799,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   search: {minHeight: 48, paddingHorizontal: 12, borderRadius: 12},
-  center: {justifyContent: 'center'},
   subhead: {textAlign: 'center'},
   hero: {alignItems: 'center', gap: 4},
-  spotlight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 20,
-    padding: 12,
-    gap: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  spotlightText: {flex: 1, gap: 4},
-  preview: {
-    width: '27%',
-    aspectRatio: 1.08,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
-  },
-  play: {backgroundColor: '#0b1422cc', borderRadius: 24, padding: 6},
-  eyebrow: {fontWeight: '700', fontSize: 11, letterSpacing: 0.5},
-  cta: {fontSize: 18, fontWeight: '700', letterSpacing: -0.4},
   input: {
     borderWidth: 0,
     backgroundColor: 'transparent',

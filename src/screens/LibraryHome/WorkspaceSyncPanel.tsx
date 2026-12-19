@@ -10,6 +10,8 @@ export const WorkspaceSyncPanel = observer(() => {
   const {uid, provider} = threadHubStore.user;
   if (Platform.OS !== 'android' || provider === 'anonymous') return null;
   const other = sync.owner && sync.owner !== uid;
+  const notebook =
+    'Sync your notes, links, saved story excerpts and feed subscriptions with Firebase. Other devices can refresh those feeds. Avoid private URLs. Edits and deletions travel both ways. Pausing leaves copies on both sides. Data is not end-to-end encrypted.';
   const description =
     'Sync projects, tasks, links, activity, chat text, saved memories, Dots, skills, Spaces, searchable document pages and saved meeting transcripts and summaries with your private Firebase account. Edits and deletions travel both ways. Original files, recordings, credentials and tool history stay on this phone.';
   const conflict = sync.conflict;
@@ -22,8 +24,10 @@ export const WorkspaceSyncPanel = observer(() => {
         {other
           ? 'This workspace is linked to another account. Sign back in to that account to sync.'
           : sync.enabled
-            ? 'Updates every two minutes while Task Thread is open.'
-            : description}
+            ? sync.notebookOnly
+              ? 'Only Notebook and feed sync when you return to the app or tap Sync now. Pause to switch.'
+              : 'Workspace sync updates every two minutes while Task Thread is open.'
+            : 'Choose what to sync with Firebase. You can keep using Task Thread without syncing.'}
       </Text>
       {!other && (
         <>
@@ -47,24 +51,39 @@ export const WorkspaceSyncPanel = observer(() => {
                   {sync.busy ? 'Syncing…' : 'Sync now'}
                 </SuprButton>
               )}
-          {sync.enabled ? (
+          {!sync.enabled ? (
+            <SuprButton
+              disabled={!sync.ready || sync.busy}
+              onPress={() =>
+                Alert.alert(
+                  'Sync only Notebook and feed?',
+                  notebook +
+                    ' Workspace sync stays off, including chats, documents, tasks and meeting transcripts.',
+                  [
+                    {text: 'Cancel', style: 'cancel'},
+                    {
+                      text: 'Enable',
+                      onPress: () => sync.toggle(uid, true, 'notebook'),
+                    },
+                  ],
+                )
+              }>
+              Sync only Notebook and feed
+            </SuprButton>
+          ) : !sync.notebookOnly ? (
             <SuprButton
               variant="outline"
               disabled={sync.busy}
               onPress={() =>
                 sync.includeInterests
                   ? sync.setInterests(false)
-                  : Alert.alert(
-                      'Sync your notebook and feed?',
-                      'This copies notes, links, feed addresses, topics and saved excerpts to Firebase. Other linked devices with this option enabled can refresh these sources. Avoid private URLs. Pausing keeps existing copies.',
-                      [
-                        {text: 'Cancel'},
-                        {
-                          text: 'Enable',
-                          onPress: () => sync.setInterests(true),
-                        },
-                      ],
-                    )
+                  : Alert.alert('Sync your notebook and feed?', notebook, [
+                      {text: 'Cancel'},
+                      {
+                        text: 'Enable',
+                        onPress: () => sync.setInterests(true),
+                      },
+                    ])
               }>
               {sync.includeInterests
                 ? 'Pause notebook and feed sync'
@@ -72,7 +91,7 @@ export const WorkspaceSyncPanel = observer(() => {
             </SuprButton>
           ) : null}
           <SuprButton
-            disabled={!sync.ready || sync.busy}
+            disabled={!sync.ready || (sync.busy && !sync.enabled)}
             variant="outline"
             onPress={() => {
               if (sync.enabled) {

@@ -1,8 +1,16 @@
 # Task Thread roadmap
 
-*Updated December 18, 2026 · [Try the demo](https://task-thread.subdued-ellipse.workers.dev/demo/) · [Watch the walkthrough](https://task-thread.subdued-ellipse.workers.dev/demo/walkthrough.mp4)*
+*Updated December 19, 2026 · [Try the demo](https://task-thread.subdued-ellipse.workers.dev/demo/) · [Watch the walkthrough](https://task-thread.subdued-ellipse.workers.dev/demo/walkthrough.mp4)*
 
-Task Thread helps people check what arrived against what they agreed on. Every suggested correction should lead back to the evidence. The person reviewing the work decides what to send, approve or question.
+Task Thread helps you remember what matters, see the evidence and choose the next step. Checking what arrived against an agreement is one way to use that knowledge.
+
+## Private knowledge agent · In development
+
+The [working specification and phone walkthrough](docs/private-knowledge-agent.md) connect the original personal workspace design with the agreement workflow. The published Android 0.51.0 test build and browser demos are unchanged.
+
+- **On this branch** you can save a thought on Home, open a related note, ask privately across personal sources, verify a local answer against a quote and draft a task. Android adds a plain text export. Configured Firebase builds offer a separate Notebook and feed sync option.
+- **Validate first** with a fictional library on real phones. Measure time to the correct passage, mistaken answers and missed corrections. Verify that private search never sends content to a connected provider and that Android backups leave Notebook and sync preferences out.
+- **Next** let users select sources, correct outdated knowledge and explicitly ask within one project. Preserve links from approved tasks to the source. Test two-device sync, conflicting offline changes, account boundaries, backup recovery and operating costs before enabling publisher services.
 
 ## Available now
 

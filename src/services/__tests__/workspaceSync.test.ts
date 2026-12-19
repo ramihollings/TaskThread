@@ -186,3 +186,60 @@ it('keeps unsynced edits through an offline failure and retries', async () => {
   await b.sync();
   expect(b.local.tasks[0].title).toBe('Capture offline');
 });
+
+it('syncs only the Notebook and feed snapshot between two simulated phones, including a deletion and conflict', async () => {
+  const storage =
+    require('../workspace/storage') as typeof import('../workspace/storage');
+  const {interests} =
+    require('../interests/store') as typeof import('../interests/store');
+  const {syncChannel} =
+    require('../firebase/syncChannels') as typeof import('../firebase/syncChannels');
+  const baseline = jest.spyOn(storage, 'createWorkspaceFileStorage');
+  const original = {id: '1', text: 'Cabin check-in', updated: 1};
+  function device() {
+    const files = memory();
+    let notes: (typeof original)[] = [];
+    return async (edits = notes, resolution?: Resolve) => {
+      baseline.mockReturnValueOnce(files);
+      await interests.update({
+        notes: edits,
+        saved: [],
+        sources: [],
+        stories: [],
+        autoImages: true,
+      });
+      await syncChannel('interests', 'owner', () => {}, resolution);
+      notes = interests.snapshot().notes;
+      return notes;
+    };
+  }
+  try {
+    await interests.load();
+    const a = device(),
+      b = device();
+    await a([original]);
+    expect(await b()).toEqual([original]);
+    expect(revision).toBe(1);
+    const changed = {...original, text: 'New arrival time', updated: 2};
+    const offline = {...original, text: 'Other time', updated: 3};
+    await a([changed]);
+    const conflict = await b([offline]).catch(e => e);
+    expect(conflict).toBeInstanceOf(SyncConflict);
+    expect(await b([offline], {conflict, choice: 'remote'})).toEqual([changed]);
+    await b([]);
+    expect(await a()).toEqual([]);
+    for (const [, channel, data] of bridge.firestoreSetDoc.mock.calls) {
+      expect(channel).toBe('interests');
+      const payload = JSON.parse(
+        Buffer.from((data.parts as string[]).join(''), 'base64').toString(),
+      );
+      expect(Object.keys(payload).sort()).toEqual([
+        'notes',
+        'saved',
+        'sources',
+      ]);
+    }
+  } finally {
+    baseline.mockRestore();
+  }
+});

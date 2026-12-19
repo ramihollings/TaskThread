@@ -47,12 +47,14 @@ export function useLocalSimilarity(
   };
 }
 
+const empty: DocumentSource[] = [];
 export function usePassages(
   query: string,
   documents: DocumentRecord[],
   visible: boolean,
 ) {
   const [found, setFound] = useState<{
+    documents: DocumentRecord[];
     term: string;
     items: DocumentSource[];
     error?: boolean;
@@ -66,21 +68,25 @@ export function usePassages(
     if (!enabled) return;
     let active = true;
     const timeout = setTimeout(() => {
-      void documentStore.repository.search(query.trim(), {limit: 4}).then(
-        items => {
-          if (active) setFound({term: query, items});
-        },
-        () => {
-          if (active) setFound({term: query, items: [], error: true});
-        },
-      );
+      void documentStore.repository
+        .search(query.trim(), {limit: 4, documentIds: documents.map(d => d.id)})
+        .then(
+          items => {
+            if (active) setFound({documents, term: query, items});
+          },
+          () => {
+            if (active)
+              setFound({documents, term: query, items: [], error: true});
+          },
+        );
     }, 450);
     return () => {
       active = false;
       clearTimeout(timeout);
     };
   }, [query, documents, enabled]);
-  if (found?.term !== query) return {items: [], error: false, pending: enabled};
+  if (!enabled || found?.term !== query || found.documents !== documents)
+    return {items: empty, error: false, pending: enabled};
   return {
     items: found.items.filter(p => documents.some(d => d.id === p.documentId)),
     error: found.error,

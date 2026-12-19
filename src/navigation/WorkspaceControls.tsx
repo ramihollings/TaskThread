@@ -36,7 +36,9 @@ export const AccountLink = observer(() => {
       : !user || user.provider === 'anonymous'
         ? 'Optional Firebase sign-in for sync and shared reviews.'
         : workspaceSyncStore.enabled && workspaceSyncStore.owner === user.uid
-          ? 'Workspace sync enabled. Review status and sharing.'
+          ? workspaceSyncStore.notebookOnly
+            ? 'Only Notebook and feed sync with Firebase.'
+            : 'Workspace sync enabled. Review status and sharing.'
           : 'Signed in. Manage Firebase sync and sharing.';
   return (
     <WorkspaceLink
