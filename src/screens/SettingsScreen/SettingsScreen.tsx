@@ -49,16 +49,11 @@ import {
 
 import {useTheme} from '../../hooks';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
-import {
-  ThreadCustomizationSheet,
-  useThreadAvatarConfig,
-} from '../../components/ThreadAvatar';
 import {DevicePerformance} from './DevicePerformance';
 import {SettingsGroup} from './SettingsGroup';
 
 import {createStyles} from './styles';
 import {CacheTypeMenuRow, useMenuAnchor} from './CacheTypeMenuRow';
-import {ConnectedAccountsSection} from './ConnectedAccountsSection';
 import {ComposioSection} from './ComposioSection';
 import {McpSection} from './McpSection';
 import {MemorySection} from './MemorySection';
@@ -104,8 +99,6 @@ export const SettingsScreen: React.FC = observer(() => {
   const navigation = useNavigation<NavigationProp<any>>();
   const [query, setQuery] = useState('');
   const [more, setMore] = useState(false);
-  const [showAvatarStudio, setShowAvatarStudio] = useState(false);
-  const avatar = useThreadAvatarConfig();
   const [contextSize, setContextSize] = useState(
     modelStore.contextInitParams.n_ctx.toString(),
   );
@@ -394,12 +387,12 @@ export const SettingsScreen: React.FC = observer(() => {
           />
           <View>
             {matches(
-              'assistant settings model on device hugging face huggingface gguf downloads local chat',
+              'assistant settings model on device hugging face huggingface gguf downloads local chat ai providers connected accounts connections cloud openai anthropic gemini grok xai chatgpt api keys openrouter custom server',
             ) && (
               <WorkspaceLink
                 title="Assistant settings"
                 icon="tune-variant"
-                description="OpenAI API or on-device chat. ChatGPT sign-in is coming soon."
+                description="OpenAI, other providers and on-device models."
                 testID="assistant-settings"
                 onPress={() => navigation.navigate(ROUTES.MODELS)}
               />
@@ -407,30 +400,12 @@ export const SettingsScreen: React.FC = observer(() => {
             {matches(
               'account sync sign in firebase hub sharing cloud workspaces',
             ) && <AccountLink />}
-            {matches('avatar personalize appearance') && (
-              <WorkspaceLink
-                title="Personalize avatar"
-                icon="orbit"
-                description="Choose a style, color and motion."
-                testID="settings-avatar-studio"
-                onPress={() => setShowAvatarStudio(true)}
-              />
-            )}
-            {avatar.error ? (
-              <Text accessibilityRole="alert" style={styles.errorText}>
-                {avatar.error}
+            {!!query.trim() && matches('avatar personalize appearance') && (
+              <Text style={styles.textDescription}>
+                Tap the avatar on Home to change its style, color and motion.
               </Text>
-            ) : null}
+            )}
           </View>
-          {/* Connected accounts (Provider Connect) */}
-          <SettingsGroup
-            onToggle={handleOutsidePress}
-            query={query}
-            title="AI providers"
-            keywords="connected accounts connections cloud providers openai anthropic gemini grok xai chatgpt api keys">
-            <ConnectedAccountsSection embedded />
-          </SettingsGroup>
-
           <SettingsGroup
             onToggle={handleOutsidePress}
             query={query}
@@ -1705,14 +1680,6 @@ export const SettingsScreen: React.FC = observer(() => {
           </SettingsGroup>
         </ThreadPage>
       </TouchableWithoutFeedback>
-      <ThreadCustomizationSheet
-        visible={showAvatarStudio}
-        config={avatar.config}
-        onChange={next => {
-          void avatar.updateConfig(next);
-        }}
-        onClose={() => setShowAvatarStudio(false)}
-      />
       <HFTokenSheet
         isVisible={showHfTokenDialog}
         onDismiss={() => setShowHfTokenDialog(false)}

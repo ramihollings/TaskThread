@@ -92,7 +92,10 @@ it('opens the selected activity in its existing editor', async () => {
   fireEvent.press(view.getByText('Today'));
   fireEvent.press(view.getByText('Review the launch'));
   expect(mockNavigate).toHaveBeenCalledWith('Projects', {taskId: 'launch'});
-  fireEvent.press(view.getByTestId('activity-chat-session-1'));
+  expect(view.queryByTestId('activity-chat-session-1')).toBeNull();
+  view.unmount();
+  const home = render(<ThreadHomeScreen />);
+  fireEvent.press(home.getByTestId('home-conversation-session-1'));
   await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('Chat'));
 });
 it('keeps approvals explicit and binds the decision to the reviewed arguments', async () => {
@@ -113,8 +116,7 @@ it('keeps approvals explicit and binds the decision to the reviewed arguments', 
   });
   try {
     const home = render(<ThreadHomeScreen />);
-    fireEvent.press(home.getByTestId('home-suggestion'));
-    expect(mockNavigate).toHaveBeenCalledWith('Activity');
+    expect(home.queryByText('Create reminder')).toBeNull();
     home.unmount();
     const view = render(<ActivityScreen />);
     expect(view.getByText('Create reminder')).toBeTruthy();
@@ -195,11 +197,15 @@ it('removes a request at expiry without approving or declining it', () => {
     jest.useRealTimers();
   }
 });
-it('moves from the feed to an idea and opens the matching task', async () => {
+it('keeps the daily briefing in Ideas and the task editor in Today', async () => {
   const screen = render(<ActivityScreen />);
-  fireEvent.press(screen.getByText('Feed'));
-  expect(await screen.findByText('Follow your interests')).toBeTruthy();
+  expect(screen.queryByText('Feed')).toBeNull();
+  expect(await screen.findByTestId('reading-inbox')).toBeTruthy();
   fireEvent.press(screen.getByText('Ideas'));
+  expect(screen.getByText('Brief me on today')).toBeTruthy();
+  expect(screen.queryByText('Review the launch')).toBeNull();
+  expect(screen.queryByText('Team notes')).toBeNull();
+  fireEvent.press(screen.getByText('Today'));
   fireEvent.press(screen.getByText('Review the launch'));
   expect(mockNavigate).toHaveBeenCalledWith(expect.any(String), {
     taskId: 'launch',
@@ -256,14 +262,13 @@ it('only loads previews by consent and cancels them on exit and offline mode', a
       autoImages: false,
     });
     const view = render(<ActivityScreen />);
-    fireEvent.press(view.getByText('Feed'));
-    expect(view.getAllByText('Show image')).toHaveLength(4);
+    expect(await view.findAllByText('Show image')).toHaveLength(4);
     expect(read).not.toHaveBeenCalled();
-    fireEvent.press(view.getByText('Sources'));
+    fireEvent.press(view.getByLabelText('Inbox settings'));
     fireEvent.press(view.getByLabelText('Load story images'));
     expect(interests.snapshot()).not.toHaveProperty('autoImages');
-    fireEvent.press(view.getByText('Done'));
-    expect(read).toHaveBeenCalledTimes(3);
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(3));
+    fireEvent.press(view.getByTestId('sheet-close-button'));
     expect(view.getAllByText('Show image')).toHaveLength(1);
     fireEvent.press(view.getByText('Ideas'));
     expect(
@@ -272,7 +277,7 @@ it('only loads previews by consent and cancels them on exit and offline mode', a
     expect(read).toHaveBeenCalledTimes(5);
     allow(false);
     expect(read.mock.calls.every(([, , signal]) => signal?.aborted)).toBe(true);
-    fireEvent.press(view.getByText('Feed'));
+    fireEvent.press(view.getByText('Reading'));
     expect(view.queryByText('Show image')).toBeNull();
     expect(read).toHaveBeenCalledTimes(5);
     view.unmount();

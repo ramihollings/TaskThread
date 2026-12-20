@@ -2,8 +2,6 @@ import {standalone, syncComingSoon} from '../../config/distribution';
 import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {ReviewConnection} from './ReviewConnection';
 import {WorkspaceSyncPanel} from './WorkspaceSyncPanel';
-import {PendingApproval} from '../../components/ThreadPresenceDock';
-import {usePendingApprovals} from '../../hooks/usePendingApprovals';
 import React, {useEffect, useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
@@ -160,8 +158,6 @@ export const LibraryHomeScreen: React.FC<{
   const hubItems = cloudVisible
     ? threadHubStore.filterItems(hubKind, hubQuery)
     : [];
-  const approvals = usePendingApprovals();
-  const pendingCount = approvals.length;
   const methods =
     cloudVisible && activeDeckTab === 'account'
       ? availableSignInMethods(threadHubStore.bridgeStatus.initialized)
@@ -189,11 +185,7 @@ export const LibraryHomeScreen: React.FC<{
             }>
             <SuprTabsList>
               <SuprTabsTrigger value="account" label="Account" />
-              <SuprTabsTrigger
-                value="assistant"
-                label="Assistant"
-                badge={pendingCount}
-              />
+              <SuprTabsTrigger value="assistant" label="Assistant" />
               <SuprTabsTrigger value="hub" label="Hub" />
             </SuprTabsList>
           </SuprTabs>
@@ -302,13 +294,6 @@ export const LibraryHomeScreen: React.FC<{
 
           {activeDeckTab === 'assistant' ? (
             <View style={{gap: supr.spacing[3]}}>
-              {approvals.map(action => (
-                <PendingApproval
-                  key={action.id}
-                  action={action}
-                  onFeedback={setHubNotice}
-                />
-              ))}
               {threadHubStore.wakeNotice ? (
                 <Text
                   accessibilityLiveRegion="polite"

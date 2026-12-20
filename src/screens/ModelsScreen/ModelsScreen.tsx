@@ -1,7 +1,7 @@
 import {getOnboardingModelOptions} from '../../services/deviceRules/recommendations';
 import {privacyStore} from '../../store/PrivacyStore';
 import {isDraftOnlyModel} from '../../utils';
-import {OpenAISetup} from '../SettingsScreen/ConnectedAccountsSection';
+import {ConnectedAccountsSection} from '../SettingsScreen/ConnectedAccountsSection';
 import {openAIFirst} from '../../utils/serverTypes';
 import React, {useState, useContext, useEffect} from 'react';
 import {FlatList, RefreshControl, Platform, Alert, View} from 'react-native';
@@ -47,7 +47,8 @@ export const ModelsScreen: React.FC = observer(() => {
   const l10n = useContext(L10nContext);
   const [section, setSection] = useState<'picks' | 'manage'>();
   const showSources = section === 'manage';
-  const [showOpenAI, setShowOpenAI] = useState(false);
+  const [showProviders, setShowProviders] = useState(false);
+  const [providersVisited, setProvidersVisited] = useState(false);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [hfSearchVisible, setHFSearchVisible] = useState(false);
   const [isCopyingModel, setIsCopyingModel] = useState(false);
@@ -472,8 +473,7 @@ export const ModelsScreen: React.FC = observer(() => {
               </View>
               {privacyStore.localOnly ? (
                 <Text style={styles.supporting}>
-                  ChatGPT and OpenAI setup is paused while Stay on this device
-                  is on.
+                  Provider setup is paused while Stay on this device is on.
                 </Text>
               ) : (
                 <>
@@ -481,12 +481,25 @@ export const ModelsScreen: React.FC = observer(() => {
                     mode="contained-tonal"
                     icon="cloud-outline"
                     testID="openai-setup"
-                    onPress={() => setShowOpenAI(!showOpenAI)}>
-                    {showOpenAI ? 'Hide OpenAI setup' : 'ChatGPT & OpenAI'}
+                    onPress={() => {
+                      setProvidersVisited(true);
+                      setShowProviders(v => !v);
+                    }}>
+                    {showProviders
+                      ? 'Hide providers'
+                      : 'OpenAI & other providers'}
                   </Button>
-                  {showOpenAI ? (
-                    <OpenAISetup />
-                  ) : (
+                  {providersVisited && (
+                    <View
+                      style={!showProviders && {display: 'none'}}
+                      accessibilityElementsHidden={!showProviders}
+                      importantForAccessibility={
+                        showProviders ? 'auto' : 'no-hide-descendants'
+                      }>
+                      <ConnectedAccountsSection />
+                    </View>
+                  )}
+                  {!showProviders && (
                     <Text style={styles.supporting}>
                       ChatGPT sign-in · Coming soon. OpenAI API keys work now.
                     </Text>
@@ -556,7 +569,7 @@ export const ModelsScreen: React.FC = observer(() => {
             </ThreadSection>
             {section === 'picks' && <CatalogPanel />}
             {showSources && (
-              <ThreadSection title="Files and connections">
+              <ThreadSection title="Files and servers">
                 <View
                   style={styles.sourceActions}
                   testID="model-source-actions">
@@ -573,14 +586,14 @@ export const ModelsScreen: React.FC = observer(() => {
                     icon="cloud-outline"
                     testID="remote-fab"
                     onPress={handleAddRemoteModel}>
-                    Connect provider
+                    Add custom server
                   </Button>
                   {serverStore.servers.length > 0 && (
                     <Button
                       mode="text"
                       testID="manage-servers-button"
                       onPress={handleManageServers}>
-                      Manage providers
+                      Manage servers
                     </Button>
                   )}
                 </View>

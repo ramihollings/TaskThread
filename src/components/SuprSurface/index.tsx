@@ -60,6 +60,7 @@ import {
   type SuprTheme,
   type SuprThemeMode,
 } from '../../theme/suprTokens';
+import {threadGlass} from '../../theme/threadGlass';
 import {darkColors, lightColors} from '../../theme/tokens/colors';
 
 const CANONICAL_DARK_COLORS: SuprSemanticColors = {
@@ -425,14 +426,16 @@ export const SuprCard: React.FC<{
   children: React.ReactNode;
 }> = ({raised = false, style, children}) => {
   const t = useSuprTheme();
+  const glass = threadGlass[t.mode];
   return (
     <View
       style={[
         {
-          backgroundColor: raised ? t.colors.surfaceRaised : t.colors.surface,
+          backgroundColor: raised ? t.colors.surfaceRaised : glass.fill,
           borderRadius: t.radii.extraRounded,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: raised ? t.colors.cobaltGlowLine : t.colors.border,
+          borderWidth: 1,
+          borderColor: raised ? t.colors.cobaltGlowLine : glass.edge,
+          borderTopColor: glass.shine,
           padding: t.spacing[4],
           gap: t.spacing[3],
         },

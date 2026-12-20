@@ -1,4 +1,3 @@
-import {SettingsButton} from '../../navigation/WorkspaceControls';
 import {interests as notebook} from '../../services/interests/store';
 import {PortraitDock} from '../../components/ThreadPresenceDock/PortraitDock';
 import {usePendingApprovals} from '../../hooks/usePendingApprovals';
@@ -53,7 +52,6 @@ import {useNextReview, type Draft} from '../WorkspaceHome/privateDrafts';
 import {AgreementEntry} from '../WorkspaceHome/Agreements';
 import {DeviceDraftButton} from './DeviceDraftButton';
 import {savedInsight} from '../../services/notebook/curate';
-import {Connections} from '../Connections';
 import {IntakeButton} from '../IntakeButton';
 import {DiscoverySheet, matchSummary} from './DiscoverySheet';
 import {KnowledgeMap} from './KnowledgeMap';
@@ -196,7 +194,6 @@ const HomeComposer = observer(
     const supr = useSuprTheme();
     const [draft, setDraft] = useState('');
     const inputRef = React.useRef<TextInput>(null);
-    const [connections, showConnections] = useState(false);
     const [more, setMore] = useState(false);
     const [asking, ask] = useState(false);
     const [feedback, setFeedback] = useState('');
@@ -296,19 +293,6 @@ const HomeComposer = observer(
             {!asking && (
               <>
                 <Pressable
-                  testID="home-capture"
-                  accessibilityLabel="Voice capture"
-                  accessibilityRole="button"
-                  onPress={() => navigation.navigate(ROUTES.CAPTURE)}
-                  style={styles.iconButton}>
-                  <Icon
-                    name="microphone-outline"
-                    size={23}
-                    color={supr.colors.text}
-                  />
-                </Pressable>
-                {!text && <IntakeButton compact draft="" onSaved={saved} />}
-                <Pressable
                   testID="home-more"
                   accessibilityLabel="More capture options"
                   accessibilityRole="button"
@@ -330,23 +314,10 @@ const HomeComposer = observer(
               </SuprButton>
             ) : (
               <>
-                {text ? (
-                  <IntakeButton draft={draft} onSaved={saved} />
-                ) : (
-                  <SuprButton
-                    size="sm"
-                    variant="primary"
-                    onPress={() =>
-                      navigation.navigate(ROUTES.WORKSPACE, {
-                        section: 'notebook',
-                      })
-                    }>
-                    Notebook
-                  </SuprButton>
-                )}
+                {!!text && <IntakeButton draft={draft} onSaved={saved} />}
                 <SuprButton
                   size="sm"
-                  variant="ghost"
+                  variant={text ? 'ghost' : 'secondary'}
                   testID="home-new-chat"
                   disabled={chatSessionStore.isPreparing}
                   onPress={openChat}>
@@ -378,23 +349,7 @@ const HomeComposer = observer(
           ) : null}
           {more && (
             <View style={styles.actionsRow}>
-              <SuprButton
-                size="sm"
-                variant="ghost"
-                onPress={() => showConnections(true)}>
-                Connections
-              </SuprButton>
-              {!modelStore.isContextLoading &&
-                !modelStore.availableModels?.length && (
-                  <SuprButton
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => navigation.navigate(ROUTES.MODELS)}>
-                    Set up chat
-                  </SuprButton>
-                )}
               <AgreementEntry initial={text} />
-              <AgreementEntry compact />
               <SuprButton
                 testID="home-connected-dots"
                 variant="ghost"
@@ -409,7 +364,6 @@ const HomeComposer = observer(
             </View>
           )}
         </SuprCard>
-        {connections && <Connections onClose={() => showConnections(false)} />}
         {asking && !!text && <PrivateRecall question={text} />}
       </>
     );
@@ -446,8 +400,9 @@ export const ThreadHomeScreen: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const section = route?.params?.section;
   useEffect(() => {
-    if (section !== 'dots') return;
-    setDotsSheetVisible(true);
+    if (section === 'avatar') setCustomizing(true);
+    else if (section === 'dots') setDotsSheetVisible(true);
+    else return;
     navigation.setParams({section: undefined});
   }, [navigation, section]);
   const [dotDraft, setDotDraft] = useState('');
@@ -485,7 +440,7 @@ export const ThreadHomeScreen: React.FC<{
           title: dot.text.slice(0, 200),
         });
         setDotNotice(
-          `Pinned commitment to Inbox · ${dot.tags.map(t => `#${t}`).join(' ')}`,
+          `Added a task to Projects · ${dot.tags.map(t => `#${t}`).join(' ')}`,
         );
       } else {
         setDotNotice(
@@ -494,7 +449,7 @@ export const ThreadHomeScreen: React.FC<{
       }
     } catch {
       setDotNotice(
-        'Could not finish saving. Check Dots and Inbox before retrying.',
+        'Could not finish saving. Check Dots and Projects before retrying.',
       );
     } finally {
       setSaving(false);
@@ -544,15 +499,6 @@ export const ThreadHomeScreen: React.FC<{
       );
   const matches = notebook.discoveries;
   const priorities = [
-    pendingApprovals
-      ? {
-          key: 'approval-' + approvals[0].id,
-          icon: 'shield-check-outline',
-          title: 'Review a request',
-          description: 'An action is waiting for your approval.',
-          onPress: () => navigation.navigate(ROUTES.ACTIVITY),
-        }
-      : null,
     pendingReview && profile
       ? {
           key: 'review-' + pendingReview.id,
@@ -604,6 +550,7 @@ export const ThreadHomeScreen: React.FC<{
   );
   return (
     <ThreadPage
+      tabRoute={ROUTES.THREAD}
       testID="thread-home"
       title="Task Thread"
       action={
@@ -616,7 +563,6 @@ export const ThreadHomeScreen: React.FC<{
             onPress={() => navigation.openDrawer()}>
             <Icon name="history" size={23} color={supr.colors.text} />
           </Pressable>
-          <SettingsButton testID="home-settings" />
         </View>
       }>
       <View style={styles.hero}>
@@ -647,17 +593,6 @@ export const ThreadHomeScreen: React.FC<{
         key={profile}
         totalDots={totalDots}
         onDots={() => setDotsSheetVisible(true)}
-      />
-      <WorkspaceLink
-        testID="home-reading"
-        title="Reading inbox"
-        description={
-          matches.length
-            ? 'Explore stories related to your threads'
-            : 'Feeds, email, articles and files'
-        }
-        icon="inbox-multiple-outline"
-        onPress={() => navigation.navigate(ROUTES.ACTIVITY, {section: 'inbox'})}
       />
       {discovery && <DiscoverySheet onClose={() => showDiscovery(false)} />}
       {resuming && resuming.uid === profile && (
@@ -714,7 +649,7 @@ export const ThreadHomeScreen: React.FC<{
         </Text>
       ) : null}
 
-      <RecentChats home onError={setError} />
+      <RecentChats onError={setError} />
       {/* Connected Dots Bottom Sheet */}
       <Sheet
         isVisible={dotsSheetVisible}
@@ -738,7 +673,7 @@ export const ThreadHomeScreen: React.FC<{
                   },
                 ]}>
                 Use a #tag to group thoughts. Commitments also become tasks in
-                your Inbox.
+                Projects.
               </Text>
               {activeTagFilter ? (
                 <SuprChip selected onPress={() => filterTag('')}>

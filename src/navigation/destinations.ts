@@ -1,10 +1,10 @@
 import {ROUTES} from '../utils/navigationConstants';
 
 export const PRIMARY_DESTINATIONS = [
-  {route: ROUTES.THREAD, label: 'Home', icon: 'home-outline'},
-  {route: ROUTES.ACTIVITY, label: 'Activity', icon: 'history'},
-  {route: ROUTES.WORKSPACE, label: 'Projects', icon: 'folder-outline'},
-  {route: ROUTES.EXPLORE, label: 'Explore', icon: 'compass-outline'},
+  {route: ROUTES.THREAD, label: 'Home', icon: 'home'},
+  {route: ROUTES.ACTIVITY, label: 'Inbox', icon: 'inbox'},
+  {route: ROUTES.WORKSPACE, label: 'Library', icon: 'library'},
+  {route: ROUTES.EXPLORE, label: 'More', icon: 'more'},
 ] as const;
 
 export type PrimaryDestination = (typeof PRIMARY_DESTINATIONS)[number]['route'];
@@ -19,22 +19,22 @@ export type WorkspaceDestination = {
 export function getDestinationForRoute(route: string): PrimaryDestination {
   switch (route) {
     case ROUTES.ACTIVITY:
+      return ROUTES.ACTIVITY;
     case ROUTES.CAPTURE:
     case ROUTES.VOICE_CONVERSATION:
-      return ROUTES.ACTIVITY;
+      return ROUTES.THREAD;
     case ROUTES.WORKSPACE:
     case ROUTES.PROJECTS:
-    case ROUTES.PATTERNS:
     case ROUTES.SPACES:
+    case ROUTES.DOCUMENTS:
+      return ROUTES.WORKSPACE;
+    case ROUTES.PATTERNS:
     case ROUTES.MEMORIES:
     case ROUTES.ROUTINES:
     case ROUTES.ROUTINE_EDIT:
     case ROUTES.RECORD_ROUTINE:
     case ROUTES.AUTOMATION_DISCLOSURE:
     case ROUTES.PHONE_AGENT:
-      return ROUTES.WORKSPACE;
-    case ROUTES.DOCUMENTS:
-      return ROUTES.WORKSPACE;
     case ROUTES.EXPLORE:
     case ROUTES.LIBRARY:
     case ROUTES.SKILLS:

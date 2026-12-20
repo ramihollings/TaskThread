@@ -35,7 +35,7 @@ describe('ConnectedAccountsSection', () => {
       <ConnectedAccountsSection />,
     );
 
-    expect(getByText('AI providers')).toBeTruthy();
+    fireEvent.press(getByText('Other providers'));
     // Plan sign-in is flag-off: pending notes show, buttons disabled.
     expect(getByText(/Coming soon · ChatGPT sign-in/)).toBeTruthy();
     expect(getByText(/Coming soon · Grok plan sign-in/)).toBeTruthy();
@@ -76,6 +76,7 @@ describe('ConnectedAccountsSection', () => {
         ]),
       ) as any;
     const view = render(<ConnectedAccountsSection />);
+    fireEvent.press(view.getByText('Other providers'));
     expect(
       view
         .getAllByTestId(/^(plan|provider)-card-/)
@@ -97,6 +98,7 @@ describe('ConnectedAccountsSection', () => {
         modelsResponse(['grok-imagine-image', 'grok-4-fast']),
       ) as any;
     const {getByTestId, getByText} = render(<ConnectedAccountsSection />);
+    fireEvent.press(getByText('Other providers'));
     fireEvent.changeText(getByTestId('provider-key-xai'), 'example');
     fireEvent.press(getByTestId('provider-connect-xai'));
     await waitFor(() =>

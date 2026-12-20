@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      APP_RELEASE_VERSION_CODE: '4013'
+      APP_RELEASE_VERSION_CODE: '4014'
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - name: Free disk space and add 8GB swapfile on runner
@@ -106,6 +106,15 @@ jobs:
         with:
           max-size: 3G
 
+      - name: Setup Hexagon SDK
+        uses: ./.github/actions/setup-hexagon-sdk
+
+      - name: Configure Android native backends
+        run: |
+          VARIANTS=$(node scripts/verify-android-payload.js --print-variants)
+          echo "ORG_GRADLE_PROJECT_rnllamaBuildFromSource=true" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_rnllamaVariants=$VARIANTS" >> "$GITHUB_ENV"
+
       - name: Keep public builds independent of the publisher's Firebase project
         run: |
           test ! -e android/app/google-services.json
@@ -136,6 +145,8 @@ jobs:
           grep -F "package: name='com.taskthread.app' versionCode='$APP_RELEASE_VERSION_CODE' versionName='$VERSION'" ../badging.txt
           unzip -tq "$APK"
           python3 ../scripts/check-review-apk.py "$APK"
+          jq -e '.abis |= map(select(.abi == "arm64-v8a")) | select(.abis | length == 1)' ../scripts/android-payload-manifest.json > "$RUNNER_TEMP/arm64.json"
+          node ../scripts/verify-android-payload.js --manifest "$RUNNER_TEMP/arm64.json" --apk "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump resources "$APK" > ../resources.txt
           if grep -Eq 'task-thread-e8aad|:string/google_app_id|:string/google_api_key' ../resources.txt; then
             echo "::error::Unexpected Firebase configuration in standalone APK"

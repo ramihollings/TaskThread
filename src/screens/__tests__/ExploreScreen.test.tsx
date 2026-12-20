@@ -16,7 +16,7 @@ it('links to specific tools and keeps account sync separate from model setup', (
       term,
     );
   expect(view.queryByText('Try a sample review')).toBeNull();
-  expect(view.getByText('Notebook')).toBeTruthy();
+  expect(view.queryByText('Notebook')).toBeNull();
   fireEvent.press(view.getByLabelText('Settings'));
   expect(mockNavigate).toHaveBeenLastCalledWith('Settings');
   find('firebase');
@@ -25,8 +25,8 @@ it('links to specific tools and keeps account sync separate from model setup', (
     section: 'account',
   });
   find('RSS');
-  fireEvent.press(view.getByText('Feed'));
-  expect(mockNavigate).toHaveBeenLastCalledWith('Activity', {section: 'feed'});
+  fireEvent.press(view.getByText('Reading inbox'));
+  expect(mockNavigate).toHaveBeenLastCalledWith('Activity', {section: 'inbox'});
   find('notes');
   fireEvent.press(view.getByText('Notebook'));
   expect(mockNavigate).toHaveBeenLastCalledWith('Workspace', {
@@ -34,18 +34,21 @@ it('links to specific tools and keeps account sync separate from model setup', (
   });
   find('Hugging Face');
   fireEvent.press(view.getByText('Assistant settings'));
-  expect(mockNavigate).toHaveBeenLastCalledWith('Models', undefined);
+  expect(mockNavigate).toHaveBeenLastCalledWith('Models');
   find('xxx');
   expect(view.getByText(/No matches/)).toBeTruthy();
   find('agreements');
-  fireEvent.press(view.getByText('My agreements'));
-  expect(view.getByText('Open device drafts')).toBeTruthy();
+  fireEvent.press(view.getByText('Projects'));
+  expect(mockNavigate).toHaveBeenLastCalledWith('Workspace', {
+    section: 'overview',
+  });
 });
 
-it('opens the reading inbox and finds it by source type, alongside the RSS feed', () => {
+it('opens the reading inbox and finds it by source type, without another feed menu', () => {
   const view = render(<ExploreScreen />, {withSafeArea: true});
   const search = view.getByLabelText('Find a feature or setting');
-  expect(view.getByRole('header', {name: 'Capture & remember'})).toBeTruthy();
+  expect(view.queryByText('Reading inbox')).toBeNull();
+  fireEvent.changeText(search, 'rss');
   fireEvent.press(view.getByRole('button', {name: 'Reading inbox'}));
   expect(mockNavigate).toHaveBeenLastCalledWith('Activity', {section: 'inbox'});
 
@@ -59,30 +62,30 @@ it('opens the reading inbox and finds it by source type, alongside the RSS feed'
     fireEvent.changeText(search, phrase);
     expect(view.getByText('Reading inbox')).toBeTruthy();
   }
-  expect(view.getByText('Feed')).toBeTruthy();
+  expect(view.queryByText('Feed')).toBeNull();
   fireEvent.changeText(search, 'mcp');
-  expect(view.getByText('Connections')).toBeTruthy();
+  fireEvent.press(view.getByText('Connections'));
+  expect(mockNavigate).toHaveBeenLastCalledWith('Activity', {
+    section: 'connections',
+  });
   expect(view.queryByText('Reading inbox')).toBeNull();
   fireEvent.press(view.getByRole('button', {name: 'Clear search'}));
   expect(search.props.value).toBe('');
-  expect(view.getByText('Reading inbox')).toBeTruthy();
+  expect(view.queryByText('Reading inbox')).toBeNull();
   expect(view.queryByLabelText('Clear search')).toBeNull();
 });
-
-it('keeps files, media and chat documents together behind one disclosure', () => {
+it('locates Library sections on explicit search only', () => {
   const view = render(<ExploreScreen />, {withSafeArea: true});
+  const search = view.getByLabelText('Find a feature or setting');
   expect(view.queryByText('Files')).toBeNull();
-  fireEvent.press(view.getByText('Files & media'));
+  fireEvent.changeText(search, 'media');
   fireEvent.press(view.getByText('Media'));
   expect(mockNavigate).toHaveBeenLastCalledWith('Workspace', {
     section: 'media',
   });
+  fireEvent.changeText(search, 'documents');
   fireEvent.press(view.getByText('Files'));
   expect(mockNavigate).toHaveBeenLastCalledWith('Workspace', {
     section: 'files',
   });
-  fireEvent.press(view.getByText('Documents'));
-  expect(mockNavigate).toHaveBeenLastCalledWith('Documents', undefined);
-  fireEvent.press(view.getByText('Files & media'));
-  expect(view.queryByText('Media')).toBeNull();
 });

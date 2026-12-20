@@ -5,6 +5,7 @@ import {applyContentPolicy} from '../../../services/privacy/contentPolicy';
 import {interests} from '../../../services/interests/store';
 import {presets} from '../../../services/interests/feed';
 import {ThreadHomeScreen} from '../ThreadHomeScreen';
+import {AppNavigationShell} from '../../../navigation/AppNavigationShell';
 import {ActivityScreen} from '../ActivityScreen';
 import {DiscoverySheet} from '../DiscoverySheet';
 
@@ -99,14 +100,23 @@ it('invalidates a review if a refresh changes the supplied text or evidence', as
   expect(view.queryByText('Save knot')).toBeNull();
 });
 it('pauses matches from Feed without unfollowing or syncing the control', async () => {
-  const view = render(<ActivityScreen />);
-  fireEvent.press(view.getByText('Feed'));
+  const view = render(
+    <AppNavigationShell routeName="Activity" onNavigate={jest.fn()}>
+      <ActivityScreen />
+    </AppNavigationShell>,
+  );
+  fireEvent.press(view.getByText('Ideas'));
   expect(view.getByText('1 thread match')).toBeTruthy();
-  fireEvent.press(view.getByText('Sources'));
+  fireEvent.press(view.getByText('Reading'));
+  fireEvent.press(view.getByTestId('add-to-thread'));
+  fireEvent.press(view.getByText('Feeds'));
+  fireEvent.press(view.getByText('Cloudflare'));
   fireEvent.press(view.getByLabelText('Suggest matches from Cloudflare'));
   await waitFor(() => expect(interests.data.mutedFeeds).toEqual([source.url]));
-  fireEvent.press(view.getByText('Done'));
-  expect(view.queryByText('1 thread match')).toBeNull();
+  view.unmount();
+  const ideas = render(<ActivityScreen />);
+  fireEvent.press(ideas.getByText('Ideas'));
+  expect(ideas.queryByText('1 thread match')).toBeNull();
   expect(interests.snapshot().sources).toEqual([source]);
   expect(interests.snapshot()).not.toHaveProperty('mutedFeeds');
 });
@@ -114,9 +124,14 @@ it('pauses matches from Feed without unfollowing or syncing the control', async 
 it('lets a reader opt a source into daily checks and invokes the check on visible Home', async () => {
   applyContentPolicy({hydrated: true, localOnly: false});
   const check = jest.spyOn(interests, 'checkHome').mockResolvedValue();
-  const view = render(<ActivityScreen />);
-  fireEvent.press(view.getByText('Feed'));
-  fireEvent.press(view.getByText('Sources'));
+  const view = render(
+    <AppNavigationShell routeName="Activity" onNavigate={jest.fn()}>
+      <ActivityScreen />
+    </AppNavigationShell>,
+  );
+  fireEvent.press(view.getByTestId('add-to-thread'));
+  fireEvent.press(view.getByText('Feeds'));
+  fireEvent.press(view.getByText('Cloudflare'));
   fireEvent.press(view.getByLabelText('Check Cloudflare daily on Home'));
   await waitFor(() =>
     expect(interests.data.homeChecks).toEqual([{url: source.url, at: 0}]),

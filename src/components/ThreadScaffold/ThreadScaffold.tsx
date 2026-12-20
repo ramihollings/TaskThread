@@ -1,12 +1,55 @@
 import React from 'react';
 import {ScrollView, StyleSheet, Text, View} from 'react-native';
+import Svg, {Defs, RadialGradient, Stop, Ellipse} from 'react-native-svg';
 import type {StyleProp, ViewStyle} from 'react-native';
 import Animated, {useReducedMotion} from 'react-native-reanimated';
 
+import {TabScroll} from '../../navigation/TabScroll';
+import type {PrimaryDestination} from '../../navigation/destinations';
 import {useTheme} from '../../hooks';
 import {useSuprTheme} from '../SuprSurface';
 import {suprPageLightEntering} from '../../theme/transitions';
 import {ThreadReveal, threadLayout} from '../ThreadReveal';
+
+const PageLight = React.memo(({dark}: {dark: boolean}) => {
+  const id = 'page' + React.useId().replace(/[^a-zA-Z0-9]/g, '');
+  return (
+    <View style={styles.light} pointerEvents="none" accessible={false}>
+      <Svg
+        width="100%"
+        height="100%"
+        viewBox="0 0 400 270"
+        preserveAspectRatio="none">
+        <Defs>
+          <RadialGradient id={id + 'a'} cx="50%" cy="50%" r="50%">
+            <Stop
+              offset="0"
+              stopColor="#35C7D4"
+              stopOpacity={dark ? 0.14 : 0.12}
+            />
+            <Stop offset="1" stopColor="#35C7D4" stopOpacity="0" />
+          </RadialGradient>
+          <RadialGradient id={id + 'b'} cx="50%" cy="50%" r="50%">
+            <Stop
+              offset="0"
+              stopColor="#8585FF"
+              stopOpacity={dark ? 0.2 : 0.14}
+            />
+            <Stop offset="1" stopColor="#8585FF" stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+        <Ellipse cx="50" cy="0" rx="250" ry="220" fill={'url(#' + id + 'a)'} />
+        <Ellipse
+          cx="350"
+          cy="-20"
+          rx="306"
+          ry="282"
+          fill={'url(#' + id + 'b)'}
+        />
+      </Svg>
+    </View>
+  );
+});
 
 type ThreadPageProps = {
   title: string;
@@ -16,6 +59,7 @@ type ThreadPageProps = {
   action?: React.ReactNode;
   children: React.ReactNode;
   scroll?: boolean;
+  tabRoute?: PrimaryDestination;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
@@ -28,9 +72,11 @@ export const ThreadPage: React.FC<ThreadPageProps> = ({
   action,
   children,
   scroll = true,
+  tabRoute,
   style,
   testID,
 }) => {
+  const tabRefs = React.useContext(TabScroll);
   const reduced = useReducedMotion();
   const theme = useTheme();
   const supr = useSuprTheme();
@@ -90,8 +136,10 @@ export const ThreadPage: React.FC<ThreadPageProps> = ({
     <View
       testID={testID}
       style={[styles.root, {backgroundColor: supr.colors.background}, style]}>
+      <PageLight dark={supr.mode === 'dark'} />
       {scroll ? (
         <ScrollView
+          ref={tabRoute ? tabRefs?.get(tabRoute) : undefined}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scrollContent}>
@@ -179,6 +227,7 @@ export const ThreadSection: React.FC<{
 };
 
 const styles = StyleSheet.create({
+  light: {position: 'absolute', top: 0, start: 0, end: 0, height: 270},
   root: {flex: 1},
   scrollContent: {flexGrow: 1, paddingBottom: 32},
   inner: {

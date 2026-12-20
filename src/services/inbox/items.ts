@@ -71,7 +71,7 @@ export const filters = [
 export type Filter = (typeof filters)[number];
 export const articleURL = (url?: string) =>
   url && storyKey(url) ? publicPage(url) : '';
-const address = (url: string) => 'web:' + (storyKey(url) || url);
+export const address = (url: string) => 'web:' + (storyKey(url) || url);
 const fileKind = (name: string) =>
   /\.pdf$/i.test(name) ? 'PDF' : /\.eml$/i.test(name) ? 'Newsletter' : 'File';
 const bareURL = (body: string) =>
@@ -152,6 +152,7 @@ export function collect(
     // A plain bookmark can borrow the feed summary, never overwrite an offline read.
     unique.set(c.id, {
       ...c,
+      ...(previous?.kind === 'RSS' ? {kind: 'RSS' as const} : {}),
       ...(previous && c.url && !c.offline && !c.text
         ? {title: previous.title, image: previous.image, text: previous.text}
         : {}),

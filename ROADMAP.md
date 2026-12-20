@@ -4,7 +4,11 @@
 
 Task Thread helps people collect ideas and follow connections. A thread is a topic. Each knot holds one saved source and can connect several topics.
 
-## Android 0.52 test build
+## Android 0.52.1 test build
+
+- **Four destinations.** Write on Home, read in Inbox, find saved material in Library and manage tools under More. The glass dock keeps one illustrated + menu across all four destinations and honors reduced motion. Search opens the same destinations. One approval queue lives above Reading, Ideas and Today.
+- **One provider setup.** Open More → Settings → Assistant settings to manage on-device models and cloud keys. The Chat menu only controls the conversation.
+- **Android verification.** Check the ARM64 inference libraries and Hexagon backend symbols before uploading a test artifact. Test acceleration on a supported phone, and validate mail with a disposable account before relying on either in production.
 
 - [Reading inbox](docs/private-knowledge-agent.md#reading-inbox) brings RSS and Atom, web pages, newsletters, personal documents and one optional IMAP mailbox into one reading list. Use illustrated or publisher covers, compact mode, local search, page resume, read later, stars, archive with undo and offline article text. Clip a passage into a thread with its source. Existing Feed subscriptions support OPML review and export.
 - Paste text or a link, or choose a text-based PDF, DOCX, plain text, Markdown, data, code, HTML or EML file without signing in. Other formats can become file references. Review the source, select a thread and confirm the exact knot. Welcome, Home, Notebook and Android Share use the same review. The avatar anchors a map of real topics from notes and saved stories. Open any knot, follow another thread or browse **Your knowledge**.

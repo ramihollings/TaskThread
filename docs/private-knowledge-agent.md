@@ -11,9 +11,9 @@ Anyone should be able to save an idea and find it again before choosing a model,
 | Surface | Job |
 | --- | --- |
 | Home | Save a thought, ask privately or open an editable chat. Show a single useful connection after a save. Keep approvals and time-sensitive work visible. |
-| Activity | Start in the reading inbox. Today holds decisions, deadlines and recordings. Feed manages publications and Ideas brings back relevant material. |
-| Projects | Find original files, media, Notebook entries, project tasks and agreements. A project boundary governs what can be retrieved together. |
-| Explore and Settings | Find specialist tools, choose models, manage data and connections. Everyday capture and recall work with no account. |
+| Inbox | Use + for email, RSS and Connections. Ideas suggests related material. Today shows tasks and recordings. Review approvals above the tabs. |
+| Library | Search Notebook, browse Files and Media, or open Projects for tasks and agreements. Project boundaries still apply. |
+| More | Find specialist tools and settings. Open Settings → Assistant settings to configure providers and local models. |
 
 The Loop & Knot avatar stays the common identity. A visible action should reflect real work. Never start the microphone, publish a note, send a message or create a task just because a suggestion appears.
 
@@ -26,31 +26,31 @@ The Loop & Knot avatar stays the common identity. A visible action should reflec
 
 ## Bring in a source
 
-- **Link or text** · Paste into the welcome screen, Home or Notebook and tap **Review knot**. Check the address, including any private query details. Task Thread never loads the page to create a bookmark.
-- **File** · With an empty field, tap **Choose a file** or the paperclip on Home. Choose a local text file, DOCX, text-based PDF, Markdown, code, data, HTML or EML file up to 10 MiB. For unsupported formats, review a filename and description. The original stays where it is. The preview covers the first 12,000 extracted characters. Pick a part, then use **Edit excerpt** to shorten it. Only the filename, approved excerpt and tags become a note. Use Documents to index a complete supported text document.
+- **Link or text** · Paste into the welcome screen or Home and tap **Review knot**. Check the address, including any private query details. Task Thread never loads the page to create a bookmark.
+- **File** · Tap **Choose a file** on the welcome screen or **+ → File** in the app. Choose a local text file, DOCX, text-based PDF, Markdown, code, data, HTML or EML file up to 10 MiB. For unsupported formats, review a filename and description. The original stays where it is. The preview covers the first 12,000 extracted characters. Pick a part, then use **Edit excerpt** to shorten it. Only the filename, approved excerpt and tags become a note. Use Documents to index a complete supported text document.
 - **Android Share** · Choose Task Thread. For links and text you can **Add to reading inbox** or **Review knot**. You can go back to the shared item or use its other actions. Text from images requires a separate on-device reading step.
 
 Confirm **#inbox**, tap an existing thread or enter a name such as **oceans**. Clear the field to save without an extra tag. For inline tags, edit the source text to change them. Confirm the destination shown on the button. Each saved note can contain up to 4,000 characters including tags. Notebook sync settings apply after confirmation.
 
 ## Reading inbox
 
-Open **Home → Reading inbox** or **Activity → Inbox**. Use **Add your first source** on an empty phone or **Add** when it already has items. You can read and organize here before deciding what belongs in your knowledge map.
+Open **Inbox → Reading**. The **+** in the dock opens the same six options from any tab. You can read and organize here before deciding what belongs in your knowledge map.
 
 | Start with | What to try |
 | --- | --- |
-| An article | Choose **Link or text**, paste a public HTTPS link and preview it. **Add to inbox** keeps the bookmark locally. Open it and choose **Read article** to contact the publisher. **Keep offline** saves the extracted text. If the article advertises a same-site RSS or Atom feed, you can review the address and follow the publication. |
-| A feed | Choose **RSS or topic**. Use a public HTTPS feed address or a topic. Topics go to Google News. **Inbox settings → Manage feeds → Feed lists · OPML** lets you paste a list and approve feeds one at a time. Review the addresses before sharing an OPML export. Search feeds and private-looking addresses are omitted. |
-| A newsletter | Choose **Choose a file** and select an EML or HTML file to preview it offline. Or tap the envelope to read recent messages from your own mailbox. **Newsletters** collects EML files and messages identified by mailing-list headers. |
-| A PDF | Use **Choose a file** for a short preview. For page search, choose **Import a full document** and import a text-based PDF in Documents. Type at least three characters in inbox search. Open a result to read the matching page, then use **Next** or **Previous**. The inbox remembers your last page. Project-linked documents stay outside the inbox. |
+| An article | Choose **+ → Link or text**, paste a public HTTPS link and preview it. **Add to inbox** keeps the bookmark locally. Open it and choose **Read article** to contact the publisher. **Keep offline** saves the extracted text. If the article advertises a same-site RSS or Atom feed, you can review the address and follow the publication. |
+| A feed | Choose **+ → Feeds**. Use a public HTTPS feed address or a topic. Topics go to Google News. **+ → Feeds → Feed lists · OPML** lets you paste a list and approve feeds one at a time. Review the addresses before sharing an OPML export. Search feeds and private-looking addresses are omitted. |
+| A newsletter | Tap **+ → File** and select an EML or HTML file to preview it offline. Or select **+ → Mail** to read recent messages from your own mailbox. **Newsletters** collects EML files and messages identified by mailing-list headers. |
+| A PDF | Use **+ → File** for a short preview. For page search, choose **Library → Files → Manage documents** and import a text-based PDF in Documents. Type at least three characters in inbox search. Open a result to read the matching page, then use **Next** or **Previous**. The inbox remembers your last page. Project-linked documents stay outside the inbox. |
 | An image | Use Android Share from the gallery, tap **Read text on device**, correct the words and add them to the reading inbox. The picker can keep a reference to a picture without copying its pixels. |
 
 **Read and connect.** Tap a headline or cover. Adjust the type size, find a phrase, or tap a passage to see **Clip to knot**. A selected downloaded voice can read a passage aloud. Inspect the source, trim the quote, choose a thread and confirm. Try opening that thread on Home. An incoming story that matches an existing topic can show its tag before you open it.
 
 **Try your brief.** Add three unread items outside your mailbox. Open **Your reading brief** to see up to three picks, with priority for thread matches and starred or deferred reading. The list refills from your inbox as you read. Choose **Back to all reading** to leave it.
 
-**Organize.** Open an item, choose **Add to folder**, type a name and tap **Save folder**. Select **Folders** above the list to browse. To move or remove an item, open it and tap its folder name. Filed feed summaries stay available when a publisher updates the feed. Mail folders only last for the session.
+**Organize.** Open an item, choose **Reading options → Add to folder**, type a name and tap **Save folder**. Select **Folders** above the list to browse. To move or remove an item, open it and tap its folder name. Filed feed summaries stay available when a publisher updates the feed. Mail folders only last for the session.
 
-**Check public feeds in the background.** Open **Inbox settings → Manage feeds** and switch on **Background** for up to four sources. Android checks approximately twice daily on unmetered networks with sufficient battery and storage. Reopen the inbox for saved updates. Unfollow a feed or turn off its switch to stop. **Stay on this device** clears all background feed permissions.
+**Check public feeds in the background.** Open **+ → Feeds → publisher** and switch on **Background** for up to four sources. Android checks approximately twice daily on unmetered networks with sufficient battery and storage. Reopen the inbox for saved updates. Unfollow a feed or turn off its switch to stop. **Stay on this device** clears all background feed permissions.
 
 **Keep your place.** Star a piece, bookmark it for **Later**, or archive it. Tap **Undo** or use **Archive** to restore it. A star or Later pin retains a feed summary when the feed rolls over. Use **Keep offline** for the article text. **Remove local copy** removes the explicit import or offline copy. A feed entry or saved knot may still appear from its original source. Search covers local text and titles, recent mail previews and up to four matching personal document passages. Choose **Compact list** for smaller covers.
 
@@ -62,7 +62,7 @@ Open **Home → Reading inbox** or **Activity → Inbox**. Use **Add your first 
 
 ### Connect mail on Android
 
-1. Open the envelope in **Reading inbox**. Enter your email address and check the provider hostname. For a custom domain, enter the public IMAP hostname shown by your mail provider.
+1. Open **+ → Mail**. Enter your email address and check the provider hostname. For a custom domain, enter the public IMAP hostname shown by your mail provider.
 2. Use a dedicated app password from that provider. Task Thread connects directly over TLS on port 993. A successful login goes into Android secure storage. This connects one mailbox independently of your Task Thread account. Providers requiring OAuth alone need a future sign-in option.
 3. **Connect & check mail** reads previews of up to 25 recent Inbox messages. Refresh manually for new mail. Reading leaves server flags untouched. Some encrypted, oversized and attachment-only messages have no readable preview. Use **Write email** to compose a draft. **Review in mail app** hands it off. Check the sending account, subject and text before sending. Reply opens an external draft. Closing Task Thread can discard unsent text.
 4. Mail previews and their flags last for this session. **Disconnect email** clears them and removes the local login. To revoke the app password itself, use the provider’s settings. A passage you deliberately saved remains in Notebook and follows your existing sync choices.
@@ -73,7 +73,7 @@ Try fictional mail and documents first. The reading queue and article text use t
 
 ## Find something related
 
-Open **Activity → Feed** and follow a public feed. [Thread matches](connections.md#thread-matches) compares downloaded headlines and excerpts to your saved knowledge. If a story connects, open the match in Activity or on Home. Review the shared words and the original note. Edit the excerpt, connect a tag and choose **Save knot**, or skip it. Matches work with cached stories in airplane mode. In **Sources**, each feed has its own switch for matches and an optional daily check when Home opens.
+Open **+ → Feeds** and follow a public feed. [Thread matches](connections.md#thread-matches) compares downloaded headlines and excerpts to your saved knowledge. If a story connects, open the match in Activity or on Home. Review the shared words and the original note. Edit the excerpt, connect a tag and choose **Save knot**, or skip it. Matches work with cached stories in airplane mode. In **Sources**, each feed has its own switch for matches and an optional daily check when Home opens.
 
 ## Share a selection with another agent
 
@@ -88,7 +88,7 @@ The [local connector guide](../tools/thread-knowledge/README.md) includes a fict
 3. **Answer on device** appears when a local model is loaded. It receives the question and bounded excerpts only. The answer must reference a supplied excerpt, include a literal quote and pass a numeric consistency check. These checks cannot guarantee interpretation. Read the evidence before acting. When the model fails, the original matches remain.
 4. Tap **Draft task** on a note or document passage. Edit the wording and date, then save or cancel. Nothing gets assigned, scheduled or sent by the lookup. A saved task follows the workspace sync setting.
 5. Choose **Done** to clear the question. Open **Notebook** to edit or delete a note. At the bottom of the unfiltered Notebook, **Export Notebook** saves a readable text copy of notes and saved stories through Android’s file picker. It is an unencrypted export, with no automatic restore.
-6. For a client handoff, use **Home → … → Start recap** or **My agreements**. The written path works with recording permissions denied.
+6. For a client handoff, use **Home → … → Start recap** or **Library → Projects → Agreements**. The written path works with recording permissions denied.
 
 ## Privacy and limits
 
@@ -115,7 +115,7 @@ The [roadmap](../ROADMAP.md) covers reusable collections and the access controls
 
 ### Inbox checks on a phone
 
-- Try the full inbox with large text, TalkBack, light and dark themes and reduced motion. Toggle compact view, archive and restore an entry, then return through Home and Explore.
+- Try the full inbox with large text, TalkBack, light and dark themes and reduced motion. Toggle compact view, archive and restore an entry, then return through the Inbox tab.
 - Read a story, keep the text and reopen it after restarting in airplane mode. Try a duplicate tracked URL, an unreadable page, a list containing a private feed, and a failed refresh. Check that a blocked image never contacts a host.
 - Use a test mailbox with an app password. Verify TLS failures, manual refresh, unchanged unread state, an image-only email and a newsletter. Cancel a reply in the mail app and verify nothing was sent. Disconnect and restart. Only an explicitly saved passage should remain.
 - Import a multi-page PDF. Search for a phrase on page two and clip it. Link the document to a project and verify its pages disappear from inbox search.

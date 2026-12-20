@@ -83,60 +83,28 @@ describe('SettingsScreen', () => {
     expect(screen.getByText(l10n.en.screenTitles.appInfo)).toBeTruthy();
   });
 
-  it('preserves a connection draft across folding and search while hiding inactive controls', () => {
+  it('directs API key searches to the only provider setup', () => {
     const screen = baseRender(<SettingsScreen />, {
       withSafeArea: true,
       withNavigation: true,
       withBottomSheetProvider: true,
     });
-    expect(
-      screen.queryByTestId('provider-key-custom', {
-        includeHiddenElements: true,
-      }),
-    ).toBeNull();
-    fireEvent.press(screen.getByTestId('settings-group-ai-providers'));
-    fireEvent.changeText(
-      screen.getByTestId('provider-key-custom'),
-      'draft-api-key',
-    );
-    fireEvent.changeText(
-      screen.getByTestId('provider-url-custom'),
-      'https://localhost.example/v1',
-    );
-    fireEvent.press(screen.getByTestId('settings-group-ai-providers'));
-    expect(screen.queryByTestId('provider-key-custom')).toBeNull();
-    expect(
-      screen.getByTestId('provider-key-custom', {includeHiddenElements: true})
-        .props.value,
-    ).toBe('draft-api-key');
-    const hidden = screen.getByTestId('settings-content-ai-providers', {
-      includeHiddenElements: true,
-    });
-    expect(hidden.props.accessibilityElementsHidden).toBe(true);
-    expect(hidden.props.importantForAccessibility).toBe('no-hide-descendants');
-    fireEvent.press(screen.getByTestId('settings-group-ai-providers'));
-    expect(screen.getByTestId('provider-key-custom').props.value).toBe(
-      'draft-api-key',
-    );
-    fireEvent.changeText(screen.getByTestId('settings-search'), 'context');
-    expect(screen.queryByTestId('provider-key-custom')).toBeNull();
-    fireEvent.changeText(screen.getByTestId('settings-search'), 'connections');
-    expect(screen.getByTestId('provider-key-custom').props.value).toBe(
-      'draft-api-key',
-    );
-    expect(screen.getByTestId('provider-url-custom').props.value).toBe(
-      'https://localhost.example/v1',
-    );
+    for (const term of ['openai', 'xai', 'api key', 'providers']) {
+      fireEvent.changeText(screen.getByTestId('settings-search'), term);
+      expect(screen.getByTestId('assistant-settings')).toBeTruthy();
+      expect(screen.queryByTestId('provider-key-openai')).toBeNull();
+      expect(screen.queryByTestId('settings-group-ai-providers')).toBeNull();
+    }
   });
-
-  it('opens the shared avatar studio from the personal summary', () => {
+  it('points to the Home avatar on search without a second studio', () => {
     const screen = baseRender(<SettingsScreen />, {
       withSafeArea: true,
       withNavigation: true,
       withBottomSheetProvider: true,
     });
-    fireEvent.press(screen.getByTestId('settings-avatar-studio'));
-    expect(screen.getByTestId('thread-customization-content')).toBeTruthy();
+    expect(screen.queryByTestId('settings-avatar-studio')).toBeNull();
+    fireEvent.changeText(screen.getByTestId('settings-search'), 'avatar');
+    expect(screen.getByText(/Tap the avatar on Home/)).toBeTruthy();
   });
 
   it.each(['HTP*', 'HTP99'])(

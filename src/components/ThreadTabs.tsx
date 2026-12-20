@@ -10,6 +10,7 @@ import {
 import Animated, {useReducedMotion} from 'react-native-reanimated';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {useSuprTheme} from './SuprSurface';
+import {threadGlass} from '../theme/threadGlass';
 import {threadLayout} from './ThreadReveal';
 
 export function ThreadTabs({
@@ -21,7 +22,8 @@ export function ThreadTabs({
   index: number;
   onChange: (i: number) => void;
 }) {
-  const {colors} = useSuprTheme();
+  const {colors, mode} = useSuprTheme();
+  const glass = threadGlass[mode];
   const reduced = useReducedMotion();
   const {width, fontScale} = useWindowDimensions();
   // Leave room for each label at larger system text sizes, including split screen.
@@ -29,7 +31,14 @@ export function ThreadTabs({
   return (
     <View
       accessibilityRole="tablist"
-      style={[styles.track, {backgroundColor: colors.surface}]}>
+      style={[
+        styles.track,
+        {
+          backgroundColor: glass.fill,
+          borderColor: glass.edge,
+          borderTopColor: glass.shine,
+        },
+      ]}>
       <View style={[styles.tabs, wrap && styles.wrapped]}>
         {!wrap && index >= 0 && index < labels.length && (
           <Animated.View
@@ -40,7 +49,9 @@ export function ThreadTabs({
               {
                 start: `${(index * 100) / labels.length}%`,
                 width: `${100 / labels.length}%`,
-                backgroundColor: colors.cobaltGlowSoft,
+                backgroundColor: glass.selection,
+                borderColor: glass.edge,
+                borderTopColor: glass.shine,
               },
             ]}
           />
@@ -55,7 +66,7 @@ export function ThreadTabs({
             style={({pressed}) => [
               styles.tab,
               wrap && styles.wideTab,
-              wrap && i === index && {backgroundColor: colors.cobaltGlowSoft},
+              wrap && i === index && {backgroundColor: glass.selection},
               pressed && i !== index && {backgroundColor: colors.surfaceRaised},
             ]}>
             <Text
@@ -64,7 +75,7 @@ export function ThreadTabs({
               minimumFontScale={0.8}
               style={[
                 styles.label,
-                {color: i === index ? colors.brand : colors.textMuted},
+                {color: i === index ? glass.selectedText : colors.textMuted},
               ]}>
               {label}
             </Text>
@@ -86,15 +97,16 @@ export function ThreadSearch({
   hint: string;
   testID?: string;
 }) {
-  const {colors} = useSuprTheme();
+  const {colors, mode} = useSuprTheme();
+  const glass = threadGlass[mode];
   const [focused, setFocused] = useState(false);
   return (
     <View
       style={[
         styles.search,
         {
-          backgroundColor: colors.surface,
-          borderColor: focused ? colors.brand : colors.cobaltGlowSoft,
+          backgroundColor: glass.fill,
+          borderColor: focused ? colors.brand : glass.edge,
         },
       ]}>
       <Icon
@@ -138,11 +150,17 @@ export function ThreadSearch({
 }
 
 const styles = StyleSheet.create({
-  track: {borderRadius: 26, padding: 4},
+  track: {borderRadius: 27, padding: 4, borderWidth: 1},
   tabs: {flexDirection: 'row'},
   wrapped: {flexWrap: 'wrap'},
   wideTab: {flexBasis: '50%'},
-  selection: {position: 'absolute', top: 0, bottom: 0, borderRadius: 22},
+  selection: {
+    borderWidth: 1,
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    borderRadius: 22,
+  },
   tab: {
     flex: 1,
     minHeight: 44,

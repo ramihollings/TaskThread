@@ -2,37 +2,22 @@
 
 [Walkthrough and Android download](../README.md)
 
-## Remember something on the development branch
+## Remember something in 0.52.1
 
-A thread is a topic. Each knot holds one note, link, excerpt or saved story. Start on the welcome screen or Home. Type “A lunar eclipse happens at full moon”, paste a link or choose a file. Tap **Review knot** for text or links. The file picker opens a preview when you choose a readable document.
+A thread is a topic. Each knot holds one note, link, excerpt or saved story. Start on the welcome screen or Home. Type “A lunar eclipse happens at full moon”, paste a link or choose **+ → File**. Tap **Review knot** for text or links. The file picker opens a preview when you choose a readable document.
 
 Check the source and pick a thread such as **#astronomy**. Confirm **Save to #astronomy**, then open that topic near the avatar. To try private search, type “When can a lunar eclipse happen?” on Home and tap **Ask privately**. Open the source or tap **Answer on device** with a local model loaded. **Notebook** lets you edit, delete or export your saved material. The [private knowledge walkthrough](private-knowledge-agent.md) explains what is searched and what syncs.
 
 Want another agent to use a detail? On Android tap **Choose excerpts for an agent** under the private results. Review each passage, mark unresolved information **Needs verification** and save the selection privately. The [connector guide](../tools/thread-knowledge/README.md) explains how to use this plain JSON copy.
 
-On this branch, use the **…** menu on Home for recaps and agreements. The following walkthrough describes the 0.51.0 test APK.
+## One flow across the app
 
-## One project from start to sign-off
+1. **Home** holds your composer. Type a thought or choose **+ → Voice** to record with everyone’s consent. Tap the avatar to personalize it. The history icon opens your conversations.
+2. **Inbox** opens on Reading. Use **+** to bring in a link, file, feed, mailbox or connection. Choose **RSS** to see only feed stories. Save a passage to a thread, then look in **Ideas** for connections. **Today** lists tasks and recordings.
+3. **Library** starts in Notebook. Search your knots, browse **Files** or **Media**, or open **Projects** for tasks and agreements. To check written terms, start a recap from Home’s **…** menu.
+4. **More** holds tools and settings. Open **Settings → Assistant settings** for local models and API keys. Search More to locate a feature. Tap an active tab to scroll back to its controls without discarding a draft.
 
-1. **Capture the request.** From Home, paste a brief or tap the microphone to record with everyone’s consent. The + button offers quick access across the app. Use Projects to link a conversation, its documents and the tasks you accept.
-2. **Check what arrived.** Tap Home → Try a sample review. The three client clips use the same words. Compare each gesture with the proof, then open a saved Astra finding and replay its timestamp. Hear Thread plays a recorded summary. No account is needed.
-3. **Try your own work.** Paste one requirement per line and choose Start recap → Check privately. Save your findings and return through My agreements → Open device drafts. Optional [personal OpenAI reviews](agreement-evidence.md#use-your-own-openai-key-on-android) require an eligible, separately billed project.
-4. **Follow through.** Draft a response and decide what to share. Review deadlines in Activity → Today. Keep notes and useful links in Projects → Notebook. Activity → Feed and Ideas help you find material for the next project.
-5. **Find any tool.** Search Explore for Capture, Skills, Memories, voice, local models or help. Open the gear on any main tab for Settings. Assistant settings puts the ChatGPT status and OpenAI API option first. Other options remain in AI providers.
-
-[See the Android tour and download requirements](https://task-thread.subdued-ellipse.workers.dev/android/) · [Compare the web example](https://task-thread.subdued-ellipse.workers.dev/demo/)
-
-## Ask before treating an idea as a requirement
-
-Play Take C and inspect the **Unclear** design choice. In the separate logo example, use **Simulate client confirmation** to see a suggestion become a request. When reviewing your own recording on Android, use **Client confirmed this** only for an agreed change. **Treat as a suggestion** puts it back on hold. In private checklists the labels are English wording hints. Read and edit the draft before sharing it.
-
-After any web review, **Give feedback** opens an email draft containing only the example name and what you type. After a public sample, **Share result** creates a challenge link. A friend answers first and can then compare their choice with yours. Edited replies and private checklists stay out of the link.
-
-## The field work demo
-
-[Compare the contractor’s invoice](https://task-thread.subdued-ellipse.workers.dev/demo/field/) or use **Home → Try a sample review → Try the fence invoice** on Android. Eight panels at $75 each plus $60 haul-away come to $660. The invoice has two more. Check the $150 difference, then add the signed change and compare the reply. No live API, payment or message is involved.
-
-**Coming soon** · ChatGPT sign-in, account sync, shared reviews and the cloud Hub. The 0.51.0 APK uses local storage and optional personal provider keys. Back up cloud-only data before switching from earlier Firebase builds.
+**Coming soon in the standalone APK** · ChatGPT sign-in, Firebase sync, shared reviews and the cloud Hub. The test build uses local storage and optional personal connections.
 
 ## Feature tour
 
@@ -89,11 +74,11 @@ _Try turning rough notes into an action plan, simplifying a tricky passage, or g
 
 ### Find something you saved
 
-**Projects → Notebook** brings together notes, links and saved stories. Save a thought from Home or the Android share sheet. Repeated topics, websites and your own tags become filters automatically. Tap one to narrow the list, then tap it again to clear it.
+**Library → Notebook** brings together notes, links and saved stories. Save a thought from Home or the Android share sheet. Repeated topics, websites and your own tags become filters automatically. Tap one to narrow the list, then tap it again to clear it.
 
 Open a note or story to see related items. A short label explains the connection. Follow a task to its editor, review a general memory or go back to the previous note. Search also checks document passages and workspace titles. With the optional MiniLM pack installed, it recognizes similar wording on this device. Review the [illustrated Notebook guide](../README.md#6-build-a-personal-notebook) for examples.
 
-**Activity → Ideas** can resurface one older note per day. Tap it to review, or choose **Hide for two weeks**. Opening the note also pauses reminders about it on this device. This does not edit the original or turn it into an assistant memory.
+**Inbox → Ideas** can resurface one older note per day. Tap it to review, or choose **Hide for two weeks**. Opening the note also pauses reminders about it on this device. This does not edit the original or turn it into an assistant memory.
 
 ### 🧠 Keep the details that matter
 

@@ -23,7 +23,7 @@ These are usability targets for Android 0.52. Test them on real phones.
 
 ## Intake and review
 
-The first experience is collecting knowledge. Keep provider-specific setup out of it. Use the same review for welcome, Home, Notebook and Android shares. Preserve existing notes, tags, stories and connections.
+The first experience is collecting knowledge. Keep provider-specific setup out of it. Use the same review for welcome, Home and Android shares. Preserve existing notes, tags, stories and connections.
 
 | Input | What a person reviews |
 | --- | --- |
@@ -37,7 +37,7 @@ Test the first save offline, with networking allowed and without credentials. In
 
 ## Reading inbox
 
-The [reading walkthrough](docs/private-knowledge-agent.md#reading-inbox) covers the current Android implementation. Home and Explore lead to the same Inbox tab in Activity. Today, Feed and Ideas remain accessible. An inbox entry is something to read. A knot is the part a person chose to keep.
+The [reading walkthrough](docs/private-knowledge-agent.md#reading-inbox) covers Android. Inbox opens on Reading. RSS is a filter on that list. An inbox entry is something to read. A knot is the part a person chose to keep.
 
 - Combine RSS and Atom stories and bookmarks, local links and files, imported EML newsletters, personal Documents, and recent IMAP previews. Filter project-linked documents before page retrieval. Fail closed while scope is unknown. Merge web addresses using canonical public URLs and keep the source visible in review.
 - Give articles a prominent cover. Use on-device art until an image is requested. Skip tiny tracking images, choose responsive renditions and use the bounded public HTTPS reader. Allow the first three previews in a view only by device opt-in. Never load remote email content.
@@ -51,7 +51,7 @@ The [reading walkthrough](docs/private-knowledge-agent.md#reading-inbox) covers 
 
 ## Task Thread Connections
 
-A person can collect from an external source without setting up Chat. Keep sign-in out of onboarding. Put [Connections](docs/connections.md) in Explore and Home’s extra capture options. Treat the source as evidence to inspect. A thread is a local topic, independent of which service supplied a knot.
+A person can collect from an external source without setting up Chat. Keep sign-in out of onboarding. Put [Connections](docs/connections.md) under **+ → Connections**. Treat the source as evidence to inspect. A thread is a local topic, independent of which service supplied a knot.
 
 | Permission | Product behavior |
 | --- | --- |
@@ -68,7 +68,7 @@ Release gates include testing with Composio absent, a tools-only MCP endpoint, a
 Thread should notice a connection worth exploring and show what it found. A person who saves *Ravens recognize faces #birds* and follows a science feed can see a story about ravens, the word that matched and the original thought. The person decides what belongs in their collection.
 
 - **Discover locally.** Compare stories from followed, unmuted feeds with Notebook notes and saved stories. Rank explicit tag matches, distinctive headline words and repeated terms. Ignore publisher labels, tracking variants and previously kept links. Use the same local comparison for a manually requested Connections list. Never fetch resource bodies just to rank them.
-- **Invite review.** Allow one unobtrusive Home suggestion, with priority for urgent reviews and deadlines. Keep the list in Activity too. Display evidence separately from the proposed knot. Allow trimming the excerpt, restoring it, choosing a tag, skipping the story and undoing a skip. Invalidate a feed review if its text or matching source changes. Only a confirmed save adds a note to the map.
+- **Invite review.** Allow one unobtrusive Home suggestion, with priority for urgent reviews and deadlines. Keep the list in Inbox → Ideas. Display evidence separately from the proposed knot. Allow trimming the excerpt, restoring it, choosing a tag, skipping the story and undoing a skip. Invalidate a feed review if its text or matching source changes. Only a confirmed save adds a note to the map.
 - **Android background refresh.** Follow up to 32 feeds. Allow an explicit selection of up to four public HTTPS feeds per device. WorkManager targets 12-hour intervals with unmetered network, battery and storage constraints. Keep the last usable stories on failure. Unfollowing removes permission. Stay on this device cancels scheduled checks. Never schedule mail or agent reads.
 - **Limit reads.** Daily on Home starts off for every source. When selected, check that specific public feed on a foreground Home visit with an existing collection. Reserve one attempt per 24 hours before dispatch. Keep the previous stories on network failure. Stop on blur, backgrounding or a local-only restriction. The existing Feed refresh control works separately. No automatic Composio, MCP, AI, Firebase or image calls for discovery.
 - **Respect scope.** Keep skipped links and per-feed choices out of Notebook sync and agent exports. Drop skips when their stories leave the cache. Muting or unfollowing removes daily permission. Test cancellation, storage errors, source removal, stale approvals and a synced subscription arriving on another phone.
@@ -87,7 +87,14 @@ Chat setup is optional. Respect the person’s configured assistant or local mod
 
 ## One assistant across the app
 
-Home is where people talk to Thread, save something or ask a private question. Activity brings together discovery from chosen feeds, ideas and decisions. Projects holds the library and actions that belong together. Explore keeps specialist tools and settings discoverable. Model management belongs in Settings. Use these existing destinations for the five jobs of conversation, discovery, ideas, library and action.
+Each destination has one job. The phone bar and tablet rail use the same order.
+
+- **Home** owns the composer, private questions, chat history and avatar controls.
+- **Inbox** owns reading, suggestions and approvals. The central **+** opens one menu for links or text, files, voice, feeds, mail and connections. The same menu appears on the tablet rail.
+- **Library** opens on Notebook. Files, Media and Projects cover documents, recordings, spaces, tasks and agreements.
+- **More** holds specialist tools and Settings. Assistant settings owns the provider credentials and on-device models.
+
+A search result or status alert can open the owning screen. Preserve the current draft when switching destinations. Keep the add menu out of individual pages. Transitions are short and respect reduced motion. Use text labels alongside illustrations.
 
 The avatar should respond to real state changes and respect reduced motion. Avoid interruptions, repeated setup, artificial typing delays and background microphone use. Offer Android sharing for material the person deliberately selects. Keep a written path through every personal workflow.
 

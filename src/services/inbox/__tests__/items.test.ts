@@ -106,6 +106,7 @@ it('retains edition parameters and uses feed artwork without replacing an offlin
   );
   expect(list).toHaveLength(2);
   expect(list[0]).toMatchObject({
+    kind: 'RSS',
     url: link.url,
     text: story.summary,
     image: story.image,
@@ -118,7 +119,7 @@ it('retains edition parameters and uses feed artwork without replacing an offlin
     offline: true,
   };
   expect(collect([offline], [story], [], [], [], [])).toEqual([
-    {...offline, local: true},
+    {...offline, kind: 'RSS', local: true},
   ]);
 });
 

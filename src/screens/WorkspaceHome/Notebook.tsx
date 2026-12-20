@@ -4,7 +4,6 @@ import {
   Alert,
   Platform,
   Text,
-  TextInput,
   ScrollView,
   View,
   StyleSheet,
@@ -13,7 +12,6 @@ import {
 import {observer} from 'mobx-react';
 import {useNavigation} from '@react-navigation/native';
 import {Sheet} from '../../components/Sheet';
-import {IntakeButton} from '../IntakeButton';
 import {ThreadSearch} from '../../components/ThreadTabs';
 import {SuprButton, useSuprTheme} from '../../components/SuprSurface';
 import {WorkspaceLink} from '../../navigation/WorkspaceLink';
@@ -113,7 +111,6 @@ function NotebookView({
   const nav = useNavigation<any>();
   const {colors} = useSuprTheme();
   const [query, search] = useState('');
-  const [draft, type] = useState('');
   const [notice, tell] = useState('');
   const [limit, more] = useState(12);
   const [topic, filter] = useState('');
@@ -156,12 +153,6 @@ function NotebookView({
   useEffect(() => {
     if (current?.kind === 'Note') void reviews.pause(current.id);
   }, [current?.kind, current?.id]);
-  const captured = () => {
-    type('');
-    search('');
-    filter('');
-    tell('');
-  };
   const ask = (text: string, question?: string) => {
     if (chatSessionStore.isGenerating || chatSessionStore.isPreparing) {
       tell('Finish the current conversation first.');
@@ -250,24 +241,6 @@ function NotebookView({
           ))}
         </ScrollView>
       ) : null}
-      {!term || draft ? (
-        <View style={styles.compose}>
-          <TextInput
-            multiline
-            maxLength={4000}
-            accessibilityLabel="Note or link"
-            value={draft}
-            onChangeText={type}
-            style={[
-              styles.editor,
-              {color: colors.text, backgroundColor: colors.surface},
-            ]}
-            placeholderTextColor={colors.textMuted}
-            placeholder="Save a thought, link or #tag"
-          />
-          <IntakeButton draft={draft} onSaved={captured} />
-        </View>
-      ) : null}
       {refs.length ? (
         <SuprButton
           variant="secondary"
@@ -286,7 +259,7 @@ function NotebookView({
             ? pending || passages.pending
               ? 'Searching on this device…'
               : 'No matches.'
-            : 'Saved notes and stories will appear here.'}
+            : 'Save a thought on Home or clip a passage in Inbox. Your knots will appear here.'}
         </Text>
       ) : null}
       {hits.slice(0, limit).map(({entry: e, why}) => (
@@ -323,7 +296,6 @@ function NotebookView({
       ready &&
       !term &&
       !topic &&
-      !draft &&
       items.some(savedItem) ? (
         <ExportNotebook />
       ) : null}

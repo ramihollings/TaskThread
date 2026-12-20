@@ -1,14 +1,5 @@
-/**
- * Settings → "AI providers".
- *
- * Shared by Assistant settings and AI providers. Show ChatGPT availability
- * beside the live OpenAI API option. Other providers follow below.
- *
- * Copy is deliberately plain ("Connect a provider", no "endpoint"
- * jargon); a design/localization pass comes later, so strings here are
- * literals rather than l10n keys for now.
- */
-
+// Provider credentials have one home under Assistant settings.
+import {SettingsGroup} from './SettingsGroup';
 import React, {useEffect, useState} from 'react';
 import {View, Linking, StyleSheet} from 'react-native';
 
@@ -361,7 +352,7 @@ export const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
   },
 );
 
-export function OpenAISetup() {
+function OpenAISetup() {
   return (
     <>
       <PlanAccountCard card={PLAN_CARDS[0]} />
@@ -370,31 +361,29 @@ export function OpenAISetup() {
   );
 }
 
-export const ConnectedAccountsSection: React.FC<{embedded?: boolean}> =
-  observer(({embedded = false}) => {
-    const theme = useTheme();
-    const styles = createStyles(theme);
-    return (
-      <View testID="connected-accounts-card">
-        <View style={styles.connectionContent}>
-          {!embedded ? (
-            <Text variant="titleMedium">{'AI providers'}</Text>
-          ) : null}
-          <Text variant="labelSmall" style={styles.textDescription}>
-            Connect a provider to use its models in Task Thread. Keys and
-            sign-ins stay on this device.
-          </Text>
-          <OpenAISetup />
+export const ConnectedAccountsSection = observer(() => {
+  const theme = useTheme();
+  const styles = createStyles(theme);
+  return (
+    <View testID="connected-accounts-card">
+      <View style={styles.connectionContent}>
+        <Text variant="labelSmall" style={styles.textDescription}>
+          Connect a provider to use its models in Task Thread. Keys and sign-ins
+          stay on this device.
+        </Text>
+        <OpenAISetup />
+        <SettingsGroup title="Other providers" keywords="" query="">
           {PLAN_CARDS.slice(1).map(card => (
             <PlanAccountCard key={card.id} card={card} />
           ))}
           {API_KEY_PROVIDERS.slice(1).map(preset => (
             <ApiKeyCard key={preset.id} preset={preset} />
           ))}
-        </View>
+        </SettingsGroup>
       </View>
-    );
-  });
+    </View>
+  );
+});
 
 const layoutStyles = StyleSheet.create({
   connectedCard: {borderWidth: 1, borderRadius: 12, padding: 12},

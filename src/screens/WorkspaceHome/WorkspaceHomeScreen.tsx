@@ -1,4 +1,3 @@
-import {SettingsButton} from '../../navigation/WorkspaceControls';
 import {AgreementEntry} from './Agreements';
 import {Notebook} from './Notebook';
 import {ThreadAvatar} from '../../components/ThreadAvatar';
@@ -8,17 +7,14 @@ import React, {useEffect, useState} from 'react';
 import {Text} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {observer} from 'mobx-react';
-import {
-  MoreOptions,
-  ThreadPage,
-  ThreadSection,
-} from '../../components/ThreadScaffold';
+import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {useSuprTheme} from '../../components/SuprSurface';
 import {WorkspaceLink} from '../../navigation/WorkspaceLink';
 import {getWorkspaceDestinations} from '../../navigation/destinations';
 import {workspaceStore} from '../../store/WorkspaceStore';
 import {ROUTES} from '../../utils/navigationConstants';
 
+const sections = ['notebook', 'files', 'media', 'overview'];
 type Props = {
   route?: {
     params?: {
@@ -30,18 +26,20 @@ type Props = {
 };
 export const WorkspaceHomeScreen: React.FC<Props> = observer(({route}) => {
   const reviewId = route?.params?.reviewId;
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(() =>
+    Math.max(0, sections.indexOf(route?.params?.section ?? '')),
+  );
   const navigation = useNavigation<any>();
 
   const section = route?.params?.section;
   useEffect(() => {
     if (!section) return;
-    const index = ['overview', 'files', 'media', 'notebook'].indexOf(section);
+    const index = sections.indexOf(section);
     if (index >= 0) setTab(index);
     navigation.setParams({section: undefined});
   }, [section, navigation]);
   useEffect(() => {
-    if (reviewId) setTab(3);
+    if (reviewId) setTab(0);
   }, [reviewId]);
   const {colors} = useSuprTheme();
   const [error, setError] = useState(false);
@@ -52,24 +50,24 @@ export const WorkspaceHomeScreen: React.FC<Props> = observer(({route}) => {
   const recent = [...workspaceStore.projects]
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, 3);
-  const [all, ...tools] = getWorkspaceDestinations(__PHONE_AGENT__);
+  const [all] = getWorkspaceDestinations(__PHONE_AGENT__);
   return (
     <ThreadPage
+      tabRoute={ROUTES.WORKSPACE}
       leading={<ThreadAvatar live size={44} paused />}
       testID="workspace-home"
-      title="Projects"
-      action={<SettingsButton />}>
+      title="Library">
       {error ? (
         <Text accessibilityRole="alert" style={{color: colors.danger}}>
           Could not load your projects.
         </Text>
       ) : null}
       <ThreadTabs
-        labels={['Overview', 'Files', 'Media', 'Notebook']}
+        labels={['Notebook', 'Files', 'Media', 'Projects']}
         index={tab}
         onChange={setTab}
       />
-      {tab === 3 ? (
+      {tab === 0 ? (
         <Notebook
           reviewId={reviewId}
           reviewKind={route?.params?.reviewKind}
@@ -77,7 +75,7 @@ export const WorkspaceHomeScreen: React.FC<Props> = observer(({route}) => {
             navigation.setParams({reviewId: undefined, reviewKind: undefined})
           }
         />
-      ) : tab ? (
+      ) : tab !== 3 ? (
         <ProjectLibrary media={tab === 2} />
       ) : (
         <>
@@ -122,16 +120,6 @@ export const WorkspaceHomeScreen: React.FC<Props> = observer(({route}) => {
               })}
             </ThreadSection>
           ) : null}
-          <MoreOptions title="Project tools">
-            {tools.map(item => (
-              <WorkspaceLink
-                key={item.route}
-                {...item}
-                testID={'workspace-link-' + item.route}
-                onPress={() => navigation.navigate(item.route)}
-              />
-            ))}
-          </MoreOptions>
         </>
       )}
     </ThreadPage>

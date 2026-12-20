@@ -1,12 +1,12 @@
 # Task Thread Connections
 
-**Android development branch.** Open **Explore → Connections** or **Home → More capture options → Connections**. The published 0.51.0 APK predates this feature.
+**Android 0.52.1.** Open **+ → Connections** in the dock.
 
 A connection lets you review something from another app before adding it to your knowledge. For example, if you already saved *Ravens remember faces #birds*, a new excerpt about ravens can suggest **Connect to #birds**. The shared word is the reason for the suggestion. You can choose another tag or skip it.
 
 ## Start without an account
 
-For a link, pasted text or a local file, use the [intake review](private-knowledge-agent.md#bring-in-a-source) on the welcome screen, Home or Notebook. It works with all connections turned off. The same review shows the proposed note, any local match and your Notebook sync status. Choose a thread before confirming. Open Connections only when you want to request something from another service.
+For a link, pasted text or a local file, use the [intake review](private-knowledge-agent.md#bring-in-a-source) on the welcome screen or Home. It works with all connections turned off. The same review shows the proposed note, any local match and your Notebook sync status. Choose a thread before confirming. Open Connections only when you want to request something from another service.
 
 ## Choose a source
 
@@ -35,7 +35,7 @@ These are metadata previews. File contents and page blocks stay out of the impor
 
 ## Thread matches
 
-Save *Ravens recognize faces #birds* in Notebook. Follow a science publisher in **Activity → Feed**. If a downloaded headline mentions ravens, Thread can show **“ravens” in #birds**. Open the count on Home, in **Feed → For you** or in **Ideas**. An empty queue stays hidden.
+Save *Ravens recognize faces #birds* in Notebook. Follow a science publisher in **+ → Feeds**. If a downloaded headline mentions ravens, Thread can show **“ravens” in #birds**. Open the count on Home, in **Feed → For you** or in **Ideas**. An empty queue stays hidden.
 
 1. Open a match. The saved thought appears above the proposed knot. Shared words suggest a topic. Check the original source before trusting its claims.
 2. Choose **Edit excerpt** to shorten or remove the excerpt. **Restore original** resets the excerpt. Keep the suggested tag, enter a different one or leave it blank. Check the displayed note and tap **Save knot**. Only this text goes to Notebook. The original thought stays separate.
@@ -45,7 +45,7 @@ The comparison runs on the phone. It uses notes and saved stories, never private
 
 ### Choosing when to check
 
-In **Activity → Feed → Sources**, **Matches** controls suggestions for one feed. Turn it off to keep following the source without getting suggestions from it. **Daily on Home** starts off. Enable it separately for each public feed you want checked. Use only public URLs without credentials. The publisher receives a feed request or Google News receives the topic you followed.
+In **+ → Feeds → publisher**, **Matches** controls suggestions for one feed. Turn it off to keep following the source without getting suggestions from it. **Daily on Home** starts off. Enable it separately for each public feed you want checked. Use only public URLs without credentials. The publisher receives a feed request or Google News receives the topic you followed.
 
 With saved material to compare, opening Home can make one attempt per selected feed every 24 hours. It reads up to eight stories per feed and requests no images. Leaving Home cancels outstanding work. A failed read keeps the previous cache and consumes that attempt. You can still open Feed to refresh stale sources or tap **Refresh**. **Stay on this device** blocks network checks and leaves offline matches available.
 

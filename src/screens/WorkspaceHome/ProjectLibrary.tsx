@@ -149,11 +149,6 @@ export const ProjectLibrary = observer(({media}: {media: boolean}) => {
               More images
             </SuprButton>
           ) : null}
-          <SuprButton
-            variant="secondary"
-            onPress={() => nav.navigate(ROUTES.CAPTURE)}>
-            Record or import audio
-          </SuprButton>
         </>
       ) : (
         <>

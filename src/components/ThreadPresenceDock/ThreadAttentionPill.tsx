@@ -19,7 +19,8 @@ const BACKGROUND_MEETING_STATES = new Set([
 
 export interface AttentionPillState {
   label: string;
-  actionLabel: string;
+  actionLabel?: string;
+  target?: string;
   tone: 'warning' | 'brand';
   pendingCount: number;
 }
@@ -29,18 +30,22 @@ export function getAttentionPillState(
   pendingCount: number,
 ): AttentionPillState | null {
   if (pendingCount > 0) {
+    if (routeName === ROUTES.ACTIVITY) return null;
     return {
       label:
         pendingCount === 1
           ? '1 action needs approval'
           : `${pendingCount} actions need approval`,
       actionLabel: 'Review',
+      target: ROUTES.ACTIVITY,
       tone: 'warning',
       pendingCount,
     };
   }
 
-  const meetingBusy = BACKGROUND_MEETING_STATES.has(meetingStore?.state ?? '');
+  const meetingBusy =
+    routeName !== ROUTES.CAPTURE &&
+    BACKGROUND_MEETING_STATES.has(meetingStore?.state ?? '');
   const backgroundChatGenerating =
     routeName !== ROUTES.CHAT && Boolean(chatSessionStore?.isGenerating);
   const hubBusy = Boolean(threadHubStore?.busy);
@@ -48,7 +53,13 @@ export function getAttentionPillState(
   if (meetingBusy || backgroundChatGenerating || hubBusy) {
     return {
       label: meetingBusy ? 'Background capture running' : 'Agent task running',
-      actionLabel: 'Status',
+      actionLabel:
+        meetingBusy || backgroundChatGenerating ? 'Status' : undefined,
+      target: meetingBusy
+        ? ROUTES.CAPTURE
+        : backgroundChatGenerating
+          ? ROUTES.CHAT
+          : undefined,
       tone: 'brand',
       pendingCount: 0,
     };
@@ -64,7 +75,7 @@ export function getAttentionPillState(
  */
 export const ThreadAttentionPill: React.FC<{
   routeName: string;
-  onPress: () => void;
+  onPress: (route: string) => void;
 }> = observer(({routeName, onPress}) => {
   const supr = useSuprTheme();
   const state = getAttentionPillState(routeName, usePendingApprovals().length);
@@ -80,11 +91,16 @@ export const ThreadAttentionPill: React.FC<{
     <View style={[styles.wrapper, {paddingHorizontal: supr.spacing[4]}]}>
       <Pressable
         testID="thread-attention-pill"
-        accessibilityRole="button"
+        accessibilityRole={state.target ? 'button' : 'text'}
+        disabled={!state.target}
         hitSlop={{top: 4, bottom: 4}}
         accessibilityLiveRegion="polite"
-        accessibilityLabel={`${state.label}. ${state.actionLabel}`}
-        onPress={onPress}
+        accessibilityLabel={
+          state.actionLabel
+            ? `${state.label}. ${state.actionLabel}`
+            : state.label
+        }
+        onPress={() => state.target && onPress(state.target)}
         style={({pressed}) => [
           styles.pill,
           {
@@ -113,19 +129,25 @@ export const ThreadAttentionPill: React.FC<{
             {state.label}
           </Text>
         </View>
-        <View style={[styles.rightGroup, {gap: supr.spacing[1]}]}>
-          <Text
-            numberOfLines={1}
-            style={{
-              color: supr.colors.textMuted,
-              fontSize: supr.typography.sizes.xs.fontSize,
-              lineHeight: supr.typography.sizes.xs.lineHeight,
-              fontWeight: supr.typography.weights.medium,
-            }}>
-            {state.actionLabel}
-          </Text>
-          <Icon name="chevron-right" size={16} color={supr.colors.textMuted} />
-        </View>
+        {state.target && (
+          <View style={[styles.rightGroup, {gap: supr.spacing[1]}]}>
+            <Text
+              numberOfLines={1}
+              style={{
+                color: supr.colors.textMuted,
+                fontSize: supr.typography.sizes.xs.fontSize,
+                lineHeight: supr.typography.sizes.xs.lineHeight,
+                fontWeight: supr.typography.weights.medium,
+              }}>
+              {state.actionLabel}
+            </Text>
+            <Icon
+              name="chevron-right"
+              size={16}
+              color={supr.colors.textMuted}
+            />
+          </View>
+        )}
       </Pressable>
     </View>
   );

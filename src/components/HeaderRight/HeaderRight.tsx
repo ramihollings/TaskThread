@@ -2,8 +2,6 @@ import React, {useContext} from 'react';
 import {Alert, Keyboard, View} from 'react-native';
 
 import {observer} from 'mobx-react';
-import {useNavigation} from '@react-navigation/native';
-import {ROUTES} from '../../utils/navigationConstants';
 import {useTheme} from 'react-native-paper';
 import {IconButton} from '../ui';
 
@@ -13,7 +11,6 @@ import {
   DuplicateIcon,
   EditBoxIcon,
   EditIcon,
-  GridIcon,
   SettingsIcon,
   ShareIcon,
   TrashIcon,
@@ -53,7 +50,6 @@ export const HeaderRight: React.FC = observer(() => {
   const closeMenu = () => setMenuVisible(false);
   const l10n = useContext(L10nContext);
 
-  const navigation = useNavigation<any>();
   const session = chatSessionStore.sessions.find(
     s => s.id === chatSessionStore.activeSessionId,
   );
@@ -180,22 +176,6 @@ export const HeaderRight: React.FC = observer(() => {
         <Menu.Item
           onPress={onPressGenerationSettings}
           label={l10n.components.headerRight.generationSettings}
-          leadingIcon={() => <SettingsIcon stroke={theme.colors.primary} />}
-        />
-        <Menu.Item
-          label="Assistant settings"
-          onPress={() => {
-            closeMenu();
-            navigation.navigate(ROUTES.MODELS);
-          }}
-          leadingIcon={() => <GridIcon stroke={theme.colors.primary} />}
-        />
-        <Menu.Item
-          label="Settings"
-          onPress={() => {
-            closeMenu();
-            navigation.navigate(ROUTES.SETTINGS);
-          }}
           leadingIcon={() => <SettingsIcon stroke={theme.colors.primary} />}
         />
         {session?.id && (

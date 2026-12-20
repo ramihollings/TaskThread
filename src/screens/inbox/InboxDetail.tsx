@@ -3,6 +3,8 @@ import {Linking, StyleSheet, Text, View} from 'react-native';
 import {observer} from 'mobx-react-lite';
 import {useNavigation} from '@react-navigation/native';
 import {Sheet} from '../../components/Sheet';
+import {MoreOptions} from '../../components/ThreadScaffold';
+import {prepareDiscussion} from '../../services/interests/discuss';
 import {folders} from '../../services/inbox/briefing';
 import {
   SuprInput,
@@ -14,7 +16,12 @@ import {ThreadReveal} from '../../components/ThreadReveal';
 import {follow} from '../../services/interests/feed';
 import {reason} from '../../services/notebook/discovery';
 import {interests} from '../../services/interests/store';
-import {articleURL, clipping, type Item} from '../../services/inbox/items';
+import {
+  address,
+  articleURL,
+  clipping,
+  type Item,
+} from '../../services/inbox/items';
 import {inbox} from '../../services/inbox/store';
 import {mail} from '../../services/mail';
 import {readArticle, type Article} from '../../services/reader';
@@ -108,6 +115,9 @@ export const InboxDetail = observer(({item, syncs, close}: Props) => {
     !possibleFeed.includes('?')
       ? follow(possibleFeed)
       : null;
+  const kept = interests.data.saved.find(s => address(s.url) === item.id);
+  const story =
+    kept || interests.data.stories.find(s => address(s.url) === item.id);
   const related =
     item.kind === 'RSS'
       ? interests.discoveries.find(d => 'web:' + d.id === item.id)
@@ -288,6 +298,21 @@ export const InboxDetail = observer(({item, syncs, close}: Props) => {
                     {item.url && !text ? 'Save bookmark' : 'Save to thread'}
                   </SuprButton>
                 )}
+                {story && (
+                  <SuprButton
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => {
+                      const error = prepareDiscussion(story);
+                      if (error) tell(error);
+                      else {
+                        close();
+                        nav.navigate(ROUTES.CHAT);
+                      }
+                    }}>
+                    Discuss
+                  </SuprButton>
+                )}
                 {!!article && !item.offline && !item.noteId && (
                   <SuprButton size="sm" disabled={busy} onPress={keep}>
                     Keep offline
@@ -332,87 +357,108 @@ export const InboxDetail = observer(({item, syncs, close}: Props) => {
                     Open document
                   </SuprButton>
                 )}
-                {!!url && allowed && (
+              </View>
+              <MoreOptions title="Reading options">
+                <View style={styles.wrap}>
+                  {!!url && allowed && (
+                    <SuprButton
+                      size="sm"
+                      variant="ghost"
+                      onPress={() =>
+                        run(async () => {
+                          if (isContentNetworkAllowed())
+                            await Linking.openURL(url);
+                        })
+                      }>
+                      Open original
+                    </SuprButton>
+                  )}
                   <SuprButton
                     size="sm"
                     variant="ghost"
+                    disabled={busy}
                     onPress={() =>
                       run(async () => {
-                        if (isContentNetworkAllowed())
-                          await Linking.openURL(url);
+                        if (await inbox.set(item.id, {read: false}))
+                          close('Marked unread');
+                        else tell(inbox.notice);
                       })
                     }>
-                    Open original
+                    Mark unread
+                  </SuprButton>
+                  <SuprButton
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => {
+                      setName(folder || '');
+                      toggleFiling(!filing);
+                    }}>
+                    {folder ? 'Folder · ' + folder : 'Add to folder'}
+                  </SuprButton>
+                </View>
+                {story && (
+                  <SuprButton
+                    size="sm"
+                    disabled={busy}
+                    variant="ghost"
+                    onPress={() => {
+                      interests.toggle(story);
+                      tell(
+                        interests.notice ||
+                          (kept
+                            ? 'Removed from saved stories'
+                            : 'Saved in Notebook'),
+                      );
+                    }}>
+                    {kept ? 'Remove saved story' : 'Keep story in Notebook'}
                   </SuprButton>
                 )}
-                <SuprButton
-                  size="sm"
-                  variant="ghost"
-                  disabled={busy}
-                  onPress={() =>
-                    run(async () => {
-                      if (await inbox.set(item.id, {read: false}))
-                        close('Marked unread');
-                      else tell(inbox.notice);
-                    })
-                  }>
-                  Mark unread
-                </SuprButton>
-                <SuprButton
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => {
-                    setName(folder || '');
-                    toggleFiling(!filing);
-                  }}>
-                  {folder ? 'Folder · ' + folder : 'Add to folder'}
-                </SuprButton>
-              </View>
-              {filing && (
-                <ThreadReveal style={styles.stack}>
-                  <SuprInput
-                    label="Folder name"
-                    maxLength={36}
-                    value={name}
-                    onChangeText={setName}
-                  />
-                  {item.id.startsWith('mail:') && (
-                    <Text style={{color: colors.textMuted}}>
-                      Mail folders last for this session.
-                    </Text>
-                  )}
-                  <View style={styles.wrap}>
-                    {names
-                      .filter(n =>
-                        n.toLowerCase().includes(name.trim().toLowerCase()),
-                      )
-                      .slice(0, 8)
-                      .map(n => (
-                        <SuprChip
-                          key={n}
-                          selected={n === folder}
-                          onPress={() => setName(n)}>
-                          {n}
-                        </SuprChip>
-                      ))}
-                  </View>
-                  <View style={styles.wrap}>
-                    <SuprButton
-                      disabled={!name.trim() || busy}
-                      onPress={() => file(name)}>
-                      Save folder
-                    </SuprButton>
-                    {!!folder && (
-                      <SuprButton
-                        disabled={busy}
-                        variant="ghost"
-                        onPress={() => file()}>
-                        Remove from folder
-                      </SuprButton>
+                {filing && (
+                  <ThreadReveal style={styles.stack}>
+                    <SuprInput
+                      label="Folder name"
+                      maxLength={36}
+                      value={name}
+                      onChangeText={setName}
+                    />
+                    {item.id.startsWith('mail:') && (
+                      <Text style={{color: colors.textMuted}}>
+                        Mail folders last for this session.
+                      </Text>
                     )}
-                  </View>
-                </ThreadReveal>
-              )}
+                    <View style={styles.wrap}>
+                      {names
+                        .filter(n =>
+                          n.toLowerCase().includes(name.trim().toLowerCase()),
+                        )
+                        .slice(0, 8)
+                        .map(n => (
+                          <SuprChip
+                            key={n}
+                            selected={n === folder}
+                            onPress={() => setName(n)}>
+                            {n}
+                          </SuprChip>
+                        ))}
+                    </View>
+                    <View style={styles.wrap}>
+                      <SuprButton
+                        disabled={!name.trim() || busy}
+                        onPress={() => file(name)}>
+                        Save folder
+                      </SuprButton>
+                      {!!folder && (
+                        <SuprButton
+                          disabled={busy}
+                          variant="ghost"
+                          onPress={() => file()}>
+                          Remove from folder
+                        </SuprButton>
+                      )}
+                    </View>
+                  </ThreadReveal>
+                )}
+              </MoreOptions>
             </>
           )}
           {!!message && (

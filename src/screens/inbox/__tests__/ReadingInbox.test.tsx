@@ -8,6 +8,7 @@ import {applyContentPolicy} from '../../../services/privacy/contentPolicy';
 import {mail} from '../../../services/mail';
 import {readArticle} from '../../../services/reader';
 import {documentStore} from '../../../store/DocumentStore';
+import {AppNavigationShell} from '../../../navigation/AppNavigationShell';
 import {ReadingInbox} from '../ReadingInbox';
 
 jest.mock('@react-navigation/native', () => ({
@@ -58,7 +59,13 @@ const story = {
   url,
   image: '',
 };
-const mount = () => render(<ReadingInbox sources={jest.fn()} />);
+const navigate = jest.fn();
+const mount = () =>
+  render(
+    <AppNavigationShell onNavigate={navigate} routeName="Activity">
+      <ReadingInbox />
+    </AppNavigationShell>,
+  );
 beforeEach(async () => {
   AppState.currentState = 'active';
   applyContentPolicy({hydrated: true, localOnly: false});
@@ -91,12 +98,16 @@ afterEach(() => {
 
 it('adds a link without fetching it, reads on demand and retains an offline copy', async () => {
   const view = mount();
-  fireEvent.press(view.getByText('Add your first source'));
+  fireEvent.press(view.getByTestId('add-to-thread'));
   fireEvent.press(view.getByText('Link or text'));
   fireEvent.changeText(view.getByLabelText('Paste a link or text'), url);
   fireEvent.press(view.getByText('Preview'));
   expect(inbox.data.copies).toHaveLength(0);
-  fireEvent.press(view.getByText('Add to inbox'));
+  await act(async () => fireEvent.press(view.getByText('Add to inbox')));
+  expect(navigate).toHaveBeenLastCalledWith('Activity', {
+    section: 'inbox',
+    notice: 'Added to your reading inbox',
+  });
   fireEvent.press(await view.findByLabelText('Read read.example'));
   expect(readArticle).not.toHaveBeenCalled();
   jest.mocked(readArticle).mockResolvedValue({
@@ -247,6 +258,7 @@ it('browses a brief locally and filters filed stories after reopening', async ()
   expect(view.queryByLabelText('Read Ferns')).toBeNull();
   fireEvent.press(view.getByText('Back to all reading'));
   fireEvent.press(view.getByLabelText('Read Ferns'));
+  fireEvent.press(view.getByText('Reading options'));
   fireEvent.press(view.getByText('Add to folder'));
   fireEvent.changeText(view.getByLabelText('Folder name'), 'Botany');
   fireEvent.press(view.getByText('Save folder'));
@@ -258,4 +270,74 @@ it('browses a brief locally and filters filed stories after reopening', async ()
   expect(next.getByLabelText('Read Ferns')).toBeTruthy();
   expect(next.queryByLabelText('Read Trees')).toBeNull();
   expect(interests.refresh).not.toHaveBeenCalled();
+});
+
+it('gives an empty inbox one Add path for mail, files, feeds and connections', () => {
+  const view = mount();
+  expect(view.queryByText('Add')).toBeNull();
+  fireEvent.press(view.getByTestId('add-to-thread'));
+  for (const name of ['Feeds', 'File', 'Mail', 'Voice', 'Link or text'])
+    expect(view.getByText(name)).toBeTruthy();
+  expect(view.queryByText('Import a full document')).toBeNull();
+  fireEvent.press(view.getByText('Connections'));
+  expect(navigate).toHaveBeenLastCalledWith('Activity', {
+    section: 'connections',
+  });
+  expect(view.queryByText('Add to inbox')).toBeNull();
+  fireEvent.press(view.getByTestId('add-to-thread'));
+  fireEvent.press(view.getByTestId('add-mail'));
+  expect(navigate).toHaveBeenLastCalledWith('Activity', {section: 'email'});
+  expect(mail.refresh).not.toHaveBeenCalled();
+  expect(view.queryByTestId('add-mail')).toBeNull();
+});
+
+it('keeps one feed list and one saved story across publishers and reading options', async () => {
+  const other = {
+    ...story,
+    source: {name: 'Wildlife', url: 'https://example.com/rss'},
+    title: 'Owls',
+    url: 'https://example.com/owls',
+    date: 2,
+  };
+  await interests.update({
+    stories: [story, other],
+    sources: [story.source, other.source],
+    updated: Date.now(),
+  });
+  const view = mount();
+  fireEvent.press(view.getByText('RSS'));
+  fireEvent.press(view.getByText('Plants'));
+  expect(view.queryByText('Owls')).toBeNull();
+  fireEvent.press(view.getByLabelText('Read Ferns'));
+  expect(view.queryByText('Keep story in Notebook')).toBeNull();
+  fireEvent.press(view.getByText('Reading options'));
+  fireEvent.press(view.getByText('Keep story in Notebook'));
+  await waitFor(() => expect(interests.data.saved).toHaveLength(1));
+  view.unmount();
+  const again = mount();
+  fireEvent.press(again.getByText('RSS'));
+  fireEvent.press(again.getByText('Saved'));
+  expect(again.getByText('Ferns')).toBeTruthy();
+  expect(again.queryByText('Owls')).toBeNull();
+  expect(interests.refresh).not.toHaveBeenCalled();
+});
+
+it('can add one knot straight from the dock preview without creating an inbox copy', async () => {
+  const view = mount();
+  fireEvent.press(view.getByTestId('add-to-thread'));
+  fireEvent.press(view.getByTestId('add-link'));
+  fireEvent.changeText(
+    view.getByLabelText('Paste a link or text'),
+    'Maple leaf #trees',
+  );
+  fireEvent.press(view.getByText('Preview'));
+  fireEvent.press(view.getByText('Review knot'));
+  expect(interests.data.notes).toHaveLength(0);
+  fireEvent.press(view.getByText('Save to #trees'));
+  await waitFor(() => expect(interests.data.notes).toHaveLength(1));
+  expect(inbox.data.copies).toHaveLength(0);
+  expect(navigate).toHaveBeenLastCalledWith('Workspace', {
+    section: 'notebook',
+    reviewId: interests.data.notes[0].id,
+  });
 });

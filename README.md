@@ -10,14 +10,14 @@ A **thread** is a topic. A **knot** is one saved note, link, file excerpt or sto
 
 You can try the whole first save in airplane mode without signing in.
 
-1. On the welcome screen, type *Ravens recognize familiar faces*, paste a link or choose a local file. On Home, the paperclip opens the file picker.
+1. On the welcome screen, type *Ravens recognize familiar faces*, paste a link or choose a local file. After setup, **+ → File** opens the file picker.
 2. Tap **Review knot** for text or a link. Files open a preview after selection. Check the source and the exact text. A link stays unopened.
 3. Replace **#inbox** with **birds** and tap **Save to #birds**. Open **#birds** beside the avatar to find the original in Notebook. A thought containing **#birds #memory** can belong to both threads.
-4. To use sources from other apps, open **Explore → [Connections](docs/connections.md)**. This is optional. Providers may charge for reads.
+4. To use sources from other apps, open **+ → [Connections](docs/connections.md)**. This is optional. Providers may charge for reads.
 
-- Open **Home → [Reading inbox](docs/private-knowledge-agent.md#reading-inbox)** for RSS, newsletters, web articles, personal PDFs and recent email. Switch between [large covers and compact thumbnails](docs/reading-covers.png), pin stories, find passages, save article text offline or clip one quote into a thread.
-- Use the envelope for optional read-only IMAP with an app password. Previews stay in memory. Write a draft here, then review and send it in your mail app. Replies open there too. No shared email backend or model key is required.
-- Follow a source in **Activity → Feed**. When a downloaded story overlaps with saved knowledge, open **[Thread matches](docs/connections.md#thread-matches)** on Home or in Activity. See the shared words, trim the excerpt, and save only what you want to keep.
+- Open **Inbox → [Reading](docs/private-knowledge-agent.md#reading-inbox)** for RSS, newsletters, web articles, personal PDFs and recent email. Switch between [large covers and compact thumbnails](docs/reading-covers.png), pin stories, find passages, save article text offline or clip one quote into a thread.
+- Use **+ → Mail** for optional read-only IMAP with an app password. Previews stay in memory. Write a draft here, then review and send it in your mail app. Replies open there too. No shared email backend or model key is required.
+- Follow a source in **+ → Feeds**. When a downloaded story overlaps with saved knowledge, open **[Thread matches](docs/connections.md#thread-matches)** on Home or in **Inbox → Ideas**. See the shared words, trim the excerpt, and save only what you want to keep.
 - For offline recall, type a question on Home and choose **Ask privately**. Android can also export approved excerpts to the [read-only MCP connector](tools/thread-knowledge/README.md).
 
 **New in 0.52** · Open **Your reading brief** once you have three unread items outside your mailbox. It picks stories from different sources and favors links to your threads. Open an item and tap **Add to folder** to keep it together with other reading. You can follow 32 sources and opt up to four public feeds into background checks on unmetered networks.
@@ -28,11 +28,10 @@ You can try the whole first save in airplane mode without signing in.
 
 | Where to start | What you can do |
 | --- | --- |
-| **Home** | Save a knot, browse connected topics, ask privately or prepare a chat. |
-| **Activity** | Review approvals, revisit conversations, follow RSS sources and turn an idea into a next step. |
-| **Projects** | Organize tasks, meeting notes, documents and reminders. Browse Files and Media or search your Notebook. |
-| **Explore** | Search for Capture, Dots, Memories, Skills, assistant styles, Patterns, Spaces and Routines. Find settings and help here too. |
-| **+ and the gear** | Save a quick thought or start a recap from any main tab. Use the gear to configure an assistant, an on-device model or the avatar. |
+| **Home** | Capture a thought, ask privately or start a chat. Tap the avatar to customize it. Open History for earlier chats. |
+| **Inbox** | Read incoming sources, review suggestions in Ideas and see deadlines or recordings in Today. Approvals appear above these tabs. |
+| **Library** | Find your knots in Notebook. Browse Files, Media and Projects, including tasks and agreements. |
+| **More** | Find tools and settings. Search for a feature by name to jump to its usual location. |
 
 [Feature guide](docs/feature-tour.md) · [Build from source](#build-from-source)
 
@@ -42,26 +41,26 @@ Next we want to make it easier to correct a connection, follow how an idea chang
 
 ## Get Task Thread
 
-**Task Thread 0.52.0** · build **4013** · Android 7+ · ARM64 · `com.taskthread.app`
+**Task Thread 0.52.1** · build **4014** · Android 7+ · ARM64 · `com.taskthread.app`
 
 - **Android test build** with private search, the knowledge map, reading inbox, Connections and reviewed agent handoffs. [Try the phone walkthrough](docs/private-knowledge-agent.md#reading-inbox).
 - **Optional setup** for local models or your own provider credentials. Cloud requests can incur charges. The standalone APK includes no shared API key or publisher Firebase configuration.
 - **Coming soon** · ChatGPT sign-in, cloud accounts, sync and shared reviews. Existing Firebase users should back up cloud-only work before switching. The standalone APK cannot retrieve it. Scheduled cloud briefings are paused. Daily briefings on your phone still work offline.
 - **Test device only** — This APK uses a development signing key. Use sample data. Google Play billing may be unavailable. Back up existing work before updating. If Android reports a signature conflict, preserve your installation and use another test device.
 
-[Build from source](#build-from-source) or use the [Android test APK workflow](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml). Select a successful run for 0.52.0 and download the **taskthread-0.52.0-apk** artifact if available. Extract the ZIP and run `sha256sum -c SHA256SUMS.txt` before installing. The earlier 0.51 build predates the reading inbox and knowledge map.
+[Build from source](#build-from-source) or use the [Android test APK workflow](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml). Select a successful run for 0.52.1 and download the **taskthread-0.52.1-apk** artifact if available. Extract the ZIP and run `sha256sum -c SHA256SUMS.txt` before installing. The earlier 0.51 build predates the reading inbox and knowledge map.
 
 ## Walkthrough
 
 ### Find your way around Android
 
-Use **Home**, **Activity**, **Projects** and **Explore** at the bottom of the phone or in the side rail on wider screens. Search Explore for a feature by name. Your recent chats are under the history icon. The gear opens Settings.
+Tap **+** in the glass dock for **Link or text**, **File**, **Voice**, **Feeds**, **Mail** or **Connections**. The same control appears on the tablet rail. Reselect a tab to scroll to its controls without losing an unsent draft. A link can wait in Inbox until you decide which passage belongs in Library. A thought you’re ready to keep goes straight from Home to Notebook.
 
 ### 1. Start on Home
 
-Start with a note, pasted link or question. To keep it, tap **Review knot**, confirm the source and choose a thread. Use **Your knowledge** to see how your sources fit together. **Notebook** opens the larger library including files. The **…** menu keeps other workflows such as private recaps and agreements available.
+Start with a note, pasted link or question. Tap **Review knot**, confirm the source and choose a thread. Open **Your knowledge** to explore related sources or **Library → Notebook** for search and editing. The **…** menu by the composer holds Dots and Start recap.
 
-Open **Settings → Assistant settings**. **Device picks** recommends models for this phone. **Enable catalog updates** checks the Task Thread list on GitHub now and on startup when the daily cache expires. **Check catalog** refreshes it on demand. Your downloads stay unchanged. **Browse Hugging Face** searches live GGUF listings. File size, memory needs and runtime support vary. **Manage models** is where you import files or change providers. Search Settings for advanced controls or expand **More settings**.
+Open **More → Settings → Assistant settings**. **OpenAI & other providers** is the single place for API keys. **Device picks** recommends models for this phone. **Enable catalog updates** checks the Task Thread list on GitHub now and on startup when the daily cache expires. **Check catalog** refreshes it on demand. Your downloads stay unchanged. **Browse Hugging Face** searches live GGUF listings. File size, memory needs and runtime support vary. **Manage models** is where you import files or change providers. Search Settings for advanced controls or expand **More settings**.
 
 If a local reply starts repeating symbols, tap **Reload using CPU** in chat and resend the question. Tap **Stats** under a reply for performance details. You can save thoughts and manage tasks without loading a model.
 
@@ -73,7 +72,7 @@ For a deadline, type *“Call Sam tomorrow at 3 pm”* and tap **Review reminder
 
 Open **Home → … → Dots**, enter *“Ask the garden club about seed trays #garden”* and tap **Connect**. Select a tag to see related thoughts. Search appears once you have more than three Dots.
 
-For a meeting, tap the microphone or **+ → Capture**. Record with everyone’s permission or import audio. Review the transcript and summary, then choose which suggested actions to turn into tasks.
+For a meeting, choose **+ → Voice**. Record with everyone’s permission or import audio. Review the transcript and summary, then choose which suggested actions to turn into tasks.
 
 On Android, add **Task Thread → Quick capture** from the launcher’s widget picker. Tap **Task**, **Voice** or **Chat** to open the corresponding screen. Nothing starts recording or sends a message.
 
@@ -83,40 +82,40 @@ For a conversation, go to **Capture → Talk to Thread**. Review each turn manua
 
 ### 3. Give the work a home
 
-Open **Projects → All projects and tasks → New project**. Name it *Community garden* and tap **Create project**. Select the project, choose **Add task**, enter *Choose a planting date*, set a due date and tap **Save task**.
+Open **Library → Projects → All projects and tasks → New project**. Name it *Community garden* and tap **Create project**. Select the project, choose **Add task**, enter *Choose a planting date*, set a due date and tap **Save task**.
 
-Open **Explore → Chat & assistant tools** for styles, skills and benchmarks. Find Patterns, Spaces, Memories and Routines in **Projects → Project tools**. Manage documents from **Projects → Files**.
+Open **More** for assistant styles, skills, benchmarks, patterns, memories and routines. Manage documents and spaces from **Library → Files**.
 
 In **Memories**, type `[[` at the end of a note and choose another note to link. Open **Connections** to see both directions of a link and suggestions from shared topics or the same chat. Project memories stay within their project.
 
 ### 4. Pick it up later
 
-**Activity** brings together open tasks, conversations and recordings. Select a task to edit it or mark it complete. Home prioritizes requests that need approval, then an enabled briefing and nearby deadlines. It can also surface an undated task that has been idle for three days. Tap **×** to hide a suggestion for the day without changing the task.
+**Inbox → Today** shows upcoming tasks and recent recordings. Select a task to edit it or mark it complete. Home can surface one next step based on your saved work.
 
-Tap **+** or hold the **Home** tab to open **Quick actions**. A status pill appears while background work is running or a request needs a decision. Review the action and expiry time before choosing **Approve** or **Decline**.
+A status pill appears while background work is running or a request needs a decision. **Review** opens the approval in **Inbox**. Inspect the action and expiry time before choosing **Approve** or **Decline**.
 
 **Coming soon in the standalone APK.** In a separately configured Firebase build, tap **Home → … → Draft on other devices**. Choose **Save to Firebase** to share up to 4,000 characters. On your other phone, open the same control to review the text and use it on Home. If you already have a draft, the new text is appended. Replacing or clearing the saved copy requires confirmation.
 
 ### 5. Follow a story and connect it to a thread
 
-1. Open **Activity → Feed** on Android. Choose a publisher, enter a topic for Google News, or paste a public HTTPS RSS or Atom feed URL. Use **Sources** to change your list. Choose up to ten sources.
-2. Tap **Show image** when a publisher supplies a preview. To request available images for the first three stories automatically, enable **Load story images** during setup or in **Sources**. This applies to Feed and Ideas on this phone. Image hosts receive requests. **Save** keeps the excerpt offline. **Discuss** opens an editable draft with the headline, excerpt and link.
-3. Check **Activity → Ideas** for suggestions based on open tasks, unfinished recordings and saved stories. Approvals stay visible across Activity.
-4. Open **Projects → Files** to search imported documents and spaces. **Media** shows recordings and local images from up to 100 recent image messages. Tap an image to return to its conversation.
+1. Open **+ → Feeds**. Choose a publisher, enter a topic for Google News, or paste a public HTTPS RSS or Atom feed URL. Follow up to 32 sources. Tap a subscribed publisher to manage its settings.
+2. Choose **RSS** in Reading. Tap **Show image** for an available preview. **Inbox settings → Load story images** allows automatic requests to image hosts for the first three items in Reading and Ideas. Open a story to **Discuss** it in an editable chat draft. Under **Reading options**, keep the story in Notebook or file it in a folder.
+3. Check **Inbox → Ideas** for suggestions based on open tasks, unfinished recordings and saved stories.
+4. Open **Library → Files** to search imported documents and spaces. **Media** shows recordings and local images from up to 100 recent image messages. Tap an image to return to its conversation.
 
-**Development branch** · Open **Sources** to pause Matches for any feed or enable **Daily on Home**. This optional foreground check contacts the selected feed at most once per 24 hours. Matching uses local words and tags. Composio and MCP imports always start with an explicit request.
+Open **+ → Feeds** and select a source to pause Matches for any feed or enable **Daily on Home**. This optional foreground check contacts the selected feed at most once per 24 hours. Matching uses local words and tags. Composio and MCP imports always start with an explicit request.
 
-**For you** uses recency, publishers and words from saved headlines to rank stories on the phone. **Latest** restores date order. Opening Feed refreshes stale sources after 30 minutes. **Stay on this device** pauses requests and previews. Use public addresses without tokens or private credentials.
+**For you** uses recency, publishers and words from saved headlines to rank stories on the phone. **Latest** restores date order. Choosing RSS refreshes stale sources after 30 minutes. **Stay on this device** pauses requests and previews. Use public addresses without tokens or private credentials.
 
 ### 6. Build a personal notebook
 
 ![Illustration of automatic Notebook groups, a note connected to a memory and task, and an older note suggested in Ideas.](doc/screenshots/task-thread/notebook.png)
 
 1. Type a thought on **Home** and tap **Review knot** and confirm the destination (**… → Save to Notebook** in 0.51.0), or share a link or text from Android. When you share an image, review the extracted text before saving it. Only the reviewed text goes into Notebook.
-2. Open **Projects → Notebook**. A single row groups notes and saved stories by tags, recurring words, subjects and websites. Tap a group to filter and tap it again to clear. The groups update when you edit or delete items. Adding your own `#tags` is optional.
+2. Open **Library → Notebook**. A single row groups notes and saved stories by tags, recurring words, subjects and websites. Tap a group to filter and tap it again to clear. The groups update when you edit or delete items. Adding your own `#tags` is optional.
 3. Search across notes, saved stories, general memories and the titles of documents, projects, spaces, open tasks and recordings. Document passage search starts at three characters. Exact matches appear first. Search for `#garden` to match that tag precisely.
 4. Tap a note or saved story to see up to three **Related** items and why they match. Follow a link to open its source. In a note you can also edit, delete, or open an HTTPS link. Use **Discuss** or ask about up to five search results to prepare an editable chat draft. General memories can be opened for review but are excluded from these drafts. Project-specific memories stay out of Notebook.
-5. **Activity → Ideas** can bring back one older note per day under **Worth revisiting**. A note at least a week old can return when it connects to an open task, recent note or saved story. After 30 days, a note can return on age alone. Opening a note or tapping **Hide for two weeks** pauses it on this device. This history stays local.
+5. **Inbox → Ideas** can bring back one older note per day under **Worth revisiting**. A note at least a week old can return when it connects to an open task, recent note or saved story. After 30 days, a note can return on age alone. Opening a note or tapping **Hide for two weeks** pauses it on this device. This history stays local.
 6. Use **Brief me on today** in Ideas for an on-demand AI summary of up to three open tasks and three personalized headlines. The assistant needs an active local or connected model. Cloud requests show a one-time review before sending. The briefing excludes Notebook content.
 
 **Search by meaning** is optional. In **Settings → Assistant memory → Find related memories**, download the 23 MB English MiniLM pack once. Searching for “vacation in Japan” can then find “Book a flight to Tokyo.” The same pack powers related items without a model picker. It compares the beginnings of notes and saved stories, then recent titles and general memories, up to 256 items in total. Document passages use keyword search. Similarity calculations stay on the phone. Text search, topic groups and word-based connections work without the pack.

@@ -1,6 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Keyboard, Pressable, StyleSheet, Text} from 'react-native';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {Keyboard, StyleSheet, Text} from 'react-native';
 import {observer} from 'mobx-react-lite';
 import {Sheet} from '../components/Sheet';
 import {SuprButton, useSuprTheme} from '../components/SuprSurface';
@@ -13,7 +12,6 @@ import {LocalKnotReview} from './KnotReview';
 
 type Props = {
   draft: string;
-  compact?: boolean;
   onSaved: (id: string) => void;
 };
 
@@ -33,7 +31,7 @@ export const IntakeButton = observer((props: Props) => {
 });
 
 const IntakeControl = observer(
-  ({draft, onSaved, compact, syncs}: Props & {syncs: boolean}) => {
+  ({draft, onSaved, syncs}: Props & {syncs: boolean}) => {
     const {colors} = useSuprTheme();
     const [review, show] = useState<Intake>();
     const [pending, wait] = useState(false);
@@ -113,25 +111,13 @@ const IntakeControl = observer(
     }
     return (
       <>
-        {file && compact ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Choose a file"
-            accessibilityHint="Review an excerpt or file reference before saving"
-            style={styles.attach}
-            disabled={pending}
-            onPress={start}>
-            <Icon name="paperclip" size={22} color={colors.text} />
-          </Pressable>
-        ) : (
-          <SuprButton
-            size="sm"
-            disabled={pending || draft.trim().length > 4000}
-            variant={file ? 'secondary' : 'primary'}
-            onPress={start}>
-            {file ? 'Choose a file' : 'Review knot'}
-          </SuprButton>
-        )}
+        <SuprButton
+          size="sm"
+          disabled={pending || draft.trim().length > 4000}
+          variant={file ? 'secondary' : 'primary'}
+          onPress={start}>
+          {file ? 'Choose a file' : 'Review knot'}
+        </SuprButton>
         {!review && pending && file && (
           <SuprButton size="sm" variant="ghost" onPress={close}>
             Cancel file preview
@@ -178,11 +164,5 @@ const IntakeControl = observer(
 );
 
 const styles = StyleSheet.create({
-  attach: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   body: {gap: 14, padding: 20, paddingBottom: 52},
 });

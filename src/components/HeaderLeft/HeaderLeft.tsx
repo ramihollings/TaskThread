@@ -4,6 +4,7 @@ import {DrawerNavigationProp} from '@react-navigation/drawer';
 import {useNavigation, NavigationRouteContext} from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
+import {ROUTES} from '../../utils/navigationConstants';
 import {styles} from './styles';
 import {useTheme} from '../../hooks';
 import {
@@ -38,14 +39,20 @@ export const HeaderLeft: React.FC<{compact?: boolean}> = ({
           <Icon name="arrow-left" size={23} color={theme.colors.onSurface} />
         </TouchableOpacity>
       ) : null}
-      <TouchableOpacity
-        style={styles.menuIcon}
-        testID="menu-button"
-        accessibilityRole="button"
-        accessibilityLabel="Open conversation history"
-        onPress={() => navigation.openDrawer()}>
-        <Icon name="history" size={23} color={theme.colors.onSurfaceVariant} />
-      </TouchableOpacity>
+      {(!route || route.name === ROUTES.CHAT) && (
+        <TouchableOpacity
+          style={styles.menuIcon}
+          testID="menu-button"
+          accessibilityRole="button"
+          accessibilityLabel="Open conversation history"
+          onPress={() => navigation.openDrawer()}>
+          <Icon
+            name="history"
+            size={23}
+            color={theme.colors.onSurfaceVariant}
+          />
+        </TouchableOpacity>
+      )}
     </View>
   );
 };

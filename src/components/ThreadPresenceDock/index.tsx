@@ -1,11 +1,9 @@
 import {usePendingApprovals} from '../../hooks/usePendingApprovals';
-/** The Home avatar and the global quick actions sheet share live assistant state. */
 import React, {useEffect, useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {FiberWings} from '../ThreadAvatar/LivingFiber';
 import {clampThreadAvatarConfig} from '../ThreadAvatar/threadKnot';
 import Svg, {Circle, Line} from 'react-native-svg';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {observer} from 'mobx-react-lite';
 import Animated, {
   cancelAnimation,
@@ -26,20 +24,8 @@ import {
 } from '../ThreadAvatar';
 import {useAnimationGate} from '../ThreadAvatar/useAnimationGate';
 import {SuprButton, useSuprTheme} from '../SuprSurface';
-import {Sheet} from '../Sheet';
-import {useThreadAvatarState} from '../ThreadAvatar/useThreadAvatarState';
 import {threadHubStore} from '../../store/ThreadHubStore';
-import {workspaceStore} from '../../store/WorkspaceStore';
-import {ROUTES} from '../../utils/navigationConstants';
 import type {ThoughtDot} from '../../services/firebase';
-
-const cueLabels: Partial<Record<ThreadAiState, string>> = {
-  LISTENING: 'Listening',
-  SPEAKING: 'Speaking',
-  THINKING: 'Working…',
-  ERROR: 'Something needs your attention',
-  SUCCESS: 'Done',
-};
 
 const fallbackAvatarConfigHook = () => undefined;
 function useOptionalThreadAvatarConfig() {
@@ -484,177 +470,8 @@ export const PendingApproval = observer(
   },
 );
 export {ThreadAttentionPill} from './ThreadAttentionPill';
-export const CompanionActionSheet: React.FC<{
-  routeName: string;
-  onNavigate: (route: string) => void;
-  onRecap: () => void;
-  expanded: boolean;
-  setExpanded: (open: boolean) => void;
-}> = observer(({routeName, onNavigate, expanded, setExpanded, onRecap}) => {
-  const supr = useSuprTheme();
-  const [quickDot, setQuickDot] = useState('');
-  const [quickFeedback, setQuickFeedback] = useState<string | null>(null);
-  useEffect(() => setExpanded(false), [routeName, setExpanded]);
-  const cueLabel = cueLabels[useThreadAvatarState(false).aiState];
-  const approvals = usePendingApprovals();
-
-  const [saving, setSaving] = useState(false);
-  const handleQuickCapture = async () => {
-    const trimmed = quickDot.trim();
-    if (!trimmed || saving) {
-      return;
-    }
-    setSaving(true);
-    try {
-      const dot = await threadHubStore.captureThoughtDot(trimmed);
-      setQuickDot('');
-      if (dot.intent === 'commitment') {
-        await workspaceStore.addTask({title: dot.text.slice(0, 200)});
-        setQuickFeedback('Saved as a task in Inbox.');
-      } else {
-        setQuickFeedback(
-          `Connected #dot to ${dot.canvasPosition.cluster} (${dot.linkedDotIds.length} links).`,
-        );
-      }
-    } catch {
-      setQuickFeedback(
-        'Could not finish saving. Check Dots and Inbox before retrying.',
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Sheet
-      isVisible={expanded}
-      title="Quick actions"
-      onClose={() => setExpanded(false)}
-      snapPoints={['65%', '92%']}>
-      {expanded ? (
-        <Sheet.ScrollView
-          testID="companion-action-sheet"
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{
-            padding: supr.spacing[4],
-            gap: supr.spacing[3],
-          }}>
-          {cueLabel ? (
-            <Text
-              accessibilityLiveRegion="polite"
-              style={{color: supr.colors.text}}>
-              {cueLabel}
-            </Text>
-          ) : null}
-          {approvals.map(action => (
-            <PendingApproval
-              key={action.id}
-              action={action}
-              onFeedback={setQuickFeedback}
-            />
-          ))}
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: supr.spacing[2],
-            }}>
-            <Sheet.TextInput
-              testID="companion-quick-dot-input"
-              accessibilityLabel="Quick thought"
-              placeholderTextColor={supr.colors.textMuted}
-              style={{flex: 1, minHeight: 48, color: supr.colors.text}}
-              placeholder="Save a thought, #tag or @task"
-              editable={!saving}
-              value={quickDot}
-              onChangeText={setQuickDot}
-              onSubmitEditing={() => {
-                void handleQuickCapture();
-              }}
-            />
-            <SuprButton
-              size="md"
-              variant="primary"
-              disabled={saving || !quickDot.trim()}
-              onPress={() => {
-                void handleQuickCapture();
-              }}>
-              Save
-            </SuprButton>
-          </View>
-
-          {quickFeedback ? (
-            <Text
-              accessibilityLiveRegion="polite"
-              style={{
-                color: supr.colors.brand,
-                fontSize: supr.typography.sizes.xs.fontSize,
-                lineHeight: supr.typography.sizes.xs.lineHeight,
-              }}>
-              {quickFeedback}
-            </Text>
-          ) : null}
-
-          <SuprButton
-            testID="quick-recap"
-            onPress={() => {
-              setExpanded(false);
-              onRecap();
-            }}>
-            Start recap
-          </SuprButton>
-          <View>
-            {[
-              [ROUTES.CAPTURE, 'Capture', 'microphone-outline'],
-              [ROUTES.CHAT, 'Chat', 'chat-outline'],
-            ]
-              .filter(([route]) => route !== routeName)
-              .map(([route, label, icon]) => (
-                <Pressable
-                  key={route}
-                  accessibilityRole="button"
-                  accessibilityLabel={label}
-                  onPress={() => {
-                    setExpanded(false);
-                    onNavigate(route);
-                  }}
-                  style={({pressed}) => [
-                    quickStyles.action,
-                    {
-                      backgroundColor: pressed
-                        ? supr.colors.surfaceRaised
-                        : 'transparent',
-                    },
-                  ]}>
-                  <Icon name={icon} size={21} color={supr.colors.brand} />
-                  <Text style={[quickStyles.label, {color: supr.colors.text}]}>
-                    {label}
-                  </Text>
-                  <Icon
-                    name="chevron-right"
-                    size={18}
-                    color={supr.colors.textMuted}
-                  />
-                </Pressable>
-              ))}
-          </View>
-        </Sheet.ScrollView>
-      ) : null}
-    </Sheet>
-  );
-});
-
 const quickStyles = StyleSheet.create({
   stage: {alignItems: 'center', justifyContent: 'center'},
   wings: {position: 'absolute'},
   resting: {opacity: 0.25},
-  action: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-  },
-  label: {fontSize: 16, flex: 1},
 });

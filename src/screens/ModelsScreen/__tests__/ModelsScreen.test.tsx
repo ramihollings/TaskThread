@@ -47,6 +47,32 @@ describe('ModelsScreen', () => {
     expect(page.getByTestId('plan-card-chatgpt')).toBeTruthy();
     expect(page.getByTestId('provider-key-openai')).toBeTruthy();
     expect(page.queryByTestId('provider-key-xai')).toBeNull();
+    fireEvent.press(page.getByText('Other providers'));
+    fireEvent.changeText(
+      page.getByTestId('provider-key-custom'),
+      'draft-api-key',
+    );
+    fireEvent.changeText(
+      page.getByTestId('provider-url-custom'),
+      'https://localhost.example/v1',
+    );
+    fireEvent.press(page.getByText('Other providers'));
+    const hidden = page.getByTestId('settings-content-other-providers', {
+      includeHiddenElements: true,
+    });
+    expect(hidden.props.accessibilityElementsHidden).toBe(true);
+    expect(hidden.props.importantForAccessibility).toBe('no-hide-descendants');
+    fireEvent.press(page.getByText('Other providers'));
+    fireEvent.press(page.getByTestId('openai-setup'));
+    expect(page.queryByTestId('provider-key-custom')).toBeNull();
+    fireEvent.press(page.getByTestId('openai-setup'));
+    expect(page.getByTestId('provider-key-custom').props.value).toBe(
+      'draft-api-key',
+    );
+    expect(page.getByTestId('provider-url-custom').props.value).toBe(
+      'https://localhost.example/v1',
+    );
+    expect(page.getAllByTestId('provider-key-openai')).toHaveLength(1);
   });
 
   it('renders correctly', async () => {

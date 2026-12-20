@@ -114,14 +114,17 @@ describe('HeaderRight', () => {
       });
 
       it('shows session-specific menu items', async () => {
-        const {getByTestId, findByText} = renderWithI18n(<HeaderRight />);
+        const {getByTestId, findByText, queryByText} = renderWithI18n(
+          <HeaderRight />,
+        );
         const menuButton = getByTestId('menu-button');
         fireEvent.press(menuButton);
 
         expect(
           await findByText(l10n.en.components.headerRight.generationSettings),
         ).toBeTruthy();
-        expect(await findByText('Assistant settings')).toBeTruthy();
+        expect(queryByText('Assistant settings')).toBeNull();
+        expect(queryByText('Settings')).toBeNull();
         expect(
           await findByText(l10n.en.components.headerRight.duplicateChatHistory),
         ).toBeTruthy();

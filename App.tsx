@@ -37,7 +37,6 @@ import {AppNavigationShell} from './src/navigation/AppNavigationShell';
 import {ActivityScreen} from './src/screens/ThreadHome/ActivityScreen';
 import {ThreadHomeScreen} from './src/screens/ThreadHome';
 import {ExploreScreen} from './src/screens/ExploreScreen';
-import {SettingsButton} from './src/navigation/WorkspaceControls';
 import {WorkspaceHomeScreen} from './src/screens/WorkspaceHome';
 import {LibraryHomeScreen} from './src/screens/LibraryHome';
 import {CaptureScreen} from './src/screens/CaptureScreen';
@@ -273,17 +272,13 @@ const App = observer(() => {
                               layout={({children, state, navigation}) => (
                                 <AppNavigationShell
                                   routeName={state.routes[state.index].name}
-                                  onNavigate={route =>
-                                    navigation.navigate(route)
+                                  onNavigate={(route, params) =>
+                                    navigation.navigate(route, params)
                                   }>
                                   {children}
                                 </AppNavigationShell>
                               )}
-                              screenOptions={({route}) => ({
-                                headerRight:
-                                  route.name === ROUTES.SETTINGS
-                                    ? undefined
-                                    : () => <SettingsButton />,
+                              screenOptions={() => ({
                                 headerTitle: '',
                                 headerLeft: () => <HeaderLeft />,
                                 drawerStyle: {

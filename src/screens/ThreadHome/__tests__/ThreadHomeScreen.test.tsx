@@ -60,11 +60,11 @@ describe('personal Thread home', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it('keeps the composer microphone and history without duplicating the Projects tab', () => {
+  it('keeps history but leaves voice and file capture to the central add menu', () => {
     const view = render(<ThreadHomeScreen />);
     expect(view.getByTestId('home-new-chat')).toBeTruthy();
-    fireEvent.press(view.getByTestId('home-capture'));
-    expect(mockNavigate).toHaveBeenCalledWith('Capture');
+    expect(view.queryByTestId('home-capture')).toBeNull();
+    expect(view.queryByLabelText('Choose a file')).toBeNull();
     expect(view.queryByTestId('home-workspace')).toBeNull();
     fireEvent.press(view.getByTestId('home-history'));
     expect(mockOpenDrawer).toHaveBeenCalled();
@@ -130,7 +130,8 @@ describe('preparing a conversation', () => {
 
 it('centers Home on saved knowledge, with no demo links in More', () => {
   const page = render(<ThreadHomeScreen />);
-  expect(page.getByText('Notebook')).toBeTruthy();
+  expect(page.queryByText('Notebook')).toBeNull();
+  expect(page.getByTestId('home-draft')).toBeTruthy();
   fireEvent.press(page.getByTestId('home-more'));
   expect(page.queryByText('Try a sample review')).toBeNull();
   expect(page.queryByText('Connect sample notes')).toBeNull();
@@ -151,6 +152,5 @@ it('starts an empty recap on Home and carries dated terms into a private review 
   expect(page.getByText('Keep the original sign')).toBeTruthy();
   fireEvent.press(page.getByLabelText('Close editor'));
   expect(page.getByTestId('home-draft').props.value).toBe(terms);
-  fireEvent.press(page.getByText('My agreements'));
-  expect(page.getByText('Open device drafts')).toBeTruthy();
+  expect(page.queryByText('My agreements')).toBeNull();
 });

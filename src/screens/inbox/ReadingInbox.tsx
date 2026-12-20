@@ -14,7 +14,7 @@ import {
 } from '../../components/SuprSurface';
 import {Sheet} from '../../components/Sheet';
 import {useScreenVisible} from '../../hooks/useScreenVisible';
-import {WorkspaceLink} from '../../navigation/WorkspaceLink';
+import {rank} from '../../services/interests/brief';
 import {documentStore} from '../../store/DocumentStore';
 import {workspaceStore} from '../../store/WorkspaceStore';
 import {threadHubStore} from '../../store/ThreadHubStore';
@@ -23,6 +23,7 @@ import {personalDocuments} from '../../services/notebook/privateRecall';
 import {interests} from '../../services/interests/store';
 import {mail} from '../../services/mail';
 import {
+  address,
   collect,
   select,
   filters,
@@ -37,9 +38,7 @@ import {
   subscribeContentPolicy,
 } from '../../services/privacy/contentPolicy';
 import {StoryArt} from './StoryArt';
-import {AddSource} from './AddSource';
 import {InboxDetail} from './InboxDetail';
-import {MailSheet} from './MailSheet';
 
 function Tool({
   label,
@@ -196,363 +195,433 @@ function Card({
   );
 }
 
-type Menu = 'add' | 'email' | 'settings';
-export const ReadingInbox = observer(({sources}: {sources: () => void}) => {
-  const visible = useScreenVisible();
-  const allowed = useSyncExternalStore(
-    subscribeContentPolicy,
-    isContentNetworkAllowed,
-  );
-  const {colors} = useSuprTheme();
-  const [filter, choose] = useState<Filter>('All');
-  const [browsing, browse] = useState(false);
-  const [folder, setFolder] = useState('');
-  const [focus, setFocus] = useState(false);
-  const [query, search] = useState('');
-  const [limit, expand] = useState(7);
-  const [selected, read] = useState<string>();
-  const [menu, show] = useState<Menu>();
-  const [notice, tell] = useState('');
-  const [undo, offer] = useState<{id: string; archive: boolean}>();
-  const uid = threadHubStore.user?.uid;
-  const syncs =
-    !!uid && sync.enabled && sync.owner === uid && sync.includeInterests;
-  useEffect(() => {
-    if (!visible) return;
-    void inbox.load();
-    void interests.load();
-    void mail.load();
-    if (!workspaceStore.loaded) void workspaceStore.load().catch(() => {});
-    if (!documentStore.loaded) void documentStore.load().catch(() => {});
-  }, [visible]);
-  const feedReady = interests.ready;
-  useEffect(() => {
-    if (feedReady && visible && allowed) void interests.loadScheduled();
-  }, [feedReady, visible, allowed]);
-  const account = mail.account;
-  useEffect(() => {
-    if (!account) inbox.clearMail();
-  }, [account]);
-  const {stories, saved, notes, autoImages, sources: feeds} = interests.data;
-  const {copies, compact} = inbox.data;
-  const letters = mail.items;
-  const scope = useMemo(
-    () =>
-      computed(() =>
-        personalDocuments(
-          workspaceStore,
-          documentStore.error ? [] : documentStore.documents,
-        ),
-      ),
-    [],
-  );
-  const docs = scope.get();
-  const passages = usePassages(
-    query,
-    docs,
-    visible &&
-      [
-        'All',
-        'Files',
-        'PDFs',
-        'Later',
-        'Starred',
-        'Unread',
-        'Archive',
-      ].includes(filter),
-  );
-  const documents = collect([], [], [], [], docs, []).map(row => {
-    const result = passages.items.find(
-      hit => hit.documentId === row.documentId,
+export const ReadingInbox = observer(
+  ({
+    initialFeed = false,
+    initialNotice = '',
+  }: {
+    initialFeed?: boolean;
+    initialNotice?: string;
+  }) => {
+    const visible = useScreenVisible();
+    const allowed = useSyncExternalStore(
+      subscribeContentPolicy,
+      isContentNetworkAllowed,
     );
-    return result ? {...row, text: result.text, matchPage: result.page} : row;
-  });
-  const articles = useMemo(
-    () => collect(copies, stories, saved, notes, [], letters),
-    [copies, stories, saved, notes, letters],
-  );
-  const all = [...articles, ...documents].sort((a, b) => b.date - a.date);
-  const related = new Map(
-    interests.discoveries.map(d => ['web:' + d.id, d.match.tag]),
-  );
-  const marks = inbox.marks;
-  const names = folders(marks);
-  const picks = briefing(all, marks, related);
-  const linked = picks.filter(i => related.has(i.id)).length;
-  const items = select(
-    focus
-      ? picks
-      : folder
-        ? all.filter(i => marks[i.id]?.folder === folder)
-        : all,
-    marks,
-    filter,
-    query,
-  );
-  const current = selected ? all.find(i => i.id === selected) : undefined;
-  const unread = select(all, marks, 'Unread', '').length;
-  const muted = {color: colors.textMuted};
-  const busy = interests.busy || mail.busy;
-  const ready = interests.ready && inbox.ready;
-  const connected = mail.connected || !!feeds.length;
-  function reset(next: Filter = 'All') {
-    choose(next);
-    setFolder('');
-    browse(false);
-    setFocus(false);
-    expand(7);
-    tell('');
-    offer(undefined);
-  }
-  function finish(message = '') {
-    read(undefined);
-    show(undefined);
-    tell(message);
-    offer(undefined);
-  }
-  async function refresh() {
-    if (!allowed || busy) return;
-    const jobs: Promise<boolean>[] = [];
-    if (feeds.length) jobs.push(interests.refresh());
-    if (mail.connected) jobs.push(mail.refresh());
-    try {
-      const completed = await Promise.all(jobs);
-      tell(
-        completed.every(Boolean)
-          ? 'Inbox updated'
-          : mail.error || interests.notice || 'Some sources couldn’t refresh.',
+    const {colors} = useSuprTheme();
+    const [filter, choose] = useState<Filter>(initialFeed ? 'RSS' : 'All');
+    const [order, sort] = useState<'Latest' | 'For you' | 'Saved'>('Latest');
+    const [publisher, focusFeed] = useState('');
+    const [browsing, browse] = useState(false);
+    const [folder, setFolder] = useState('');
+    const [focus, setFocus] = useState(false);
+    const [query, search] = useState('');
+    const [limit, expand] = useState(7);
+    const [selected, read] = useState<string>();
+    const [settings, showSettings] = useState(false);
+    const [notice, tell] = useState(initialNotice);
+    const [undo, offer] = useState<{id: string; archive: boolean}>();
+    const uid = threadHubStore.user?.uid;
+    const syncs =
+      !!uid && sync.enabled && sync.owner === uid && sync.includeInterests;
+    useEffect(() => {
+      if (!visible) return;
+      void inbox.load();
+      void interests.load();
+      void mail.load();
+      if (!workspaceStore.loaded) void workspaceStore.load().catch(() => {});
+      if (!documentStore.loaded) void documentStore.load().catch(() => {});
+    }, [visible]);
+    const feedReady = interests.ready;
+    useEffect(() => {
+      if (feedReady && visible && allowed) void interests.loadScheduled();
+    }, [feedReady, visible, allowed]);
+    const account = mail.account;
+    useEffect(() => {
+      if (!account) inbox.clearMail();
+    }, [account]);
+    const {stories, saved, notes, autoImages, sources: feeds} = interests.data;
+    const {copies, compact} = inbox.data;
+    const letters = mail.items;
+    const scope = useMemo(
+      () =>
+        computed(() =>
+          personalDocuments(
+            workspaceStore,
+            documentStore.error ? [] : documentStore.documents,
+          ),
+        ),
+      [],
+    );
+    const docs = scope.get();
+    const passages = usePassages(
+      query,
+      docs,
+      visible &&
+        [
+          'All',
+          'Files',
+          'PDFs',
+          'Later',
+          'Starred',
+          'Unread',
+          'Archive',
+        ].includes(filter),
+    );
+    const documents = collect([], [], [], [], docs, []).map(row => {
+      const result = passages.items.find(
+        hit => hit.documentId === row.documentId,
       );
-    } catch {
-      tell('Couldn’t refresh. Saved items are still here.');
+      return result ? {...row, text: result.text, matchPage: result.page} : row;
+    });
+    const articles = useMemo(
+      () => collect(copies, stories, saved, notes, [], letters),
+      [copies, stories, saved, notes, letters],
+    );
+    const all = [...articles, ...documents].sort((a, b) => b.date - a.date);
+    const related = new Map(
+      interests.discoveries.map(d => ['web:' + d.id, d.match.tag]),
+    );
+    const marks = inbox.marks;
+    const names = folders(marks);
+    const picks = briefing(all, marks, related);
+    const linked = picks.filter(i => related.has(i.id)).length;
+    const chosen = filter === 'RSS';
+    const feedOrder = useMemo(() => {
+      if (!chosen) return null;
+      const list =
+        order === 'Saved'
+          ? saved
+          : order === 'For you'
+            ? rank(stories, saved)
+            : [...stories, ...saved];
+      const rows = list.filter(s => !publisher || s.source.url === publisher);
+      return new Map(rows.map((s, i) => [address(s.url), i]));
+    }, [stories, saved, publisher, order, chosen]);
+    useEffect(() => {
+      if (
+        chosen &&
+        visible &&
+        feedReady &&
+        allowed &&
+        feeds.length &&
+        Date.now() - interests.data.updated > 1800000
+      )
+        void interests.refresh();
+    }, [visible, allowed, chosen, feedReady, feeds.length]);
+    const selectedRows = select(
+      focus
+        ? picks
+        : folder
+          ? all.filter(i => marks[i.id]?.folder === folder)
+          : all,
+      marks,
+      filter,
+      query,
+    );
+    const items = feedOrder
+      ? selectedRows
+          .filter(
+            row => (!publisher && order !== 'Saved') || feedOrder.has(row.id),
+          )
+          .sort((a, b) =>
+            order === 'Latest'
+              ? b.date - a.date
+              : (feedOrder.get(a.id) ?? Infinity) -
+                (feedOrder.get(b.id) ?? Infinity),
+          )
+      : selectedRows;
+    const current = selected ? all.find(i => i.id === selected) : undefined;
+    const unread = select(all, marks, 'Unread', '').length;
+    const muted = {color: colors.textMuted};
+    const busy = interests.busy || mail.busy;
+    const ready = interests.ready && inbox.ready;
+    const connected = mail.connected || !!feeds.length;
+    function reset(next: Filter = 'All') {
+      choose(next);
+      sort('Latest');
+      focusFeed('');
+      setFolder('');
+      browse(false);
+      setFocus(false);
+      expand(7);
+      tell('');
+      offer(undefined);
     }
-  }
-  async function archive(item: Item) {
-    const before = !!marks[item.id]?.archive;
-    if (await inbox.set(item.id, {archive: !before})) {
-      tell(before ? 'Restored to inbox' : 'Archived on this device');
-      offer({id: item.id, archive: before});
+    function finish(message = '') {
+      read(undefined);
+      showSettings(false);
+      tell(message);
+      offer(undefined);
     }
-  }
-  const email = () => show('email');
-  const empty = ready && !all.length && !connected;
-  return (
-    <View style={styles.stack}>
-      <View style={styles.actions}>
-        <Text
-          accessibilityRole="header"
-          style={[styles.medium, styles.grow, {color: colors.text}]}>
-          {!ready
-            ? 'Reading inbox'
-            : busy
-              ? 'Checking…'
-              : unread
-                ? unread + ' unread'
-                : all.length
-                  ? 'All read'
-                  : 'Reading inbox'}
-        </Text>
-        {connected && (
-          <Tool
-            label="Refresh feeds and email"
-            icon="refresh"
-            disabled={!allowed || busy}
-            onPress={refresh}
-          />
-        )}
-        <Tool
-          label={mail.connected ? 'Manage email' : 'Connect email'}
-          icon="email-outline"
-          active={mail.connected}
-          onPress={email}
-        />
-        <Tool
-          label="Inbox settings"
-          icon="tune-variant"
-          onPress={() => show('settings')}
-        />
+    async function refresh() {
+      if (!allowed || busy) return;
+      const jobs: Promise<boolean>[] = [];
+      if (feeds.length) jobs.push(interests.refresh());
+      if (mail.connected) jobs.push(mail.refresh());
+      try {
+        const completed = await Promise.all(jobs);
+        tell(
+          completed.every(Boolean)
+            ? 'Inbox updated'
+            : mail.error ||
+                interests.notice ||
+                'Some sources couldn’t refresh.',
+        );
+      } catch {
+        tell('Couldn’t refresh. Saved items are still here.');
+      }
+    }
+    async function archive(item: Item) {
+      const before = !!marks[item.id]?.archive;
+      if (await inbox.set(item.id, {archive: !before})) {
+        tell(before ? 'Restored to inbox' : 'Archived on this device');
+        offer({id: item.id, archive: before});
+      }
+    }
+    const empty = ready && !all.length && !connected;
+    return (
+      <View testID="reading-inbox" style={styles.stack}>
         {!empty && (
-          <SuprButton
-            size="sm"
-            shape="pill"
-            disabled={!ready}
-            onPress={() => show('add')}>
-            Add
-          </SuprButton>
-        )}
-      </View>
-      {!!(notice || inbox.notice || (!interests.ready && interests.notice)) && (
-        <View style={styles.actions}>
-          <Text style={[styles.grow, muted]} accessibilityLiveRegion="polite">
-            {inbox.notice || notice || interests.notice}
-          </Text>
-          {undo && (
-            <SuprButton
-              variant="ghost"
-              size="sm"
-              onPress={async () => {
-                if (await inbox.set(undo.id, {archive: undo.archive})) finish();
-              }}>
-              Undo
-            </SuprButton>
-          )}
-        </View>
-      )}
-      {empty ? (
-        <ThreadReveal style={styles.stack}>
-          <StoryArt kind="Reading" title="Ocean at night" automatic={false} />
-          <Text style={[styles.headline, {color: colors.text}]}>
-            A place for everything you read
-          </Text>
-          <Text style={[styles.subtitle, muted]}>
-            Bring in a link, a feed, a newsletter or a PDF. Save the passages
-            you want to remember as knots in your threads.
-          </Text>
-          <SuprButton onPress={() => show('add')}>
-            Add your first source
-          </SuprButton>
-        </ThreadReveal>
-      ) : (
-        ready && (
-          <>
-            <ThreadSearch
-              testID="inbox-search"
-              hint="Search your inbox"
-              value={query}
-              onChange={v => {
-                search(v);
-                expand(7);
-              }}
+          <View style={styles.actions}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.medium, styles.grow, {color: colors.text}]}>
+              {!ready
+                ? 'Reading inbox'
+                : busy
+                  ? 'Checking…'
+                  : unread
+                    ? unread + ' unread'
+                    : all.length
+                      ? 'All read'
+                      : 'Reading inbox'}
+            </Text>
+            {connected && (
+              <Tool
+                label="Refresh feeds and email"
+                icon="refresh"
+                disabled={!allowed || busy}
+                onPress={refresh}
+              />
+            )}
+            <Tool
+              label="Inbox settings"
+              icon="tune-variant"
+              onPress={() => showSettings(true)}
             />
-            <ScrollView
-              horizontal
-              keyboardShouldPersistTaps="handled"
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.filters}>
-              {(!!names.length || !!folder) && (
-                <SuprChip
-                  selected={browsing || !!folder}
-                  onPress={() => browse(!browsing)}>
-                  {folder ? 'Folder · ' + folder : 'Folders'}
-                </SuprChip>
-              )}
-              {filters.map(f => (
-                <SuprChip
-                  key={f}
-                  selected={!focus && !folder && f === filter}
-                  onPress={() => reset(f)}>
-                  {f}
-                </SuprChip>
-              ))}
-            </ScrollView>
-            {browsing && (
-              <ThreadReveal style={styles.actions}>
-                {names.map(name => (
-                  <SuprChip
-                    key={name}
-                    selected={name === folder}
-                    onPress={() => {
-                      reset();
-                      if (folder !== name) setFolder(name);
-                    }}>
-                    {name}
-                  </SuprChip>
-                ))}
-              </ThreadReveal>
-            )}
-            {(focus ||
-              (!query && !folder && filter === 'All' && picks.length >= 3)) && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{selected: focus}}
-                onPress={() => {
-                  reset();
-                  setFocus(!focus);
-                }}
-                style={({pressed}) => [
-                  styles.brief,
-                  {
-                    backgroundColor: colors.surfaceRaised,
-                    borderColor: colors.border,
-                  },
-                  pressed && styles.dim,
-                ]}>
-                <Icon name="creation" size={24} color={colors.brand} />
-                <View style={styles.grow}>
-                  <Text style={[styles.medium, {color: colors.text}]}>
-                    {focus ? 'Back to all reading' : 'Your reading brief'}
-                  </Text>
-                  <Text style={[styles.date, muted]}>
-                    {picks.length
-                      ? picks.length +
-                        ' unread' +
-                        (linked
-                          ? '  ·  ' + linked + ' tied to your threads'
-                          : '  ·  From your sources')
-                      : 'You’re caught up.'}
-                  </Text>
-                </View>
-                <Icon
-                  name={focus ? 'close' : 'arrow-right'}
-                  size={20}
-                  color={colors.brand}
-                />
-              </Pressable>
-            )}
-            {mail.connected &&
-              (!mail.checkedAt ||
-                filter === 'Email' ||
-                filter === 'Newsletters') && (
-                <Text style={muted}>
-                  {!mail.checkedAt
-                    ? 'Refresh to read recent mail.'
-                    : 'Mail previews and their flags last for this session.'}
-                </Text>
-              )}
-            {passages.error && (
-              <Text style={muted}>Document text couldn’t be searched.</Text>
-            )}
-            <ThreadReveal
-              key={focus ? 'brief' : folder ? 'folder:' + folder : filter}
-              style={styles.rows}>
-              {items.slice(0, limit).map((item, i) => (
-                <Card
-                  key={item.id}
-                  item={item}
-                  compact={compact}
-                  auto={!!autoImages && i < 3}
-                  flags={marks[item.id] || {}}
-                  tag={item.kind === 'RSS' ? related.get(item.id) : undefined}
-                  open={() => {
+          </View>
+        )}
+        {!!(notice || inbox.notice || interests.notice) && (
+          <View style={styles.actions}>
+            <Text style={[styles.grow, muted]} accessibilityLiveRegion="polite">
+              {inbox.notice || notice || interests.notice}
+            </Text>
+            {undo && (
+              <SuprButton
+                variant="ghost"
+                size="sm"
+                onPress={async () => {
+                  if (await inbox.set(undo.id, {archive: undo.archive}))
                     finish();
-                    read(item.id);
-                    if (!marks[item.id]?.read || item.matchPage)
-                      void inbox.set(item.id, {
-                        read: true,
-                        ...(item.matchPage ? {page: item.matchPage} : {}),
-                      });
-                  }}
-                  archive={() => archive(item)}
-                />
-              ))}
-              {!items.length && (
-                <>
-                  <Text style={muted}>
-                    {passages.pending
-                      ? 'Checking document pages…'
-                      : query
-                        ? 'No matches in this view.'
-                        : focus || filter === 'Unread'
-                          ? 'You’re caught up.'
-                          : !folder && filter === 'All'
-                            ? 'Nothing here yet. Add a source or refresh.'
-                            : 'Nothing in this view yet.'}
-                  </Text>
-                  {filter === 'Email' && !mail.connected ? (
-                    <SuprButton variant="secondary" onPress={email}>
-                      Connect email
+                }}>
+                Undo
+              </SuprButton>
+            )}
+          </View>
+        )}
+        {empty ? (
+          <ThreadReveal style={styles.stack}>
+            <StoryArt kind="Reading" title="Ocean at night" automatic={false} />
+            <Text style={[styles.headline, {color: colors.text}]}>
+              A place for everything you read
+            </Text>
+            <Text style={[styles.subtitle, muted]}>
+              Tap + to add a link, file, feed or mailbox. Keep the passages you
+              want to remember as knots.
+            </Text>
+          </ThreadReveal>
+        ) : (
+          ready && (
+            <>
+              <ThreadSearch
+                testID="inbox-search"
+                hint="Search your inbox"
+                value={query}
+                onChange={v => {
+                  search(v);
+                  expand(7);
+                }}
+              />
+              <ScrollView
+                horizontal
+                keyboardShouldPersistTaps="handled"
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filters}>
+                {(!!names.length || !!folder) && (
+                  <SuprChip
+                    selected={browsing || !!folder}
+                    onPress={() => browse(!browsing)}>
+                    {folder ? 'Folder · ' + folder : 'Folders'}
+                  </SuprChip>
+                )}
+                {filters
+                  .filter(
+                    f =>
+                      f === 'All' ||
+                      f === filter ||
+                      f === 'Archive' ||
+                      (f === 'RSS' && feeds.length > 0) ||
+                      select(all, marks, f, '').length > 0,
+                  )
+                  .map(f => (
+                    <SuprChip
+                      key={f}
+                      selected={!focus && !folder && f === filter}
+                      onPress={() => reset(f)}>
+                      {f}
+                    </SuprChip>
+                  ))}
+              </ScrollView>
+              {chosen && (
+                <ScrollView
+                  horizontal
+                  keyboardShouldPersistTaps="handled"
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.filters}>
+                  {(['Latest', 'For you', 'Saved'] as const).map(v => (
+                    <SuprButton
+                      key={v}
+                      size="sm"
+                      variant={v === order ? 'secondary' : 'ghost'}
+                      onPress={() => {
+                        sort(v);
+                        expand(7);
+                      }}>
+                      {v}
                     </SuprButton>
-                  ) : (
-                    (!!query || !!folder || focus || filter !== 'All') && (
+                  ))}
+                  {feeds.length > 1 &&
+                    feeds.map(source => (
+                      <SuprChip
+                        key={source.url}
+                        selected={source.url === publisher}
+                        onPress={() => {
+                          focusFeed(publisher === source.url ? '' : source.url);
+                          expand(7);
+                        }}>
+                        {source.name}
+                      </SuprChip>
+                    ))}
+                </ScrollView>
+              )}
+              {browsing && (
+                <ThreadReveal style={styles.actions}>
+                  {names.map(name => (
+                    <SuprChip
+                      key={name}
+                      selected={name === folder}
+                      onPress={() => {
+                        reset();
+                        if (folder !== name) setFolder(name);
+                      }}>
+                      {name}
+                    </SuprChip>
+                  ))}
+                </ThreadReveal>
+              )}
+              {(focus ||
+                (!query &&
+                  !folder &&
+                  filter === 'All' &&
+                  picks.length >= 3)) && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{selected: focus}}
+                  onPress={() => {
+                    reset();
+                    setFocus(!focus);
+                  }}
+                  style={({pressed}) => [
+                    styles.brief,
+                    {
+                      backgroundColor: colors.surfaceRaised,
+                      borderColor: colors.border,
+                    },
+                    pressed && styles.dim,
+                  ]}>
+                  <Icon name="creation" size={24} color={colors.brand} />
+                  <View style={styles.grow}>
+                    <Text style={[styles.medium, {color: colors.text}]}>
+                      {focus ? 'Back to all reading' : 'Your reading brief'}
+                    </Text>
+                    <Text style={[styles.date, muted]}>
+                      {picks.length
+                        ? picks.length +
+                          ' unread' +
+                          (linked
+                            ? '  ·  ' + linked + ' tied to your threads'
+                            : '  ·  From your sources')
+                        : 'You’re caught up.'}
+                    </Text>
+                  </View>
+                  <Icon
+                    name={focus ? 'close' : 'arrow-right'}
+                    size={20}
+                    color={colors.brand}
+                  />
+                </Pressable>
+              )}
+              {mail.connected &&
+                (!mail.checkedAt ||
+                  filter === 'Email' ||
+                  filter === 'Newsletters') && (
+                  <Text style={muted}>
+                    {!mail.checkedAt
+                      ? 'Refresh to read recent mail.'
+                      : 'Mail previews and their flags last for this session.'}
+                  </Text>
+                )}
+              {passages.error && (
+                <Text style={muted}>Document text couldn’t be searched.</Text>
+              )}
+              <ThreadReveal
+                key={focus ? 'brief' : folder ? 'folder:' + folder : filter}
+                style={styles.rows}>
+                {items.slice(0, limit).map((item, i) => (
+                  <Card
+                    key={item.id}
+                    item={item}
+                    compact={compact}
+                    auto={!!autoImages && i < 3}
+                    flags={marks[item.id] || {}}
+                    tag={item.kind === 'RSS' ? related.get(item.id) : undefined}
+                    open={() => {
+                      finish();
+                      read(item.id);
+                      if (!marks[item.id]?.read || item.matchPage)
+                        void inbox.set(item.id, {
+                          read: true,
+                          ...(item.matchPage ? {page: item.matchPage} : {}),
+                        });
+                    }}
+                    archive={() => archive(item)}
+                  />
+                ))}
+                {!items.length && (
+                  <>
+                    <Text style={muted}>
+                      {passages.pending
+                        ? 'Checking document pages…'
+                        : query
+                          ? 'No matches in this view.'
+                          : focus || filter === 'Unread'
+                            ? 'You’re caught up.'
+                            : !folder && filter === 'All'
+                              ? 'Nothing here yet. Add a source or refresh.'
+                              : 'Nothing in this view yet.'}
+                    </Text>
+                    {(!!query || !!folder || focus || filter !== 'All') && (
                       <SuprButton
                         variant="ghost"
                         onPress={() => {
@@ -561,94 +630,71 @@ export const ReadingInbox = observer(({sources}: {sources: () => void}) => {
                         }}>
                         Show all
                       </SuprButton>
-                    )
-                  )}
-                </>
-              )}
-              {items.length > limit && (
-                <SuprButton
-                  variant="secondary"
-                  onPress={() => expand(limit + 7)}>
-                  Show more
-                </SuprButton>
-              )}
-            </ThreadReveal>
-          </>
-        )
-      )}
-      {(documentStore.error || workspaceStore.error) && (
-        <Text accessibilityRole="alert" style={muted}>
-          Personal documents are unavailable.
-        </Text>
-      )}
-      {current && visible && (
-        <InboxDetail
-          key={JSON.stringify([uid, syncs, current.id, mail.account])}
-          item={current}
-          syncs={syncs}
-          close={finish}
-        />
-      )}
-      {menu === 'add' && (
-        <AddSource
-          close={() => show(undefined)}
-          added={message => {
-            reset();
-            search('');
-            finish(message);
-          }}
-          email={email}
-        />
-      )}
-      {menu === 'email' && <MailSheet onClose={() => show(undefined)} />}
-      {menu === 'settings' && (
-        <Sheet
-          isVisible
-          title="Reading inbox"
-          onClose={() => show(undefined)}
-          snapPoints={['74%', '94%']}>
-          <Sheet.ScrollView contentContainerStyle={styles.settings}>
-            <SuprSwitch
-              label="Compact list"
-              checked={compact}
-              onCheckedChange={v => inbox.layout(v)}
-            />
-            <SuprSwitch
-              label="Load story images"
-              checked={!!autoImages}
-              disabled={!allowed && !autoImages}
-              onCheckedChange={v => {
-                void interests
-                  .update({autoImages: v})
-                  .catch(() => tell('Couldn’t save the image setting.'));
-              }}
-            />
-            <Text style={muted}>
-              The first three previews in Inbox, Feed and Ideas can contact
-              publishers’ image hosts. Remote email images stay blocked.
-            </Text>
-            <WorkspaceLink
-              icon="rss"
-              title="Manage feeds"
-              description="Choose sources and topics to follow."
-              onPress={sources}
-            />
-            <WorkspaceLink
-              icon="email-outline"
-              title={mail.connected ? 'Manage email' : 'Connect email'}
-              description={mail.account || 'Check mail on demand.'}
-              onPress={email}
-            />
-            <Text style={muted}>
-              Stars, reading progress and archives stay here. Mail and its flags
-              stay in memory. Only the passages you choose go to Notebook.
-            </Text>
-          </Sheet.ScrollView>
-        </Sheet>
-      )}
-    </View>
-  );
-});
+                    )}
+                  </>
+                )}
+                {items.length > limit && (
+                  <SuprButton
+                    variant="secondary"
+                    onPress={() => expand(limit + 7)}>
+                    Show more
+                  </SuprButton>
+                )}
+              </ThreadReveal>
+            </>
+          )
+        )}
+        {(documentStore.error || workspaceStore.error) && (
+          <Text accessibilityRole="alert" style={muted}>
+            Personal documents are unavailable.
+          </Text>
+        )}
+        {current && visible && (
+          <InboxDetail
+            key={JSON.stringify([uid, syncs, current.id, mail.account])}
+            item={current}
+            syncs={syncs}
+            close={finish}
+          />
+        )}
+        {settings && (
+          <Sheet
+            isVisible
+            title="Reading inbox"
+            onClose={() => showSettings(false)}
+            snapPoints={['74%', '94%']}>
+            <Sheet.ScrollView contentContainerStyle={styles.settings}>
+              <SuprSwitch
+                label="Compact list"
+                checked={compact}
+                onCheckedChange={v => inbox.layout(v)}
+              />
+              <SuprSwitch
+                label="Load story images"
+                checked={!!autoImages}
+                disabled={!allowed && !autoImages}
+                onCheckedChange={v => {
+                  void interests
+                    .update({autoImages: v})
+                    .catch(() => tell('Couldn’t save the image setting.'));
+                }}
+              />
+              <Text style={muted}>
+                The first three previews in Reading and Ideas can contact
+                publishers’ image hosts. Remote email images stay blocked.
+              </Text>
+              <Text style={muted}>
+                Stars, reading progress and archives stay here. Mail and its
+                flags stay in memory. Only the passages you choose go to
+                Notebook.
+              </Text>
+            </Sheet.ScrollView>
+          </Sheet>
+        )}
+      </View>
+    );
+  },
+);
 const styles = StyleSheet.create({
   brief: {
     flexDirection: 'row',
