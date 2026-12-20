@@ -10,7 +10,7 @@
  */
 import React from 'react';
 
-import {render} from '../../../../jest/test-utils';
+import {render, fireEvent} from '../../../../jest/test-utils';
 
 jest.mock('../../../api/providerConnect/config', () => {
   const actual = jest.requireActual('../../../api/providerConnect/config');
@@ -45,6 +45,8 @@ describe('ConnectedAccountsSection (sideload OSS test posture)', () => {
     expect(getByText(/Sideload-only test/)).toBeTruthy();
     expect(getByText(/your own Plus or Pro account/)).toBeTruthy();
     expect(queryByText(/Coming soon · ChatGPT sign-in/)).toBeNull();
+    expect(queryByText(/Coming soon · Grok plan sign-in/)).toBeNull();
+    fireEvent.press(getByText('Other providers'));
     expect(getByText(/Coming soon · Grok plan sign-in/)).toBeTruthy();
     expect(
       getByTestId('plan-connect-grok').props.accessibilityState.disabled,

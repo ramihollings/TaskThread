@@ -9,11 +9,14 @@ import {composioStore} from '../../store/ComposioStore';
 import {ComposioClient} from '../../services/composio/client';
 import native from '../../specs/NativeInterestFeed';
 import {Connections} from '../Connections';
-import {ExploreScreen} from '../ExploreScreen';
+import {AppNavigationShell} from '../../navigation/AppNavigationShell';
+import {ActivityScreen} from '../ThreadHome/ActivityScreen';
+
+const mockNavigation = {navigate: jest.fn(), setParams: jest.fn()};
 
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
-  useNavigation: () => ({navigate: jest.fn()}),
+  useNavigation: () => mockNavigation,
 }));
 jest.mock('../../specs/NativeInterestFeed', () => ({
   __esModule: true,
@@ -55,10 +58,22 @@ afterEach(() => {
   AppState.currentState = previous;
 });
 
-it('collects from Explore without Composio and suggests a real local thread before approval', async () => {
-  const view = render(<ExploreScreen />, {withSafeArea: true});
-  fireEvent.press(view.getByText('Connections'));
-  fireEvent.press(view.getByText('MCP server'));
+it('collects from the dock without Composio and suggests a real local thread before approval', async () => {
+  const screen = (section?: string) => (
+    <AppNavigationShell
+      routeName="Activity"
+      onNavigate={mockNavigation.navigate}>
+      <ActivityScreen route={{params: {section}}} />
+    </AppNavigationShell>
+  );
+  const view = render(screen(), {withSafeArea: true});
+  fireEvent.press(view.getByTestId('add-to-thread'));
+  fireEvent.press(view.getByTestId('add-connect'));
+  expect(mockNavigation.navigate).toHaveBeenCalledWith('Activity', {
+    section: 'connections',
+  });
+  view.rerender(screen(mockNavigation.navigate.mock.calls[0][1].section));
+  fireEvent.press(await view.findByText('MCP server'));
   fireEvent.changeText(
     view.getByLabelText('Server URL'),
     'https://research.example/mcp',
