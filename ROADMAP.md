@@ -1,6 +1,6 @@
 # Task Thread roadmap
 
-*Updated December 19, 2026 · [Product specification](spec.md) · [Phone walkthrough](docs/private-knowledge-agent.md)*
+*Updated December 20, 2026 · [Product specification](spec.md) · [Phone walkthrough](docs/private-knowledge-agent.md)*
 
 Task Thread helps people collect ideas and follow connections. A thread is a topic. Each knot holds one saved source and can connect several topics.
 
@@ -47,7 +47,7 @@ Task Thread helps people collect ideas and follow connections. A thread is a top
 
 ## Available now
 
-The published [Android 0.51.0 test build](README.md#get-task-thread) predates the reading inbox, mail, private knowledge map and first-knot flow. It supports notes, projects, files, local models, feed subscriptions and agreement review. GitHub distributes the source. The standalone app has no shared provider credentials or publisher Firebase connection.
+The [Android 0.52.1 test build](README.md#get-task-thread) includes the reading inbox, mail, private knowledge map and first-knot flow. See [verification and remaining phone checks](docs/testing-handoff.md). The standalone app has no shared provider credentials or publisher Firebase connection.
 
 ## Other workflows
 

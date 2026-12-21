@@ -6,7 +6,15 @@
 
 A **thread** is a topic. A **knot** is one saved note, link, file excerpt or story. A single knot can tie several threads together. Edit it once and the change appears everywhere on your map.
 
-## Try Task Thread 0.52
+[Download Android 0.52.1](#get-task-thread) · [Walkthrough](#walkthrough) · [Privacy](#privacy-and-cloud-features) · [Build from source](#build-from-source) · [Roadmap](ROADMAP.md)
+
+![Dark and light versions of the dock with Home, Inbox, Add, Library and More. Add opens six illustrated source choices.](docs/dock-0.52.1.png)
+
+*0.52.1 design preview using the app’s icons. The illustration shows the expanded menu in both themes.*
+
+**New in 0.52.1** · One glass dock brings together four destinations and a single **+** menu. Short transitions follow your motion preferences. Inbox gathers approvals in one place, and Assistant settings is where you connect a provider.
+
+## Try Task Thread 0.52.1
 
 You can try the whole first save in airplane mode without signing in.
 
@@ -20,7 +28,7 @@ You can try the whole first save in airplane mode without signing in.
 - Follow a source in **+ → Feeds**. When a downloaded story overlaps with saved knowledge, open **[Thread matches](docs/connections.md#thread-matches)** on Home or in **Inbox → Ideas**. See the shared words, trim the excerpt, and save only what you want to keep.
 - For offline recall, type a question on Home and choose **Ask privately**. Android can also export approved excerpts to the [read-only MCP connector](tools/thread-knowledge/README.md).
 
-**New in 0.52** · Open **Your reading brief** once you have three unread items outside your mailbox. It picks stories from different sources and favors links to your threads. Open an item and tap **Add to folder** to keep it together with other reading. You can follow 32 sources and opt up to four public feeds into background checks on unmetered networks.
+**New in 0.52** · Open **Your reading brief** once you have three unread items outside your mailbox. It picks stories from different sources and favors links to your threads. Open an item and choose **Reading options → Add to folder** to keep it together with other reading. You can follow 32 sources and opt up to four public feeds into background checks on unmetered networks.
 
 [Product spec](spec.md) · [Phone walkthrough](docs/private-knowledge-agent.md) · [Roadmap](ROADMAP.md) · [MIT license](LICENSE)
 
@@ -48,13 +56,30 @@ Next we want to make it easier to correct a connection, follow how an idea chang
 - **Coming soon** · ChatGPT sign-in, cloud accounts, sync and shared reviews. Existing Firebase users should back up cloud-only work before switching. The standalone APK cannot retrieve it. Scheduled cloud briefings are paused. Daily briefings on your phone still work offline.
 - **Test device only** — This APK uses a development signing key. Use sample data. Google Play billing may be unavailable. Back up existing work before updating. If Android reports a signature conflict, preserve your installation and use another test device.
 
-[Build from source](#build-from-source) or use the [Android test APK workflow](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml). Select a successful run for 0.52.1 and download the **taskthread-0.52.1-apk** artifact if available. Extract the ZIP and run `sha256sum -c SHA256SUMS.txt` before installing. The earlier 0.51 build predates the reading inbox and knowledge map.
+**[Download the 0.52.1 test ZIP](https://github.com/ramihollings/TaskThread/actions/runs/50566583905/artifacts/17342722196)** · [Build log](https://github.com/ramihollings/TaskThread/actions/runs/50566583905) · [Test results and phone checklist](docs/testing-handoff.md)
+
+1. Sign in to GitHub and download the **taskthread-0.52.1-apk** artifact. The ZIP contains one APK (about 202 MiB) and `SHA256SUMS.txt`. GitHub lists the artifact expiry as January 19, 2027 at 02:18 UTC. After expiry, [build from source](#build-from-source) or run the [Android test APK workflow](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml) in your fork.
+2. Extract both files. In that folder run `sha256sum -c SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS. On Windows use `Get-FileHash .\TaskThread-0.52.1.apk -Algorithm SHA256`. Compare with the digest below.
+3. If the checksum matches, open `TaskThread-0.52.1.apk` on the test phone. If prompted, allow installation from the file manager just for this install. Turn that permission off afterward.
+
+**APK SHA-256** · `6b0af3b7b6b7ef0e9328bcb56917da2b99b5f23a1c158e33dd4130d85c1b64cc`
 
 ## Walkthrough
 
 ### Find your way around Android
 
-Tap **+** in the glass dock for **Link or text**, **File**, **Voice**, **Feeds**, **Mail** or **Connections**. The same control appears on the tablet rail. Reselect a tab to scroll to its controls without losing an unsent draft. A link can wait in Inbox until you decide which passage belongs in Library. A thought you’re ready to keep goes straight from Home to Notebook.
+Tap **+** in the dock or tablet rail. Reselect the active tab to scroll back to its controls while keeping your draft. Use **Inbox** for things you’re still reading and **Library** for the knowledge you’ve chosen to keep.
+
+| Choose | What happens next |
+| --- | --- |
+| **Link or text** | Preview a link or passage. Choose **Add to inbox** to read later or **Review knot** to save it in Notebook. |
+| **File** | Review text from a PDF, DOCX, HTML, EML, Markdown or text file. Keep a reference when text extraction is unavailable. |
+| **Voice** | Open Capture. Import audio or get everyone’s consent before starting a recording. |
+| **Feeds** | Follow RSS, Atom or a Google News topic. Review an OPML import or export your subscriptions. |
+| **Mail** | Connect one read-only IMAP mailbox with an app password over TLS on port 993. Preview up to 25 recent messages in memory. Remote mail images stay blocked. Review and send replies in your mail app. |
+| **Connections** | Request a read using your own Composio account or MCP server. Inspect the source and choose what to save. [Setup and limits](docs/connections.md) |
+
+**Let another agent read selected knowledge.** Choose excerpts and review the exported file before sharing. The [MCP companion](tools/thread-knowledge/README.md) searches that snapshot. Later changes stay on your phone until you share a new export. Anyone with a copy can retain it.
 
 ### 1. Start on Home
 
@@ -111,7 +136,7 @@ Open **+ → Feeds** and select a source to pause Matches for any feed or enable
 
 ![Illustration of automatic Notebook groups, a note connected to a memory and task, and an older note suggested in Ideas.](doc/screenshots/task-thread/notebook.png)
 
-1. Type a thought on **Home** and tap **Review knot** and confirm the destination (**… → Save to Notebook** in 0.51.0), or share a link or text from Android. When you share an image, review the extracted text before saving it. Only the reviewed text goes into Notebook.
+1. Type a thought on **Home**, tap **Review knot** and confirm the destination, or share a link or text from Android. When you share an image, review the extracted text before saving it. Only the reviewed text goes into Notebook.
 2. Open **Library → Notebook**. A single row groups notes and saved stories by tags, recurring words, subjects and websites. Tap a group to filter and tap it again to clear. The groups update when you edit or delete items. Adding your own `#tags` is optional.
 3. Search across notes, saved stories, general memories and the titles of documents, projects, spaces, open tasks and recordings. Document passage search starts at three characters. Exact matches appear first. Search for `#garden` to match that tag precisely.
 4. Tap a note or saved story to see up to three **Related** items and why they match. Follow a link to open its source. In a note you can also edit, delete, or open an HTTPS link. Use **Discuss** or ask about up to five search results to prepare an editable chat draft. General memories can be opened for review but are excluded from these drafts. Project-specific memories stay out of Notebook.

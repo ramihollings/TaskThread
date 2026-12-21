@@ -1,6 +1,28 @@
 # Test the Task Thread Android app
 
-## First device check for 0.51.0
+## First device check for 0.52.1
+
+[Install and verify build 4014](../README.md#get-task-thread) · [Workflow run](https://github.com/ramihollings/TaskThread/actions/runs/50566583905) · [App source](https://github.com/ramihollings/TaskThread/commit/bf23e079490fd9a975afad1190c2782b215dd010)
+
+### Verified for this build
+
+- Android 7+, ARM64, package `com.taskthread.app`. The APK checksum and signature verified. The development certificate matches 0.52.0 (4013). Its SHA-256 fingerprint is `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`. Use sample data because the test key is public.
+- Package inspection found all 12 expected native libraries, five DSP assets and both Hexagon backend symbols. Actual acceleration depends on hardware and drivers.
+- TypeScript, lint and the integration suite passed. The full Jest run passed 6,307 tests across 511 suites with 310 snapshots. Jest forced a worker to exit during teardown. Check for open handles if that warning recurs.
+- Offline IMAP parsing and transport checks used synthetic messages and a loopback TLS fixture. Live provider compatibility needs a separate check.
+
+### Still to verify on hardware
+
+- [ ] Back up work first. Install on a test phone, confirm 0.52.1 and try both themes, large text, TalkBack and reduced motion. Check that the dock clears system gestures and the keyboard.
+- [ ] In airplane mode save a thought tagged #birds and #memory. Open it from both threads, edit once and verify both views after restarting. Try **Ask privately**.
+- [ ] Leave an unsent Home draft. Switch tabs and reselect Home. Check the draft survives. Open each **+** choice, then cancel. Voice should wait for an explicit recording action.
+- [ ] Share a link from Android and import a text PDF. Check the preview, cancel once, then save only a selected passage. Check the source in **Library → Notebook**.
+- [ ] With network access enabled, follow a public feed. Check image permissions, Reading options, folders and offline reading. Confirm Ideas and Today share one approval queue.
+- [ ] Use a disposable IMAP account. Check previews, blocked remote images and reply handoff. Confirm the server mailbox stays unchanged and previews clear when disconnected.
+- [ ] Check provider setup under **More → Settings → Assistant settings**. On supported hardware compare a local response with CPU fallback and record the phone, backend and timings.
+- [ ] Export a sample selection. Confirm the MCP companion can find only approved excerpts. Keep real credentials and private messages out of bug reports.
+
+## Historical device check for 0.51.0
 
 [Build 4012 on GitHub](https://github.com/ramihollings/TaskThread/actions/runs/50362676985) · Android 7+ · ARM64 · test signing key. The [test ZIP](https://github.com/ramihollings/TaskThread/actions/runs/50362676985/artifacts/17258066210) contains one APK and its checksum. APK SHA-256 · `c4cde52aed5b214ffd0337c6ab841bf320f38e601f078437d9892f27ee802a58`. Verify before installing. Use sample data on a test device. The signing certificate matches 0.50.0.
 
@@ -30,7 +52,7 @@ Use **Home → Try a sample review** with the device offline. The bundled clips 
 
 ## Previous build checks
 
-The remaining versioned sections describe earlier APKs. Follow the 0.51.0 steps above for current menus.
+The remaining versioned sections describe earlier APKs. Follow the 0.52.1 steps above for current menus.
 
 ### First device check for 0.48.1
 
@@ -229,7 +251,7 @@ TypeScript, localization, formatter and scoped ESLint checks pass (existing lint
 
 To reproduce this test version, use the source-build command below with `APP_RELEASE_VERSION_CODE=2` exported before Gradle. The initial code-1 build and its earlier evidence remain recorded below for comparison.
 
-## What changed
+## Historical redesign notes
 
 The following describes the redesigned source. Use the versioned download and evidence above to identify the artifact being tested.
 

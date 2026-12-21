@@ -1,16 +1,19 @@
-# Getting Started
+# Getting started with Task Thread
 
-## Installation
+[Install Android 0.52.1](../README.md#get-task-thread) · [Full walkthrough](../README.md#walkthrough) · [Phone checks](testing-handoff.md)
 
-Android is the current release target. Google Play publication is pending; no live store listing is claimed here. Install an owner-verified Android artifact when available, following the release documentation. The separate sideload edition retains additional features. This work does not publish an iOS release.
+This standalone Android test build uses a public development key. Use sample data. You can collect and search knowledge without an account, a model download or a network connection.
 
-Local models require downloading before offline use. Optional remote providers, tools, cloud voice, browsing, and automatic routing can send task content to connected services. Review routing, privacy settings, and provider terms before using them.
+## Save your first knot
 
-Publisher: Mr.Technology — https://mr.technology. Privacy, support, and content reports: editor@mr.technology. About can open your email app; you must send the message yourself. In-app reporting remains unavailable until an approved HTTPS receiver is configured and verified. Public privacy and terms links are unavailable until hosted; the proposed policy path is not a live policy.
+1. Write *Ravens recognize familiar faces* on the welcome screen or Home. Tap **Review knot**, choose **birds** and save.
+2. Open **#birds** beside the avatar. A thread is a topic, and the saved thought is a knot. Add **#memory** to connect that same knot to another topic.
+3. Ask *What do I know about ravens?* on Home and choose **Ask privately**. Open the matching source.
+4. Tap **+** for a link, file, recording, feed, mailbox or external connection. Use **Inbox → Reading** to browse incoming material. Find saved knots in **Library → Notebook**.
 
-## Start with a recap
+## Choose what leaves your phone
 
-Write one agreement per line on Home. Tap **Start recap** to check the details privately, then **Save on this device** to keep the terms. **My agreements** opens the review tools and device drafts. On 0.47.0 use **Projects → Overview → Agreements → New recap**.
+Local chat models need a download before offline use. Providers, external tools, cloud voice and browsing can send content to other services and may incur charges. Review the destination before sending. The standalone build has no publisher Firebase connection.
 
 ## Start a conversation
 
@@ -18,40 +21,24 @@ On **Home**, type a question and tap **Chat**. Review your draft before sending.
 
 ### Set up replies once
 
-Open **Settings → Assistant settings** or use **Set up assistant** in an empty chat.
+Open **More → Settings → Assistant settings**.
 
 - **On this phone** · Check the download size and tap the download button beside the recommended model. Open chat when it finishes. If you already have a compatible download, you can switch from cloud to **Use on-device replies**.
-- **Cloud** · Tap **Manage models → Connect Grok** and enter your xAI API key. Review the offered chat option and tap **Use … for chat**. Provider charges may apply. Other services are available under **Manage models**.
+- **Cloud** · Open **OpenAI & other providers** to enter your own API key. Expand **Other providers** for alternatives. ChatGPT sign-in is unavailable in this build.
 - **Privacy** · In **Settings → On-device workspace**, enable **Stay on this device** to block content requests to cloud services. Download the files you need before going offline.
 
-**Browse Hugging Face** searches GGUF files. **Device picks** lists recommendations and offers optional updates from GitHub. On 0.47.0, live search is under **Assistant settings → Advanced settings → Discover models**.
+**Browse Hugging Face** searches GGUF files. **Device picks** lists recommendations and offers optional updates from GitHub.
 
 ### Work with the same assistant
 
-**Chat tools** opens Context and Skills. Pick a project, bring documents into the conversation or add a saved command. Use the arrow in the composer to change styles without switching your connection. **Activity** keeps your approvals, upcoming tasks, conversations and transcripts together. **Projects** holds your tasks, workspaces and Library.
+Use **Chat tools** for Context and Skills. Pick a project, bring in documents or add a saved command. Find previous chats in Home history, approvals in Inbox and projects in Library. To review an agreement, use **Home → … → Start recap**.
 
-Voice conversations use on-device replies. For a cloud meeting summary you can review the destination before sharing transcript text. Recordings stay on your phone.
+### Troubleshooting
 
-### Optional advanced controls
+- Import compatible GGUF files in **Assistant settings → Manage models**. If replies repeat symbols, try **Reload using CPU** and resend. Tap **Stats** below a reply to see timings.
+- Long-press a paragraph to copy it or tap the copy icon for a whole response. Check Markdown formatting after pasting.
+- For mail, check that your provider supports IMAP with an app password. [Read the mailbox guide](private-knowledge-agent.md#reading-inbox) before connecting.
 
-Open **Assistant settings → Manage models** to import a GGUF file, browse downloads, manage providers, or inspect individual models. The chat selector’s **Advanced** tab offers manual selection and Auto routing. Generation settings remain in the chat menu. Tap **Stats** below a reply for timing details.
+## Support
 
-If a local response starts repeating symbols, try **Reload using CPU** and resend the question. Automatic offloading can free memory in the background, so getting ready again may take a few seconds.
-
-### Copying Text
-
-Important Note: As of now, I haven’t found an easy way to select and copy text from the generated responses while preserving the text formatting, particularly Markdown support.
-
-In the meantime, here are the current options for copying text:
-- Paragraph-level copying: Long-press on a specific paragraph to copy its content.
-- Full response copying: Use the copy icon at the bottom of the text bubble to copy the entire AI-generated response.
-
-I know these options might not be ideal, and this is one of my frustrations with using other apps. The difficulty of copying portions of text used to be a particularly annoying aspect of chat apps like ChatGPT and others.
-
-**Developers**: Task Thread is built using React Native. Finding an easy solution that balances text selection with preserved formatting (especially Markdown support) has been tricky for me. If you have experience in this area, I’d love to hear from you!
-
-## Feedback Welcome!
-
-If you have suggestions for new models or features, please let us know by creating an issue.
-
-Happy exploring! 🚀📱✨
+Contact [Mr.Technology](https://mr.technology) at [editor@mr.technology](mailto:editor@mr.technology) for privacy, support or content reports. About opens your mail app, where you review and send the message. In-app reporting awaits a verified receiver. Keep private information out of public issues.

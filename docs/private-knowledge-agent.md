@@ -130,4 +130,4 @@ Give five people a small fictional library and ask each to find a price, locate 
 - The [December 13 walkthrough](https://github.com/ramihollings/TaskThread/blob/e04ec60a752bf28a5c54c69d302402f5c5f00c51/README.md#6-build-a-personal-notebook) described the second brain in practice. Android share intake, editable notes, saved stories, automatic groups, related items, optional MiniLM search and a single older note worth revisiting were already present.
 - The [December 14 specification](https://github.com/ramihollings/TaskThread/blob/af5f2652caa1332154be4a454d62f1adb4667d88/spec.md) explored a specific job. Remember what people agreed on, distinguish suggestions from requirements and check a delivery. Preserve this workflow, including consent, revisions and human review.
 
-This document combines those directions. The walkthrough below describes the 0.52 Android test build. The published 0.51.0 test APK and the browser examples still have their original behavior.
+The walkthrough above covers the [Android 0.52.1 test build](../README.md#get-task-thread). The browser examples still demonstrate the earlier agreement workflow.
