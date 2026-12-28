@@ -58,7 +58,7 @@ const s = StyleSheet.create({
   stack: {gap: 10},
   line: {flexDirection: 'row', alignItems: 'center', gap: 8},
   fill: {flex: 1},
-  heading: {fontSize: 23, fontWeight: '700', letterSpacing: -0.6},
+  heading: {fontSize: 23, fontWeight: '600', letterSpacing: -0.6},
   strong: {fontSize: 16, fontWeight: '600'},
   small: {fontSize: 13},
   tabs: {flexDirection: 'row', padding: 3, borderRadius: 16},

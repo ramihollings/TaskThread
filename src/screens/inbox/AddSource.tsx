@@ -7,6 +7,8 @@ import {
   Pressable,
   useWindowDimensions,
 } from 'react-native';
+import {threadGlass} from '../../theme/threadGlass';
+import {useReducedMotion} from 'react-native-reanimated';
 import {observer} from 'mobx-react-lite';
 import {Sheet} from '../../components/Sheet';
 import {
@@ -60,6 +62,8 @@ const AddPanel = observer(
   }: Props & {syncs: boolean}) => {
     const {colors, mode: themeMode} = useSuprTheme();
     const dark = themeMode === 'dark';
+    const glass = threadGlass[themeMode];
+    const reduced = useReducedMotion();
     const {width, fontScale, height} = useWindowDimensions();
     const narrow = width < 360 || fontScale > 1.18;
     const [knot, reviewKnot] = useState(false);
@@ -173,10 +177,9 @@ const AddPanel = observer(
         backgroundStyle={[
           styles.glass,
           {
-            backgroundColor: dark
-              ? 'rgba(22,28,44,0.97)'
-              : 'rgba(242,247,255,0.98)',
-            borderColor: dark ? '#434F6B' : '#D1DDF2',
+            backgroundColor: glass.sheet,
+            borderColor: glass.edge,
+            borderTopColor: glass.shine,
           },
         ]}
         snapPoints={
@@ -246,14 +249,13 @@ const AddPanel = observer(
                       style={({pressed}) => [
                         styles.tile,
                         {
-                          backgroundColor: dark
-                            ? 'rgba(167,189,246,.098)'
-                            : 'rgba(255,255,255,.82)',
-                          borderColor: dark
-                            ? 'rgba(204,222,255,.17)'
-                            : '#D5DFEF',
+                          backgroundColor: pressed
+                            ? glass.selection
+                            : glass.fill,
+                          borderColor: glass.edge,
+                          borderTopColor: glass.shine,
                         },
-                        pressed && styles.pressed,
+                        pressed && !reduced && styles.pressed,
                       ]}>
                       <GlassIcon name={icon} size={38} dark={dark} />
                       <Text
@@ -374,8 +376,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 22,
   },
-  label: {fontSize: 14, fontWeight: '600', textAlign: 'center'},
+  label: {fontSize: 14, fontWeight: '500', textAlign: 'center'},
   pressed: {opacity: 0.8, transform: [{scale: 0.97}]},
   stack: {gap: 14},
-  heading: {fontSize: 21, fontWeight: '700'},
+  heading: {fontSize: 21, fontWeight: '600'},
 });

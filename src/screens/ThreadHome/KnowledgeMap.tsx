@@ -9,6 +9,7 @@ import {
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {observer} from 'mobx-react';
 import {useNavigation} from '@react-navigation/native';
+import {KnotMark} from '../../components/KnotMark';
 import {Sheet} from '../../components/Sheet';
 import {SuprButton, SuprChip, useSuprTheme} from '../../components/SuprSurface';
 import {useScreenVisible} from '../../hooks/useScreenVisible';
@@ -27,7 +28,15 @@ import {threadHubStore} from '../../store/ThreadHubStore';
 
 const count = (n: number, s: string) => n + ' ' + s + (n === 1 ? '' : 's');
 export const KnowledgeMap = observer(
-  ({children}: {children: React.ReactNode}) => {
+  ({
+    children,
+    newKnot,
+    motion = true,
+  }: {
+    children: React.ReactNode;
+    newKnot?: string;
+    motion?: boolean;
+  }) => {
     const {colors, mode} = useSuprTheme();
     const glass = threadGlass[mode];
     const fibers = glass.fibers;
@@ -60,6 +69,14 @@ export const KnowledgeMap = observer(
           : {knots: [], groups: []},
       [book],
     );
+    // Only a confirmed local capture may light a strand. Refreshes, edits and
+    // background sync also reorder groups, so never infer a save from position.
+    const lit = groups
+      .slice(0, 4)
+      .map(
+        g =>
+          !!newKnot && g.items.some(k => k.kind === 'Note' && k.id === newKnot),
+      );
     const matches = useMemo(
       () => (book ? questionMatches(book, knots) : undefined),
       [book, knots],
@@ -146,6 +163,9 @@ export const KnowledgeMap = observer(
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label + ', ' + count(size, 'knot')}
+        accessibilityHint={
+          active === undefined && lit[i] ? 'Includes your new knot' : undefined
+        }
         accessibilityState={{selected: active === label}}
         key={label}
         onPress={() => open(label)}
@@ -165,8 +185,12 @@ export const KnowledgeMap = observer(
           style={[
             styles.pill,
             {
-              backgroundColor: glass.lens,
-              borderColor: fibers[i % 4] + '55',
+              backgroundColor:
+                active === undefined && lit[i] ? glass.selection : glass.lens,
+              borderColor:
+                active === undefined && lit[i]
+                  ? fibers[i % 4]
+                  : fibers[i % 4] + '55',
               borderTopColor: glass.shine,
             },
           ]}>
@@ -188,7 +212,12 @@ export const KnowledgeMap = observer(
             {borderColor: glass.edge, backgroundColor: glass.sky[1]},
           ]}
           onLayout={e => resize(e.nativeEvent.layout.width)}>
-          <ThreadSky mode={mode} count={stacked ? 0 : groups.length} />
+          <ThreadSky
+            mode={mode}
+            count={stacked ? 0 : groups.length}
+            pulse={motion ? newKnot : undefined}
+            lit={lit}
+          />
           {children}
           {!stacked &&
             groups
@@ -215,7 +244,7 @@ export const KnowledgeMap = observer(
               styles.knowledge,
               pressed && {backgroundColor: glass.selection},
             ]}>
-            <Icon name="vector-polyline" color={colors.brand} size={19} />
+            <KnotMark mode={mode} size={22} />
             <Text style={[styles.title, {color: colors.text}]}>
               Your knowledge
             </Text>
@@ -237,11 +266,12 @@ export const KnowledgeMap = observer(
           <Pressable
             accessibilityRole="button"
             onPress={() => open(next.question.label)}
-            style={[
+            style={({pressed}) => [
               styles.update,
               {
-                backgroundColor: colors.surfaceRaised,
-                borderColor: colors.border,
+                backgroundColor: pressed ? glass.selection : glass.fill,
+                borderColor: glass.edge,
+                borderTopColor: glass.shine,
               },
             ]}>
             <Icon name="source-branch" size={19} color={colors.brand} />
@@ -456,72 +486,94 @@ export const KnowledgeMap = observer(
                         g => g !== current && g.items.includes(item),
                       );
                       return (
-                        <View
-                          key={item.key}
-                          style={[styles.source, {borderColor: colors.border}]}>
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityHint="Open in Notebook"
-                            style={styles.entry}
-                            onPress={() => openSource(item)}>
-                            <Icon
-                              name={
-                                item.kind === 'Note'
-                                  ? 'note-text-outline'
-                                  : 'bookmark-outline'
-                              }
-                              color={colors.brand}
-                              size={20}
-                            />
-                            <View style={styles.copy}>
-                              <Text
-                                numberOfLines={4}
-                                style={[styles.excerpt, {color: colors.text}]}>
-                                {item.title}
-                              </Text>
-                              <Text
+                        <View key={item.key} style={styles.source}>
+                          <View pointerEvents="none" style={styles.rail}>
+                            {item !== shownItems[0] && (
+                              <View
                                 style={[
-                                  styles.status,
-                                  {color: colors.textMuted},
-                                ]}>
-                                {statusOf(book?.living, item.key)} · {item.kind}
-                                {item.updated > 0
-                                  ? '  ·  ' +
-                                    new Date(item.updated).toLocaleDateString()
-                                  : ''}
-                              </Text>
-                            </View>
-                            <Icon
-                              name="chevron-right"
-                              size={18}
-                              color={colors.textMuted}
-                            />
-                          </Pressable>
-                          {ties.length > 0 && (
-                            <View style={styles.wrap}>
-                              {ties.map(tie => (
-                                <Pressable
-                                  accessibilityRole="button"
-                                  key={tie.label}
-                                  accessibilityLabel={'Follow ' + tie.label}
-                                  onPress={() => open(tie.label)}
-                                  style={styles.tie}>
-                                  <Icon
-                                    name="link-variant"
-                                    size={16}
-                                    color={colors.brand}
-                                  />
-                                  <Text
-                                    style={[
-                                      styles.tieLabel,
-                                      {color: colors.brand},
-                                    ]}>
-                                    {tie.label}
-                                  </Text>
-                                </Pressable>
-                              ))}
-                            </View>
-                          )}
+                                  styles.before,
+                                  {backgroundColor: glass.edge},
+                                ]}
+                              />
+                            )}
+                            <KnotMark mode={mode} size={23} />
+                            {item !==
+                              shownItems[
+                                Math.min(limit, shownItems.length) - 1
+                              ] && (
+                              <View
+                                style={[
+                                  styles.after,
+                                  {backgroundColor: glass.edge},
+                                ]}
+                              />
+                            )}
+                          </View>
+                          <View style={styles.body}>
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityHint="Open in Notebook"
+                              style={({pressed}) => [
+                                styles.entry,
+                                pressed && {backgroundColor: glass.selection},
+                              ]}
+                              onPress={() => openSource(item)}>
+                              <View style={styles.copy}>
+                                <Text
+                                  numberOfLines={4}
+                                  style={[
+                                    styles.excerpt,
+                                    {color: colors.text},
+                                  ]}>
+                                  {item.title}
+                                </Text>
+                                <Text
+                                  style={[
+                                    styles.status,
+                                    {color: colors.textMuted},
+                                  ]}>
+                                  {statusOf(book?.living, item.key)} ·{' '}
+                                  {item.kind}
+                                  {item.updated > 0
+                                    ? '  ·  ' +
+                                      new Date(
+                                        item.updated,
+                                      ).toLocaleDateString()
+                                    : ''}
+                                </Text>
+                              </View>
+                              <Icon
+                                name="chevron-right"
+                                size={18}
+                                color={colors.textMuted}
+                              />
+                            </Pressable>
+                            {ties.length > 0 && (
+                              <View style={styles.wrap}>
+                                {ties.map(tie => (
+                                  <Pressable
+                                    accessibilityRole="button"
+                                    key={tie.label}
+                                    accessibilityLabel={'Follow ' + tie.label}
+                                    onPress={() => open(tie.label)}
+                                    style={styles.tie}>
+                                    <Icon
+                                      name="link-variant"
+                                      size={16}
+                                      color={colors.brand}
+                                    />
+                                    <Text
+                                      style={[
+                                        styles.tieLabel,
+                                        {color: colors.brand},
+                                      ]}>
+                                      {tie.label}
+                                    </Text>
+                                  </Pressable>
+                                ))}
+                              </View>
+                            )}
+                          </View>
                         </View>
                       );
                     })}
@@ -560,7 +612,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
   },
-  matchText: {fontWeight: '600'},
+  matchText: {fontWeight: '500', fontSize: 13, lineHeight: 19},
   update: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -581,7 +633,7 @@ const styles = StyleSheet.create({
   knowledge: {borderRadius: 16, paddingHorizontal: 6, gap: 8},
   title: {
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -0.5,
     marginRight: 'auto',
   },
@@ -596,7 +648,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     maxWidth: '100%',
   },
-  label: {fontWeight: '600', fontSize: 13, flexShrink: 1},
+  label: {fontWeight: '500', fontSize: 13, flexShrink: 1},
   dot: {width: 6, height: 6, borderRadius: 3},
   wrap: {flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center'},
   intro: {
@@ -607,8 +659,19 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   sheet: {paddingHorizontal: 20, paddingTop: 12, paddingBottom: 54, gap: 12},
-  source: {borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 13},
-  entry: {minHeight: 48, flexDirection: 'row', gap: 10, alignItems: 'center'},
+  source: {flexDirection: 'row', gap: 8},
+  body: {flex: 1},
+  rail: {width: 24, alignItems: 'center', paddingTop: 6},
+  before: {position: 'absolute', top: -12, height: 18, width: 1.5},
+  after: {position: 'absolute', top: 29, bottom: 0, width: 1.5},
+  entry: {
+    minHeight: 48,
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'center',
+    padding: 6,
+    borderRadius: 12,
+  },
   copy: {flex: 1, gap: 3},
   excerpt: {fontSize: 16, lineHeight: 23},
   tie: {

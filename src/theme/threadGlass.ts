@@ -1,6 +1,7 @@
 // Frosted surfaces share one tint from the topic map down to the dock.
 export const threadGlass = {
   dark: {
+    sheet: 'rgba(16,26,37,0.98)',
     fill: 'rgba(27,38,52,0.82)',
     edge: 'rgba(184,210,222,0.19)',
     shine: 'rgba(215,240,249,0.32)',
@@ -11,6 +12,7 @@ export const threadGlass = {
     fibers: ['#80F0D1', '#FFC398', '#C6B6FF', '#FFADC9'],
   },
   light: {
+    sheet: 'rgba(244,250,249,0.98)',
     fill: 'rgba(255,255,255,0.82)',
     edge: 'rgba(49,91,103,0.20)',
     shine: '#FFFFFF',

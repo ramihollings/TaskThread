@@ -1,9 +1,11 @@
 import React, {useMemo, useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
+import {KnotMark} from '../components/KnotMark';
 import {observer} from 'mobx-react-lite';
 import {
   SuprButton,
   SuprCard,
+  SuprChip,
   SuprInput,
   useSuprTheme,
 } from '../components/SuprSurface';
@@ -26,7 +28,7 @@ type Props = {
 // Evidence stays on the device. Only the text in the preview card is saved.
 export const KnotReview = observer(
   ({preview, match, local, syncs, pending, save}: Props) => {
-    const {colors} = useSuprTheme();
+    const {colors, mode} = useSuprTheme();
     const [thread, setThread] = useState(() =>
       local && !tagsIn(preview).length && preview.length <= 3993
         ? '#inbox'
@@ -76,10 +78,17 @@ export const KnotReview = observer(
     const muted = {color: colors.textMuted};
     return (
       <>
-        <Text style={[styles.heading, {color: colors.text}]}>
-          {local?.source ?? 'Review this knot'}
-        </Text>
-        {local && <Text style={muted}>{local.detail}</Text>}
+        <View style={styles.identity}>
+          <KnotMark mode={mode} size={32} />
+          <View style={styles.summary}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.heading, {color: colors.text}]}>
+              {local?.source ?? 'Review this knot'}
+            </Text>
+            {local && <Text style={muted}>{local.detail}</Text>}
+          </View>
+        </View>
         {match && (
           <>
             <Text style={{color: colors.brand}}>
@@ -97,7 +106,7 @@ export const KnotReview = observer(
           {!local && 'Keep only text you have permission to save.'}
         </Text>
         <SuprCard>
-          <Text selectable style={{color: colors.text}}>
+          <Text selectable style={[styles.preview, {color: colors.text}]}>
             {note || text}
           </Text>
         </SuprCard>
@@ -159,14 +168,13 @@ export const KnotReview = observer(
         {!!choices.length && (
           <View style={styles.choices}>
             {choices.map(tag => (
-              <SuprButton
+              <SuprChip
                 key={tag}
-                size="sm"
-                variant={thread === tag ? 'secondary' : 'outline'}
+                selected={thread === tag}
                 disabled={pending}
                 onPress={() => setThread(tag)}>
                 {tag}
-              </SuprButton>
+              </SuprChip>
             ))}
           </View>
         )}
@@ -251,5 +259,8 @@ export const LocalKnotReview = observer(
 
 const styles = StyleSheet.create({
   choices: {flexDirection: 'row', flexWrap: 'wrap', gap: 6},
-  heading: {fontSize: 20, fontWeight: '700'},
+  identity: {flexDirection: 'row', alignItems: 'center', gap: 12},
+  summary: {flex: 1, gap: 3},
+  preview: {fontSize: 16, lineHeight: 24},
+  heading: {fontSize: 19, lineHeight: 25, fontWeight: '600'},
 });

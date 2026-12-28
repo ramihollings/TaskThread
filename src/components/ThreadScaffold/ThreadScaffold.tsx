@@ -4,9 +4,9 @@ import Svg, {Defs, RadialGradient, Stop, Ellipse} from 'react-native-svg';
 import type {StyleProp, ViewStyle} from 'react-native';
 import Animated, {useReducedMotion} from 'react-native-reanimated';
 
+import {KnotMark} from '../KnotMark';
 import {TabScroll} from '../../navigation/TabScroll';
 import type {PrimaryDestination} from '../../navigation/destinations';
-import {useTheme} from '../../hooks';
 import {useSuprTheme} from '../SuprSurface';
 import {suprPageLightEntering} from '../../theme/transitions';
 import {ThreadReveal, threadLayout} from '../ThreadReveal';
@@ -74,7 +74,6 @@ export const ThreadPage: React.FC<ThreadPageProps> = ({
 }) => {
   const tabRefs = React.useContext(TabScroll);
   const reduced = useReducedMotion();
-  const theme = useTheme();
   const supr = useSuprTheme();
 
   const heading = (
@@ -85,14 +84,8 @@ export const ThreadPage: React.FC<ThreadPageProps> = ({
       <View style={styles.headingCopy}>
         {eyebrow ? (
           <View style={styles.eyebrowRow}>
-            <View
-              style={[styles.filament, {backgroundColor: supr.colors.brand}]}
-            />
-            <Text
-              style={[
-                theme.typography.sectionLabel,
-                {color: supr.colors.brand},
-              ]}>
+            <KnotMark mode={supr.mode} size={19} />
+            <Text style={[styles.eyebrow, {color: supr.colors.brand}]}>
               {eyebrow}
             </Text>
           </View>
@@ -105,7 +98,7 @@ export const ThreadPage: React.FC<ThreadPageProps> = ({
               color: supr.colors.text,
               fontSize: supr.typography.sizes['2xl'].fontSize,
               lineHeight: supr.typography.sizes['2xl'].lineHeight,
-              fontWeight: supr.typography.weights.bold,
+              fontWeight: supr.typography.weights.semibold,
             },
           ]}>
           {title}
@@ -248,12 +241,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  headingTitle: {letterSpacing: -0.75},
+  headingTitle: {letterSpacing: -0.55},
   description: {maxWidth: 640},
   headingCopy: {flex: 1, minWidth: 122, gap: 4},
   headingAction: {flexShrink: 1},
   eyebrowRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
-  filament: {width: 7, height: 7, borderRadius: 9999},
+  eyebrow: {
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: '500',
+    letterSpacing: 0.15,
+  },
   content: {gap: 14},
   section: {
     paddingHorizontal: 4,

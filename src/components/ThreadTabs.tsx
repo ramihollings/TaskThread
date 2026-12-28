@@ -22,7 +22,7 @@ export function ThreadTabs({
   index: number;
   onChange: (i: number) => void;
 }) {
-  const {colors, mode} = useSuprTheme();
+  const {colors, mode, typography} = useSuprTheme();
   const glass = threadGlass[mode];
   const reduced = useReducedMotion();
   const {width, fontScale} = useWindowDimensions();
@@ -75,7 +75,13 @@ export function ThreadTabs({
               minimumFontScale={0.8}
               style={[
                 styles.label,
-                {color: i === index ? glass.selectedText : colors.textMuted},
+                {
+                  color: i === index ? glass.selectedText : colors.textMuted,
+                  fontWeight:
+                    i === index
+                      ? typography.weights.semibold
+                      : typography.weights.regular,
+                },
               ]}>
               {label}
             </Text>
@@ -168,7 +174,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     justifyContent: 'center',
   },
-  label: {textAlign: 'center', fontWeight: '600'},
+  label: {textAlign: 'center', fontSize: 15},
   search: {
     flexDirection: 'row',
     alignItems: 'center',

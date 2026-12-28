@@ -98,7 +98,7 @@ export const LivingThread = observer(
       sync.enabled && sync.includeInterests && !!uid && sync.owner === uid;
     const hint = {color: c.textMuted, fontSize: 13, lineHeight: 19};
     const body = {color: c.text, fontSize: 15, lineHeight: 22};
-    const heading = {color: c.text, fontWeight: '700' as const, fontSize: 16};
+    const heading = {color: c.text, fontWeight: '600' as const, fontSize: 16};
     const go = (next: Mode) => {
       show(next);
       select(undefined);

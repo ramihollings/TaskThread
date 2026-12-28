@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: {fontSize: 18, fontWeight: '700', letterSpacing: -0.35},
+  title: {fontSize: 18, fontWeight: '600', letterSpacing: -0.35},
   caption: {fontSize: 13, fontWeight: '600'},
   body: {fontSize: 14, lineHeight: 20},
 });

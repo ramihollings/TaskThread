@@ -653,7 +653,7 @@ const styles = StyleSheet.create({
   },
   row: {flexDirection: 'row', flexWrap: 'wrap', gap: 6},
   detail: {padding: 20, gap: 12, paddingBottom: 48},
-  heading: {fontSize: 16, fontWeight: '700'},
+  heading: {fontSize: 16, fontWeight: '600'},
   text: {fontSize: 17, lineHeight: 25},
 });
 

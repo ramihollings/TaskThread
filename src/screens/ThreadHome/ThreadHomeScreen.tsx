@@ -191,7 +191,15 @@ const SavedConnection = observer(
 
 // Keep typing local so each keystroke doesn't sort activity or rebuild a brief.
 const HomeComposer = observer(
-  ({totalDots, onDots}: {totalDots: number; onDots: () => void}) => {
+  ({
+    totalDots,
+    onDots,
+    onKnot,
+  }: {
+    totalDots: number;
+    onDots: () => void;
+    onKnot: (id: string) => void;
+  }) => {
     const navigation = useNavigation<any>();
     const supr = useSuprTheme();
     const [focused, focus] = useState(false);
@@ -215,6 +223,7 @@ const HomeComposer = observer(
     };
     const saved = (id: string) => {
       setSavedId(id);
+      onKnot(id);
       setDraft('');
       setMore(false);
       setFeedback(
@@ -415,7 +424,17 @@ export const ThreadHomeScreen: React.FC<{
       : user?.displayName;
   const glass = threadGlass[supr.mode];
   const pendingReview = useNextReview(profile);
+  const [newKnot, highlight] = useState<string>();
   const visible = useScreenVisible();
+  useEffect(() => {
+    if (!newKnot) return;
+    if (!visible) {
+      highlight(undefined);
+      return;
+    }
+    const timer = setTimeout(() => highlight(undefined), 1600);
+    return () => clearTimeout(timer);
+  }, [newKnot, visible]);
   const allowed = useSyncExternalStore(
     subscribeContentPolicy,
     isContentNetworkAllowed,
@@ -430,6 +449,7 @@ export const ThreadHomeScreen: React.FC<{
   const [resuming, resume] = useState<{uid: string; draft: Draft}>();
   useEffect(() => {
     resume(undefined);
+    highlight(undefined);
   }, [profile]);
   const [discovery, showDiscovery] = useState(false);
   const [customizing, setCustomizing] = useState(false);
@@ -612,7 +632,7 @@ export const ThreadHomeScreen: React.FC<{
         </View>
       }>
       <View style={styles.hero}>
-        <KnowledgeMap>
+        <KnowledgeMap newKnot={newKnot} motion={config.motionSpeed !== 0}>
           <PortraitDock
             size={compact ? 82 : 114}
             motion={config.motionSpeed !== 0}
@@ -641,6 +661,7 @@ export const ThreadHomeScreen: React.FC<{
       </View>
       <HomeComposer
         key={profile}
+        onKnot={highlight}
         totalDots={totalDots}
         onDots={() => setDotsSheetVisible(true)}
       />
@@ -895,7 +916,7 @@ const styles = StyleSheet.create({
   search: {minHeight: 48, paddingHorizontal: 12, borderRadius: 12},
   subhead: {textAlign: 'center', lineHeight: 20, paddingHorizontal: 10},
   insight: {gap: 8},
-  finding: {fontSize: 18, fontWeight: '700'},
+  finding: {fontSize: 18, fontWeight: '600'},
   hero: {alignItems: 'center', gap: 4},
   input: {
     borderWidth: 0,

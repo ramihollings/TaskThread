@@ -1,5 +1,12 @@
 import React from 'react';
 import {StyleSheet, View} from 'react-native';
+import Animated, {
+  cancelAnimation,
+  useAnimatedProps,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, {
   Circle,
   Defs,
@@ -13,9 +20,44 @@ import Svg, {
 import {threadGlass} from '../../theme/threadGlass';
 import type {SuprThemeMode} from '../../theme/suprTokens';
 
-// A single static layer underneath the live avatar. The paths meet on the
-// avatar's center line and fan out to the four accessible topic controls.
-export function ThreadSky({mode, count}: {mode: SuprThemeMode; count: number}) {
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+
+// One pass along the actual strand. No animation is mounted while idle.
+function KnotPulse({d, color}: {d: string; color: string}) {
+  const offset = useSharedValue(24);
+  React.useEffect(() => {
+    offset.value = withTiming(-160, {duration: 860});
+    return () => cancelAnimation(offset);
+  }, [offset]);
+  const props = useAnimatedProps<{strokeDashoffset: number}>(() => ({
+    strokeDashoffset: offset.value,
+  }));
+  return (
+    <AnimatedPath
+      testID="knot-pulse"
+      animatedProps={props}
+      d={d}
+      stroke={color}
+      strokeWidth={3.2}
+      strokeDasharray={[22, 220]}
+      strokeLinecap="round"
+      fill="none"
+    />
+  );
+}
+
+export function ThreadSky({
+  mode,
+  count,
+  pulse,
+  lit,
+}: {
+  mode: SuprThemeMode;
+  count: number;
+  pulse?: string;
+  lit?: boolean[];
+}) {
+  const reduced = useReducedMotion();
   const {sky, fibers} = threadGlass[mode];
   const daylight = mode === 'light';
   const id = 'sky' + React.useId().replace(/[^a-z0-9]/gi, '');
@@ -86,26 +128,19 @@ export function ThreadSky({mode, count}: {mode: SuprThemeMode; count: number}) {
         {fibers.slice(0, count).map((color, i) => {
           const x = i % 2 ? 294 : 66,
             y = i === 0 || i === 3 ? 35 : 165;
+          const d = `M180 100 C${i % 2 ? 246 : 114} 100 ${i % 2 ? 237 : 123} ${y} ${x} ${y}`;
           return (
             <React.Fragment key={color}>
               <Path
-                d={
-                  'M180 100 C' +
-                  (i % 2 ? 246 : 114) +
-                  ' 100 ' +
-                  (i % 2 ? 237 : 123) +
-                  ' ' +
-                  y +
-                  ' ' +
-                  x +
-                  ' ' +
-                  y
-                }
+                d={d}
                 stroke={color}
-                strokeWidth={1.15}
-                opacity={0.76}
+                strokeWidth={lit?.[i] ? 2 : 1.15}
+                opacity={lit?.[i] ? 1 : 0.76}
                 fill="none"
               />
+              {pulse && !reduced && lit?.[i] && (
+                <KnotPulse key={pulse} d={d} color={color} />
+              )}
               <Circle cx={x} cy={y} r={11} fill={color} opacity={0.09} />
               <Circle cx={x} cy={y} r={5} fill={color} opacity={0.22} />
               <Circle cx={x} cy={y} r={2.5} fill={color} />

@@ -555,7 +555,7 @@ export const InboxDetail = observer(({item, syncs, close}: Props) => {
 const styles = StyleSheet.create({
   sheet: {paddingHorizontal: 18, paddingTop: 8, paddingBottom: 56},
   stack: {gap: 14},
-  title: {fontSize: 26, fontWeight: '800', letterSpacing: -0.6, lineHeight: 32},
+  title: {fontSize: 26, fontWeight: '600', letterSpacing: -0.5, lineHeight: 34},
   wrap: {flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center'},
   byline: {fontSize: 14, fontWeight: '600'},
 });

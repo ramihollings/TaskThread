@@ -1,5 +1,7 @@
 import React from 'react';
 import {AppState} from 'react-native';
+import {useReducedMotion} from 'react-native-reanimated';
+import {ThreadSky} from '../../ThreadHome/ThreadSky';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {pick} from '@react-native-documents/picker';
 import * as fs from '@dr.pogodin/react-native-fs';
@@ -151,4 +153,44 @@ it('keeps a pasted thought local with networking allowed, and never saves it twi
   });
   expect(interests.data.notes.map(n => n.text)).toEqual([thought + '\n#sky']);
   expect(fetchSpy).not.toHaveBeenCalled();
+});
+
+it('highlights only threads containing the confirmed knot, including with motion off', async () => {
+  await interests.capture('First note #sky', 'older');
+  await interests.capture('Tide pools #oceans #wildlife', 'new');
+  const map = (id?: string) => (
+    <KnowledgeMap motion={false} newKnot={id}>
+      {null}
+    </KnowledgeMap>
+  );
+  const page = render(map(), options);
+  expect(page.queryByHintText('Includes your new knot')).toBeNull();
+  page.rerender(map('new'));
+  expect(page.getAllByHintText('Includes your new knot')).toHaveLength(2);
+  expect(
+    page.getByLabelText('#sky, 1 knot').props.accessibilityHint,
+  ).toBeUndefined();
+  expect(page.queryByTestId('knot-pulse')).toBeNull();
+  page.rerender(map());
+  expect(page.queryByHintText('Includes your new knot')).toBeNull();
+});
+
+it('animates just the matching strands and skips motion with system reduced motion', () => {
+  const sky = () => (
+    <ThreadSky mode="dark" count={3} lit={[true, false, true]} pulse="new" />
+  );
+  jest.mocked(useReducedMotion).mockReturnValue(false);
+  const page = render(sky(), options);
+  expect(
+    page.getAllByTestId('knot-pulse', {includeHiddenElements: true}),
+  ).toHaveLength(2);
+  try {
+    jest.mocked(useReducedMotion).mockReturnValue(true);
+    page.rerender(sky());
+    expect(
+      page.queryByTestId('knot-pulse', {includeHiddenElements: true}),
+    ).toBeNull();
+  } finally {
+    jest.mocked(useReducedMotion).mockReturnValue(false);
+  }
 });

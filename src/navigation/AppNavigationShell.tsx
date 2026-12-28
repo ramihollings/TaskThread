@@ -104,7 +104,7 @@ const NavTabItem: React.FC<{
                 ? '#D7DCEF'
                 : '#485472',
             fontWeight: active
-              ? theme.typography.weights.bold
+              ? theme.typography.weights.semibold
               : theme.typography.weights.medium,
           },
         ]}>

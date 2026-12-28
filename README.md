@@ -15,6 +15,7 @@ A **thread** is a topic. A **knot** is one saved note, link, file excerpt or sto
 *Design preview using sample data and the app’s artwork. These changes are in source and will follow the 0.53.0 test APK.*
 
 - **Home** greets you by time of day. Tap a topic around the avatar to revisit its sources. A new match for a question you follow can appear directly below the map.
+- **Knots** show how a source connects to your topics. Try saving *The Moon drives ocean tides #space #oceans* on Home. After you confirm, each matching topic on the map lights up beside the avatar. With reduced motion, the highlight stays still. Open either topic and follow the line of knots to find the original note.
 - **Inbox** puts search and reading controls on one row. Tap the unread count to filter the list or open **Your reading brief** for a short selection.
 - **Library, Settings and the dock** share the same mint highlight in both themes. Tap anywhere on a settings heading to expand it. With reduced motion on, the **+** button skips its spring and vibration.
 

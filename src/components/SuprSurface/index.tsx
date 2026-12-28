@@ -730,19 +730,22 @@ export const SuprInput: React.FC<{
 
 export const SuprChip: React.FC<{
   selected?: boolean;
+  disabled?: boolean;
   onPress: () => void;
   children: string;
   testID?: string;
-}> = ({selected = false, onPress, children, testID}) => {
+}> = ({selected = false, disabled = false, onPress, children, testID}) => {
   const t = useSuprTheme();
   const glass = threadGlass[t.mode];
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityState={{selected}}
+      accessibilityState={{selected, disabled}}
+      disabled={disabled}
       onPress={onPress}
       style={({pressed}) => ({
+        opacity: disabled ? 0.55 : 1,
         minHeight: 44,
         paddingVertical: 7,
         maxWidth: '100%',

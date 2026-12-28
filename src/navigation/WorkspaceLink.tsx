@@ -76,13 +76,15 @@ export const WorkspaceLink: React.FC<{
           style={{
             color: disabled ? colors.textMuted : colors.text,
             ...typography.sizes.base,
-            fontWeight: typography.weights.semibold,
+            fontWeight: typography.weights.medium,
           }}>
           {title}
         </Text>
-        <Text style={{color: colors.textMuted, ...typography.sizes.sm}}>
-          {[description, meta].filter(Boolean).join(' · ')}
-        </Text>
+        {!!(description || meta) && (
+          <Text style={{color: colors.textMuted, ...typography.sizes.sm}}>
+            {[description, meta].filter(Boolean).join(' · ')}
+          </Text>
+        )}
       </View>
       {!disabled && (
         <Icon
