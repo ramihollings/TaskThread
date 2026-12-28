@@ -60,7 +60,9 @@ import {workspaceSyncStore} from '../../store/WorkspaceSyncStore';
 import {RecentChats} from './RecentChats';
 import {ModelOrigin} from '../../utils/types';
 import {ROUTES} from '../../utils/navigationConstants';
-import {dailyBrief, followUpTask, taskTiming} from './homeState';
+import {threadGlass} from '../../theme/threadGlass';
+import {ThreadReveal} from '../../components/ThreadReveal';
+import {homeGreeting, dailyBrief, followUpTask, taskTiming} from './homeState';
 
 // Isolate high-frequency microphone and playback updates from the page and draft.
 const HomeAvatar = observer(
@@ -192,6 +194,8 @@ const HomeComposer = observer(
   ({totalDots, onDots}: {totalDots: number; onDots: () => void}) => {
     const navigation = useNavigation<any>();
     const supr = useSuprTheme();
+    const [focused, focus] = useState(false);
+    const glass = threadGlass[supr.mode];
     const [draft, setDraft] = useState('');
     const inputRef = React.useRef<TextInput>(null);
     const [more, setMore] = useState(false);
@@ -234,7 +238,14 @@ const HomeComposer = observer(
 
     return (
       <>
-        <SuprCard style={{gap: supr.spacing[2]}}>
+        <SuprCard
+          style={[
+            styles.composer,
+            focused && {
+              borderColor: supr.colors.brand,
+              borderTopColor: supr.colors.brand,
+            },
+          ]}>
           <SuprInput
             testID="home-draft"
             inputRef={inputRef}
@@ -242,7 +253,8 @@ const HomeComposer = observer(
             onChangeText={edit}
             multiline
             accessibilityLabel="Note or question"
-            placeholder="Save a thought, paste a link or ask a question…"
+            placeholder="Save a thought, link or question…"
+            onFocusChange={focus}
             inputStyle={styles.input}
           />
 
@@ -298,7 +310,15 @@ const HomeComposer = observer(
                   accessibilityRole="button"
                   accessibilityState={{expanded: more}}
                   onPress={() => setMore(!more)}
-                  style={styles.iconButton}>
+                  style={({pressed}) => [
+                    styles.iconButton,
+                    styles.round,
+                    {
+                      backgroundColor:
+                        more || pressed ? glass.selection : glass.fill,
+                      borderColor: glass.edge,
+                    },
+                  ]}>
                   <Icon
                     name={more ? 'chevron-up' : 'dots-horizontal'}
                     size={22}
@@ -317,6 +337,16 @@ const HomeComposer = observer(
                 {!!text && <IntakeButton draft={draft} onSaved={saved} />}
                 <SuprButton
                   size="sm"
+                  shape="pill"
+                  icon={
+                    !text && (
+                      <Icon
+                        name="chat-outline"
+                        size={17}
+                        color={supr.colors.brand}
+                      />
+                    )
+                  }
                   variant={text ? 'ghost' : 'secondary'}
                   testID="home-new-chat"
                   disabled={chatSessionStore.isPreparing}
@@ -348,7 +378,7 @@ const HomeComposer = observer(
             </Text>
           ) : null}
           {more && (
-            <View style={styles.actionsRow}>
+            <ThreadReveal style={styles.actionsRow}>
               <AgreementEntry initial={text} />
               <SuprButton
                 testID="home-connected-dots"
@@ -361,7 +391,7 @@ const HomeComposer = observer(
                 draft={draft}
                 onUse={value => edit(draft ? draft + '\n\n' + value : value)}
               />
-            </View>
+            </ThreadReveal>
           )}
         </SuprCard>
         {asking && !!text && <PrivateRecall question={text} />}
@@ -376,7 +406,14 @@ export const ThreadHomeScreen: React.FC<{
   const supr = useSuprTheme();
   const navigation = useNavigation<any>();
   const {config, updateConfig} = useThreadAvatarConfig();
-  const profile = threadHubStore.user?.uid;
+  const user = threadHubStore.user;
+  const profile = user?.uid;
+  const name =
+    user?.provider === 'anonymous' ||
+    user?.email?.split('@')[0] === user?.displayName
+      ? undefined
+      : user?.displayName;
+  const glass = threadGlass[supr.mode];
   const pendingReview = useNextReview(profile);
   const visible = useScreenVisible();
   const allowed = useSyncExternalStore(
@@ -417,7 +454,8 @@ export const ThreadHomeScreen: React.FC<{
   };
   const [dotNotice, setDotNotice] = useState<string | null>(null);
 
-  const day = new Date().toDateString();
+  const now = new Date();
+  const day = now.toDateString();
   const dismissed =
     uiStore.homeDismissals?.day === day ? uiStore.homeDismissals.keys : [];
   const {meetings, tasks, error: activityError} = useThreadActivity(true);
@@ -552,14 +590,22 @@ export const ThreadHomeScreen: React.FC<{
     <ThreadPage
       tabRoute={ROUTES.THREAD}
       testID="thread-home"
-      title="Task Thread"
+      eyebrow="Task Thread"
+      title={homeGreeting(now.getHours(), name)}
       action={
         <View style={styles.row}>
           <Pressable
             testID="home-history"
             accessibilityRole="button"
             accessibilityLabel="History"
-            style={styles.iconButton}
+            style={({pressed}) => [
+              styles.iconButton,
+              styles.round,
+              {
+                backgroundColor: pressed ? glass.selection : glass.fill,
+                borderColor: glass.edge,
+              },
+            ]}
             onPress={() => navigation.openDrawer()}>
             <Icon name="history" size={23} color={supr.colors.text} />
           </Pressable>
@@ -578,13 +624,17 @@ export const ThreadHomeScreen: React.FC<{
             />
           </PortraitDock>
         </KnowledgeMap>
-        <Text style={[styles.subhead, {color: supr.colors.textMuted}]}>
-          {modelStore.activeModel?.origin === ModelOrigin.REMOTE
-            ? 'Private search stays here · Chat uses cloud AI'
-            : notebook.data.notes.length || notebook.data.saved.length
-              ? 'Use #topics to tie a knot into several threads.'
-              : 'Each save is a knot. Use #topics to tie knots into threads.'}
-        </Text>
+        {modelStore.activeModel?.origin === ModelOrigin.REMOTE ? (
+          <Text style={[styles.subhead, {color: supr.colors.textMuted}]}>
+            Private search stays here · Chat uses cloud AI
+          </Text>
+        ) : ready &&
+          !notebook.data.notes.length &&
+          !notebook.data.saved.length ? (
+          <Text style={[styles.subhead, {color: supr.colors.textMuted}]}>
+            Each save is a knot. Add #topics to connect it to threads.
+          </Text>
+        ) : null}
         {modelStore.isContextLoading ? (
           <Text style={{color: supr.colors.textMuted}}>Getting ready</Text>
         ) : null}
@@ -602,7 +652,9 @@ export const ThreadHomeScreen: React.FC<{
         />
       )}
       {suggestion ? (
-        <View style={styles.row}>
+        <ThreadReveal
+          key={suggestion.key}
+          style={[styles.row, styles.suggestion, {borderColor: glass.edge}]}>
           <View style={styles.spacer}>
             <WorkspaceLink
               testID="home-suggestion"
@@ -621,7 +673,7 @@ export const ThreadHomeScreen: React.FC<{
             style={styles.iconButton}>
             <Icon name="close" size={18} color={supr.colors.textMuted} />
           </Pressable>
-        </View>
+        </ThreadReveal>
       ) : null}
       {isPreparing ? (
         <Text
@@ -837,6 +889,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  round: {borderRadius: 24, borderWidth: StyleSheet.hairlineWidth},
+  composer: {padding: 14, gap: 8, borderRadius: 26},
+  suggestion: {borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6},
   search: {minHeight: 48, paddingHorizontal: 12, borderRadius: 12},
   subhead: {textAlign: 'center', lineHeight: 20, paddingHorizontal: 10},
   insight: {gap: 8},
@@ -846,7 +901,9 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     backgroundColor: 'transparent',
     paddingHorizontal: 0,
-    minHeight: 60,
+    fontSize: 17,
+    lineHeight: 24,
+    minHeight: 66,
     maxHeight: 160,
     textAlignVertical: 'top',
   },

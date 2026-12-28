@@ -156,7 +156,10 @@ it('filters email newsletters and saves just a reviewed passage, with no mailbox
   });
   await interests.update({stories: [story], sources: [story.source]});
   const view = mount();
-  expect(view.getByText('2 unread')).toBeTruthy();
+  const unread = view.getByRole('button', {name: '2 unread'});
+  fireEvent.press(unread);
+  expect(unread.props.accessibilityState.selected).toBe(true);
+  expect(view.queryByText('Unread')).toBeNull();
   fireEvent.press(view.getByText('Newsletters'));
   expect(view.queryByText(story.title)).toBeNull();
   fireEvent.press(view.getByLabelText('Read Wildlife weekly'));

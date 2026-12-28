@@ -45,7 +45,7 @@ export const ThreadIllustration: React.FC<Props> = ({
         {width: stageWidth, height: avatarSize + 28},
       ]}>
       {scene === 'welcome' ? (
-        <ThreadSky />
+        <ThreadSky mode={theme.dark ? 'dark' : 'light'} count={0} />
       ) : (
         <Svg
           width={stageWidth}

@@ -4,7 +4,8 @@ import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {ThreadTabs} from '../../components/ThreadTabs';
 import {ProjectLibrary} from './ProjectLibrary';
 import React, {useEffect, useState} from 'react';
-import {Text} from 'react-native';
+import {ThreadReveal} from '../../components/ThreadReveal';
+import {StyleSheet, Text} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {observer} from 'mobx-react';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
@@ -67,61 +68,65 @@ export const WorkspaceHomeScreen: React.FC<Props> = observer(({route}) => {
         index={tab}
         onChange={setTab}
       />
-      {tab === 0 ? (
-        <Notebook
-          reviewId={reviewId}
-          reviewKind={route?.params?.reviewKind}
-          onReviewed={() =>
-            navigation.setParams({reviewId: undefined, reviewKind: undefined})
-          }
-        />
-      ) : tab !== 3 ? (
-        <ProjectLibrary media={tab === 2} />
-      ) : (
-        <>
-          <AgreementEntry />
-          <WorkspaceLink
-            testID={'workspace-link-' + all.route}
-            title="All projects and tasks"
-            description={
-              tasks.length
-                ? tasks.length +
-                  ' open · ' +
-                  workspaceStore.projects.length +
-                  ' projects'
-                : 'Create a project or add a task.'
+      <ThreadReveal key={tab} style={styles.pane}>
+        {tab === 0 ? (
+          <Notebook
+            reviewId={reviewId}
+            reviewKind={route?.params?.reviewKind}
+            onReviewed={() =>
+              navigation.setParams({reviewId: undefined, reviewKind: undefined})
             }
-            icon={all.icon}
-            onPress={() => navigation.navigate(all.route, {all: true})}
           />
-          {recent.length ? (
-            <ThreadSection title="Recent projects">
-              {recent.map(project => {
-                const count = tasks.filter(
-                  task => task.projectId === project.id,
-                ).length;
-                return (
-                  <WorkspaceLink
-                    key={project.id}
-                    icon="folder-outline"
-                    title={project.name}
-                    description={
-                      count
-                        ? count + ' open ' + (count === 1 ? 'task' : 'tasks')
-                        : 'No open tasks'
-                    }
-                    onPress={() =>
-                      navigation.navigate(ROUTES.PROJECTS, {
-                        projectId: project.id,
-                      })
-                    }
-                  />
-                );
-              })}
-            </ThreadSection>
-          ) : null}
-        </>
-      )}
+        ) : tab !== 3 ? (
+          <ProjectLibrary media={tab === 2} />
+        ) : (
+          <>
+            <AgreementEntry />
+            <WorkspaceLink
+              testID={'workspace-link-' + all.route}
+              title="All projects and tasks"
+              description={
+                tasks.length
+                  ? tasks.length +
+                    ' open · ' +
+                    workspaceStore.projects.length +
+                    ' projects'
+                  : 'Create a project or add a task.'
+              }
+              icon={all.icon}
+              onPress={() => navigation.navigate(all.route, {all: true})}
+            />
+            {recent.length ? (
+              <ThreadSection title="Recent projects">
+                {recent.map(project => {
+                  const count = tasks.filter(
+                    task => task.projectId === project.id,
+                  ).length;
+                  return (
+                    <WorkspaceLink
+                      key={project.id}
+                      icon="folder-outline"
+                      title={project.name}
+                      description={
+                        count
+                          ? count + ' open ' + (count === 1 ? 'task' : 'tasks')
+                          : 'No open tasks'
+                      }
+                      onPress={() =>
+                        navigation.navigate(ROUTES.PROJECTS, {
+                          projectId: project.id,
+                        })
+                      }
+                    />
+                  );
+                })}
+              </ThreadSection>
+            ) : null}
+          </>
+        )}
+      </ThreadReveal>
     </ThreadPage>
   );
 });
+
+const styles = StyleSheet.create({pane: {gap: 14}});

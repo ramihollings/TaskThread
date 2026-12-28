@@ -10,11 +10,14 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 
-export const fibers = ['#76F6E1', '#FFC298', '#C3B1FF', '#FFABCE'];
+import {threadGlass} from '../../theme/threadGlass';
+import type {SuprThemeMode} from '../../theme/suprTokens';
 
 // A single static layer underneath the live avatar. The paths meet on the
 // avatar's center line and fan out to the four accessible topic controls.
-export function ThreadSky() {
+export function ThreadSky({mode, count}: {mode: SuprThemeMode; count: number}) {
+  const {sky, fibers} = threadGlass[mode];
+  const daylight = mode === 'light';
   const id = 'sky' + React.useId().replace(/[^a-z0-9]/gi, '');
   return (
     <View
@@ -29,18 +32,22 @@ export function ThreadSky() {
         preserveAspectRatio="none">
         <Defs>
           <LinearGradient id={id + 'night'} x1="0%" y1="0%" x2="100%" y2="90%">
-            <Stop offset="0" stopColor="#112E40" />
-            <Stop offset=".48" stopColor="#10172B" />
-            <Stop offset="1" stopColor="#261A38" />
+            <Stop offset="0" stopColor={sky[0]} />
+            <Stop offset=".48" stopColor={sky[1]} />
+            <Stop offset="1" stopColor={sky[2]} />
           </LinearGradient>
           <RadialGradient id={id + 'halo'} cx="50%" cy="50%" rx="46%" ry="60%">
-            <Stop offset="0" stopColor="#8099FF" stopOpacity=".44" />
+            <Stop
+              offset="0"
+              stopColor={daylight ? '#FFFFFF' : '#8099FF'}
+              stopOpacity={daylight ? '1' : '.44'}
+            />
             <Stop offset="1" stopColor="#454488" stopOpacity="0" />
           </RadialGradient>
           <LinearGradient id={id + 'silk'} x1="0%" y1="0%" x2="100%" y2="0%">
-            <Stop offset="0" stopColor="#6BF3ED" />
-            <Stop offset=".55" stopColor="#BEADFF" />
-            <Stop offset="1" stopColor="#FFA68B" />
+            <Stop offset="0" stopColor={fibers[0]} />
+            <Stop offset=".55" stopColor={fibers[2]} />
+            <Stop offset="1" stopColor={fibers[1]} />
           </LinearGradient>
         </Defs>
         <Rect width={360} height={200} fill={'url(#' + id + 'night)'} />
@@ -51,7 +58,7 @@ export function ThreadSky() {
             cx={(i * 103 + 13) % 359}
             cy={(i * i * 17 + i * 7 + 21) % 197}
             r={i % 7 === 0 ? 1.25 : 0.7}
-            fill="#CEDDFF"
+            fill={daylight ? '#5269B2' : '#CEDDFF'}
             opacity={i % 3 === 0 ? 0.6 : 0.26}
           />
         ))}
@@ -76,9 +83,9 @@ export function ThreadSky() {
             />
           </React.Fragment>
         ))}
-        {fibers.map((color, i) => {
+        {fibers.slice(0, count).map((color, i) => {
           const x = i % 2 ? 294 : 66,
-            y = i === 0 || i === 3 ? 38 : 162;
+            y = i === 0 || i === 3 ? 35 : 165;
           return (
             <React.Fragment key={color}>
               <Path

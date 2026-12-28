@@ -19,7 +19,7 @@ import {loadKnotPreviews, previewIndex} from '../../services/share/previews';
 import {currentSource, statusOf, type LivingData} from '../../services/living';
 import {Sheet} from '../../components/Sheet';
 import {ThreadSearch} from '../../components/ThreadTabs';
-import {SuprButton, useSuprTheme} from '../../components/SuprSurface';
+import {SuprButton, SuprChip, useSuprTheme} from '../../components/SuprSurface';
 import {WorkspaceLink} from '../../navigation/WorkspaceLink';
 import {interests as book} from '../../services/interests/store';
 import {safe} from '../../services/interests/feed';
@@ -275,16 +275,15 @@ function NotebookView({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.filters}>
           {groups.map(g => (
-            <SuprButton
+            <SuprChip
               key={g.label}
-              size="sm"
-              variant={g === group ? 'primary' : 'secondary'}
+              selected={g === group}
               onPress={() => {
                 filter(g === group ? '' : g.label);
                 more(12);
               }}>
               {(g === group ? '× ' : '') + g.label + ' · ' + g.keys.size}
-            </SuprButton>
+            </SuprChip>
           ))}
         </ScrollView>
       ) : null}

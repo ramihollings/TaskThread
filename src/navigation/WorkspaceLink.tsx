@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {threadGlass} from '../theme/threadGlass';
 import {useSuprTheme} from '../components/SuprSurface';
 
 export const WorkspaceLink: React.FC<{
@@ -30,7 +31,8 @@ export const WorkspaceLink: React.FC<{
   testID,
   disabled = false,
 }) => {
-  const {colors, typography} = useSuprTheme();
+  const {colors, typography, mode} = useSuprTheme();
+  const glass = threadGlass[mode];
   return (
     <Pressable
       testID={testID}
@@ -42,13 +44,17 @@ export const WorkspaceLink: React.FC<{
       onPress={onPress}
       style={({pressed}) => [
         styles.row,
-        pressed && {backgroundColor: colors.surfaceRaised},
+        pressed && {backgroundColor: glass.selection},
         disabled && styles.dim,
       ]}>
       <View
         style={[
           styles.icon,
-          {backgroundColor: colors.cobaltGlowSoft, borderColor: colors.border},
+          {
+            backgroundColor: glass.fill,
+            borderColor: glass.edge,
+            borderTopColor: glass.shine,
+          },
         ]}>
         {thumbnail?.startsWith('file:///') ? (
           <Image
@@ -95,18 +101,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 60,
-    borderRadius: 14,
+    borderRadius: 15,
     gap: 12,
     paddingHorizontal: 6,
     paddingVertical: 9,
   },
   dim: {opacity: 0.65},
-  thumb: {width: 40, height: 40, borderRadius: 14},
+  thumb: {width: 40, height: 40, borderRadius: 15},
   icon: {
     width: 40,
     height: 40,
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 14,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },

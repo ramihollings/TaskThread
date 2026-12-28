@@ -352,10 +352,10 @@ const styles = StyleSheet.create({
   hero: {
     width: '100%',
     aspectRatio: 16 / 9,
-    borderRadius: 18,
+    borderRadius: 24,
     overflow: 'hidden',
   },
-  thumb: {width: 82, height: 82, borderRadius: 14, overflow: 'hidden'},
+  thumb: {width: 88, height: 88, borderRadius: 18, overflow: 'hidden'},
   button: {
     position: 'absolute',
     right: 10,

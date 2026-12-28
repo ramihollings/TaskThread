@@ -8,9 +8,15 @@ A **thread** is a topic. A **knot** is one saved note, link, file excerpt or sto
 
 [Download Android 0.53.0](#get-task-thread) · [Walkthrough](#walkthrough) · [Privacy](#privacy-and-cloud-features) · [Build from source](#build-from-source) · [Roadmap](ROADMAP.md)
 
-![Dark and light versions of the dock with Home, Inbox, Add, Library and More. Add opens six illustrated source choices.](docs/dock-0.52.1.png)
+## Home and Inbox on main
 
-*0.52.1 design preview using the app’s icons. The illustration shows the expanded menu in both themes.*
+![Design preview of Home with four topics around the avatar and Inbox with a reading brief and an illustrated story.](docs/knowledge-ui.png)
+
+*Design preview using sample data and the app’s artwork. These changes are in source and will follow the 0.53.0 test APK.*
+
+- **Home** greets you by time of day. Tap a topic around the avatar to revisit its sources. A new match for a question you follow can appear directly below the map.
+- **Inbox** puts search and reading controls on one row. Tap the unread count to filter the list or open **Your reading brief** for a short selection.
+- **Library, Settings and the dock** share the same mint highlight in both themes. Tap anywhere on a settings heading to expand it. With reduced motion on, the **+** button skips its spring and vibration.
 
 ## New in 0.53.0 · Living Threads
 
@@ -27,6 +33,10 @@ The [Android test APK](#get-task-thread) includes [Living Threads](docs/living-t
 ### Navigation
 
 One glass dock brings together four destinations and a single **+** menu. Short transitions follow your motion preferences. Inbox gathers approvals in one place, and Assistant settings is where you connect a provider.
+
+![Dark and light versions of the dock with Home, Inbox, Add, Library and More. Add opens six illustrated source choices.](docs/dock-0.52.1.png)
+
+*0.52.1 design preview using the app’s icons. The illustration shows the expanded menu in both themes.*
 
 ## Try Task Thread 0.53.0
 

@@ -1,19 +1,4 @@
-/**
- * Supr UI Native Design System Surface (`src/components/SuprSurface/`)
- *
- * Implements:
- * 1. `useSuprTheme()`: Reactive dark/light Supr UI token hook (`#000000` / `#1456F0` dark,
- *    `#FFFFFF` / `#1456F0` light) synced with `uiStore.colorScheme`.
- * 2. `SuprLightSweepSvg`: Animated SVG cobalt light-filament & optical grid header
- *    that breathes and sweeps across screen transitions while respecting reduced motion.
- * 3. Canonical Supr UI Milestone 1 primitives styled strictly from `suprTokens.ts`:
- *    - `SuprButton` (`primary` | `secondary` | `outline` | `ghost` | `danger`; solid
- *      `brandHover: #1045C0` and `dangerHover: #B91C1C` press states — zero opacity wash)
- *    - `SuprCard` (`Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`)
- *    - `SuprTabs` (`Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` with snappy spring indicator)
- *    - `SuprSwitch` (`track: #737373` unchecked, `brand: #1456F0` checked, snappy spring `400/30`)
- *    - `SuprThemeToggle`: Crisp 1-tap Dark / Light mode switcher with luminous beam transition.
- */
+/** Shared controls follow Task Thread’s active theme and motion preferences. */
 
 import React, {createContext, useContext, useEffect, useState} from 'react';
 import {
@@ -42,6 +27,7 @@ import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
+  useReducedMotion,
   withRepeat,
   withSequence,
   withSpring,
@@ -323,6 +309,7 @@ export const SuprButton: React.FC<{
   children,
 }) => {
   const t = useSuprTheme();
+  const reduced = useReducedMotion();
   const scale = useSharedValue(1);
 
   const animatedPressStyle = useAnimatedStyle(() => ({
@@ -348,7 +335,7 @@ export const SuprButton: React.FC<{
       : t.colors.text;
 
   return (
-    <Animated.View style={animatedPressStyle}>
+    <Animated.View style={[styles.buttonFrame, animatedPressStyle]}>
       <Pressable
         testID={testID}
         accessibilityRole="button"
@@ -359,10 +346,10 @@ export const SuprButton: React.FC<{
         accessibilityState={{disabled}}
         disabled={disabled}
         onPressIn={() => {
-          scale.value = withSpring(0.978, t.motion.springSnappy);
+          if (!reduced) scale.value = withSpring(0.978, t.motion.springSnappy);
         }}
         onPressOut={() => {
-          scale.value = withSpring(1, t.motion.springSnappy);
+          scale.value = reduced ? 1 : withSpring(1, t.motion.springSnappy);
         }}
         onPress={onPress}
         style={({pressed}) => {
@@ -373,8 +360,10 @@ export const SuprButton: React.FC<{
             bg = pressed ? t.colors.brandHover : t.colors.brand;
             border = bg;
           } else if (variant === 'secondary') {
-            bg = pressed ? t.colors.surfaceRaised : t.colors.surface;
-            border = t.colors.border;
+            bg = pressed
+              ? threadGlass[t.mode].selection
+              : threadGlass[t.mode].fill;
+            border = threadGlass[t.mode].edge;
           } else if (variant === 'outline') {
             bg = pressed ? t.colors.surface : 'transparent';
             border = pressed ? t.colors.borderStrong : t.colors.border;
@@ -389,9 +378,9 @@ export const SuprButton: React.FC<{
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            minHeight: Math.max(44, height),
+            minHeight: Math.max(48, height),
             paddingVertical: t.spacing[2],
-            paddingHorizontal: t.spacing[4],
+            paddingHorizontal: size === 'sm' ? t.spacing[3] : t.spacing[4],
             gap: t.spacing[2],
             borderRadius: shape === 'pill' ? t.radii.circular : t.radii.rounded,
             borderWidth: t.borderWidth.thin,
@@ -433,7 +422,7 @@ export const SuprCard: React.FC<{
         {
           backgroundColor: raised ? t.colors.surfaceRaised : glass.fill,
           borderRadius: t.radii.extraRounded,
-          borderWidth: 1,
+          borderWidth: t.borderWidth.thin,
           borderColor: raised ? t.colors.cobaltGlowLine : glass.edge,
           borderTopColor: glass.shine,
           padding: t.spacing[4],
@@ -637,6 +626,7 @@ export const SuprInput: React.FC<{
   numberOfLines?: number;
   editable?: boolean;
   onSubmitEditing?: () => void;
+  onFocusChange?: (focused: boolean) => void;
   style?: StyleProp<ViewStyle>;
   inputStyle?: StyleProp<TextStyle>;
   testID?: string;
@@ -657,6 +647,7 @@ export const SuprInput: React.FC<{
   numberOfLines,
   editable = true,
   onSubmitEditing,
+  onFocusChange,
   style,
   inputStyle,
   testID,
@@ -693,8 +684,14 @@ export const SuprInput: React.FC<{
         numberOfLines={numberOfLines}
         editable={editable}
         onSubmitEditing={onSubmitEditing}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onFocus={() => {
+          setFocused(true);
+          onFocusChange?.(true);
+        }}
+        onBlur={() => {
+          setFocused(false);
+          onFocusChange?.(false);
+        }}
         style={[
           {
             ...(multiline ? styles.longInput : styles.shortInput),
@@ -738,6 +735,7 @@ export const SuprChip: React.FC<{
   testID?: string;
 }> = ({selected = false, onPress, children, testID}) => {
   const t = useSuprTheme();
+  const glass = threadGlass[t.mode];
   return (
     <Pressable
       testID={testID}
@@ -745,28 +743,30 @@ export const SuprChip: React.FC<{
       accessibilityState={{selected}}
       onPress={onPress}
       style={({pressed}) => ({
-        height: t.spacing[8],
+        minHeight: 44,
+        paddingVertical: 7,
+        maxWidth: '100%',
         paddingHorizontal: t.spacing[3],
         borderRadius: t.radii.circular,
         borderWidth: t.borderWidth.thin,
         borderColor: selected
-          ? t.colors.brand
+          ? t.colors.brand + '72'
           : pressed
             ? t.colors.borderStrong
             : t.colors.border,
         backgroundColor: selected
-          ? t.colors.brand
+          ? glass.selection
           : pressed
             ? t.colors.surfaceRaised
-            : t.colors.surface,
+            : 'transparent',
         alignItems: 'center',
         justifyContent: 'center',
       })}>
       <Text
         style={{
-          color: selected ? t.colors.brandForeground : t.colors.textMuted,
-          fontSize: t.typography.sizes.xs.fontSize,
-          lineHeight: t.typography.sizes.xs.lineHeight,
+          color: selected ? glass.selectedText : t.colors.textMuted,
+          fontSize: t.typography.sizes.sm.fontSize,
+          lineHeight: t.typography.sizes.sm.lineHeight,
           fontWeight: selected
             ? t.typography.weights.semibold
             : t.typography.weights.medium,
@@ -821,6 +821,7 @@ export const SuprThemeToggle: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  buttonFrame: {maxWidth: '100%'},
   buttonCopy: {flexShrink: 1, textAlign: 'center'},
   horizontal: {flexDirection: 'row'},
   switchLine: {flexDirection: 'row', alignItems: 'center', minHeight: 44},

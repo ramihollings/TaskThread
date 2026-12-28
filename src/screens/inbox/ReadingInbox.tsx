@@ -4,6 +4,7 @@ import {computed} from 'mobx';
 import {usePassages} from '../WorkspaceHome/useNotebookSearch';
 import {observer} from 'mobx-react-lite';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import {threadGlass} from '../../theme/threadGlass';
 import {ThreadSearch} from '../../components/ThreadTabs';
 import {ThreadReveal} from '../../components/ThreadReveal';
 import {
@@ -53,7 +54,7 @@ function Tool({
   active?: boolean;
   disabled?: boolean;
 }) {
-  const {colors} = useSuprTheme();
+  const {colors, mode} = useSuprTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -63,6 +64,7 @@ function Tool({
       onPress={onPress}
       style={({pressed}) => [
         styles.tool,
+        active && {backgroundColor: threadGlass[mode].selection},
         pressed && {backgroundColor: colors.surfaceRaised},
         disabled && styles.dim,
       ]}>
@@ -147,13 +149,11 @@ function Card({
             ]}>
             {item.title}
           </Text>
-          {!compact && !!(item.text || item.url || item.detail) && (
+          {!compact && !!(item.text || item.detail) && (
             <Text
               numberOfLines={2}
               style={[styles.subtitle, {color: colors.textMuted}]}>
-              {(item.text || item.url || item.detail)
-                ?.slice(0, 260)
-                .replace(/\s+/g, ' ')}
+              {(item.text || item.detail)?.slice(0, 260).replace(/\s+/g, ' ')}
             </Text>
           )}
           {tag && (
@@ -208,7 +208,8 @@ export const ReadingInbox = observer(
       subscribeContentPolicy,
       isContentNetworkAllowed,
     );
-    const {colors} = useSuprTheme();
+    const {colors, mode} = useSuprTheme();
+    const glass = threadGlass[mode];
     const [filter, choose] = useState<Filter>(initialFeed ? 'RSS' : 'All');
     const [order, sort] = useState<'Latest' | 'For you' | 'Saved'>('Latest');
     const [publisher, focusFeed] = useState('');
@@ -384,19 +385,17 @@ export const ReadingInbox = observer(
       <View testID="reading-inbox" style={styles.stack}>
         {!empty && (
           <View style={styles.actions}>
-            <Text
-              accessibilityRole="header"
-              style={[styles.medium, styles.grow, {color: colors.text}]}>
-              {!ready
-                ? 'Reading inbox'
-                : busy
-                  ? 'Checking…'
-                  : unread
-                    ? unread + ' unread'
-                    : all.length
-                      ? 'All read'
-                      : 'Reading inbox'}
-            </Text>
+            <View style={styles.grow}>
+              <ThreadSearch
+                testID="inbox-search"
+                hint="Search your inbox"
+                value={query}
+                onChange={v => {
+                  search(v);
+                  expand(7);
+                }}
+              />
+            </View>
             {connected && (
               <Tool
                 label="Refresh feeds and email"
@@ -444,20 +443,22 @@ export const ReadingInbox = observer(
         ) : (
           ready && (
             <>
-              <ThreadSearch
-                testID="inbox-search"
-                hint="Search your inbox"
-                value={query}
-                onChange={v => {
-                  search(v);
-                  expand(7);
-                }}
-              />
               <ScrollView
                 horizontal
                 keyboardShouldPersistTaps="handled"
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.filters}>
+                {(busy || !unread) && (
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    style={[styles.unread, {color: colors.textMuted}]}>
+                    {busy
+                      ? 'Checking…'
+                      : all.length
+                        ? 'All read'
+                        : 'Reading inbox'}
+                  </Text>
+                )}
                 {(!!names.length || !!folder) && (
                   <SuprChip
                     selected={browsing || !!folder}
@@ -479,7 +480,7 @@ export const ReadingInbox = observer(
                       key={f}
                       selected={!focus && !folder && f === filter}
                       onPress={() => reset(f)}>
-                      {f}
+                      {f === 'Unread' ? unread + ' unread' : f}
                     </SuprChip>
                   ))}
               </ScrollView>
@@ -545,8 +546,9 @@ export const ReadingInbox = observer(
                   style={({pressed}) => [
                     styles.brief,
                     {
-                      backgroundColor: colors.surfaceRaised,
-                      borderColor: colors.border,
+                      backgroundColor: glass.selection,
+                      borderColor: glass.edge,
+                      borderTopColor: glass.shine,
                     },
                     pressed && styles.dim,
                   ]}>
@@ -696,16 +698,22 @@ export const ReadingInbox = observer(
   },
 );
 const styles = StyleSheet.create({
+  unread: {
+    fontWeight: '600',
+    alignSelf: 'center',
+    paddingHorizontal: 6,
+    fontSize: 13,
+  },
   brief: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     borderRadius: 20,
-    padding: 16,
+    padding: 13,
     borderWidth: StyleSheet.hairlineWidth,
   },
   stack: {gap: 12},
-  rows: {gap: 20},
+  rows: {gap: 18},
   story: {
     borderBottomWidth: StyleSheet.hairlineWidth,
     paddingBottom: 8,
@@ -713,23 +721,23 @@ const styles = StyleSheet.create({
   },
   row: {flexDirection: 'row', alignItems: 'center', gap: 8},
   actions: {flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap'},
-  source: {fontSize: 13, fontWeight: '700'},
+  source: {fontSize: 13, letterSpacing: 0.15, fontWeight: '700'},
   headline: {
-    fontSize: 23,
+    fontSize: 24,
     fontWeight: '800',
-    lineHeight: 29,
-    letterSpacing: -0.45,
+    lineHeight: 30,
+    letterSpacing: -0.7,
   },
   medium: {fontSize: 17, fontWeight: '700', lineHeight: 22},
   subtitle: {fontSize: 15, lineHeight: 22},
   date: {fontSize: 13},
   dot: {width: 7, height: 7, borderRadius: 4},
-  filters: {gap: 7, paddingVertical: 3},
+  filters: {gap: 7, alignItems: 'center'},
   copy: {gap: 6, paddingVertical: 3},
   tool: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },

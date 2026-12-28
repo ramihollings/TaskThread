@@ -8,8 +8,10 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {observer} from 'mobx-react-lite';
+import {threadGlass} from '../theme/threadGlass';
 import {AddOrb, GlassIcon, GlassLens, type Illustration} from './GlassArt';
 import {AddSource} from '../screens/inbox/AddSource';
 import {SUPR_BASE_MS, SUPR_EASE_OUT} from '../theme/transitions';
@@ -78,12 +80,9 @@ const NavTabItem: React.FC<{
           StyleSheet.absoluteFill,
           styles.lens,
           {
-            backgroundColor: dark
-              ? 'rgba(223,241,255,.14)'
-              : 'rgba(255,255,255,.86)',
-            borderColor: dark
-              ? 'rgba(255,255,255,.26)'
-              : 'rgba(139,162,211,.32)',
+            backgroundColor: threadGlass[theme.mode].selection,
+            borderColor: threadGlass[theme.mode].edge,
+            borderTopColor: threadGlass[theme.mode].shine,
           },
           lens,
         ]}
@@ -99,8 +98,14 @@ const NavTabItem: React.FC<{
           styles.label,
           rail && styles.railLabel,
           {
-            color: active ? theme.colors.text : dark ? '#D7DCEF' : '#485472',
-            fontWeight: active ? '700' : '500',
+            color: active
+              ? threadGlass[theme.mode].selectedText
+              : dark
+                ? '#D7DCEF'
+                : '#485472',
+            fontWeight: active
+              ? theme.typography.weights.bold
+              : theme.typography.weights.medium,
           },
         ]}>
         {label}
@@ -148,6 +153,18 @@ function DockAdd({
         if (!reduced) scale.value = withSpring(1, theme.motion.springSnappy);
       }}
       style={[styles.add, rail && styles.railAdd]}>
+      {!rail && (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.orbit,
+            {
+              borderColor: threadGlass[theme.mode].shine,
+              backgroundColor: threadGlass[theme.mode].selection,
+            },
+          ]}
+        />
+      )}
       <Animated.View pointerEvents="none" style={[styles.orb, style]}>
         <AddOrb size={rail ? 58 : 66} />
       </Animated.View>
@@ -217,6 +234,16 @@ export const AppNavigationShell: React.FC<{
       open={adding}
       onPress={() => {
         Keyboard.dismiss();
+        if (!adding && !reduced) {
+          try {
+            ReactNativeHapticFeedback?.trigger?.('impactLight', {
+              enableVibrateFallback: false,
+              ignoreAndroidSystemSettings: false,
+            });
+          } catch {
+            // A missing vibration service must never block capture.
+          }
+        }
         showAdd(!adding);
       }}
     />
@@ -250,7 +277,10 @@ export const AppNavigationShell: React.FC<{
           style={[
             StyleSheet.absoluteFill,
             styles.glass,
-            {borderColor: dark ? '#515873' : '#C3CDE3'},
+            {
+              borderColor: threadGlass[supr.mode].edge,
+              borderTopColor: threadGlass[supr.mode].shine,
+            },
           ]}>
           <GlassLens dark={dark} />
         </View>
@@ -371,9 +401,16 @@ const styles = StyleSheet.create({
   lens: {borderRadius: 26, borderWidth: 1},
   add: {width: 66, height: 58, alignItems: 'center', justifyContent: 'center'},
   railAdd: {alignSelf: 'center', marginBottom: 10},
+  orbit: {
+    position: 'absolute',
+    height: 62,
+    width: 62,
+    borderRadius: 31,
+    borderWidth: 1,
+  },
   orb: {
-    shadowColor: '#6454F6',
-    shadowOpacity: 0.42,
+    shadowColor: '#827BFF',
+    shadowOpacity: 0.3,
     shadowRadius: 9,
     shadowOffset: {width: 0, height: 4},
   },

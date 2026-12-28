@@ -165,3 +165,25 @@ export function dailyBrief(
     taskId: first?.id,
   };
 }
+
+// A display name is optional. Never turn an account address into a greeting.
+export function homeGreeting(hour: number, name?: string | null) {
+  const greeting =
+    hour < 5 || hour >= 18
+      ? 'Good evening'
+      : hour < 12
+        ? 'Good morning'
+        : 'Good afternoon';
+  const first = name?.trim().split(/\s+/)[0];
+  return first &&
+    ![
+      'Local Creator',
+      'Google Workspace Creator',
+      'GitHub Builder',
+      'Task Thread User',
+    ].includes(name ?? '') &&
+    !name?.includes('@') &&
+    /^[\p{L}][\p{L}\p{M}’'-]{0,15}$/u.test(first)
+    ? greeting + ', ' + first
+    : greeting;
+}

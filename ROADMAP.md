@@ -4,6 +4,12 @@
 
 Task Thread helps people collect ideas and follow connections. A thread is a topic. Each knot holds one saved source and can connect several topics.
 
+## On main · Interface polish
+
+The [Home and Inbox preview](README.md#home-and-inbox-on-main) shows the next Android interface. The first save, topic map, reading filters, Library and Settings now share light and dark glass controls.
+
+Before the next APK, check the first save and return visit on a narrow phone with large text. Follow a topic from Home, filter unread stories, then reopen a saved item from Library. Check that TalkBack announces the selected filter and expanded settings, the keyboard leaves room to save, and the dock respects reduced motion.
+
 ## Android 0.53.0 · Living Threads
 
 The [0.53.0 test build](README.md#get-task-thread) includes [Living Threads](docs/living-threads.md). Search topics in larger libraries or use **Your knowledge → Following** to revisit questions with new matches first.

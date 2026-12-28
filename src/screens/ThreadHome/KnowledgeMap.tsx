@@ -15,7 +15,8 @@ import {useScreenVisible} from '../../hooks/useScreenVisible';
 import {interests} from '../../services/interests/store';
 import {knowledgeThreads} from '../../services/notebook/threads';
 import {ROUTES} from '../../utils/navigationConstants';
-import {fibers, ThreadSky} from './ThreadSky';
+import {threadGlass} from '../../theme/threadGlass';
+import {ThreadSky} from './ThreadSky';
 import {ThreadQuestion} from './ThreadQuestion';
 import {LivingThread} from './LivingThread';
 import {statusOf} from '../../services/living';
@@ -27,7 +28,9 @@ import {threadHubStore} from '../../store/ThreadHubStore';
 const count = (n: number, s: string) => n + ' ' + s + (n === 1 ? '' : 's');
 export const KnowledgeMap = observer(
   ({children}: {children: React.ReactNode}) => {
-    const {colors} = useSuprTheme();
+    const {colors, mode} = useSuprTheme();
+    const glass = threadGlass[mode];
+    const fibers = glass.fibers;
     const {width, fontScale} = useWindowDimensions();
     const nav = useNavigation<any>();
     const visible = useScreenVisible();
@@ -158,9 +161,19 @@ export const KnowledgeMap = observer(
             : {maxWidth: '100%'},
           pressed && {opacity: 0.65},
         ]}>
-        <View style={[styles.pill, {borderColor: fibers[i % 4] + '65'}]}>
+        <View
+          style={[
+            styles.pill,
+            {
+              backgroundColor: glass.lens,
+              borderColor: fibers[i % 4] + '55',
+              borderTopColor: glass.shine,
+            },
+          ]}>
           <View style={[styles.dot, {backgroundColor: fibers[i % 4]}]} />
-          <Text numberOfLines={floating ? 1 : undefined} style={styles.label}>
+          <Text
+            numberOfLines={floating ? 1 : undefined}
+            style={[styles.label, {color: colors.text}]}>
             {label}
           </Text>
           <Text style={[styles.count, {color: fibers[i % 4]}]}>{size}</Text>
@@ -170,9 +183,12 @@ export const KnowledgeMap = observer(
     return (
       <View style={styles.root}>
         <View
-          style={styles.panel}
+          style={[
+            styles.panel,
+            {borderColor: glass.edge, backgroundColor: glass.sky[1]},
+          ]}
           onLayout={e => resize(e.nativeEvent.layout.width)}>
-          <ThreadSky />
+          <ThreadSky mode={mode} count={stacked ? 0 : groups.length} />
           {children}
           {!stacked &&
             groups
@@ -194,7 +210,12 @@ export const KnowledgeMap = observer(
             accessibilityRole="button"
             accessibilityLabel={'Explore all saved knowledge. ' + summary}
             onPress={() => open('')}
-            style={styles.row}>
+            style={({pressed}) => [
+              styles.row,
+              styles.knowledge,
+              pressed && {backgroundColor: glass.selection},
+            ]}>
+            <Icon name="vector-polyline" color={colors.brand} size={19} />
             <Text style={[styles.title, {color: colors.text}]}>
               Your knowledge
             </Text>
@@ -537,7 +558,7 @@ const styles = StyleSheet.create({
     minHeight: 174,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#10172B',
+    borderWidth: 1,
   },
   matchText: {fontWeight: '600'},
   update: {
@@ -557,8 +578,9 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 3,
   },
+  knowledge: {borderRadius: 16, paddingHorizontal: 6, gap: 8},
   title: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '700',
     letterSpacing: -0.5,
     marginRight: 'auto',
@@ -572,9 +594,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderRadius: 24,
-    backgroundColor: '#111C30',
+    maxWidth: '100%',
   },
-  label: {color: '#F4FAFF', fontWeight: '600', fontSize: 13, flexShrink: 1},
+  label: {fontWeight: '600', fontSize: 13, flexShrink: 1},
   dot: {width: 6, height: 6, borderRadius: 3},
   wrap: {flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center'},
   intro: {

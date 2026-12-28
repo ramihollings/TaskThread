@@ -1,6 +1,6 @@
 import React, {useState} from 'react';
 import {View, StyleSheet, Keyboard} from 'react-native';
-import {Button, Text} from 'react-native-paper';
+import {Text} from 'react-native-paper';
 import {observer} from 'mobx-react';
 import {OnboardingScaffold} from './components/OnboardingScaffold';
 import {OnboardingContent} from './components/OnboardingContent';
@@ -10,7 +10,7 @@ import {useOnboardingHandlers} from './useOnboardingHandlers';
 import {ThreadIllustration} from './illustrations/ThreadIllustration';
 import {tutorialStore} from '../Tutorial/tutorialStore';
 import {IntakeButton} from '../IntakeButton';
-import {SuprInput} from '../../components/SuprSurface';
+import {SuprButton, SuprInput} from '../../components/SuprSurface';
 
 export const Onboarding1Screen: React.FC = observer(() => {
   const {l10n, next, skip} = useOnboardingHandlers(1);
@@ -61,18 +61,21 @@ export const Onboarding1Screen: React.FC = observer(() => {
       bottomBar={
         <View style={styles.actions}>
           {!writing && (
-            <Button
-              mode="contained"
-              contentStyle={styles.action}
+            <SuprButton
+              size="lg"
+              shape="pill"
               testID="onboarding-skip"
               onPress={start}>
               {t.privateStart}
-            </Button>
+            </SuprButton>
           )}
           {!writing && (
-            <Button mode="text" testID="onboarding-primary" onPress={next}>
+            <SuprButton
+              variant="ghost"
+              testID="onboarding-primary"
+              onPress={next}>
               {t.cta}
-            </Button>
+            </SuprButton>
           )}
         </View>
       }
@@ -81,7 +84,12 @@ export const Onboarding1Screen: React.FC = observer(() => {
 });
 const styles = StyleSheet.create({
   field: {width: '100%', gap: 6},
-  input: {minHeight: 80, maxHeight: 142, fontSize: 16},
+  input: {
+    minHeight: 86,
+    maxHeight: 142,
+    fontSize: 17,
+    lineHeight: 24,
+    borderRadius: 22,
+  },
   actions: {paddingHorizontal: 24, paddingBottom: 12, gap: 4},
-  action: {minHeight: 52},
 });

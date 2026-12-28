@@ -1,5 +1,6 @@
 import {
   dailyBrief,
+  homeGreeting,
   followUpTask,
   describeReadiness,
   recentConversations,
@@ -141,4 +142,12 @@ it('prioritizes due tasks, then stalled work, and respects dismissals', () => {
       now,
     ),
   ).toBeUndefined();
+});
+
+it('greets by local time without exposing account addresses or default names', () => {
+  expect(homeGreeting(9, 'Alex Smith')).toBe('Good morning, Alex');
+  expect(homeGreeting(13, 'Élodie')).toBe('Good afternoon, Élodie');
+  expect(homeGreeting(20, 'editor@example.org')).toBe('Good evening');
+  expect(homeGreeting(15, 'Task Thread User')).toBe('Good afternoon');
+  expect(homeGreeting(9, 'Local Creator')).toBe('Good morning');
 });

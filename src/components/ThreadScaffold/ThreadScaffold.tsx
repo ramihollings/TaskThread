@@ -22,20 +22,16 @@ const PageLight = React.memo(({dark}: {dark: boolean}) => {
         preserveAspectRatio="none">
         <Defs>
           <RadialGradient id={id + 'a'} cx="50%" cy="50%" r="50%">
-            <Stop
-              offset="0"
-              stopColor="#35C7D4"
-              stopOpacity={dark ? 0.14 : 0.12}
-            />
-            <Stop offset="1" stopColor="#35C7D4" stopOpacity="0" />
+            <Stop offset="0" stopColor="#50CABA" stopOpacity={0.115} />
+            <Stop offset="1" stopColor="#50CABA" stopOpacity="0" />
           </RadialGradient>
           <RadialGradient id={id + 'b'} cx="50%" cy="50%" r="50%">
             <Stop
               offset="0"
-              stopColor="#8585FF"
-              stopOpacity={dark ? 0.2 : 0.14}
+              stopColor="#9977DA"
+              stopOpacity={dark ? 0.145 : 0.105}
             />
-            <Stop offset="1" stopColor="#8585FF" stopOpacity="0" />
+            <Stop offset="1" stopColor="#9977DA" stopOpacity="0" />
           </RadialGradient>
         </Defs>
         <Ellipse cx="50" cy="0" rx="250" ry="220" fill={'url(#' + id + 'a)'} />
@@ -252,13 +248,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  headingTitle: {letterSpacing: -0.4},
+  headingTitle: {letterSpacing: -0.75},
   description: {maxWidth: 640},
   headingCopy: {flex: 1, minWidth: 122, gap: 4},
   headingAction: {flexShrink: 1},
   eyebrowRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
-  filament: {width: 16, height: 2, borderRadius: 9999},
-  content: {gap: 16},
+  filament: {width: 7, height: 7, borderRadius: 9999},
+  content: {gap: 14},
   section: {
     paddingHorizontal: 4,
     paddingVertical: 4,
