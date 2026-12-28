@@ -2,6 +2,10 @@
 
 [Walkthrough and Android download](../README.md)
 
+## New in Android source
+
+[Living Threads](living-threads.md) explains followed questions, private source reviews, saved image previews, agent collections and encrypted Notebook backups. To test these changes, build from main. The steps below also work on the earlier test APK.
+
 ## Remember something in 0.52.1
 
 A thread is a topic. Each knot holds one note, link, excerpt or saved story. Start on the welcome screen or Home. Type “A lunar eclipse happens at full moon”, paste a link or choose **+ → File**. Tap **Review knot** for text or links. The file picker opens a preview when you choose a readable document.

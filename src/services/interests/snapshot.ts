@@ -5,7 +5,7 @@ const address = z
   .max(2048)
   .refine(v => !!v && safe(v) === v);
 const source = z.object({name: z.string().min(1).max(256), url: address});
-const story = z.object({
+export const story = z.object({
   source,
   title: z.string().min(1).max(180),
   url: address,
@@ -13,11 +13,18 @@ const story = z.object({
   image: z.union([address, z.literal('')]),
   date: z.number().finite(),
 });
-const note = z.object({
+export const note = z.object({
   id: z.string().min(1).max(80),
   text: z.string().trim().min(1).max(4000),
   updated: z.number().finite(),
 });
+export class NotebookSyncCapacityError extends Error {
+  constructor() {
+    super(
+      'Notebook sync supports up to 150 notes and 40 saved stories. Your larger library stays on this phone.',
+    );
+  }
+}
 const schema = z.object({
   sources: z.array(source).max(MAX_FEEDS),
   saved: z.array(story).max(40),

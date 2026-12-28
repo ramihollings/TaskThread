@@ -1,8 +1,15 @@
 # Task Thread product specification
 
-**Private knowledge agent · December 19, 2026 · Development branch**
+**Private knowledge agent · December 28, 2026 · Android source**
 
 Task Thread is an open-source personal knowledge assistant. Its purpose is to help a person collect what catches their attention, understand how ideas relate and find the evidence again. A saved thought is useful on its own. It never requires a transaction, a task or a chat.
+
+## Local knowledge on Android
+
+- The [Living Threads walkthrough](docs/living-threads.md) defines the phone experience. Keep the four existing destinations. A saved thread supports a private question, cited passages, recurring concepts, explicit corrections and history. Suggestions compare downloaded feed text on this device.
+- Saving an image preview is a separate, off-by-default choice. Index reviewed text. Keep the preview and its word positions out of exports and sync.
+- Store Android Notebook and reading records in a private SQLite database. Verify migration before retiring the old storage. Restore encrypted archives into an empty library with sync off. Never grant feed permissions from an archive.
+- Agent collections remember references. An export requires a fresh review. Preserve the read-only MCP v1 contract and offer Markdown as a portable alternative. Live access, background agents and externally hosted storage remain outside this version.
 
 ## Threads and knots
 
@@ -12,7 +19,7 @@ The Android map uses the local Notebook and saved stories. Explicit tags take pr
 
 ## The first 60 seconds
 
-These are usability targets for Android 0.52. Test them on real phones.
+These are usability targets for current Android source. Test them on real phones.
 
 | Elapsed | What the person does | What Thread does |
 | --- | --- | --- |
@@ -46,7 +53,7 @@ The [reading walkthrough](docs/private-knowledge-agent.md#reading-inbox) covers 
 - Support compact mode, unread state, stars, Later, archive and undo. Keep a pinned feed summary until the last pin is removed. Keep offline text only on request. Read an article without scripts, cookies or model calls. Offer an advertised same-origin feed for a separate follow decision. Accept and export a reviewed list of public feeds as OPML.
 - Search the queue and matching personal document pages locally. Resume a document, adjust text size, search within the reader and play selected passages with supported downloaded voices. Show the exact quote and attribution before saving to a thread. A thread recommendation changes nothing until confirmed.
 - Use a single optional read-only mailbox over verified IMAP TLS on port 993. Use an app password in secure device storage. Load up to 25 previews on sign-in or manual refresh. Never fetch attachments for display, alter server flags, or send mail. Keep new drafts in memory. Hand one validated recipient, subject and body to the chosen mail app on explicit review. Replies open externally. Keep previews and mail flags in memory and clear them on disconnect. Do not send them to Firebase, a model, MCP or Composio.
-- Store imports, offline text, retained summaries and reading state locally. Bound copies to 80, metadata to 600 recent items and the combined row to 1.6 MB. Surface failed writes without losing the previous state. Existing optional sync applies to followed sources, saved stories and confirmed Notebook notes. No operator account funds reads.
+- Store imports, offline text, retained summaries and reading state locally. On Android use separate SQLite rows for each copy and page through the stored records. Keep mail previews and mail flags in memory. Surface failed writes without losing the previous state. Existing optional sync applies to followed sources, saved stories and confirmed Notebook notes. No operator account funds reads.
 - Exercise navigation with large text and reduced motion. Test address filtering, tagged matches, duplicate links, storage limits, article extraction, mail MIME handling, disconnect, offline retrieval and scope changes. Device acceptance includes live provider tests with an isolated mailbox.
 
 ## Task Thread Connections
@@ -82,7 +89,7 @@ Chat setup is optional. Respect the person’s configured assistant or local mod
 1. **Keep the original.** Save the person's words and preserve the source. A claim, a suggestion and a decision have different meanings. A generated answer never becomes evidence automatically.
 2. **Connect only what belongs together.** Start with tags, distinctive shared words and the user's current scope. Suggest one connection after a save. Offer source links so the person can check an inference. Surface uncertainty when evidence competes.
 3. **Help the person decide.** Offer a private lookup, an editable draft or a question. Respect corrections and deletions. A suggestion alone must never send, schedule, buy, record or publish anything.
-4. **Let corrections last.** The next iteration should let a person mark an older statement superseded, select its replacement and undo that choice. Show the reason on future answers. Preserve the earlier source for review.
+4. **Let corrections last.** Let the person choose a replacement, mark uncertainty or verify a source. Keep earlier evidence in the timeline, allow undo and leave replaced or uncertain text out of private answers.
 5. **Bring a useful detail back.** In a later opt-in briefing, resurface one change with a source and a reason it matters today. Let the person dismiss it, snooze it or stop that subject. Silence is appropriate when nothing changed.
 
 ## One assistant across the app

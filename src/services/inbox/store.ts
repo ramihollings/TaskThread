@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import {indexed, loadRows, saveRows} from '../vault/rows';
 import {Buffer} from 'buffer';
 import {makeAutoObservable, observable, runInAction} from 'mobx';
 import {z} from 'zod';
@@ -12,7 +12,7 @@ import {
 
 const key = 'thread.reading.v1';
 const flag = z.boolean().optional();
-const schema = z.object({
+export const readingSchema = z.object({
   compact: z.boolean(),
   marks: z.record(
     z.string().regex(/^(local|doc|web|note):/),
@@ -25,19 +25,23 @@ const schema = z.object({
       page: z.number().int().positive().max(500).optional(),
     }),
   ),
-  copies: z.array(copySchema).max(80),
+  copies: z.array(copySchema),
 });
-type Data = z.infer<typeof schema>;
+export type Data = z.infer<typeof readingSchema>;
 function mark(marks: Marks, id: string, patch: Flags) {
   const {[id]: old, ...rest} = marks;
   return Object.fromEntries(
-    [[id, {...old, ...patch}], ...Object.entries(rest)].slice(0, 600),
+    [[id, {...old, ...patch}], ...Object.entries(rest)].slice(
+      0,
+      indexed && !id.startsWith('mail:') ? undefined : 600,
+    ),
   );
 }
 
 export class ReadingStore {
   data: Data = {compact: false, marks: {}, copies: []};
   mailMarks: Marks = {};
+  restoring = false;
   ready = false;
   notice = '';
   private chain = Promise.resolve();
@@ -56,8 +60,9 @@ export class ReadingStore {
     return (this.chain = this.chain.then(async () => {
       if (this.ready) return;
       try {
-        const raw = await AsyncStorage.getItem(key);
-        const data = raw ? schema.parse(JSON.parse(raw)) : this.data;
+        const data = await loadRows('reading', key, this.data, v =>
+          readingSchema.parse(v),
+        );
         runInAction(() => {
           this.data = data;
           this.ready = true;
@@ -74,15 +79,13 @@ export class ReadingStore {
   // part of the next saved operation, even on quick consecutive taps.
   private write(change: (state: Data) => Data) {
     const result = this.chain.then(async () => {
-      if (!this.ready) return false;
+      if (!this.ready || this.restoring) return false;
       try {
         const next = change(this.data);
-        const parsed = schema.safeParse(next);
-        const raw = parsed.success ? JSON.stringify(parsed.data) : '';
         if (
-          next.copies.length > 80 ||
-          Buffer.byteLength(raw) > 1600000 ||
-          !parsed.success
+          !indexed &&
+          (next.copies.length > 80 ||
+            Buffer.byteLength(JSON.stringify(next)) > 1600000)
         ) {
           runInAction(() => {
             this.notice =
@@ -90,9 +93,15 @@ export class ReadingStore {
           });
           return false;
         }
-        await AsyncStorage.setItem(key, raw);
+        // Validate only changed articles. Keep unchanged objects for SQLite deltas.
+        const old = new Set(this.data.copies);
+        next.copies = next.copies.map(copy =>
+          old.has(copy) ? copy : copySchema.parse(copy),
+        );
+        next.marks = readingSchema.shape.marks.parse(next.marks);
+        await saveRows('reading', key, this.data, next);
         runInAction(() => {
-          this.data = parsed.data;
+          this.data = next;
           this.notice = '';
         });
         return true;
@@ -105,6 +114,9 @@ export class ReadingStore {
     });
     this.chain = result.then(() => {});
     return result;
+  }
+  settled() {
+    return this.chain;
   }
   clearMail() {
     this.mailMarks = {};

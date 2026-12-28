@@ -2,8 +2,11 @@ import {discover, storyKey, type Preferences} from '../notebook/discovery';
 import {avatarPresence} from '../avatarPresence';
 import {v4 as uuid} from 'uuid';
 import {Buffer} from 'buffer';
-import type {Note, Snapshot} from './snapshot';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import {NotebookSyncCapacityError, type Note, type Snapshot} from './snapshot';
+import {loadRows, saveRows, indexed} from '../vault/rows';
+import {removeKnotPreview, pruneKnotPreviews} from '../share/previews';
+import {reconcileLiving, type LivingData} from '../living';
+import {pruneCollections, type AgentCollections} from '../notebook/collections';
 import {makeAutoObservable, observable, runInAction} from 'mobx';
 import native from '../../specs/NativeInterestFeed';
 import {
@@ -33,7 +36,9 @@ export function readPublic(url: string, image = false, parent?: AbortSignal) {
 }
 
 const storageKey = 'thread.feed.v1';
-type Data = Preferences & {
+export type Data = Preferences & {
+  living?: LivingData;
+  collections?: AgentCollections;
   autoImages?: boolean; // This device only. Never sync preview preferences or bytes.
   homeChecks?: {url: string; at: number}[]; // Per-device opt-in for public feeds.
   notes: Note[];
@@ -43,12 +48,15 @@ type Data = Preferences & {
   updated: number;
 };
 let writes = Promise.resolve();
+let generation = 0;
+export const bookSettled = () => writes;
 class Interests {
   data: Data = {notes: [], sources: [], stories: [], saved: [], updated: 0};
   scheduled: string[] = [];
   scheduleRevision = 0;
   scheduling = false;
   busy = false;
+  restoring = false;
   ready = false;
   notice = '';
   constructor() {
@@ -58,10 +66,19 @@ class Interests {
     if (this.ready || this.busy) return;
     this.busy = true;
     try {
-      const raw = await AsyncStorage.getItem(storageKey);
-      const next: Data = raw ? JSON.parse(raw) : this.data;
-      if (![next.stories, next.saved, next.sources].every(Array.isArray))
-        throw Error();
+      const next = await loadRows('book', storageKey, this.data, raw => {
+        const data = raw as Data;
+        if (
+          ![data.stories, data.saved, data.sources, data.notes ?? []].every(
+            Array.isArray,
+          )
+        )
+          throw Error();
+        return {...data, notes: data.notes ?? []};
+      });
+      next.living = reconcileLiving(next.living, next);
+      next.collections = pruneCollections(next.collections, next);
+      await pruneKnotPreviews(next.notes.map(n => n.id)).catch(() => {});
       runInAction(() => {
         this.data = {...next, notes: next.notes ?? []};
         this.ready = true;
@@ -278,21 +295,26 @@ class Interests {
       });
     }
   }
-  async capture(text: string) {
+  async capture(text: string, id = uuid()) {
     await this.load();
     if (!this.ready) throw Error('Notebook is loading. Try again.');
     const value = text.trim();
     if (!value || value.length > 4000)
       throw Error('Use 1–4,000 characters for a note.');
-    if (this.data.notes.length >= 150)
+    if (!indexed && this.data.notes.length >= 150)
       throw Error('Notebook full. Remove a note first.');
-    const note = {id: uuid(), text: value, updated: Date.now()};
+    if (this.data.notes.some(n => n.id === id)) throw Error('Already saved.');
+    const note = {id, text: value, updated: Date.now()};
     await this.update({notes: [note, ...this.data.notes]});
     return note.id;
   }
   snapshot(): Snapshot {
     if (!this.ready || this.busy) throw Error('Feed busy');
     const {sources, saved, notes} = this.data;
+    // The optional legacy Firebase channel is a single, bounded snapshot.
+    // Refuse an oversized upload instead of silently truncating a library.
+    if (notes.length > 150 || saved.length > 40)
+      throw new NotebookSyncCapacityError();
     return {sources, saved, notes};
   }
   async applySync(expected: string, next: Snapshot, current: () => void) {
@@ -307,8 +329,17 @@ class Interests {
     await result;
   }
   update(patch: Partial<Data>) {
+    if (this.restoring) {
+      const rejected = Promise.reject<void>(Error('Restore in progress.'));
+      void rejected.catch(() => {});
+      return rejected;
+    }
     const previous = this.data;
     const next = {...previous, ...patch};
+    if (patch.notes || patch.saved) {
+      next.living = reconcileLiving(next.living, next);
+      next.collections = pruneCollections(next.collections, next);
+    }
     if (patch.sources || patch.mutedFeeds || patch.homeChecks) {
       const active = new Set(next.sources.map(source => source.url));
       if (patch.sources && this.scheduled.some(url => !active.has(url))) {
@@ -335,29 +366,46 @@ class Interests {
       next.skippedStories = next.skippedStories?.filter(id => current.has(id));
     }
     // Keep the single Android AsyncStorage row below the cursor window.
-    let raw = JSON.stringify(next);
-    while (next.stories.length > 8 && Buffer.byteLength(raw) > 1800000) {
-      next.stories = next.stories.slice(
-        0,
-        Math.floor(next.stories.length * 0.75),
-      );
-      raw = JSON.stringify(next);
-    }
-    if (Buffer.byteLength(raw) > 1800000) {
-      next.stories = [];
-      next.skippedStories = [];
-      next.updated = 0;
-      raw = JSON.stringify(next);
-    }
-    if (Buffer.byteLength(raw) > 1800000) {
-      this.notice =
-        'Storage limit reached. Shorten a note or remove a saved item.';
-      const failure = Promise.reject<void>(Error(this.notice));
-      void failure.catch(() => {});
-      return failure;
+    if (!indexed) {
+      let raw = JSON.stringify(next);
+      while (next.stories.length > 8 && Buffer.byteLength(raw) > 1800000) {
+        next.stories = next.stories.slice(
+          0,
+          Math.floor(next.stories.length * 0.75),
+        );
+        raw = JSON.stringify(next);
+      }
+      if (Buffer.byteLength(raw) > 1800000) {
+        next.stories = [];
+        next.skippedStories = [];
+        next.updated = 0;
+        raw = JSON.stringify(next);
+      }
+      if (Buffer.byteLength(raw) > 1800000) {
+        this.notice =
+          'Storage limit reached. Shorten a note or remove a saved item.';
+        const failure = Promise.reject<void>(Error(this.notice));
+        void failure.catch(() => {});
+        return failure;
+      }
     }
     this.data = next;
-    const result = writes.then(() => AsyncStorage.setItem(storageKey, raw));
+    const epoch = generation;
+    const result = writes.then(async () => {
+      // Optimistic changes after a failed write depend on an uncommitted base.
+      if (epoch !== generation) throw Error('Retry from last saved state.');
+      await saveRows('book', storageKey, previous, next);
+      if (patch.notes) {
+        const active = new Map(next.notes.map(n => [n.id, n]));
+        for (const n of previous.notes) {
+          if (
+            !active.has(n.id) ||
+            (patch.sources && active.get(n.id)?.text !== n.text)
+          )
+            await removeKnotPreview(n.id).catch(() => {});
+        }
+      }
+    });
     if (patch.notes || patch.saved) {
       void result.then(
         () => avatarPresence.signal('SUCCESS'),
@@ -366,7 +414,9 @@ class Interests {
     }
     writes = result.catch(() => {
       runInAction(() => {
-        if (this.data === next) this.data = previous;
+        if (generation !== epoch) return;
+        generation++;
+        this.data = previous;
         this.notice = 'Could not save changes to this device.';
       });
     });
@@ -375,7 +425,7 @@ class Interests {
   toggle(story: Story) {
     const saved = this.data.saved.filter(s => s.url !== story.url);
     if (saved.length === this.data.saved.length) {
-      if (saved.length >= 40) {
+      if (!indexed && saved.length >= 40) {
         this.notice = 'Remove a saved story before saving another.';
         return;
       }

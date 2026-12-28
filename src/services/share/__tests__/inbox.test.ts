@@ -16,6 +16,8 @@ jest.mock('../../../specs/NativeShareInbox', () => ({
   __esModule: true,
   default: {
     readImageText: jest.fn(),
+    saveKnotPreview: jest.fn(),
+    removeKnotPreview: jest.fn(),
     getPendingShares: jest.fn(),
     dismissShare: jest.fn(),
   },
@@ -41,8 +43,17 @@ const item = (changes: Partial<SharedItem> = {}): SharedItem => ({
   error: '',
   ...changes,
 });
+let sequence = 0;
 beforeEach(() => {
   jest.clearAllMocks();
+  jest
+    .spyOn(jest.requireMock<{v4: () => string}>('uuid'), 'v4')
+    .mockImplementation(
+      () => '12345678-1234-1234-1234-' + String(++sequence).padStart(12, '0'),
+    );
+});
+afterEach(() => {
+  jest.restoreAllMocks();
 });
 
 it('reads pending shares without importing files or sending text', async () => {
@@ -214,4 +225,53 @@ it('keeps only the approved excerpt from a shared document and still validates i
   await expect(
     importSharedItem({...doc, uri: '/other/file.pdf'}, text, navigate, 'note'),
   ).rejects.toThrow('outside');
+});
+
+it('rolls back a preview if the active review changes during encoding', async () => {
+  const request = new AbortController();
+  const previous = interests.data.notes;
+  jest
+    .mocked(native!.saveKnotPreview)
+    .mockImplementationOnce(async (_id, noteId) => {
+      request.abort();
+      return 'file:///private/knot-previews/' + noteId + '/preview.jpg';
+    });
+  await expect(
+    importSharedItem(
+      screenshot,
+      'Changed account',
+      jest.fn(),
+      'note',
+      request.signal,
+    ),
+  ).rejects.toThrow('Review the image again');
+  expect(native!.removeKnotPreview).toHaveBeenCalledWith(
+    jest.mocked(native!.saveKnotPreview).mock.calls[0][1],
+  );
+  expect(interests.data.notes).toBe(previous);
+});
+it('saves the approved image only for an active opt-in and keeps the knot free of paths', async () => {
+  const request = new AbortController();
+  jest
+    .mocked(native!.saveKnotPreview)
+    .mockImplementationOnce(
+      async (_id, noteId) =>
+        'file:///private/knot-previews/' + noteId + '/preview.jpg',
+    );
+  await importSharedItem(screenshot, 'Screenshot', jest.fn(), 'note');
+  expect(native!.saveKnotPreview).not.toHaveBeenCalled();
+  await importSharedItem(
+    screenshot,
+    'Yellow bird',
+    jest.fn(),
+    'note',
+    request.signal,
+  );
+  const note = interests.data.notes[0];
+  expect(note).toEqual({
+    text: 'Yellow bird',
+    id: expect.any(String),
+    updated: expect.any(Number),
+  });
+  expect(native!.saveKnotPreview).toHaveBeenCalledWith(id, note.id, note.text);
 });

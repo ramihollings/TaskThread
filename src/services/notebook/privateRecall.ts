@@ -1,5 +1,5 @@
 import type {DocumentRecord, DocumentSource} from '../documents/types';
-import type {Snapshot} from '../interests/snapshot';
+import {currentSource, type Book} from '../living';
 import {formatTaskDeadline} from '../workspace/parseReminder';
 import type {WorkspaceLink, WorkspaceTask} from '../workspace/types';
 import {entry, noteEntry, type Entry, searchEntries} from './recall';
@@ -7,7 +7,7 @@ import {entry, noteEntry, type Entry, searchEntries} from './recall';
 // This is an allowlist, independent of the much wider Notebook browsing index.
 // Exclude project records before reading pages or constructing embeddings.
 export function personalScope(
-  book: Pick<Snapshot, 'notes' | 'saved'>,
+  book: Book,
   workspace: {
     loaded: boolean;
     error: string | null;
@@ -17,10 +17,12 @@ export function personalScope(
   files: DocumentRecord[],
 ) {
   const items = [
-    ...book.notes.map(noteEntry),
-    ...book.saved.map(s =>
-      entry('Story', s.url, s, s.title, s.date, s.summary),
-    ),
+    ...book.notes
+      .filter(n => currentSource(book.living, 'Note:' + n.id))
+      .map(noteEntry),
+    ...book.saved
+      .filter(s => currentSource(book.living, 'Story:' + s.url))
+      .map(s => entry('Story', s.url, s, s.title, s.date, s.summary)),
   ];
   const documents = personalDocuments(workspace, files);
   if (workspace.loaded && !workspace.error) {
@@ -75,6 +77,7 @@ export type Source = {
   item: Entry;
   excerpt: string;
   page?: number;
+  chunkId?: string;
   reason: string;
 };
 
@@ -105,7 +108,7 @@ export function findSources(
 ): Source[] {
   if (!query) return [];
   const pool = [...scope.items];
-  const pages = new Map<Entry, number>();
+  const pages = new Map<Entry, DocumentSource>();
   for (const passage of passages) {
     const doc = scope.documents.find(d => d.id === passage.documentId);
     if (!doc) continue;
@@ -118,7 +121,7 @@ export function findSources(
       passage.text,
     );
     pool.push(item);
-    pages.set(item, passage.page);
+    pages.set(item, passage);
   }
   const words = query.normalize('NFD').replace(/\p{M}/gu, '').split(' ');
   const results: Source[] = [];
@@ -134,9 +137,9 @@ export function findSources(
           : item.title;
     const excerpt = excerptFor(text, words);
     if (!excerpt || seen.has(excerpt.toLowerCase())) continue;
-    const page = pages.get(item);
+    const {page, chunkId} = pages.get(item) ?? {};
     seen.add(excerpt.toLowerCase());
-    results.push({item, page, excerpt, reason: why});
+    results.push({item, page, chunkId, excerpt, reason: why});
     if (results.length === 5) break;
   }
   return results;

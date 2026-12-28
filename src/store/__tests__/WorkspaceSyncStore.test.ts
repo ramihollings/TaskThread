@@ -1,3 +1,4 @@
+import {NotebookSyncCapacityError} from '../../services/interests/snapshot';
 import {AppState} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {applyContentPolicy} from '../../services/privacy/contentPolicy';
@@ -164,4 +165,15 @@ it('restores limited sync without polling and rejects malformed scope preference
     jest.useRealTimers();
     Platform.OS = platform;
   }
+});
+
+it('reports a local-only oversized notebook without suggesting a network retry', async () => {
+  const store = new WorkspaceSyncStore();
+  store.ready = true;
+  jest
+    .mocked(syncChannel)
+    .mockRejectedValueOnce(new NotebookSyncCapacityError());
+  await store.toggle('one', true, 'notebook');
+  expect(store.notice).toContain('larger library stays on this phone');
+  expect(store.notice).not.toContain('Check your connection');
 });

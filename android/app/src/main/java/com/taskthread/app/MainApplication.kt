@@ -42,6 +42,7 @@ class MainApplication : Application(), ReactApplication {
               add(BoundedFilePackage())
               add(ShareInboxPackage())
               add(InterestFeedPackage())
+              add(KnowledgeVaultPackage())
               add(MailboxPackage())
               add(DownloadPackage())
               add(AutomationPackage())

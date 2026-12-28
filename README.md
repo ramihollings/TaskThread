@@ -12,6 +12,20 @@ A **thread** is a topic. A **knot** is one saved note, link, file excerpt or sto
 
 *0.52.1 design preview using the app’s icons. The illustration shows the expanded menu in both themes.*
 
+## On main · Living Threads
+
+The [0.52.1 download](#get-task-thread) predates these changes. [Build the current source](#build-from-source) to try them on Android. No account, hosted database or model is needed for the following walkthrough.
+
+1. Save *Ravens recognize familiar faces #birds*. Add a second source about ravens. Tap **#birds** on Home and expand **What I’ve saved** for recurring concepts and original passages.
+2. Choose **Follow a question** and enter *How do ravens recognize faces?* The phone checks stories it has already downloaded from followed feeds. Your question stays here. Fetching more stories requires a connection.
+3. When a match appears, choose **Compare sources**. Save it as context, mark it uncertain, replace the earlier source or dismiss it. **Timeline** keeps the evidence and offers undo. **Ask privately** skips earlier and uncertain material.
+4. Share a screenshot to Task Thread, read its text and review the words. **Keep image preview** is off by default. Turn it on to keep the full frame locally. Reopen it from **Library → Notebook → Saved images** or look up the words in private search.
+5. For another assistant, choose excerpts from a private search and select **Remember as a collection**. Review changed passages and approve what goes into a Markdown or [MCP JSON](tools/thread-knowledge/README.md) file. These exports are readable by anyone with the file.
+
+**Protect your work.** On Android 8+, open the unfiltered **Library → Notebook → Encrypted backup**. Choose a private destination and keep the passphrase separately. [What gets backed up and how to restore](docs/living-threads.md#backup-and-recovery).
+
+### In the 0.52.1 test download
+
 **New in 0.52.1** · One glass dock brings together four destinations and a single **+** menu. Short transitions follow your motion preferences. Inbox gathers approvals in one place, and Assistant settings is where you connect a provider.
 
 ## Try Task Thread 0.52.1
@@ -136,7 +150,7 @@ Open **+ → Feeds** and select a source to pause Matches for any feed or enable
 
 ![Illustration of automatic Notebook groups, a note connected to a memory and task, and an older note suggested in Ideas.](doc/screenshots/task-thread/notebook.png)
 
-1. Type a thought on **Home**, tap **Review knot** and confirm the destination, or share a link or text from Android. When you share an image, review the extracted text before saving it. Only the reviewed text goes into Notebook.
+1. Type a thought on **Home**, tap **Review knot** and confirm the destination, or share a link or text from Android. When you share an image, review the extracted text before saving it. The reviewed text becomes a knot. Current Android source can also retain a separate private preview when you turn it on.
 2. Open **Library → Notebook**. A single row groups notes and saved stories by tags, recurring words, subjects and websites. Tap a group to filter and tap it again to clear. The groups update when you edit or delete items. Adding your own `#tags` is optional.
 3. Search across notes, saved stories, general memories and the titles of documents, projects, spaces, open tasks and recordings. Document passage search starts at three characters. Exact matches appear first. Search for `#garden` to match that tag precisely.
 4. Tap a note or saved story to see up to three **Related** items and why they match. Follow a link to open its source. In a note you can also edit, delete, or open an HTTPS link. Use **Discuss** or ask about up to five search results to prepare an editable chat draft. General memories can be opened for review but are excluded from these drafts. Project-specific memories stay out of Notebook.
@@ -145,7 +159,7 @@ Open **+ → Feeds** and select a source to pause Matches for any feed or enable
 
 **Search by meaning** is optional. In **Settings → Assistant memory → Find related memories**, download the 23 MB English MiniLM pack once. Searching for “vacation in Japan” can then find “Book a flight to Tokyo.” The same pack powers related items without a model picker. It compares the beginnings of notes and saved stories, then recent titles and general memories, up to 256 items in total. Document passages use keyword search. Similarity calculations stay on the phone. Text search, topic groups and word-based connections work without the pack.
 
-Notebook supports up to 150 notes of 4,000 characters each, 32 subscriptions and 40 saved story excerpts, subject to a shared local storage limit. These are separate from assistant memories. Notes are only included in chat when you choose them.
+Android on main stores notes, saved stories and reading copies in SQLite. The previous 150-note, 40-story and 80-copy limits apply to the older test download. Notes still have a 4,000-character limit and you can follow 32 feeds. The optional Firebase snapshot format retains its smaller limits. A larger library stays local. Notes enter chat only when you choose them.
 
 ## Meet your Thread
 
@@ -219,6 +233,8 @@ In a second terminal run `yarn android` from the repository root with an emulato
 yarn typecheck
 yarn l10n:validate
 yarn verify:fonts
+python3 android/app/src/test/knowledge/search.py
+bash android/app/src/test/knowledge/run.sh
 yarn test --no-coverage --maxWorkers=2
 npm --prefix firebase/functions ci
 npm --prefix firebase/functions test

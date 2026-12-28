@@ -31,8 +31,19 @@ The tool returns the two original excerpts. Your assistant should be able to exp
 
 1. On a build of the Android development branch, type a topic on **Home → Ask privately**. Under the results, tap **Choose excerpts for an agent**. Nothing is preselected.
 2. Read the visible text, kind, date and page. Choose up to five excerpts. Turn on **Needs verification** beside any unresolved claim. Changing the search results resets the selection.
-3. Tap **Save selected** and choose a private destination in the Android file picker. Move the resulting **Task-Thread-Knowledge.json** to a folder on your computer that only you control. The file is unencrypted. A shared folder may upload it.
+3. Keep **JSON · MCP** selected, tap **Save selected** and choose a private destination in the Android file picker. Move the resulting **Task-Thread-Knowledge.json** to a folder on your computer that only you control. The file is unencrypted. A shared folder may upload it.
 4. Replace the second path in the settings above with the absolute path to that file and reload the client. You can also open the JSON in a text editor or use it with a different program.
+
+Choose **Markdown** instead to create a numbered, readable brief for other tools. Open `Task-Thread-Knowledge.md` in a Markdown reader or share it with a trusted assistant. Both formats contain the same selected passages and verification flags. The connector reads JSON only.
+
+## Refresh a collection
+
+1. After checking one to five passages, tap **Remember as a collection**. Enter a name and choose **Save collection**. This keeps local references to the selection. It creates no external file.
+2. Run another private search and open **Choose excerpts for an agent → My collections**. If the search is empty, choose **Review agent collections**. Pick a collection to compare its sources with the last saved review.
+3. **Updated** means the source revision changed. Review the latest text and its date. Changed passages start marked **Needs verification** when you select them. **From search** offers additional material. No passage starts selected. A deleted note or saved story loses its reference. Sources outside private search, including a document assigned to a project, are unavailable.
+4. **Update collection** replaces the saved references with only the current selection. **Save selected** exports a new file without modifying the collection. **Remove collection** deletes local references after confirmation. Earlier exports remain wherever you saved them.
+
+Collections store names, local source references, positions, revision fingerprints and verification flags. They never store a second copy of the source text. The collection name stays out of exports.
 
 ## What an agent can read
 

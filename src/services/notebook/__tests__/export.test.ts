@@ -89,3 +89,53 @@ it('writes only approved excerpts and visible attribution into an agent file', a
     exportForAgent([{item: {...item, kind: 'Memory'}, excerpt, reason: ''}]),
   ).toThrow();
 });
+
+it('exports a Markdown brief with numbered evidence and inert embedded markup', async () => {
+  const {exportForAgent} = require('../export') as typeof import('../export');
+  const {entry} = require('../recall') as typeof import('../recall');
+  const item = entry(
+    'Document',
+    'hidden-id',
+    {key: 'secret'},
+    'private filename',
+    0,
+    'full unselected page',
+  );
+  const excerpt =
+    'Passage\n\r![remote](https://image.example)\n<script>hidden</script>';
+  jest
+    .mocked(saveDocuments)
+    .mockResolvedValueOnce([
+      {name: 'brief.md', uri: 'content://file', error: null},
+    ]);
+  expect(
+    await exportForAgent(
+      [
+        {
+          item,
+          excerpt,
+          page: 2,
+          chunkId: 'p2-c1',
+          needsReview: true,
+          reason: 'hidden reason',
+        },
+      ],
+      'markdown',
+    ),
+  ).toBe(true);
+  const [path, content] = jest.mocked(fs.writeFile).mock.calls[0];
+  expect(content).toContain('## 1. Document · Page 2 · Needs verification');
+  expect(content).toContain('\n    ![remote]');
+  expect(content).toContain('\n    <script>');
+  expect(content).not.toMatch(
+    /hidden-id|private filename|full unselected|secret|hidden reason|p2-c1/,
+  );
+  expect(saveDocuments).toHaveBeenCalledWith(
+    expect.objectContaining({
+      fileName: 'Task-Thread-Knowledge.md',
+      mimeType: 'text/markdown',
+    }),
+  );
+  expect(path).toMatch(/\.md$/);
+  expect(fs.unlink).toHaveBeenCalledWith(path);
+});

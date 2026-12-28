@@ -1,4 +1,5 @@
 import {FIREBASE_PROJECT_ID} from '@env';
+import {NotebookSyncCapacityError} from '../services/interests/snapshot';
 import {avatarPresence} from '../services/avatarPresence';
 import {AppState, Platform} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -185,6 +186,7 @@ export class WorkspaceSyncStore {
       if (!allowed()) throw Error('Sync paused');
     };
     const failures: Channel[] = [];
+    let capacityNotice = '';
     try {
       const status = await firebaseNativeBridge.getStatus();
       if (
@@ -205,17 +207,22 @@ export class WorkspaceSyncStore {
           await syncChannel(name, uid, current, resolution);
         } catch (error) {
           if (error instanceof SyncConflict) throw error;
-          failures.push(name);
+          if (error instanceof NotebookSyncCapacityError)
+            capacityNotice = error.message;
+          else failures.push(name);
         }
       }
       current();
       runInAction(() => {
-        avatarPresence.signal(failures.length ? 'ERROR' : 'SUCCESS');
+        avatarPresence.signal(
+          failures.length || capacityNotice ? 'ERROR' : 'SUCCESS',
+        );
         this.notice = failures.length
           ? 'Waiting to sync ' +
             failures.join(', ') +
-            '. Check your connection, close active chats and retry. Each category supports up to 4 MiB.'
-          : 'Synced at ' + new Date().toLocaleTimeString();
+            '. Check your connection, close active chats and retry. Each category supports up to 4 MiB.' +
+            (capacityNotice ? ' ' + capacityNotice : '')
+          : capacityNotice || 'Synced at ' + new Date().toLocaleTimeString();
       });
     } catch (error) {
       if (allowed())

@@ -3,6 +3,8 @@ import {Linking, Platform, StyleSheet, Text, View} from 'react-native';
 import {observer} from 'mobx-react';
 import {useNavigation} from '@react-navigation/native';
 import {SuprButton, SuprCard, useSuprTheme} from '../../components/SuprSurface';
+import {indexed, indexedKeys} from '../../services/vault/rows';
+import {KnotPreview} from '../../components/KnotPreview';
 import {AgentReview} from './AgentReview';
 import {useScreenVisible} from '../../hooks/useScreenVisible';
 import {interests as book} from '../../services/interests/store';
@@ -36,9 +38,50 @@ export const PrivateRecall = observer(({question}: {question: string}) => {
     void book.load();
     if (!documentStore.loaded) void documentStore.load().catch(() => {});
   }, [visible]);
+  const data = book.data;
+  const query = searchWords(question);
+  const {notes, saved} = data;
+  const large =
+    indexed && !!query && data.notes.length + data.saved.length > 250;
+  const [matches, setMatches] = useState<{
+    notes: typeof notes;
+    saved: typeof saved;
+    query: string;
+    keys?: Set<string>;
+  }>();
+  useEffect(() => {
+    if (!large || !visible) return;
+    let active = true;
+    void indexedKeys(query).then(keys => {
+      if (active) setMatches({notes, saved, query, keys});
+    });
+    return () => {
+      active = false;
+    };
+  }, [notes, saved, query, large, visible]);
   if (!visible) return null;
+  const lookup =
+    large &&
+    (matches?.notes !== notes ||
+      matches.saved !== saved ||
+      matches.query !== query);
+  const keys = large && !lookup ? matches?.keys : undefined;
+  // Include a bounded recent set for local semantic search and uncommitted
+  // captures. On an index error, retain the full offline scan.
   const scope = personalScope(
-    book.data,
+    lookup
+      ? {notes: [], saved: []}
+      : keys?.size
+        ? {
+            living: data.living,
+            notes: data.notes.filter(
+              (n, i) => i < 192 || keys.has('Note:' + n.id),
+            ),
+            saved: data.saved.filter(
+              (s, i) => i < 64 || keys.has('Story:' + s.url),
+            ),
+          }
+        : data,
     workspaceStore,
     documentStore.documents,
   );
@@ -53,6 +96,7 @@ export const PrivateRecall = observer(({question}: {question: string}) => {
       scope={scope}
       error={error}
       loading={
+        lookup ||
         (!book.ready && !book.notice) ||
         (!documentStore.loaded && !documentStore.error) ||
         (!workspaceStore.loaded && !workspaceStore.error)
@@ -106,13 +150,14 @@ function Results({
       {!pending && sources.length > 0 ? (
         <LocalAnswer sources={sources} question={question} />
       ) : null}
-      {Platform.OS === 'android' && !pending && sources.length > 0 && (
-        <AgentReview sources={sources} />
+      {Platform.OS === 'android' && !pending && (
+        <AgentReview sources={sources} scope={scope} />
       )}
       {sources.map((source, i) => (
         <Evidence
           key={source.item.key + '-' + i}
           source={source}
+          question={question}
           index={i + 1}
         />
       ))}
@@ -187,7 +232,15 @@ const LocalAnswer = observer(
   },
 );
 
-function Evidence({source, index}: {source: Source; index: number}) {
+function Evidence({
+  source,
+  index,
+  question,
+}: {
+  source: Source;
+  index: number;
+  question: string;
+}) {
   const {colors} = useSuprTheme();
   const nav = useNavigation<any>();
   const {item, excerpt, page, reason} = source;
@@ -230,6 +283,9 @@ function Evidence({source, index}: {source: Source; index: number}) {
       <Text style={{color: colors.textMuted}}>
         {[index + '. ' + title, date, reason].filter(Boolean).join(' · ')}
       </Text>
+      {item.kind === 'Note' ? (
+        <KnotPreview noteId={item.id} query={question} />
+      ) : null}
       <Text selectable style={[styles.quote, {color: colors.text}]}>
         {excerpt}
       </Text>

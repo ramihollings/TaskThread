@@ -1,8 +1,21 @@
 # Task Thread roadmap
 
-*Updated December 20, 2026 · [Product specification](spec.md) · [Phone walkthrough](docs/private-knowledge-agent.md)*
+*Updated December 28, 2026 · [Product specification](spec.md) · [Phone walkthrough](docs/private-knowledge-agent.md)*
 
 Task Thread helps people collect ideas and follow connections. A thread is a topic. Each knot holds one saved source and can connect several topics.
+
+## On main after 0.52.1
+
+The [Living Threads implementation](docs/living-threads.md) is ready for device validation. The linked 0.52.1 APK contains the previous version.
+
+| Capability in source | Next release check |
+| --- | --- |
+| SQLite migration, local search and encrypted text backup | Upgrade a populated 0.52.1 test installation. Restore on a second phone. Check the 10,000-item search target on hardware. |
+| Optional screenshot previews and OCR highlights | Check rotation, legibility, deletion and privacy with TalkBack on two screen sizes. |
+| Followed questions and personal reference pages | Ask five readers to test for seven days. Check whether matches improve an existing thread. Confirm earlier evidence stays out of private answers. |
+| Reusable agent collections and Markdown or JSON exports | Compare two clients, edit and delete originals, and re-review changes before export. |
+
+**Next decisions.** Evaluate semantic image retrieval, manual thread merges, longer archives and separately approved live agent access after these checks. No publisher-funded inference, sync or relay is required. Keep optional Firebase experiments isolated. Evaluate user-owned storage only if people need cross-device sync.
 
 ## Android 0.52.1 test build
 
@@ -24,7 +37,7 @@ Task Thread helps people collect ideas and follow connections. A thread is a top
 
 1. **Validate on Android.** Test the 12-hour schedule on unmetered networks, battery restrictions, unfollow and local-only revocation. Check that the brief surfaces useful reading and avoids repeating one publisher. Check scrolling, typography, reduced motion, TalkBack, picture loading, noisy HTML, scanned documents, large collections and Android Share on two phone sizes. Verify saved articles and bookmarks after a cold start offline.
 2. **Verify real mail providers.** Use a test account with revocable app credentials. Check TLS, unchanged read state, message privacy, cancellation, offline access and disconnect. Validate provider-specific OAuth separately for accounts that disallow app passwords. Keep sending in the user’s mail app until outbound permissions are designed and tested.
-3. **Scale local storage.** Measure the 32-feed limit and bounded offline queue. Evaluate a per-item searchable store with storage controls, configurable retention, larger archives and richer attachment support. Keep imports portable and remote tracking images blocked.
+3. **Scale local storage.** Measure the 32-feed limit and bounded offline queue. Measure the SQLite store and evaluate retention controls, larger archives and richer attachment support. Keep imports portable and remote tracking images blocked.
 
 ## Connections milestones
 
@@ -38,8 +51,8 @@ Task Thread helps people collect ideas and follow connections. A thread is a top
 | Order | Deliverable | How we will know it works |
 | --- | --- | --- |
 | 1 | **Make the first minute useful on real phones.** Try a pasted link, multiline text and a local file with no account. Check Android picker and Share permissions, small screens, TalkBack, large text and returning users. | Four of five new testers can preview, save and reopen a knot in their chosen thread within 60 seconds in airplane mode. Canceling creates no note. No unexpected network request, permission, task or model setup. |
-| 2 | **Improve curation.** Let people rename or dismiss an inferred topic, merge related threads, mark a statement superseded and undo corrections. Keep source links on approved tasks. | A corrected fact replaces the earlier claim in future answers. Conflicting sources stay visible and a private note never enters another project. |
-| 3 | **Curate for reuse.** Name a collection, preview changes and refresh the agent copy. Add a review inbox for proposed corrections. | A second client can cite the correct version, preserve uncertainty and find no excluded text. A proposed update needs a person's approval. |
+| 2 | **Improve curation.** Test replacement and undo on phones. Let people rename or dismiss an inferred topic and merge related threads. Keep source links on approved tasks. | A corrected fact replaces the earlier claim in future answers. Conflicting sources stay visible and a private note never enters another project. |
+| 3 | **Curate for reuse.** Test refreshing an approved collection across two agent clients. Add a review inbox for proposed corrections. | A second client can cite the correct version, preserve uncertainty and find no excluded text. A proposed update needs a person's approval. |
 | 4 | **Earn repeat visits.** Offer one optional briefing from chosen interests, saved material and actions. Include a source, a reason to care today and a way to dismiss or snooze it. | Repeated or dismissed suggestions stay quiet. A meaningful change can reopen a question with evidence. |
 | 5 | **Offer bounded live access.** Grant one agent read access to one collection for a limited time, with an access log and a stop switch. | Test expiry, revocation, account changes and hostile saved text against two clients before any live library connection. Existing copies remain outside our control. |
 

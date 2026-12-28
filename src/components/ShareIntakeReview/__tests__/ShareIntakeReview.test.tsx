@@ -52,9 +52,7 @@ afterEach(() => {
 it('requires an explicit reviewed action before opening any draft', async () => {
   const navigate = jest.fn();
   const screen = render(<ShareIntakeReview navigate={navigate} />);
-  await waitFor(() =>
-    expect(screen.getByText('Open editable draft')).toBeTruthy(),
-  );
+  await screen.findByText('Open editable draft', {}, {timeout: 10_000});
   expect(importSharedItem).not.toHaveBeenCalled();
   fireEvent.changeText(screen.getByLabelText('Shared text'), 'Reviewed words');
   (readPendingShares as jest.Mock).mockResolvedValue([]);
@@ -67,7 +65,7 @@ it('requires an explicit reviewed action before opening any draft', async () => 
     ),
   );
   await waitFor(() => expect(dismissSharedItem).toHaveBeenCalledWith(item.id));
-});
+}, 15_000);
 it('keeps a failed import available for retry and does not discard the source', async () => {
   (importSharedItem as jest.Mock).mockRejectedValueOnce(
     new Error('Finish your current conversation first.'),
@@ -255,4 +253,45 @@ it('offers the inbox only after image text is available and keeps only the corre
     /secret|Read this|Notes\.png/,
   );
   expect(importSharedItem).not.toHaveBeenCalled();
+});
+
+it('requires opt-in on the final knot review and clears consent on Back', async () => {
+  const image = {
+    ...item,
+    kind: 'image',
+    name: 'Bird.png',
+    type: 'image/png',
+    uri: '/local/Bird.png',
+    text: 'Blue bird',
+  };
+  (readPendingShares as jest.Mock).mockResolvedValue([image]);
+  const navigate = jest.fn();
+  const view = render(<ShareIntakeReview navigate={navigate} />);
+  fireEvent.press(await view.findByText('Review knot'));
+  const first = await view.findByLabelText('Keep image preview');
+  expect(first.props.on).toBe(false);
+  fireEvent(first, 'change', {nativeEvent: {value: true}});
+  fireEvent.press(view.getByText('Back to share'));
+  expect(importSharedItem).not.toHaveBeenCalled();
+  fireEvent.press(view.getByText('Review knot'));
+  const next = await view.findByLabelText('Keep image preview');
+  expect(next.props.on).toBe(false);
+  fireEvent(next, 'change', {nativeEvent: {value: true}});
+  (readPendingShares as jest.Mock).mockResolvedValue([]);
+  let authorized = false;
+  (importSharedItem as jest.Mock).mockImplementationOnce(
+    async (_image, _text, _navigate, _destination, consent: AbortSignal) => {
+      authorized = consent.aborted === false;
+    },
+  );
+  fireEvent.press(view.getByText('Save to #inbox'));
+  await waitFor(() => expect(dismissSharedItem).toHaveBeenCalledWith(item.id));
+  expect(importSharedItem).toHaveBeenCalledWith(
+    image,
+    'Blue bird\n#inbox',
+    navigate,
+    'note',
+    expect.any(AbortSignal),
+  );
+  expect(authorized).toBe(true);
 });

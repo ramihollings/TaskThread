@@ -10,13 +10,19 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {observer} from 'mobx-react';
 import {useNavigation} from '@react-navigation/native';
 import {Sheet} from '../../components/Sheet';
-import {SuprButton, useSuprTheme} from '../../components/SuprSurface';
+import {SuprButton, SuprChip, useSuprTheme} from '../../components/SuprSurface';
 import {useScreenVisible} from '../../hooks/useScreenVisible';
 import {interests} from '../../services/interests/store';
 import {knowledgeThreads} from '../../services/notebook/threads';
 import {ROUTES} from '../../utils/navigationConstants';
 import {fibers, ThreadSky} from './ThreadSky';
 import {ThreadQuestion} from './ThreadQuestion';
+import {LivingThread} from './LivingThread';
+import {statusOf} from '../../services/living';
+import {questionMatches, withPages} from '../../services/living/questions';
+import type {Entry} from '../../services/notebook/recall';
+import {avatarPresence} from '../../services/avatarPresence';
+import {threadHubStore} from '../../store/ThreadHubStore';
 
 const count = (n: number, s: string) => n + ' ' + s + (n === 1 ? '' : 's');
 export const KnowledgeMap = observer(
@@ -25,8 +31,12 @@ export const KnowledgeMap = observer(
     const {width, fontScale} = useWindowDimensions();
     const nav = useNavigation<any>();
     const visible = useScreenVisible();
+    const [filter, chooseFilter] = useState<
+      'Current' | 'Needs review' | 'Earlier'
+    >('Current');
     const [active, select] = useState<string>();
     const [limit, more] = useState(8);
+    const [groupLimit, expandGroups] = useState(16);
     const [asking, ask] = useState(false);
     const [panelWidth, resize] = useState(width - 32);
     const stacked = panelWidth < 322 || fontScale > 1.27;
@@ -39,9 +49,21 @@ export const KnowledgeMap = observer(
     }, [visible]);
     const book = visible && interests.ready ? interests.data : null;
     const {knots, groups} = useMemo(
-      () => (book ? knowledgeThreads(book) : {knots: [], groups: []}),
+      () =>
+        book
+          ? withPages(knowledgeThreads(book), book.living)
+          : {knots: [], groups: []},
       [book],
     );
+    const matches = useMemo(
+      () => (book ? questionMatches(book, knots) : undefined),
+      [book, knots],
+    );
+    const next = matches?.values().next().value;
+    const incoming = next?.story;
+    useEffect(() => {
+      if (incoming) avatarPresence.signal('FOCUS');
+    }, [incoming]);
     const current = groups.find(g => g.label === active);
     useEffect(() => {
       if (active && !current) {
@@ -52,9 +74,36 @@ export const KnowledgeMap = observer(
     const open = (label: string) => {
       ask(false);
       more(8);
+      chooseFilter('Current');
       select(label);
     };
     const items = current?.items ?? knots;
+    const buckets = useMemo(() => {
+      const result: Record<typeof filter, Entry[]> = {
+        Current: [],
+        'Needs review': [],
+        Earlier: [],
+      };
+      for (const item of items) {
+        const status = statusOf(book?.living, item.key);
+        result[status === 'Verified' ? 'Current' : status].push(item);
+      }
+      return result;
+    }, [items, book?.living]);
+    const tabs = (Object.keys(buckets) as (keyof typeof buckets)[]).filter(
+      k => buckets[k].length,
+    );
+    const shown = buckets[filter].length ? filter : tabs[0];
+    const shownItems = buckets[shown] ?? [];
+    const forChat = buckets.Current;
+    const openSource = (item: Entry) => {
+      select(undefined);
+      nav.navigate(ROUTES.WORKSPACE, {
+        section: 'notebook',
+        reviewId: item.id,
+        reviewKind: item.kind,
+      });
+    };
     const summary = [
       count(knots.length, 'knot'),
       count(groups.length, 'thread'),
@@ -88,9 +137,7 @@ export const KnowledgeMap = observer(
           <Text numberOfLines={floating ? 1 : undefined} style={styles.label}>
             {label}
           </Text>
-          <Text style={{color: fibers[i % 4], fontWeight: '600', fontSize: 12}}>
-            {size}
-          </Text>
+          <Text style={[styles.count, {color: fibers[i % 4]}]}>{size}</Text>
         </View>
       </Pressable>
     );
@@ -139,6 +186,29 @@ export const KnowledgeMap = observer(
               : 'What are you curious about?'}
           </Text>
         )}
+        {next && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => open(next.question.label)}
+            style={[
+              styles.update,
+              {
+                backgroundColor: colors.surfaceRaised,
+                borderColor: colors.border,
+              },
+            ]}>
+            <Icon name="source-branch" size={19} color={colors.brand} />
+            <View style={styles.copy}>
+              <Text style={[styles.matchText, {color: colors.brand}]}>
+                New reading · {next.question.label}
+              </Text>
+              <Text style={{color: colors.text}} numberOfLines={2}>
+                {next.story.title}
+              </Text>
+            </View>
+            <Icon name="chevron-right" size={18} color={colors.textMuted} />
+          </Pressable>
+        )}
         {active !== undefined && visible && (current || active === '') && (
           <Sheet
             isVisible
@@ -154,7 +224,7 @@ export const KnowledgeMap = observer(
               contentContainerStyle={styles.sheet}>
               {asking ? (
                 <ThreadQuestion
-                  items={items}
+                  items={forChat}
                   onCancel={() => ask(false)}
                   onClose={() => {
                     select(undefined);
@@ -163,25 +233,63 @@ export const KnowledgeMap = observer(
                 />
               ) : (
                 <>
-                  <Text style={{color: colors.textMuted}}>
-                    A thread is a topic. A knot is a note or saved story. One
-                    knot can tie several threads together.
-                  </Text>
+                  {!current && (
+                    <Text style={{color: colors.textMuted}}>
+                      A thread is a topic. A knot is a note or saved story. One
+                      knot can tie several threads together.
+                    </Text>
+                  )}
                   {current ? (
-                    <SuprButton
-                      size="sm"
-                      variant="ghost"
-                      onPress={() => open('')}>
-                      All threads
-                    </SuprButton>
+                    <>
+                      <LivingThread
+                        key={JSON.stringify([
+                          current.label,
+                          threadHubStore.user?.uid,
+                        ])}
+                        label={current.label}
+                        items={items}
+                        match={matches?.get(current.label)}
+                        onOpen={openSource}
+                      />
+                      <SuprButton
+                        size="sm"
+                        variant="ghost"
+                        onPress={() => open('')}>
+                        All threads
+                      </SuprButton>
+                    </>
                   ) : (
                     <View style={styles.wrap}>
-                      {groups.map((g, i) =>
-                        topic(g.label, g.items.length, i, false),
-                      )}
+                      {groups
+                        .slice(0, groupLimit)
+                        .map((g, i) =>
+                          topic(g.label, g.items.length, i, false),
+                        )}
                     </View>
                   )}
-                  {items.length > 0 && (
+                  {!current && groups.length > groupLimit && (
+                    <SuprButton
+                      variant="ghost"
+                      onPress={() => expandGroups(groupLimit + 16)}>
+                      More threads
+                    </SuprButton>
+                  )}
+                  {tabs.length > 1 && (
+                    <View style={styles.wrap}>
+                      {tabs.map(tab => (
+                        <SuprChip
+                          key={tab}
+                          selected={shown === tab}
+                          onPress={() => {
+                            chooseFilter(tab);
+                            more(8);
+                          }}>
+                          {tab + ' · ' + buckets[tab].length}
+                        </SuprChip>
+                      ))}
+                    </View>
+                  )}
+                  {forChat.length > 0 && shown === 'Current' && (
                     <SuprButton
                       variant="secondary"
                       size="sm"
@@ -190,9 +298,9 @@ export const KnowledgeMap = observer(
                     </SuprButton>
                   )}
                   <Text style={[styles.title, {color: colors.text}]}>
-                    {count(items.length, 'knot')}
+                    {count(shownItems.length, 'knot')}
                   </Text>
-                  {items.slice(0, limit).map(item => {
+                  {shownItems.slice(0, limit).map(item => {
                     const ties = groups.filter(
                       g => g !== current && g.items.includes(item),
                     );
@@ -204,14 +312,7 @@ export const KnowledgeMap = observer(
                           accessibilityRole="button"
                           accessibilityHint="Open in Notebook"
                           style={styles.entry}
-                          onPress={() => {
-                            select(undefined);
-                            nav.navigate(ROUTES.WORKSPACE, {
-                              section: 'notebook',
-                              reviewId: item.id,
-                              reviewKind: item.kind,
-                            });
-                          }}>
+                          onPress={() => openSource(item)}>
                           <Icon
                             name={
                               item.kind === 'Note'
@@ -228,8 +329,11 @@ export const KnowledgeMap = observer(
                               {item.title}
                             </Text>
                             <Text
-                              style={{color: colors.textMuted, fontSize: 13}}>
-                              {item.kind}
+                              style={[
+                                styles.status,
+                                {color: colors.textMuted},
+                              ]}>
+                              {statusOf(book?.living, item.key)} · {item.kind}
                               {item.updated > 0
                                 ? '  ·  ' +
                                   new Date(item.updated).toLocaleDateString()
@@ -257,7 +361,10 @@ export const KnowledgeMap = observer(
                                   color={colors.brand}
                                 />
                                 <Text
-                                  style={{color: colors.brand, flexShrink: 1}}>
+                                  style={[
+                                    styles.tieLabel,
+                                    {color: colors.brand},
+                                  ]}>
                                   {tie.label}
                                 </Text>
                               </Pressable>
@@ -267,7 +374,7 @@ export const KnowledgeMap = observer(
                       </View>
                     );
                   })}
-                  {items.length > limit && (
+                  {shownItems.length > limit && (
                     <SuprButton
                       variant="secondary"
                       onPress={() => more(limit + 8)}>
@@ -284,6 +391,9 @@ export const KnowledgeMap = observer(
   },
 );
 const styles = StyleSheet.create({
+  count: {fontWeight: '600', fontSize: 12},
+  status: {fontSize: 13},
+  tieLabel: {flexShrink: 1},
   root: {width: '100%', gap: 4},
   panel: {
     borderRadius: 27,
@@ -292,6 +402,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#10172B',
+  },
+  matchText: {fontWeight: '600'},
+  update: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   row: {
     flexDirection: 'row',

@@ -1,3 +1,4 @@
+import {currentSource, revisionOf, type LivingData} from '../living';
 import type {Story} from '../interests/feed';
 import type {Snapshot} from '../interests/snapshot';
 import {clean, excerpt, noteText} from '../connections/source';
@@ -152,7 +153,9 @@ export type Discovery = {
   match: Match;
 };
 
-export function discover(book: Snapshot & Preferences & {stories: Story[]}) {
+export function discover(
+  book: Snapshot & Preferences & {stories: Story[]; living?: LivingData},
+) {
   const active = new Set(
     book.sources.map(s => s.url).filter(url => !book.mutedFeeds?.includes(url)),
   );
@@ -162,7 +165,19 @@ export function discover(book: Snapshot & Preferences & {stories: Story[]}) {
     !(book.notes.length || book.saved.length)
   )
     return [];
-  const match = buildMatcher(book);
+  const reviewed = new Set(book.living?.history.map(change => change.revision));
+  const match = buildMatcher(
+    book.living
+      ? {
+          notes: book.notes.filter(n =>
+            currentSource(book.living, 'Note:' + n.id),
+          ),
+          saved: book.saved.filter(s =>
+            currentSource(book.living, 'Story:' + s.url),
+          ),
+        }
+      : book,
+  );
   const seen = new Set([
     ...(book.skippedStories ?? []),
     ...book.saved.map(s => storyKey(s.url)),
@@ -173,7 +188,11 @@ export function discover(book: Snapshot & Preferences & {stories: Story[]}) {
   }
   const queue: Discovery[] = [];
   for (const story of book.stories) {
-    if (!active.has(story.source.url)) continue;
+    if (
+      !active.has(story.source.url) ||
+      (reviewed.size && reviewed.has(revisionOf(story)))
+    )
+      continue;
     const id = storyKey(story.url);
     if (!id || seen.has(id)) continue;
     const hit = match(story.title, story.summary);

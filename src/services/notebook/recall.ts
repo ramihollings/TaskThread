@@ -124,8 +124,23 @@ export function entry(
     ...describe(full.replace(/https?:\/\/\S+/gi, ' ')),
   };
 }
-export const noteEntry = (n: Note) => entry('Note', n.id, n, n.text, n.updated);
-export const storyEntry = (s: Story) =>
+// Saved entries are immutable store snapshots. Reuse normalized text and
+// token sets while browsing or changing filters on larger collections.
+function cachedEntry<T extends object>(create: (item: T) => Entry) {
+  const entries = new WeakMap<T, Entry>();
+  return (item: T) => {
+    let value = entries.get(item);
+    if (!value) {
+      value = create(item);
+      entries.set(item, value);
+    }
+    return value;
+  };
+}
+export const noteEntry = cachedEntry((n: Note) =>
+  entry('Note', n.id, n, n.text, n.updated),
+);
+export const storyEntry = cachedEntry((s: Story) =>
   entry(
     'Story',
     s.url,
@@ -134,7 +149,8 @@ export const storyEntry = (s: Story) =>
     s.date,
     s.summary + ' ' + s.source.name,
     s.url,
-  );
+  ),
+);
 export function generalMemories(
   memories: MemoryRecord[],
   linked: (kind: 'chat' | 'memory', id: string) => boolean,
@@ -192,7 +208,7 @@ export function collections(items: Entry[]): Collection[] {
 }
 
 export function candidates(items: Entry[]): SearchCandidate[] {
-  // Notes and bookmarks always fit (150 + 40). Spend the remaining budget
+  // Prefer the newest notes and bookmarks. Spend the remaining budget
   // on the newest titles and general memories. All items keep text search.
   const saved = items.filter(savedItem);
   const other = items

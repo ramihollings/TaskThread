@@ -2,6 +2,8 @@ import {useScreenVisible} from '../../hooks/useScreenVisible';
 import React, {useEffect, useMemo, useState} from 'react';
 import {
   Alert,
+  Pressable,
+  Image,
   Platform,
   Text,
   ScrollView,
@@ -11,6 +13,10 @@ import {
 } from 'react-native';
 import {observer} from 'mobx-react';
 import {useNavigation} from '@react-navigation/native';
+import {KnotPreview} from '../../components/KnotPreview';
+import {KnowledgeBackup} from '../../components/KnowledgeBackup';
+import {loadKnotPreviews, previewIndex} from '../../services/share/previews';
+import {currentSource, statusOf, type LivingData} from '../../services/living';
 import {Sheet} from '../../components/Sheet';
 import {ThreadSearch} from '../../components/ThreadTabs';
 import {SuprButton, useSuprTheme} from '../../components/SuprSurface';
@@ -27,6 +33,7 @@ import {
   searchEntries,
   storyEntry,
   type Entry,
+  type Collection,
 } from '../../services/notebook/recall';
 import {exportNotebook} from '../../services/notebook/export';
 import {reviews} from '../../services/notebook/revisit';
@@ -54,6 +61,9 @@ export const Notebook = observer((props: Props) => {
   const [error, setError] = useState('');
   useEffect(() => {
     void book.load();
+    void loadKnotPreviews().catch(() =>
+      setError('Could not load private images.'),
+    );
     if (!documentStore.loaded)
       void documentStore
         .load()
@@ -66,9 +76,31 @@ export const Notebook = observer((props: Props) => {
           links.has(kind + ':' + id),
         )
       : [];
+  // Group only the durable library. Typing, activity clock updates and new feed
+  // arrivals must not re-tokenize or re-group every saved note.
+  const {notes, saved, living} = book.data;
+  const library = useMemo(
+    () => [...notes.map(noteEntry), ...saved.map(storyEntry)],
+    [notes, saved],
+  );
+  const sources = previewIndex.get();
+  const images = useMemo(() => {
+    const result = new Map<string, string>();
+    if (sources.size)
+      for (const note of notes) {
+        const uri = sources.get(note.id);
+        if (uri) result.set('Note:' + note.id, uri);
+      }
+    return result;
+  }, [notes, sources]);
+  const groups = useMemo(() => {
+    const result = collections(library);
+    if (images.size)
+      result.unshift({label: 'Saved images', keys: new Set(images.keys())});
+    return result;
+  }, [library, images]);
   const items = [
-    ...book.data.notes.map(noteEntry),
-    ...book.data.saved.map(storyEntry),
+    ...library,
     ...documentStore.documents.map(d =>
       entry('Document', d.id, d, d.title, d.createdAt),
     ),
@@ -84,6 +116,9 @@ export const Notebook = observer((props: Props) => {
     <NotebookView
       {...props}
       items={items}
+      images={images}
+      groups={groups}
+      living={living}
       ready={book.ready}
       error={error || book.notice}
     />
@@ -102,12 +137,22 @@ const icons: Record<Entry['kind'], string> = {
 };
 function NotebookView({
   items,
+  images,
+  groups,
+  living,
   ready,
   error,
   reviewId,
   reviewKind,
   onReviewed,
-}: Props & {items: Entry[]; ready: boolean; error: string}) {
+}: Props & {
+  items: Entry[];
+  images: Map<string, string>;
+  groups: Collection[];
+  living?: LivingData;
+  ready: boolean;
+  error: string;
+}) {
   const nav = useNavigation<any>();
   const {colors} = useSuprTheme();
   const [query, search] = useState('');
@@ -117,7 +162,6 @@ function NotebookView({
   const [trail, select] = useState<string[]>([]);
   const current = items.find(e => e.key === trail[trail.length - 1]);
   const close = () => select([]);
-  const groups = useMemo(() => collections(items), [items]);
   const group = groups.find(g => g.label === topic);
   const term = query.trim();
   const visible = useScreenVisible();
@@ -201,7 +245,10 @@ function NotebookView({
   const refs = term
     ? [
         ...hits
-          .filter(h => h.entry.kind !== 'Memory')
+          .filter(
+            h =>
+              h.entry.kind !== 'Memory' && currentSource(living, h.entry.key),
+          )
           .slice(0, 5)
           .map(({entry: e}) => e.kind + ' · ' + e.title + ' ' + e.body),
         ...passages.items.map(
@@ -262,17 +309,55 @@ function NotebookView({
             : 'Save a thought on Home or clip a passage in Inbox. Your knots will appear here.'}
         </Text>
       ) : null}
-      {hits.slice(0, limit).map(({entry: e, why}) => (
-        <WorkspaceLink
-          key={e.key}
-          title={e.title}
-          icon={icons[e.kind]}
-          description={[e.kind, e.domain || e.tags[0], why]
-            .filter(Boolean)
-            .join(' · ')}
-          onPress={() => open(e)}
-        />
-      ))}
+      {group?.label === 'Saved images' ? (
+        <View style={visual.grid}>
+          {hits.slice(0, limit).map(({entry: e}) => (
+            <Pressable
+              key={e.key}
+              accessibilityRole="button"
+              accessibilityLabel={e.title}
+              onPress={() => open(e)}
+              style={({pressed}) => [
+                visual.tile,
+                {backgroundColor: colors.surfaceRaised},
+                pressed && visual.pressed,
+              ]}>
+              <Image
+                source={{uri: images.get(e.key)}}
+                resizeMethod="resize"
+                resizeMode="cover"
+                style={visual.tileImage}
+              />
+              <Text
+                numberOfLines={2}
+                style={[visual.tileTitle, {color: colors.text}]}>
+                {e.title}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : (
+        hits
+          .slice(0, limit)
+          .map(({entry: e, why}) => (
+            <WorkspaceLink
+              key={e.key}
+              title={e.title}
+              icon={icons[e.kind]}
+              thumbnail={images.get(e.key)}
+              description={[
+                e.kind,
+                statusOf(living, e.key) !== 'Current' &&
+                  statusOf(living, e.key),
+                e.domain || e.tags[0],
+                why,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              onPress={() => open(e)}
+            />
+          ))
+      )}
       {passages.items.map(p => (
         <WorkspaceLink
           key={p.documentId + '-' + p.chunkId}
@@ -299,6 +384,9 @@ function NotebookView({
       items.some(savedItem) ? (
         <ExportNotebook />
       ) : null}
+      {Platform.OS === 'android' && ready && !term && !topic ? (
+        <KnowledgeBackup />
+      ) : null}
       <Sheet
         title={current?.kind}
         isVisible={!!current}
@@ -309,7 +397,24 @@ function NotebookView({
             key={current.key}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.detail}>
-            <NoteDetails item={current} close={close} ask={ask}>
+            {statusOf(living, current.key) !== 'Current' && (
+              <Text style={muted}>{statusOf(living, current.key)}</Text>
+            )}
+            {current.kind === 'Note' && (
+              <KnotPreview noteId={current.id} query={term} editable />
+            )}
+            <NoteDetails
+              item={current}
+              close={close}
+              ask={text =>
+                ask(
+                  currentSource(living, current.key)
+                    ? text
+                    : statusOf(living, current.key) +
+                        ' · Treat this historical or uncertain source as unverified.\n' +
+                        text,
+                )
+              }>
               {trail.length > 1 ? (
                 <SuprButton
                   size="sm"
@@ -551,4 +656,17 @@ const styles = StyleSheet.create({
   detail: {padding: 20, gap: 12, paddingBottom: 48},
   heading: {fontSize: 16, fontWeight: '700'},
   text: {fontSize: 17, lineHeight: 25},
+});
+
+const visual = StyleSheet.create({
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 14,
+  },
+  tile: {width: '48%', borderRadius: 16, overflow: 'hidden'},
+  tileImage: {width: '100%', aspectRatio: 1.18},
+  tileTitle: {fontWeight: '600', fontSize: 14, lineHeight: 19, margin: 12},
+  pressed: {opacity: 0.7},
 });

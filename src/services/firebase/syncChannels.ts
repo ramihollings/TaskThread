@@ -74,6 +74,9 @@ export async function syncChannel(
     syncDataset(uid, {...dataset, channel}, storage, current, resolution);
   switch (channel) {
     case 'interests':
+      // Stop before a remote read if the existing server format cannot hold this library.
+      await interests.load();
+      interests.snapshot();
       return run<Snapshot>({
         async read() {
           await interests.load();

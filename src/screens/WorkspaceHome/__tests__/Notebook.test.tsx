@@ -2,6 +2,11 @@ import {AppState} from 'react-native';
 import React from 'react';
 import {act, fireEvent, render, waitFor} from '@testing-library/react-native';
 import {Notebook} from '../Notebook';
+import {
+  keepKnotPreview,
+  knotPreviewUri,
+} from '../../../services/share/previews';
+import native from '../../../specs/NativeShareInbox';
 import {interests} from '../../../services/interests/store';
 import {semanticScores} from '../../../services/memory/semanticPack';
 import {deepLinkStore} from '../../../store/DeepLinkStore';
@@ -13,6 +18,23 @@ beforeEach(() => {
 afterEach(() => {
   AppState.currentState = initialState;
 });
+jest.mock('../../../specs/NativeShareInbox', () => ({
+  __esModule: true,
+  default: {
+    listKnotPreviews: jest.fn().mockResolvedValue([]),
+    saveKnotPreview: jest.fn((_share: string, id: string) =>
+      Promise.resolve('file:///private/knot-previews/' + id + '/preview.jpg'),
+    ),
+    knotPreviewLayout: jest.fn().mockResolvedValue(
+      JSON.stringify({
+        width: 130,
+        height: 220,
+        boxes: [['warbler', 30, 75, 43, 20]],
+      }),
+    ),
+    removeKnotPreview: jest.fn().mockResolvedValue(undefined),
+  },
+}));
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
@@ -148,4 +170,63 @@ it('does not start an embedding job from a background screen', async () => {
   } finally {
     jest.useRealTimers();
   }
+});
+
+it('opens a reviewed screenshot, highlights local words, and discards the image when the note goes', async () => {
+  const id = '12345678-1234-1234-1234-123456789abc';
+  const text = 'A yellow warbler';
+  await keepKnotPreview('12345678-1234-1234-1234-123456789abd', id, text, () =>
+    interests.capture(text, id),
+  );
+  expect(interests.data.notes[0]).toEqual({
+    id,
+    text,
+    updated: expect.any(Number),
+  });
+  const view = render(<Notebook />);
+  fireEvent.press(view.getByText('Saved images · 1'));
+  expect(view.queryByText(notes[0].text)).toBeNull();
+  expect(view.getByText(text)).toBeTruthy();
+  fireEvent.changeText(
+    view.getByPlaceholderText('Search notes, #tags, stories and titles'),
+    'warbler',
+  );
+  fireEvent.press(view.getByText(text));
+  expect(await view.findByText('Text match · on this phone')).toBeTruthy();
+  fireEvent.press(view.getByLabelText('Enlarge image preview'));
+  expect(view.getByLabelText('Shrink image preview')).toBeTruthy();
+  fireEvent.press(view.getByText('Discuss'));
+  expect(deepLinkStore.pendingMessage).toContain(text);
+  expect(deepLinkStore.pendingMessage).not.toContain('preview.jpg');
+  view.unmount();
+  await interests.update({notes});
+  expect(native!.removeKnotPreview).toHaveBeenCalledWith(id);
+  expect(knotPreviewUri(id)).toBeUndefined();
+});
+
+it('keeps historical notes browsable but excludes them from a current chat handoff', async () => {
+  await interests.update({
+    living: {
+      questions: [],
+      history: [
+        {
+          label: '#garden',
+          at: 8,
+          from: {key: 'Note:1', updated: 6},
+          action: 'replace',
+          to: {key: 'Note:2', updated: 5},
+        },
+      ],
+    },
+  });
+  const view = render(<Notebook />);
+  fireEvent.changeText(
+    view.getByPlaceholderText('Search notes, #tags, stories and titles'),
+    '#garden',
+  );
+  expect(view.getByText(notes[0].text)).toBeTruthy();
+  expect(view.getByText(/Earlier/)).toBeTruthy();
+  fireEvent.press(view.getByText('Ask about top 1'));
+  expect(deepLinkStore.pendingMessage).toContain(notes[1].text);
+  expect(deepLinkStore.pendingMessage).not.toContain(notes[0].text);
 });

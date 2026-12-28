@@ -1,5 +1,12 @@
 import React from 'react';
-import {I18nManager, Pressable, StyleSheet, Text, View} from 'react-native';
+import {
+  I18nManager,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {useSuprTheme} from '../components/SuprSurface';
 
@@ -7,12 +14,22 @@ export const WorkspaceLink: React.FC<{
   title: string;
   description: string;
   icon: string;
+  thumbnail?: string;
   onPress: () => void;
   label?: string;
   meta?: string;
   testID?: string;
   disabled?: boolean;
-}> = ({title, description, icon, onPress, meta, testID, disabled = false}) => {
+}> = ({
+  title,
+  description,
+  icon,
+  thumbnail,
+  onPress,
+  meta,
+  testID,
+  disabled = false,
+}) => {
   const {colors, typography} = useSuprTheme();
   return (
     <Pressable
@@ -33,11 +50,19 @@ export const WorkspaceLink: React.FC<{
           styles.icon,
           {backgroundColor: colors.cobaltGlowSoft, borderColor: colors.border},
         ]}>
-        <Icon
-          name={icon}
-          size={21}
-          color={disabled ? colors.textMuted : colors.brand}
-        />
+        {thumbnail?.startsWith('file:///') ? (
+          <Image
+            source={{uri: thumbnail}}
+            resizeMethod="resize"
+            style={styles.thumb}
+          />
+        ) : (
+          <Icon
+            name={icon}
+            size={21}
+            color={disabled ? colors.textMuted : colors.brand}
+          />
+        )}
       </View>
       <View style={styles.copy}>
         <Text
@@ -76,6 +101,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   dim: {opacity: 0.65},
+  thumb: {width: 40, height: 40, borderRadius: 14},
   icon: {
     width: 40,
     height: 40,

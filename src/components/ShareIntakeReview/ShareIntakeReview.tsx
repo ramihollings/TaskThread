@@ -7,6 +7,7 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  Switch,
   View,
 } from 'react-native';
 import {Button, Text, TextInput} from 'react-native-paper';
@@ -47,7 +48,7 @@ type Action =
   | 'dismiss';
 const instructions: Record<SharedItem['kind'], string> = {
   image:
-    'Read Latin-script text on this device. Check the words before saving. Only the edited text is kept.',
+    'Read Latin-script text on this device. Check the words before saving. You can keep a private preview when you save a knot.',
   text: 'Check the words and links before saving. Links stay unopened in your reading inbox.',
   audio:
     'Keep this audio in Capture. Transcribe it when you are ready. Importing does not send it to a provider.',
@@ -66,9 +67,11 @@ const ShareReview = ({
   const syncs =
     !!uid && sync.enabled && sync.includeInterests && sync.owner === uid;
   const [review, show] = useState<Intake>();
+  const [keepImage, setKeepImage] = useState(false);
   const reading = useRef<AbortController | null>(null);
   useEffect(() => {
     show(undefined);
+    setKeepImage(false);
     return () => reading.current?.abort();
   }, [uid, syncs]);
   const [items, setItems] = useState<SharedItem[]>([]);
@@ -97,6 +100,7 @@ const ShareReview = ({
           reviewing.current = next?.id;
           setText(next?.text ?? '');
           setCreatingTask(false);
+          setKeepImage(false);
           setCompleted(false);
           setError(null);
         }
@@ -148,6 +152,7 @@ const ShareReview = ({
         await interests.load();
         if (request.signal.aborted || reviewing.current !== item.id) return;
         if (!interests.ready) throw Error('Couldn’t open Notebook. Try again.');
+        setKeepImage(false);
         show(
           data.kind === 'text'
             ? {
@@ -174,7 +179,18 @@ const ShareReview = ({
       if (action === 'import') await importSharedItem(item, text, navigate);
       if (action === 'note') {
         if (!review || !approved || reviewing.current !== item.id) return;
-        await importSharedItem(item, approved, navigate, 'note');
+        if (item.kind === 'image' && keepImage) {
+          if (!reading.current) return;
+          await importSharedItem(
+            item,
+            approved,
+            navigate,
+            'note',
+            reading.current.signal,
+          );
+        } else {
+          await importSharedItem(item, approved, navigate, 'note');
+        }
         show(undefined);
       }
       if (action === 'saveText')
@@ -229,6 +245,33 @@ const ShareReview = ({
           keyboardShouldPersistTaps="handled">
           {review ? (
             <>
+              {image && (
+                <View
+                  style={[styles.preview, {borderColor: theme.colors.outline}]}>
+                  <Image
+                    source={{uri: 'file://' + item.uri}}
+                    resizeMode="contain"
+                    resizeMethod="resize"
+                    style={styles.thumbnail}
+                  />
+                  <View style={styles.copy}>
+                    <Text variant="titleSmall">Keep image preview</Text>
+                    <Text
+                      variant="bodySmall"
+                      style={{color: theme.colors.textSecondary}}>
+                      Saves the full frame on this phone, including details
+                      omitted from your text. Excluded from sync and exports.
+                    </Text>
+                  </View>
+                  <Switch
+                    accessibilityLabel="Keep image preview"
+                    accessibilityState={{checked: keepImage}}
+                    value={keepImage}
+                    disabled={busy}
+                    onValueChange={setKeepImage}
+                  />
+                </View>
+              )}
               <LocalKnotReview
                 key={item.id}
                 review={review}
@@ -402,6 +445,16 @@ const styles = StyleSheet.create({
     maxWidth: 760,
     alignSelf: 'center',
   },
+  preview: {
+    flexDirection: 'row',
+    gap: 12,
+    padding: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 18,
+    alignItems: 'center',
+  },
+  thumbnail: {width: 54, height: 70, borderRadius: 8},
+  copy: {flex: 1, gap: 4},
   image: {height: 190, width: '100%', borderRadius: 12},
   editor: {minHeight: 112},
   actions: {flexDirection: 'row', flexWrap: 'wrap', gap: 10},

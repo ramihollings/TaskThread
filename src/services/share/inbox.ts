@@ -1,3 +1,5 @@
+import {v4 as uuid} from 'uuid';
+import {keepKnotPreview} from './previews';
 import {interests} from '../interests/store';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import NativeShareInbox from '../../specs/NativeShareInbox';
@@ -128,6 +130,7 @@ export async function importSharedItem(
   editedText: string,
   navigate: Navigate,
   destination: 'draft' | 'document' | 'note' = 'draft',
+  previewConsent?: AbortSignal,
 ): Promise<void> {
   validateSharedItem(item);
   if (item.kind === 'error') {
@@ -135,6 +138,19 @@ export async function importSharedItem(
   }
   if (destination === 'note') {
     if (item.kind === 'audio') throw Error('Choose a text source.');
+    if (item.kind === 'image' && previewConsent) {
+      const checkReview = () => {
+        if (previewConsent.aborted)
+          throw new Error('Review the image again before saving.');
+      };
+      checkReview();
+      const noteId = uuid();
+      return keepKnotPreview(item.id, noteId, editedText, () => {
+        // Account or sync settings may have changed while the preview was encoded.
+        checkReview();
+        return interests.capture(editedText, noteId);
+      });
+    }
     await interests.capture(editedText);
     return;
   }
