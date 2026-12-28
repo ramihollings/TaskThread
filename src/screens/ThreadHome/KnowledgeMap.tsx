@@ -37,6 +37,8 @@ export const KnowledgeMap = observer(
     const [active, select] = useState<string>();
     const [limit, more] = useState(8);
     const [groupLimit, expandGroups] = useState(16);
+    const [query, search] = useState('');
+    const [following, showFollowing] = useState(false);
     const [asking, ask] = useState(false);
     const [panelWidth, resize] = useState(width - 32);
     const stacked = panelWidth < 322 || fontScale > 1.27;
@@ -64,6 +66,26 @@ export const KnowledgeMap = observer(
     useEffect(() => {
       if (incoming) avatarPresence.signal('FOCUS');
     }, [incoming]);
+    const questions = book?.living?.questions;
+    const showQuestions = following && !!questions?.length;
+    const term = query.trim().toLowerCase();
+    const topics = useMemo(() => {
+      if (active !== '' || !term) return groups;
+      return groups.filter(g => g.label.toLowerCase().includes(term));
+    }, [groups, term, active]);
+    const followed = useMemo(
+      () =>
+        (questions ?? [])
+          .filter(
+            q =>
+              !term || (q.label + ' ' + q.prompt).toLowerCase().includes(term),
+          )
+          .sort(
+            (a, b) =>
+              Number(matches?.has(b.label)) - Number(matches?.has(a.label)),
+          ),
+      [questions, term, matches],
+    );
     const current = groups.find(g => g.label === active);
     useEffect(() => {
       if (active && !current) {
@@ -73,10 +95,14 @@ export const KnowledgeMap = observer(
     }, [active, current]);
     const open = (label: string) => {
       ask(false);
+      search('');
+      showFollowing(false);
+      expandGroups(16);
       more(8);
       chooseFilter('Current');
       select(label);
     };
+    const browsingTopics = !current && (showQuestions || !!term);
     const items = current?.items ?? knots;
     const buckets = useMemo(() => {
       const result: Record<typeof filter, Entry[]> = {
@@ -234,10 +260,59 @@ export const KnowledgeMap = observer(
               ) : (
                 <>
                   {!current && (
-                    <Text style={{color: colors.textMuted}}>
-                      A thread is a topic. A knot is a note or saved story. One
-                      knot can tie several threads together.
-                    </Text>
+                    <>
+                      <Text style={{color: colors.textMuted}}>
+                        A thread is a topic. A knot is a note or saved story.
+                        One knot can tie several threads together.
+                      </Text>
+                      {!!questions?.length && (
+                        <View style={styles.wrap}>
+                          <SuprChip
+                            selected={!showQuestions}
+                            onPress={() => {
+                              showFollowing(false);
+                              search('');
+                              expandGroups(16);
+                            }}>
+                            All threads
+                          </SuprChip>
+                          <SuprChip
+                            selected={showQuestions}
+                            onPress={() => {
+                              showFollowing(true);
+                              search('');
+                              expandGroups(16);
+                            }}>
+                            {'Following · ' + questions.length}
+                          </SuprChip>
+                        </View>
+                      )}
+                      {(groups.length > 8 || showQuestions || !!query) && (
+                        <Sheet.TextInput
+                          accessibilityLabel={
+                            showQuestions ? 'Find a question' : 'Find a thread'
+                          }
+                          placeholder={
+                            showQuestions ? 'Find a question' : 'Find a thread'
+                          }
+                          placeholderTextColor={colors.textMuted}
+                          style={[
+                            styles.search,
+                            {
+                              color: colors.text,
+                              backgroundColor: colors.surfaceRaised,
+                            },
+                          ]}
+                          value={query}
+                          autoCorrect={false}
+                          autoCapitalize="none"
+                          onChangeText={value => {
+                            search(value);
+                            expandGroups(16);
+                          }}
+                        />
+                      )}
+                    </>
                   )}
                   {current ? (
                     <>
@@ -258,23 +333,73 @@ export const KnowledgeMap = observer(
                         All threads
                       </SuprButton>
                     </>
+                  ) : showQuestions ? (
+                    followed.slice(0, groupLimit).map(q => (
+                      <Pressable
+                        key={q.label}
+                        accessibilityRole="button"
+                        onPress={() => open(q.label)}
+                        style={[
+                          styles.update,
+                          {
+                            backgroundColor: colors.surfaceRaised,
+                            borderColor: colors.border,
+                          },
+                        ]}>
+                        <Icon
+                          name={
+                            matches?.has(q.label)
+                              ? 'source-branch'
+                              : 'bookmark-outline'
+                          }
+                          size={20}
+                          color={colors.brand}
+                        />
+                        <View style={styles.copy}>
+                          <Text
+                            style={[styles.matchText, {color: colors.brand}]}>
+                            {q.label}
+                            {matches?.has(q.label) ? '  ·  New reading' : ''}
+                          </Text>
+                          <Text style={{color: colors.text}} numberOfLines={3}>
+                            {q.prompt}
+                          </Text>
+                        </View>
+                        <Icon
+                          name="chevron-right"
+                          size={18}
+                          color={colors.textMuted}
+                        />
+                      </Pressable>
+                    ))
                   ) : (
                     <View style={styles.wrap}>
-                      {groups
+                      {topics
                         .slice(0, groupLimit)
                         .map((g, i) =>
                           topic(g.label, g.items.length, i, false),
                         )}
                     </View>
                   )}
-                  {!current && groups.length > groupLimit && (
-                    <SuprButton
-                      variant="ghost"
-                      onPress={() => expandGroups(groupLimit + 16)}>
-                      More threads
-                    </SuprButton>
-                  )}
-                  {tabs.length > 1 && (
+                  {browsingTopics &&
+                    !(showQuestions ? followed : topics).length && (
+                      <Text
+                        accessibilityLiveRegion="polite"
+                        style={{color: colors.textMuted}}>
+                        {showQuestions
+                          ? 'No matching questions.'
+                          : 'No matching threads.'}
+                      </Text>
+                    )}
+                  {!current &&
+                    (showQuestions ? followed : topics).length > groupLimit && (
+                      <SuprButton
+                        variant="ghost"
+                        onPress={() => expandGroups(groupLimit + 16)}>
+                        {showQuestions ? 'More questions' : 'More threads'}
+                      </SuprButton>
+                    )}
+                  {!browsingTopics && tabs.length > 1 && (
                     <View style={styles.wrap}>
                       {tabs.map(tab => (
                         <SuprChip
@@ -289,92 +414,97 @@ export const KnowledgeMap = observer(
                       ))}
                     </View>
                   )}
-                  {forChat.length > 0 && shown === 'Current' && (
-                    <SuprButton
-                      variant="secondary"
-                      size="sm"
-                      onPress={() => ask(true)}>
-                      Ask about these knots
-                    </SuprButton>
+                  {!browsingTopics &&
+                    forChat.length > 0 &&
+                    shown === 'Current' && (
+                      <SuprButton
+                        variant="secondary"
+                        size="sm"
+                        onPress={() => ask(true)}>
+                        Ask about these knots
+                      </SuprButton>
+                    )}
+                  {!browsingTopics && (
+                    <Text style={[styles.title, {color: colors.text}]}>
+                      {count(shownItems.length, 'knot')}
+                    </Text>
                   )}
-                  <Text style={[styles.title, {color: colors.text}]}>
-                    {count(shownItems.length, 'knot')}
-                  </Text>
-                  {shownItems.slice(0, limit).map(item => {
-                    const ties = groups.filter(
-                      g => g !== current && g.items.includes(item),
-                    );
-                    return (
-                      <View
-                        key={item.key}
-                        style={[styles.source, {borderColor: colors.border}]}>
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityHint="Open in Notebook"
-                          style={styles.entry}
-                          onPress={() => openSource(item)}>
-                          <Icon
-                            name={
-                              item.kind === 'Note'
-                                ? 'note-text-outline'
-                                : 'bookmark-outline'
-                            }
-                            color={colors.brand}
-                            size={20}
-                          />
-                          <View style={styles.copy}>
-                            <Text
-                              numberOfLines={4}
-                              style={[styles.excerpt, {color: colors.text}]}>
-                              {item.title}
-                            </Text>
-                            <Text
-                              style={[
-                                styles.status,
-                                {color: colors.textMuted},
-                              ]}>
-                              {statusOf(book?.living, item.key)} · {item.kind}
-                              {item.updated > 0
-                                ? '  ·  ' +
-                                  new Date(item.updated).toLocaleDateString()
-                                : ''}
-                            </Text>
-                          </View>
-                          <Icon
-                            name="chevron-right"
-                            size={18}
-                            color={colors.textMuted}
-                          />
-                        </Pressable>
-                        {ties.length > 0 && (
-                          <View style={styles.wrap}>
-                            {ties.map(tie => (
-                              <Pressable
-                                accessibilityRole="button"
-                                key={tie.label}
-                                accessibilityLabel={'Follow ' + tie.label}
-                                onPress={() => open(tie.label)}
-                                style={styles.tie}>
-                                <Icon
-                                  name="link-variant"
-                                  size={16}
-                                  color={colors.brand}
-                                />
-                                <Text
-                                  style={[
-                                    styles.tieLabel,
-                                    {color: colors.brand},
-                                  ]}>
-                                  {tie.label}
-                                </Text>
-                              </Pressable>
-                            ))}
-                          </View>
-                        )}
-                      </View>
-                    );
-                  })}
-                  {shownItems.length > limit && (
+                  {!browsingTopics &&
+                    shownItems.slice(0, limit).map(item => {
+                      const ties = groups.filter(
+                        g => g !== current && g.items.includes(item),
+                      );
+                      return (
+                        <View
+                          key={item.key}
+                          style={[styles.source, {borderColor: colors.border}]}>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityHint="Open in Notebook"
+                            style={styles.entry}
+                            onPress={() => openSource(item)}>
+                            <Icon
+                              name={
+                                item.kind === 'Note'
+                                  ? 'note-text-outline'
+                                  : 'bookmark-outline'
+                              }
+                              color={colors.brand}
+                              size={20}
+                            />
+                            <View style={styles.copy}>
+                              <Text
+                                numberOfLines={4}
+                                style={[styles.excerpt, {color: colors.text}]}>
+                                {item.title}
+                              </Text>
+                              <Text
+                                style={[
+                                  styles.status,
+                                  {color: colors.textMuted},
+                                ]}>
+                                {statusOf(book?.living, item.key)} · {item.kind}
+                                {item.updated > 0
+                                  ? '  ·  ' +
+                                    new Date(item.updated).toLocaleDateString()
+                                  : ''}
+                              </Text>
+                            </View>
+                            <Icon
+                              name="chevron-right"
+                              size={18}
+                              color={colors.textMuted}
+                            />
+                          </Pressable>
+                          {ties.length > 0 && (
+                            <View style={styles.wrap}>
+                              {ties.map(tie => (
+                                <Pressable
+                                  accessibilityRole="button"
+                                  key={tie.label}
+                                  accessibilityLabel={'Follow ' + tie.label}
+                                  onPress={() => open(tie.label)}
+                                  style={styles.tie}>
+                                  <Icon
+                                    name="link-variant"
+                                    size={16}
+                                    color={colors.brand}
+                                  />
+                                  <Text
+                                    style={[
+                                      styles.tieLabel,
+                                      {color: colors.brand},
+                                    ]}>
+                                    {tie.label}
+                                  </Text>
+                                </Pressable>
+                              ))}
+                            </View>
+                          )}
+                        </View>
+                      );
+                    })}
+                  {!browsingTopics && shownItems.length > limit && (
                     <SuprButton
                       variant="secondary"
                       onPress={() => more(limit + 8)}>
@@ -392,6 +522,12 @@ export const KnowledgeMap = observer(
 );
 const styles = StyleSheet.create({
   count: {fontWeight: '600', fontSize: 12},
+  search: {
+    minHeight: 48,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    fontSize: 16,
+  },
   status: {fontSize: 13},
   tieLabel: {flexShrink: 1},
   root: {width: '100%', gap: 4},

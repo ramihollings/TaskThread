@@ -79,6 +79,23 @@ export function canFollow(s: string, source?: Entry) {
   );
 }
 
+// Keep the editor and the matcher on the same source after a replacement.
+export function questionSource(data: LivingData) {
+  const replacement = new Map<string, string>();
+  for (const d of data.history)
+    if (d.action === 'replace' && d.to && !replacement.has(d.from.key))
+      replacement.set(d.from.key, d.to.key);
+  return (q: Question) => {
+    let key = q.anchor.key;
+    const seen = new Set<string>();
+    while (replacement.has(key) && !seen.has(key)) {
+      seen.add(key);
+      key = replacement.get(key)!;
+    }
+    return key;
+  };
+}
+
 // Compare already downloaded text only. A match is an invitation to compare,
 // never a claim that a fact changed. Require evidence beyond the topic label.
 export function questionMatches(
@@ -117,17 +134,9 @@ export function questionMatches(
   if (!candidates.length) return matches;
   const texts = new Set(book.notes.map(n => n.text));
   const lookup = new Map(knots.map(k => [k.key, k]));
-  const replacement = new Map<string, string>();
-  for (const d of data.history)
-    if (d.action === 'replace' && d.to && !replacement.has(d.from.key))
-      replacement.set(d.from.key, d.to.key);
+  const resolve = questionSource(data);
   for (const q of data.questions) {
-    let key = q.anchor.key;
-    const seen = new Set<string>();
-    while (replacement.has(key) && !seen.has(key)) {
-      seen.add(key);
-      key = replacement.get(key)!;
-    }
+    const key = resolve(q);
     const source = lookup.get(key);
     if (!source || !currentSource(data, key)) continue;
     const terms = words(q.prompt);

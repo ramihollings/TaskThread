@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "E2E tests for Task Thread using Appium + WebDriverIO",
   "scripts": {
+    "postinstall": "node ../scripts/ensure-dom-compat.cjs",
     "e2e": "npx ts-node scripts/run-e2e.ts",
     "e2e:ios": "npx ts-node scripts/run-e2e.ts --platform ios",
     "e2e:android": "npx ts-node scripts/run-e2e.ts --platform android",
@@ -42,7 +43,9 @@
     "**/appium-ios-remotexpc/minimatch": "^11.0.8",
     "basic-ftp": "^6.2.4",
     "serialize-javascript": "^7.1.3",
-    "ws": "^8.23.0"
+    "ws": "^8.23.0",
+    "parse5": "8.1.1",
+    "domutils": "4.1.2"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"

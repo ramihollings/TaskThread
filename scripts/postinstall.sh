@@ -2,6 +2,7 @@
 
 # Run patch-package first
 npx patch-package
+node scripts/ensure-dom-compat.cjs || exit 1
 
 # Clone OpenCL headers if building llama.rn from source
 OPENCL_HEADERS_DIR="node_modules/llama.rn/third_party/OpenCL-Headers"

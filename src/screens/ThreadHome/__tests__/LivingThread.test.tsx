@@ -124,3 +124,21 @@ it('opens an exact digest excerpt at its original knot and hides the digest by d
     reviewKind: 'Note',
   });
 });
+
+it('finds followed questions and explains why a muted source has no matches', async () => {
+  const page = await follow();
+  fireEvent.press(page.getByText('All threads'));
+  fireEvent.press(page.getByText('Following · 1'));
+  const search = page.getByLabelText('Find a question');
+  fireEvent.changeText(search, 'moss');
+  expect(page.getByText('No matching questions.')).toBeTruthy();
+  expect(page.queryByText('Ask about these knots')).toBeNull();
+  fireEvent.changeText(search, 'FACES');
+  fireEvent.press(page.getByText('How do ravens remember faces?'));
+  expect(page.getByText('Compare sources')).toBeTruthy();
+  await act(async () => interests.update({mutedFeeds: [source.url]}));
+  expect(page.getByText(/All feeds are muted/)).toBeTruthy();
+  expect(page.queryByText('Compare sources')).toBeNull();
+  await act(async () => interests.update({mutedFeeds: []}));
+  expect(page.getByText('Compare sources')).toBeTruthy();
+});

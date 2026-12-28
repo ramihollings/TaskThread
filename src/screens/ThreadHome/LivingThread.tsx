@@ -17,7 +17,12 @@ import {
   type Decision,
 } from '../../services/living';
 import {digest} from '../../services/living/digest';
-import {canFollow, review, type Update} from '../../services/living/questions';
+import {
+  canFollow,
+  questionSource,
+  review,
+  type Update,
+} from '../../services/living/questions';
 import type {Entry} from '../../services/notebook/recall';
 import {threadHubStore} from '../../store/ThreadHubStore';
 import {workspaceSyncStore as sync} from '../../store/WorkspaceSyncStore';
@@ -74,7 +79,18 @@ export const LivingThread = observer(
     const current =
       eligible.find(item => statusOf(living, item.key) === 'Verified') ??
       eligible[0];
-    const anchor = eligible.find(item => item.key === q?.anchor.key) ?? current;
+    const sourceKey = useMemo(
+      () => (q && living ? questionSource(living)(q) : undefined),
+      [living, q],
+    );
+    const original = eligible.find(item => item.key === sourceKey);
+    const anchor = original ?? current;
+    const feeds = new Set(
+      book.sources
+        .filter(s => !book.mutedFeeds?.includes(s.url))
+        .map(s => s.url),
+    );
+    const downloaded = book.stories.filter(s => feeds.has(s.source.url)).length;
     const picked = items.find(item => item.owner === selection?.owner);
     const replacing = eligible.find(i => i.owner === substitute?.owner);
     const uid = threadHubStore.user?.uid;
@@ -229,9 +245,20 @@ export const LivingThread = observer(
               <Text style={hint}>
                 {!eligible.length
                   ? 'Review your sources to resume matching.'
-                  : !book.sources.length
-                    ? 'Add a feed in + to look for related reading.'
-                    : 'I’ll check downloaded stories here. Your question stays on this device.'}
+                  : !original || !canFollow(q.prompt, original)
+                    ? 'Matching paused. Edit the question to choose a current source with a shared word.'
+                    : !book.sources.length
+                      ? 'Add a feed in + to look for related reading.'
+                      : !feeds.size
+                        ? 'All feeds are muted. Unmute one in Feeds to resume matching.'
+                        : !downloaded
+                          ? 'Refresh your feeds to check for related stories.'
+                          : 'No new match in ' +
+                            downloaded +
+                            (downloaded === 1
+                              ? ' downloaded story.'
+                              : ' downloaded stories.') +
+                            ' Your question stays on this device.'}
               </Text>
             )}
             {eligible.length > 1 && (
