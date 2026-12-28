@@ -4,11 +4,11 @@
 
 Task Thread helps people collect ideas and follow connections. A thread is a topic. Each knot holds one saved source and can connect several topics.
 
-## On main after 0.52.1
+## Android 0.53.0 · Living Threads
 
-The [Living Threads implementation](docs/living-threads.md) is ready for device validation. The linked 0.52.1 APK contains the previous version.
+The [0.53.0 test build](README.md#get-task-thread) includes [Living Threads](docs/living-threads.md). Search topics in larger libraries or use **Your knowledge → Following** to revisit questions with new matches first.
 
-| Capability in source | Next release check |
+| In the test APK | Next release check |
 | --- | --- |
 | SQLite migration, local search and encrypted text backup | Upgrade a populated 0.52.1 test installation. Restore on a second phone. Check the 10,000-item search target on hardware. |
 | Optional screenshot previews and OCR highlights | Check rotation, legibility, deletion and privacy with TalkBack on two screen sizes. |
@@ -17,7 +17,7 @@ The [Living Threads implementation](docs/living-threads.md) is ready for device 
 
 **Next decisions.** Evaluate semantic image retrieval, manual thread merges, longer archives and separately approved live agent access after these checks. No publisher-funded inference, sync or relay is required. Keep optional Firebase experiments isolated. Evaluate user-owned storage only if people need cross-device sync.
 
-## Android 0.52.1 test build
+## Core Android experience
 
 - **Four destinations.** Write on Home, read in Inbox, find saved material in Library and manage tools under More. The glass dock keeps one illustrated + menu across all four destinations and honors reduced motion. Search opens the same destinations. One approval queue lives above Reading, Ideas and Today.
 - **One provider setup.** Open More → Settings → Assistant settings to manage on-device models and cloud keys. The Chat menu only controls the conversation.
@@ -60,7 +60,7 @@ The [Living Threads implementation](docs/living-threads.md) is ready for device 
 
 ## Available now
 
-The [Android 0.52.1 test build](README.md#get-task-thread) includes the reading inbox, mail, private knowledge map and first-knot flow. See [verification and remaining phone checks](docs/testing-handoff.md). The standalone app has no shared provider credentials or publisher Firebase connection.
+The [Android 0.53.0 test build](README.md#get-task-thread) includes the reading inbox, mail, private knowledge map and first-knot flow. See [verification and remaining phone checks](docs/testing-handoff.md). The standalone app has no shared provider credentials or publisher Firebase connection.
 
 ## Other workflows
 

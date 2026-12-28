@@ -69,7 +69,7 @@ Open **Inbox → Reading**. The **+** in the dock opens the same six options fro
 
 ### Before using personal material
 
-Try fictional mail and documents first. The reading queue and article text use the app’s local storage. They are outside Notebook sync and agent exports. The 0.52.1 download holds up to 80 local copies and pinned summaries within 1.6 MB. Current Android source moves these to individual SQLite records. Keep original documents and messages. Only a confirmed knot enters Notebook from the reader. Read the whole preview, including any sender, URL or private query, before confirming.
+Try fictional mail and documents first. The reading queue and article text use the app’s local storage. They are outside Notebook sync and agent exports. Android 0.53.0 moves local copies and pinned summaries to individual SQLite records. Keep original documents and messages. Only a confirmed knot enters Notebook from the reader. Read the whole preview, including any sender, URL or private query, before confirming.
 
 ## Find something related
 
@@ -130,4 +130,4 @@ Give five people a small fictional library and ask each to find a price, locate 
 - The [December 13 walkthrough](https://github.com/ramihollings/TaskThread/blob/e04ec60a752bf28a5c54c69d302402f5c5f00c51/README.md#6-build-a-personal-notebook) described the second brain in practice. Android share intake, editable notes, saved stories, automatic groups, related items, optional MiniLM search and a single older note worth revisiting were already present.
 - The [December 14 specification](https://github.com/ramihollings/TaskThread/blob/af5f2652caa1332154be4a454d62f1adb4667d88/spec.md) explored a specific job. Remember what people agreed on, distinguish suggestions from requirements and check a delivery. Preserve this workflow, including consent, revisions and human review.
 
-The walkthrough above covers the [Android 0.52.1 test build](../README.md#get-task-thread). The browser examples still demonstrate the earlier agreement workflow.
+The walkthrough above covers the [Android 0.53.0 test build](../README.md#get-task-thread). The browser examples still demonstrate the earlier agreement workflow.

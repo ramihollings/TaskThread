@@ -1,19 +1,27 @@
 # Test the Task Thread Android app
 
-## First device check for 0.52.1
+## First device check for 0.53.0
 
-[Install and verify build 4014](../README.md#get-task-thread) · [Workflow run](https://github.com/ramihollings/TaskThread/actions/runs/50566583905) · [App source](https://github.com/ramihollings/TaskThread/commit/bf23e079490fd9a975afad1190c2782b215dd010)
+[Install and verify build 4015](../README.md#get-task-thread) · [Workflow run](https://github.com/ramihollings/TaskThread/actions/runs/52336742981) · [App source](https://github.com/ramihollings/TaskThread/commit/0bf57bb8b91b5c6f537bc3c443121fbbdae45b06)
 
 ### Verified for this build
 
-- Android 7+, ARM64, package `com.taskthread.app`. The APK checksum and signature verified. The development certificate matches 0.52.0 (4013). Its SHA-256 fingerprint is `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`. Use sample data because the test key is public.
+- Android 7+, ARM64, package `com.taskthread.app`. The APK checksum and signature verified. The development certificate matches 0.52.1 (4014). Its SHA-256 fingerprint is `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`. Use sample data because the test key is public.
 - Package inspection found all 12 expected native libraries, five DSP assets and both Hexagon backend symbols. Actual acceleration depends on hardware and drivers.
-- TypeScript, lint and the integration suite passed. The full Jest run passed 6,307 tests across 511 suites with 310 snapshots. Jest forced a worker to exit during teardown. Check for open handles if that warning recurs.
-- Offline IMAP parsing and transport checks used synthetic messages and a loopback TLS fixture. Live provider compatibility needs a separate check.
+- TypeScript, changed-file lint and the app and E2E markup checks passed. The full Jest run passed 6,342 tests across 516 suites with 310 snapshots. Jest stopped one worker during teardown. A rerun of 285 tests in 38 affected suites with open-handle detection reported no open handles.
+- The archive round trip, wrong passphrase, damaged file and desktop SQLite tests passed. The 10,000-record lookup checks measure SQL only. Phone performance remains unmeasured.
+
+### First upgrade from 0.52.1
+
+1. Use sample data and keep separate copies of anything important. Install the update over 0.52.1. If Android reports a signing conflict, stop and leave the old installation intact.
+2. Start offline. Compare notes, saved stories, reading marks and offline copies with the old library. Close and reopen the app and check again.
+3. Follow a question in a thread. Use **Your knowledge → Following** to find it. Check the message with no feeds, muted feeds and a matching story. Open **Compare sources** and check that **Timeline** can undo a replacement.
+4. Share a sample screenshot with the preview off, then another with the preview on. Search for a word, open its highlight and check that deleting the knot removes its saved preview.
+5. On Android 8+, create an [encrypted backup](living-threads.md#backup-and-recovery). Check the count on a separate empty test installation. A wrong passphrase must leave the library unchanged. Do not clear the source device to test restore.
 
 ### Still to verify on hardware
 
-- [ ] Back up work first. Install on a test phone, confirm 0.52.1 and try both themes, large text, TalkBack and reduced motion. Check that the dock clears system gestures and the keyboard.
+- [ ] Back up work first. Install on a test phone, confirm 0.53.0 and try both themes, large text, TalkBack and reduced motion. Check that the dock clears system gestures and the keyboard.
 - [ ] In airplane mode save a thought tagged #birds and #memory. Open it from both threads, edit once and verify both views after restarting. Try **Ask privately**.
 - [ ] Leave an unsent Home draft. Switch tabs and reselect Home. Check the draft survives. Open each **+** choice, then cancel. Voice should wait for an explicit recording action.
 - [ ] Share a link from Android and import a text PDF. Check the preview, cancel once, then save only a selected passage. Check the source in **Library → Notebook**.
@@ -52,7 +60,7 @@ Use **Home → Try a sample review** with the device offline. The bundled clips 
 
 ## Previous build checks
 
-The remaining versioned sections describe earlier APKs. Follow the 0.52.1 steps above for current menus.
+The remaining versioned sections describe earlier APKs. Follow the 0.53.0 steps above for current menus.
 
 ### First device check for 0.48.1
 

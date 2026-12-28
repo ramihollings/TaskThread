@@ -6,29 +6,29 @@
 
 A **thread** is a topic. A **knot** is one saved note, link, file excerpt or story. A single knot can tie several threads together. Edit it once and the change appears everywhere on your map.
 
-[Download Android 0.52.1](#get-task-thread) · [Walkthrough](#walkthrough) · [Privacy](#privacy-and-cloud-features) · [Build from source](#build-from-source) · [Roadmap](ROADMAP.md)
+[Download Android 0.53.0](#get-task-thread) · [Walkthrough](#walkthrough) · [Privacy](#privacy-and-cloud-features) · [Build from source](#build-from-source) · [Roadmap](ROADMAP.md)
 
 ![Dark and light versions of the dock with Home, Inbox, Add, Library and More. Add opens six illustrated source choices.](docs/dock-0.52.1.png)
 
 *0.52.1 design preview using the app’s icons. The illustration shows the expanded menu in both themes.*
 
-## On main · Living Threads
+## New in 0.53.0 · Living Threads
 
-The [0.52.1 download](#get-task-thread) predates these changes. [Build the current source](#build-from-source) to try them on Android. No account, hosted database or model is needed for the following walkthrough.
+The [Android test APK](#get-task-thread) includes [Living Threads](docs/living-threads.md). No account, hosted database or model is needed for the following walkthrough.
 
 1. Save *Ravens recognize familiar faces #birds*. Add a second source about ravens. Tap **#birds** on Home and expand **What I’ve saved** for recurring concepts and original passages.
-2. Choose **Follow a question** and enter *How do ravens recognize faces?* The phone checks stories it has already downloaded from followed feeds. Your question stays here. Fetching more stories requires a connection.
+2. Choose **Follow a question** and enter *How do ravens recognize faces?* The phone checks stories it has already downloaded from followed feeds. Your question stays here. Fetching more stories requires a connection. Find all your questions under **Your knowledge → Following**. Questions with new reading appear first.
 3. When a match appears, choose **Compare sources**. Save it as context, mark it uncertain, replace the earlier source or dismiss it. **Timeline** keeps the evidence and offers undo. **Ask privately** skips earlier and uncertain material.
 4. Share a screenshot to Task Thread, read its text and review the words. **Keep image preview** is off by default. Turn it on to keep the full frame locally. Reopen it from **Library → Notebook → Saved images** or look up the words in private search.
 5. For another assistant, choose excerpts from a private search and select **Remember as a collection**. Review changed passages and approve what goes into a Markdown or [MCP JSON](tools/thread-knowledge/README.md) file. These exports are readable by anyone with the file.
 
 **Protect your work.** On Android 8+, open the unfiltered **Library → Notebook → Encrypted backup**. Choose a private destination and keep the passphrase separately. [What gets backed up and how to restore](docs/living-threads.md#backup-and-recovery).
 
-### In the 0.52.1 test download
+### Navigation
 
-**New in 0.52.1** · One glass dock brings together four destinations and a single **+** menu. Short transitions follow your motion preferences. Inbox gathers approvals in one place, and Assistant settings is where you connect a provider.
+One glass dock brings together four destinations and a single **+** menu. Short transitions follow your motion preferences. Inbox gathers approvals in one place, and Assistant settings is where you connect a provider.
 
-## Try Task Thread 0.52.1
+## Try Task Thread 0.53.0
 
 You can try the whole first save in airplane mode without signing in.
 
@@ -63,20 +63,22 @@ Next we want to make it easier to correct a connection, follow how an idea chang
 
 ## Get Task Thread
 
-**Task Thread 0.52.1** · build **4014** · Android 7+ · ARM64 · `com.taskthread.app`
+**Task Thread 0.53.0** · build **4015** · Android 7+ · ARM64 · `com.taskthread.app`
 
 - **Android test build** with private search, the knowledge map, reading inbox, Connections and reviewed agent handoffs. [Try the phone walkthrough](docs/private-knowledge-agent.md#reading-inbox).
 - **Optional setup** for local models or your own provider credentials. Cloud requests can incur charges. The standalone APK includes no shared API key or publisher Firebase configuration.
 - **Coming soon** · ChatGPT sign-in, cloud accounts, sync and shared reviews. Existing Firebase users should back up cloud-only work before switching. The standalone APK cannot retrieve it. Scheduled cloud briefings are paused. Daily briefings on your phone still work offline.
 - **Test device only** — This APK uses a development signing key. Use sample data. Google Play billing may be unavailable. Back up existing work before updating. If Android reports a signature conflict, preserve your installation and use another test device.
 
-**[Download the 0.52.1 test ZIP](https://github.com/ramihollings/TaskThread/actions/runs/50566583905/artifacts/17342722196)** · [Build log](https://github.com/ramihollings/TaskThread/actions/runs/50566583905) · [Test results and phone checklist](docs/testing-handoff.md)
+**Upgrading from 0.52.1?** Preserve a separate copy of important work. Install over the old test app. The first launch moves Notebook and reading items into SQLite. Earlier builds cannot open that database. Check your notes and reading marks, then [save an encrypted backup](docs/living-threads.md#backup-and-recovery). Keep original files and images separately.
 
-1. Sign in to GitHub and download the **taskthread-0.52.1-apk** artifact. The ZIP contains one APK (about 202 MiB) and `SHA256SUMS.txt`. GitHub lists the artifact expiry as January 19, 2027 at 02:18 UTC. After expiry, [build from source](#build-from-source) or run the [Android test APK workflow](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml) in your fork.
-2. Extract both files. In that folder run `sha256sum -c SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS. On Windows use `Get-FileHash .\TaskThread-0.52.1.apk -Algorithm SHA256`. Compare with the digest below.
-3. If the checksum matches, open `TaskThread-0.52.1.apk` on the test phone. If prompted, allow installation from the file manager just for this install. Turn that permission off afterward.
+**[Download the 0.53.0 test ZIP](https://github.com/ramihollings/TaskThread/actions/runs/52336742981/artifacts/18068288263)** · [Build log](https://github.com/ramihollings/TaskThread/actions/runs/52336742981) · [Test results and phone checklist](docs/testing-handoff.md)
 
-**APK SHA-256** · `6b0af3b7b6b7ef0e9328bcb56917da2b99b5f23a1c158e33dd4130d85c1b64cc`
+1. Sign in to GitHub and download the **taskthread-0.53.0-apk** artifact. The ZIP contains one APK (about 202 MiB) and `SHA256SUMS.txt`. GitHub lists the artifact expiry as January 27, 2027 at 16:49 UTC. After expiry, [build from source](#build-from-source) or run the [Android test APK workflow](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml) in your fork.
+2. Extract both files. In that folder run `sha256sum -c SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS. On Windows use `Get-FileHash .\TaskThread-0.53.0.apk -Algorithm SHA256`. Compare with the digest below.
+3. If the checksum matches, open `TaskThread-0.53.0.apk` on the test phone. If prompted, allow installation from the file manager just for this install. Turn that permission off afterward.
+
+**APK SHA-256** · `e7affb54949e9ee31e1d516e0c6a31fe8ff8ec13cc94a05ed0566dfb1f380304`
 
 ## Walkthrough
 
@@ -150,7 +152,7 @@ Open **+ → Feeds** and select a source to pause Matches for any feed or enable
 
 ![Illustration of automatic Notebook groups, a note connected to a memory and task, and an older note suggested in Ideas.](doc/screenshots/task-thread/notebook.png)
 
-1. Type a thought on **Home**, tap **Review knot** and confirm the destination, or share a link or text from Android. When you share an image, review the extracted text before saving it. The reviewed text becomes a knot. Current Android source can also retain a separate private preview when you turn it on.
+1. Type a thought on **Home**, tap **Review knot** and confirm the destination, or share a link or text from Android. When you share an image, review the extracted text before saving it. The reviewed text becomes a knot. Android can also retain a separate private preview when you turn it on.
 2. Open **Library → Notebook**. A single row groups notes and saved stories by tags, recurring words, subjects and websites. Tap a group to filter and tap it again to clear. The groups update when you edit or delete items. Adding your own `#tags` is optional.
 3. Search across notes, saved stories, general memories and the titles of documents, projects, spaces, open tasks and recordings. Document passage search starts at three characters. Exact matches appear first. Search for `#garden` to match that tag precisely.
 4. Tap a note or saved story to see up to three **Related** items and why they match. Follow a link to open its source. In a note you can also edit, delete, or open an HTTPS link. Use **Discuss** or ask about up to five search results to prepare an editable chat draft. General memories can be opened for review but are excluded from these drafts. Project-specific memories stay out of Notebook.
@@ -159,7 +161,7 @@ Open **+ → Feeds** and select a source to pause Matches for any feed or enable
 
 **Search by meaning** is optional. In **Settings → Assistant memory → Find related memories**, download the 23 MB English MiniLM pack once. Searching for “vacation in Japan” can then find “Book a flight to Tokyo.” The same pack powers related items without a model picker. It compares the beginnings of notes and saved stories, then recent titles and general memories, up to 256 items in total. Document passages use keyword search. Similarity calculations stay on the phone. Text search, topic groups and word-based connections work without the pack.
 
-Android on main stores notes, saved stories and reading copies in SQLite. The previous 150-note, 40-story and 80-copy limits apply to the older test download. Notes still have a 4,000-character limit and you can follow 32 feeds. The optional Firebase snapshot format retains its smaller limits. A larger library stays local. Notes enter chat only when you choose them.
+Android 0.53.0 stores notes, saved stories and reading copies in SQLite. The previous 150-note, 40-story and 80-copy limits apply to 0.52.1. Notes still have a 4,000-character limit and you can follow 32 feeds. The optional Firebase snapshot format retains its smaller limits. A larger library stays local. Notes enter chat only when you choose them.
 
 ## Meet your Thread
 
@@ -233,6 +235,9 @@ In a second terminal run `yarn android` from the repository root with an emulato
 yarn typecheck
 yarn l10n:validate
 yarn verify:fonts
+node scripts/check-markup.cjs
+# After installing dependencies in e2e/
+node scripts/check-markup.cjs --e2e
 python3 android/app/src/test/knowledge/search.py
 bash android/app/src/test/knowledge/run.sh
 yarn test --no-coverage --maxWorkers=2
