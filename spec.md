@@ -7,6 +7,7 @@ Task Thread is an open-source personal knowledge assistant. Its purpose is to he
 ## Local knowledge on Android
 
 - The [Living Threads walkthrough](docs/living-threads.md) defines the phone experience. Keep the four existing destinations. A saved thread supports a private question, cited passages, recurring concepts, explicit corrections and history. Suggestions compare downloaded feed text on this device.
+- Under **Your knowledge**, offer topic search once there are more than eight threads. Show **Following** only when a question exists. Search followed questions by topic or prompt and put new matches first. Explain paused matching and muted feeds without requesting a network connection.
 - Saving an image preview is a separate, off-by-default choice. Index reviewed text. Keep the preview and its word positions out of exports and sync.
 - Store Android Notebook and reading records in a private SQLite database. Verify migration before retiring the old storage. Restore encrypted archives into an empty library with sync off. Never grant feed permissions from an archive.
 - Agent collections remember references. An export requires a fresh review. Preserve the read-only MCP v1 contract and offer Markdown as a portable alternative. Live access, background agents and externally hosted storage remain outside this version.

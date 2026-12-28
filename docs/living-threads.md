@@ -2,7 +2,7 @@
 
 [Install from source](../README.md#build-from-source) · [Product spec](../spec.md) · [Roadmap](../ROADMAP.md)
 
-This walkthrough covers the development source after 0.52.1. The earlier APK does not include these features.
+This walkthrough covers Android 0.53.0. If you are upgrading from 0.52.1, keep the existing installation and back up your work before updating.
 
 ## Your first minute
 
@@ -15,6 +15,10 @@ A **knot** is a saved source. A **thread** gathers knots around a topic. One kno
 Open **Follow a question**, enter *How do ravens recognize faces?* and choose **Follow on this device**. Include two distinctive words and use at least one from the selected source. Follow one question per thread, up to 100 across the library.
 
 The phone compares the question with downloaded feed titles and summaries from unmuted subscriptions. Add a public feed under **+ → Feeds** if you want new material. Fetching stories uses the network. Matching runs locally and never sends the question to the publisher. It does not continuously poll the web, your email or connected accounts.
+
+Open **Home → Your knowledge → Following** to see all your questions. Search by question or topic. Questions with new reading appear first. Tap one to see its sources, edit the question or stop following it. Stopping leaves your saved material intact. Switch to **All threads** to browse everything. Topic search appears once you have nine threads.
+
+If matching pauses, check whether the source needs review. You can verify the source or edit the question to choose another current knot. If all feeds are muted, unmute one in Feeds. Task Thread does not turn on network access for you.
 
 When a possible match appears on Home, open the thread and tap **Compare sources**. Similar words can refer to different things. Check both passages, the publisher and the dates before choosing.
 
