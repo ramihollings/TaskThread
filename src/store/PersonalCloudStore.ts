@@ -268,13 +268,14 @@ export class PersonalCloudStore {
     this.busy = true;
     this.notice = '';
     this.review = null;
+    let saved: Profile | undefined;
     try {
       await interests.load();
       await bookSettled();
       if (interests.restoring) throw Error();
       const local = JSON.stringify(interests.snapshot(true));
       parseBook(local);
-      const saved = await loadProfile();
+      saved = await loadProfile();
       if (!saved?.enabled) throw Error();
       const {url, username, password, passphrase} = saved.values;
       const args = [url, username, password, passphrase] as const;
@@ -310,6 +311,29 @@ export class PersonalCloudStore {
         this.lastSync = result.head.synced;
       });
     } catch (error) {
+      const code = (error as {code?: string})?.code;
+      // Never keep resubmitting rejected credentials on edits or app resume.
+      if (saved && allowed() && (code === 'E_AUTH' || code === 'E_DECRYPT')) {
+        let paused = false;
+        try {
+          paused = !!(await Keychain.setGenericPassword(
+            'personal',
+            JSON.stringify({...saved, enabled: false}),
+            options,
+          ));
+        } catch {
+          /* Still stop this session. */
+        }
+        runInAction(() => {
+          this.enabled = false;
+          this.notice =
+            problem(error) +
+            (paused
+              ? ' Sync paused. Disconnect to change credentials.'
+              : ' Pause could not be saved. Disconnect before restarting.');
+        });
+        return;
+      }
       runInAction(() => {
         if (error instanceof ReviewChanges) this.review = error;
         else if (allowed()) this.notice = problem(error);

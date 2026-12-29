@@ -1,5 +1,5 @@
 import React, {useState, useSyncExternalStore} from 'react';
-import {Alert, Keyboard, StyleSheet, Text} from 'react-native';
+import {Alert, Keyboard, Linking, StyleSheet, Text} from 'react-native';
 import {observer} from 'mobx-react-lite';
 import {Sheet} from './Sheet';
 import {SuprButton, useSuprTheme} from './SuprSurface';
@@ -211,6 +211,18 @@ const Setup = observer(() => {
         Use the same folder and encryption passphrase on both devices. For
         Nextcloud, copy the WebDAV URL from Files settings.
       </Text>
+      <SuprButton
+        size="sm"
+        variant="ghost"
+        onPress={() =>
+          Linking.openURL(
+            'https://github.com/ramihollings/TaskThread/blob/main/docs/personal-cloud.md',
+          ).catch(() =>
+            Alert.alert('Open the Task Thread cloud guide on GitHub.'),
+          )
+        }>
+        Nextcloud and Cloudflare setup guide
+      </SuprButton>
       {input('HTTPS WebDAV folder', folder, setFolder)}
       {input('Username', username, setUser)}
       {input('App password', password, setPassword, true)}

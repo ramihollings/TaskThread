@@ -152,3 +152,18 @@ it('blocks unsafe URLs and refuses the server password as the encryption credent
     expect(validCloud({...values, url})).toBe(false);
   expect(validCloud({...values, password: values.passphrase})).toBe(false);
 });
+
+it.each(['E_AUTH', 'E_DECRYPT'])(
+  'pauses rejected sign-in or decryption across restarts (%s)',
+  async code => {
+    native.cloudRead.mockRejectedValueOnce({code});
+    await device.configure(values);
+    expect(device.enabled).toBe(false);
+    expect(device.notice).toMatch(/Sync paused/);
+    const afterRestart = new PersonalCloudStore();
+    await afterRestart.load();
+    await afterRestart.sync();
+    expect(native.cloudRead).toHaveBeenCalledTimes(1);
+    expect(native.cloudWrite).not.toHaveBeenCalled();
+  },
+);

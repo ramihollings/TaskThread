@@ -203,6 +203,51 @@ describe('ComposioClient', () => {
     });
   });
 
+  it('recognizes an active private account with omitted owner only for the correct local link', async () => {
+    const linked = {
+      id: 'ca_linked',
+      status: 'ACTIVE',
+      toolkit: {slug: 'github'},
+    };
+    const response = {
+      items: [
+        linked,
+        {...linked, user_id: 'someone-else'},
+        {...linked, toolkit: {slug: 'notion'}},
+        {...linked, id: 'ca_other'},
+        {...linked, experimental: {account_type: 'SHARED'}},
+        {...linked, is_disabled: true},
+        {...linked, auth_config: {is_disabled: true}},
+      ],
+    };
+    const {fetchFn} = makeFetch([
+      jsonResponse({items: []}),
+      jsonResponse({session_id: 'tr_one'}),
+      jsonResponse({
+        redirect_url: 'https://connect.composio.dev/link/test',
+        connected_account_id: linked.id,
+      }),
+      jsonResponse(response),
+      jsonResponse(response),
+    ]);
+    await new ComposioClient('personal', fetchFn).createConnectLink(
+      'phone',
+      'github',
+      'GitHub',
+    );
+    const afterBrowser = new ComposioClient('personal', fetchFn);
+    await expect(afterBrowser.listConnectedAccounts('phone')).resolves.toEqual([
+      {
+        connectedAccountId: 'ca_linked',
+        toolkitSlug: 'github',
+        status: 'ACTIVE',
+      },
+    ]);
+    await expect(afterBrowser.listConnectedAccounts('other')).resolves.toEqual(
+      [],
+    );
+  });
+
   it('explains the dashboard step when the managed session is unavailable', async () => {
     const {fetchFn} = makeFetch([jsonResponse({items: []}), jsonResponse({})]);
     const client = new ComposioClient('ak', fetchFn as any);

@@ -1,4 +1,6 @@
 import {Platform} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {sha256Hex} from '../../api/providerConnect/sha256';
 import native from '../../specs/NativeInterestFeed';
 import {
   ContentNetworkBlockedError,
@@ -121,6 +123,24 @@ function toolkitSlugOf(item: any): string {
   );
 }
 
+// Composio v3.1 is removing user_id from account list responses. A
+// filtered list alone cannot establish ownership. Remember only fingerprints
+// for private sign-ins started here. Never persist an OAuth URL or token.
+const receipts = 'TaskThread.composio.links.v1';
+function fingerprint(user: string, toolkit: string, account: string) {
+  return sha256Hex(JSON.stringify([user, toolkit.toLowerCase(), account]));
+}
+async function knownLinks(): Promise<string[]> {
+  const raw = await AsyncStorage.getItem(receipts);
+  const list = raw ? JSON.parse(raw) : [];
+  if (
+    !Array.isArray(list) ||
+    !list.every(v => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v))
+  )
+    return [];
+  return list;
+}
+
 export class ComposioClient {
   private readonly apiKey: string;
   private readonly fetchFn: FetchFn;
@@ -231,13 +251,28 @@ export class ComposioClient {
     );
     if (![payload, payload?.items, payload?.data].some(Array.isArray))
       throw new ComposioApiError(0, 'Composio did not return an account list.');
+    const links = new Set(await knownLinks());
     return asArray(payload)
-      .filter(
-        item =>
-          item?.user_id === userId &&
-          item.experimental?.account_type !== 'SHARED' &&
-          item.auth_config?.is_disabled !== true,
-      )
+      .filter(item => {
+        const id = item?.id ?? item?.connected_account_id;
+        const slug = toolkitSlugOf(item);
+        if (
+          !userId ||
+          typeof id !== 'string' ||
+          !id ||
+          typeof slug !== 'string' ||
+          !slug ||
+          item.is_disabled === true ||
+          item.auth_config?.is_disabled === true ||
+          (item.experimental && item.experimental.account_type !== 'PRIVATE')
+        )
+          return false;
+        return (
+          item.user_id === userId ||
+          (item.user_id === undefined &&
+            links.has(fingerprint(userId, slug, id)))
+        );
+      })
       .map(item => ({
         connectedAccountId: String(
           item?.id ?? item?.connected_account_id ?? '',
@@ -367,6 +402,15 @@ export class ComposioClient {
       throw new ComposioApiError(
         0,
         'Composio did not return a sign-in link for this app.',
+      );
+    }
+    const id = payload?.connected_account_id;
+    if (typeof id === 'string' && /^[a-z0-9_-]{1,128}$/i.test(id)) {
+      const links = new Set(await knownLinks());
+      links.add(fingerprint(userId, toolkitSlug, id));
+      await AsyncStorage.setItem(
+        receipts,
+        JSON.stringify([...links].slice(-100)),
       );
     }
     return url;
