@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {Alert, Platform, Text} from 'react-native';
 import {observer} from 'mobx-react';
 import {SuprCard, SuprButton, useSuprTheme} from '../../components/SuprSurface';
@@ -8,6 +8,7 @@ import {threadHubStore} from '../../store/ThreadHubStore';
 export const WorkspaceSyncPanel = observer(() => {
   const {colors} = useSuprTheme();
   const {uid, provider} = threadHubStore.user;
+  const [showWorkspace, expand] = useState(false);
   if (Platform.OS !== 'android' || provider === 'anonymous') return null;
   const other = sync.owner && sync.owner !== uid;
   const notebook =
@@ -27,7 +28,7 @@ export const WorkspaceSyncPanel = observer(() => {
             ? sync.notebookOnly
               ? 'Only Notebook and feed sync when you return to the app or tap Sync now. Pause to switch.'
               : 'Workspace sync updates every two minutes while Task Thread is open.'
-            : 'Choose what to sync with Firebase. You can keep using Task Thread without syncing.'}
+            : 'Start with notes, saved stories and subscriptions. Sync uses Firebase and is optional.'}
       </Text>
       {!other && (
         <>
@@ -90,26 +91,39 @@ export const WorkspaceSyncPanel = observer(() => {
                 : 'Sync notebook and feed'}
             </SuprButton>
           ) : null}
-          <SuprButton
-            disabled={!sync.ready || (sync.busy && !sync.enabled)}
-            variant="outline"
-            onPress={() => {
-              if (sync.enabled) {
-                void sync.toggle(uid, false);
-                return;
-              }
-              Alert.alert(
-                'Link this workspace?',
-                description +
-                  '\n\nThis includes existing content on this phone. Data is not end-to-end encrypted. Pausing leaves copies on both sides. Only enable on your own device.',
-                [
-                  {text: 'Cancel', style: 'cancel'},
-                  {text: 'Enable sync', onPress: () => sync.toggle(uid, true)},
-                ],
-              );
-            }}>
-            {sync.enabled ? 'Pause sync' : 'Enable workspace sync'}
-          </SuprButton>
+          {!sync.enabled && (
+            <SuprButton
+              size="sm"
+              variant="ghost"
+              onPress={() => expand(!showWorkspace)}>
+              {showWorkspace ? 'Hide other sync options' : 'Other sync options'}
+            </SuprButton>
+          )}
+          {(showWorkspace || sync.enabled) && (
+            <SuprButton
+              disabled={!sync.ready || (sync.busy && !sync.enabled)}
+              variant="outline"
+              onPress={() => {
+                if (sync.enabled) {
+                  void sync.toggle(uid, false);
+                  return;
+                }
+                Alert.alert(
+                  'Link this workspace?',
+                  description +
+                    '\n\nThis includes existing content on this phone. Data is not end-to-end encrypted. Pausing leaves copies on both sides. Only enable on your own device.',
+                  [
+                    {text: 'Cancel', style: 'cancel'},
+                    {
+                      text: 'Enable sync',
+                      onPress: () => sync.toggle(uid, true),
+                    },
+                  ],
+                );
+              }}>
+              {sync.enabled ? 'Pause sync' : 'Enable workspace sync'}
+            </SuprButton>
+          )}
         </>
       )}
     </SuprCard>

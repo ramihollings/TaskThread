@@ -65,7 +65,7 @@ export class McpAuthRequiredError extends McpError {
   readonly wwwAuthenticate: string | null;
   constructor(wwwAuthenticate: string | null) {
     super(
-      'This MCP server needs sign-in (OAuth). Connect it from Settings → MCP servers.',
+      'This MCP server needs sign-in (OAuth). Connect it from Settings → Advanced → MCP servers.',
     );
     this.name = 'McpAuthRequiredError';
     this.wwwAuthenticate = wwwAuthenticate;

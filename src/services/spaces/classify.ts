@@ -38,8 +38,7 @@ const APP_HINTS: AppHint[] = [
   {
     slug: 'github',
     label: 'GitHub',
-    keywords:
-      /\b(github|repo|repository|issue|pull request|pr |code)\b/i,
+    keywords: /\b(github|repo|repository|issue|pull request|pr |code)\b/i,
   },
   {
     slug: 'slack',
@@ -49,7 +48,8 @@ const APP_HINTS: AppHint[] = [
   {
     slug: 'notion',
     label: 'Notion',
-    keywords: /\b(notion|note|wiki|knowledge base|reading list|move|moving|house|project)\b/i,
+    keywords:
+      /\b(notion|note|wiki|knowledge base|reading list|move|moving|house|project)\b/i,
   },
 ];
 
@@ -68,7 +68,10 @@ function titleCase(s: string): string {
 export function titleFromDescription(description: string): string {
   const cleaned = description
     .trim()
-    .replace(/^(please\s+)?(create|make|build|add|set up|show me|give me)\s+(a|an|the)?\s*/i, '')
+    .replace(
+      /^(please\s+)?(create|make|build|add|set up|show me|give me)\s+(a|an|the)?\s*/i,
+      '',
+    )
     .replace(/^(a|an|the)\s+/i, '')
     .replace(/\s+(for me|please)\s*$/i, '')
     .trim();
@@ -97,8 +100,7 @@ export function classifySpaceDescription(description: string): ClassifiedSpace {
 
   // Planners refresh more often (events change through the day); boards
   // and trackers default to hourly.
-  const refreshMinutes =
-    kind === 'planner' ? 30 : DEFAULT_REFRESH_MINUTES;
+  const refreshMinutes = kind === 'planner' ? 30 : DEFAULT_REFRESH_MINUTES;
 
   return {
     kind,
@@ -123,6 +125,6 @@ export function sourceFor(
     connected,
     enrichmentNote: connected
       ? `Refreshes from ${classified.appLabel}.`
-      : `Connect ${classified.appLabel} in Settings → Connect apps to refresh this Space automatically. Until then it uses what you add on this device.`,
+      : `Connect ${classified.appLabel} in Settings → Advanced → Connected apps to refresh this Space automatically. Until then it uses what you add on this device.`,
   };
 }

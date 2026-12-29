@@ -4,6 +4,16 @@
 
 Task Thread helps people collect ideas and follow connections. A thread is a topic. Each knot holds one saved source and can connect several topics.
 
+## After 0.54.0
+
+The source now has a three-row More menu, five Settings destinations, a shared avatar editor and one place for encrypted backups. [Phone checks](docs/testing-handoff.md#source-changes-after-0540) cover privacy changes, upgrades, offline access and backup recovery.
+
+| Next decision | Evidence needed |
+| --- | --- |
+| Personal cloud files | Confirm Android provider support, cancellation and recovery on a second device. Keep manual snapshots distinct from live sync. |
+| Optional private sync | Test the Firebase-enabled build with two signed-in phones and App Check. Keep the public APK independent of a shared project. |
+| [Customer sign-in](docs/connections.md#customer-sign-in-proposal) | Verify per-user isolation, revocation and project cost limits before offering hosted connections. Keep direct MCP and personal projects working. |
+
 ## Android 0.54.0 · Pinned threads and focused reading
 
 The [test APK](README.md#get-task-thread) pairs the avatar map with a focused reader. Open the [walkthrough](README.md#walkthrough) to try both with sample data.

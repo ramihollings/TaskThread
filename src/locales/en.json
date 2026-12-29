@@ -422,7 +422,7 @@
         "requiresProjectionModel": "Requires projection model",
         "downloadProjectionModel": "Download projection model",
         "viewModelCardOnHuggingFace": "View Model Card on Hugging Face",
-        "draftOnlyReason": "Draft-only model. Pick it under Settings → Speculative decoding."
+        "draftOnlyReason": "Draft-only model. Pick it under Settings → Advanced → Model startup → Advanced."
       },
       "accessibility": {
         "expandDetails": "Expand details",
@@ -1217,7 +1217,7 @@
     "modelNotLoaded": "Set up Task Thread to start chatting.",
     "completionFailed": "Completion failed: ",
     "toolCallTruncated": "Tool call cut off — the model likely ran out of room. Try a larger context or a smaller request.",
-    "speculativeInitFailed": "This device could not start speculative decoding for this model — most likely there is not enough memory for the draft context. Turn off Speculative decoding under Settings → Advanced Settings and try again.",
+    "speculativeInitFailed": "This device could not start speculative decoding for this model — most likely there is not enough memory for the draft context. Turn off Speculative decoding under Settings → Advanced → Model startup → Advanced and try again.",
     "loadingModel": "Getting ready…",
     "typeYourMessage": "Type your message here",
     "load": "Load",
@@ -1583,7 +1583,7 @@
     "screen4": {
       "title": "Your space.\nYour say.",
       "titleAccent": "Your say.",
-      "body": "Work is saved on this device. Choose Account & sync for optional Firebase sync. Cloud models and shared reviews send the content you select.",
+      "body": "Work is saved on this device. Use Data & privacy for backup and available sync options. Cloud models and shared reviews send the content you select.",
       "highlight": "saved on this device",
       "cta": "Get started",
       "eyebrow": "Privacy"

@@ -14,7 +14,6 @@ import {
 import {observer} from 'mobx-react';
 import {useNavigation} from '@react-navigation/native';
 import {KnotPreview} from '../../components/KnotPreview';
-import {KnowledgeBackup} from '../../components/KnowledgeBackup';
 import {loadKnotPreviews, previewIndex} from '../../services/share/previews';
 import {currentSource, statusOf, type LivingData} from '../../services/living';
 import {Sheet} from '../../components/Sheet';
@@ -382,9 +381,6 @@ function NotebookView({
       !topic &&
       items.some(savedItem) ? (
         <ExportNotebook />
-      ) : null}
-      {Platform.OS === 'android' && ready && !term && !topic ? (
-        <KnowledgeBackup />
       ) : null}
       <Sheet
         title={current?.kind}

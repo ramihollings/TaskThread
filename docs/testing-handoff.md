@@ -1,5 +1,15 @@
 # Test the Task Thread Android app
 
+## Source changes after 0.54.0
+
+1. Open **More**. Check Settings, Memories and Tools. Search for *avatar*, *voice*, *backup*, *OpenAI* and *mail*. Each should go to the same destination as its regular entry point. Try both the in-app back button and Android Back.
+2. Confirm that opening Settings requires no model loading or provider setup. Open Assistant settings with content connections paused, then allowed. Test with a fictional key and cancel. Switch away and verify that no unsaved key reappears.
+3. In **Your avatar**, cycle expressions with Motion off. Switch looks. Try the system reduced motion setting, large text and TalkBack. Change a single custom setting, close, then reopen from Chat.
+4. On Android 8+, use **Settings → Data & privacy → Back up & restore** with sample notes. Export to a phone folder, cancel another export, then check the first file. Checking must not replace the library. Use an empty installation for a confirmed restore. If using your own cloud folder, check upload status in that provider and open the file on a second device.
+5. Test the standalone build without sign-in. In an independently configured Firebase build, verify local-only controls, account switching and **Sync only Notebook and feed**. **Other sync options** should disclose broader sync only on request.
+
+The isolated Firestore check runs with two simulated Android clients using the app's sync code, a local emulator and synthetic data. Run `npm run test:sync` in `firebase/rules-tests` with its dependencies installed, the Firebase CLI on the path and a supported Java runtime. Check the real Android bridge and App Check separately on device.
+
 ## First device check for 0.54.0
 
 [Install and verify the APK](../README.md#get-task-thread) · [Run locally](../BUILD_ON_YOUR_MACHINE.md) · [Feature guide](feature-tour.md)
@@ -167,7 +177,7 @@ After unzipping the artifact, verify it with `sha256sum -c SHA256SUMS.txt`. Use 
 For independent builds only, supply your own `android/app/google-services.json`, set the matching `FIREBASE_PROJECT_ID` in the ignored app `.env`, and leave `STANDALONE_APK=false`. Set `FIREBASE_HOSTING_ORIGIN` for your own hosted endpoints. Both GitHub Android workflows deliberately leave Firebase out. The checks below require a separately configured build. Do not use the public development signing certificate for trusted access.
 
 - [ ] In a test project, enable email/password authentication and configure App Check for the actual app and signing key. A test-signed release APK may fail Play Integrity. Never disable production checks to test it.
-- [ ] Open Settings → Account & sync in cloud mode. Verify that a failed login or sign-out preserves the previous account state. Confirm that a rejected project write does not produce a new invite.
+- [ ] Open Settings → Data & privacy → Account & sync in cloud mode. Verify that a failed login or sign-out preserves the previous account state. Confirm that a rejected project write does not produce a new invite.
 - [ ] Share a project with another test account’s Firebase UID. Verify that only its owner and listed members can read the snapshot and only its owner can sync it. A signed-out visitor should see the sign-in prompt. Test an unrelated account too.
 - [ ] Run the [local checks](../README.md#build-from-source). Server writes, live generation and callable functions require App Check by default. An emulator-only opt-out requires both `FUNCTIONS_EMULATOR=true` and `ENFORCE_APP_CHECK=false`. Keep the proxy trust configuration aligned with the actual hosting environment.
 

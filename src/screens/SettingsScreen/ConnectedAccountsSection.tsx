@@ -1,7 +1,8 @@
 // Provider credentials have one home under Assistant settings.
-import {SettingsGroup} from './SettingsGroup';
+import {Sheet} from '../../components/Sheet';
+import {WorkspaceLink} from '../../navigation/WorkspaceLink';
 import React, {useEffect, useState} from 'react';
-import {View, Linking, StyleSheet} from 'react-native';
+import {View, Linking, StyleSheet, Keyboard} from 'react-native';
 
 import {observer} from 'mobx-react-lite';
 import {Button, Text, TextInput} from 'react-native-paper';
@@ -33,20 +34,16 @@ const PLAN_CARDS: Array<{
   id: PlanProviderId;
   title: string;
   description: string;
-  pendingNote: string;
 }> = [
   {
     id: 'chatgpt',
     title: 'ChatGPT',
     description: 'Use your ChatGPT plan (Plus or Pro) for AI requests.',
-    pendingNote:
-      'Coming soon · ChatGPT sign-in requires OpenAI approval. You can use your own OpenAI API key today.',
   },
   {
     id: 'grok',
     title: 'Grok',
     description: 'Use your SuperGrok or X Premium+ plan for AI requests.',
-    pendingNote: 'Coming soon · Grok plan sign-in. Use your xAI API key today.',
   },
 ];
 
@@ -69,6 +66,7 @@ const PlanAccountCard: React.FC<{card: (typeof PLAN_CARDS)[number]}> = observer(
       }
     }, [state.status, card.id]);
 
+    if (!enabled && state.status !== 'connected') return null;
     return (
       <View
         style={[
@@ -100,11 +98,6 @@ const PlanAccountCard: React.FC<{card: (typeof PLAN_CARDS)[number]}> = observer(
           </>
         ) : (
           <>
-            {!enabled && (
-              <Text variant="labelSmall" style={styles.textDescription}>
-                {card.pendingNote}
-              </Text>
-            )}
             {isOssTest && (
               <Text variant="labelSmall" style={styles.textDescription}>
                 Sideload-only test: sign in with your own Plus or Pro account to
@@ -128,11 +121,7 @@ const PlanAccountCard: React.FC<{card: (typeof PLAN_CARDS)[number]}> = observer(
               loading={state.status === 'connecting'}
               testID={`plan-connect-${card.id}`}
               onPress={() => providerAuthStore.connect(card.id)}>
-              {!enabled
-                ? 'Coming soon'
-                : card.id === 'chatgpt'
-                  ? 'Continue with ChatGPT'
-                  : 'Connect Grok'}
+              {card.id === 'chatgpt' ? 'Continue with ChatGPT' : 'Connect Grok'}
             </Button>
             {state.status === 'connecting' && state.pendingVerificationUrl && (
               <Button
@@ -165,6 +154,7 @@ export const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
       ? serverStore.serverModels.get(server.id)?.length
       : undefined;
     const isConnected = server !== undefined;
+    const count = discoveredCount ?? connectedCount;
 
     const quickChat = preset.id === 'openai' || preset.id === 'xai';
     const findChat = (id: string) => {
@@ -255,15 +245,18 @@ export const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
         )}
         {isConnected ? (
           <>
-            <Text variant="labelSmall" style={styles.textDescription}>
-              Connected
-              {` — ${discoveredCount ?? connectedCount ?? 0} models available`}
+            <Text
+              accessibilityLiveRegion="polite"
+              style={styles.textDescription}>
+              {count === undefined
+                ? 'Connected'
+                : 'Connected · ' +
+                  count +
+                  (count === 1 ? ' model available' : ' models available')}
             </Text>
-            {preset.id === 'openai' && (
-              <Text variant="labelSmall" style={styles.textDescription}>
-                On Android, open a new recap to review a recording or delivery
-                with your key. Requires GPT-6.3 Astra access. Set a spend limit
-                in OpenAI before testing.
+            {!quickChat && (
+              <Text style={styles.textDescription}>
+                Choose a model in Manage models to use this connection for chat.
               </Text>
             )}
             {quickChat &&
@@ -288,6 +281,7 @@ export const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
               testID={`provider-disconnect-${preset.id}`}
               onPress={() => {
                 disconnectApiKeyProvider(preset);
+                setError(undefined);
                 setConnectedCount(undefined);
               }}>
               Disconnect
@@ -315,6 +309,8 @@ export const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
               autoCapitalize="none"
               autoCorrect={false}
               secureTextEntry
+              autoComplete="off"
+              importantForAutofill="no"
               value={apiKey}
               onChangeText={setApiKey}
               style={styles.textInput}
@@ -352,39 +348,83 @@ export const ApiKeyCard: React.FC<{preset: ApiKeyProviderPreset}> = observer(
   },
 );
 
-function OpenAISetup() {
-  return (
-    <>
-      <PlanAccountCard card={PLAN_CARDS[0]} />
-      <ApiKeyCard preset={API_KEY_PROVIDERS[0]} />
-    </>
-  );
-}
-
 export const ConnectedAccountsSection = observer(() => {
-  const theme = useTheme();
-  const styles = createStyles(theme);
+  const styles = createStyles(useTheme());
+  // Retain drafts only for visited providers. Exactly one editor is accessible.
+  const [visited, setVisited] = useState([API_KEY_PROVIDERS[0]]);
+  const [choosing, setChoosing] = useState(false);
+  const selected = visited[0];
   return (
-    <View testID="connected-accounts-card">
-      <View style={styles.connectionContent}>
-        <Text variant="labelSmall" style={styles.textDescription}>
-          Connect a provider to use its models in Task Thread. Keys and sign-ins
-          stay on this device.
-        </Text>
-        <OpenAISetup />
-        <SettingsGroup title="Other providers" keywords="" query="">
-          {PLAN_CARDS.slice(1).map(card => (
-            <PlanAccountCard key={card.id} card={card} />
-          ))}
-          {API_KEY_PROVIDERS.slice(1).map(preset => (
-            <ApiKeyCard key={preset.id} preset={preset} />
-          ))}
-        </SettingsGroup>
-      </View>
+    <View style={styles.connectionContent} testID="connected-accounts-card">
+      {visited.map(preset => {
+        const visible = preset === selected;
+        const plan =
+          preset.id === 'openai'
+            ? PLAN_CARDS[0]
+            : preset.id === 'xai'
+              ? PLAN_CARDS[1]
+              : undefined;
+        return (
+          <View
+            key={preset.id}
+            testID={'provider-editor-' + preset.id}
+            style={!visible && layoutStyles.hidden}
+            accessibilityElementsHidden={!visible}
+            importantForAccessibility={
+              visible ? 'auto' : 'no-hide-descendants'
+            }>
+            {plan && <PlanAccountCard card={plan} />}
+            <ApiKeyCard preset={preset} />
+          </View>
+        );
+      })}
+      <Button
+        mode="outlined"
+        onPress={() => {
+          Keyboard.dismiss();
+          setChoosing(true);
+        }}>
+        Other providers
+      </Button>
+      <Text variant="bodySmall" style={styles.textDescription}>
+        Your key goes to the selected provider for verification and requests.
+        Online chat sends content to that provider and may incur charges.
+      </Text>
+      {choosing && (
+        <Sheet
+          title="Choose a provider"
+          isVisible
+          onClose={() => setChoosing(false)}>
+          <Sheet.ScrollView contentContainerStyle={layoutStyles.choices}>
+            {API_KEY_PROVIDERS.filter(preset => preset !== selected).map(
+              preset => (
+                <WorkspaceLink
+                  key={preset.id}
+                  title={preset.name}
+                  icon={
+                    preset.id === 'custom' ? 'server-outline' : 'cloud-outline'
+                  }
+                  description={findProviderServer(preset) ? 'Connected' : ''}
+                  testID={'choose-provider-' + preset.id}
+                  onPress={() => {
+                    setVisited([
+                      preset,
+                      ...visited.filter(previous => previous !== preset),
+                    ]);
+                    setChoosing(false);
+                  }}
+                />
+              ),
+            )}
+          </Sheet.ScrollView>
+        </Sheet>
+      )}
     </View>
   );
 });
 
 const layoutStyles = StyleSheet.create({
+  hidden: {display: 'none'},
+  choices: {paddingHorizontal: 16, paddingBottom: 20},
   connectedCard: {borderWidth: 1, borderRadius: 12, padding: 12},
 });

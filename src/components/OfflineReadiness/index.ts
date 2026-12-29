@@ -1,1 +1,1 @@
-export {OfflineReadinessPanel} from './OfflineReadinessPanel';
+export {LocalPrivacy, OfflineReadinessPanel} from './OfflineReadinessPanel';

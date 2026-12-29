@@ -6,6 +6,18 @@ This reference includes optional integrations. The public test APK runs standalo
 
 ## Find your way around Android
 
+These directions follow the current source. The 0.54.0 test APK has the earlier menus.
+
+Open **More** for Settings, Memories or Tools. Search on More to open a specific feature, including the shared avatar editor. Settings has five choices.
+
+| Choose | Find |
+| --- | --- |
+| Assistant settings | OpenAI and other providers, on-device setup and your model library |
+| Appearance & voice | Theme, language, spoken replies and daily briefings |
+| Data & privacy | The device-only switch, encrypted backup, assistant memory, offline files and optional sync |
+| Help & about | Help, version, feedback, license notices and collapsed diagnostics |
+| Advanced | Connected chat tools, local performance, model tuning and legacy exports |
+
 Tap **+** in the dock or tablet rail. Reselect the active tab to scroll back to its controls while keeping your draft. Use **Inbox** for things you’re still reading and **Library** for the knowledge you’ve chosen to keep.
 
 | Choose | What happens next |
@@ -25,7 +37,7 @@ Use **Pin** in a thread overview for a favorite topic. The first four pins appea
 
 Start with a note, pasted link or question. Tap **Review knot**, confirm the source and choose a thread. Open **Your knowledge** to explore related sources or **Library → Notebook** for search and editing. The **…** menu by the composer holds Dots and Start recap.
 
-Open **More → Settings → Assistant settings**. **OpenAI & other providers** is the single place for API keys. **Device picks** recommends models for this phone. **Enable catalog updates** checks the Task Thread list on GitHub now and on startup when the daily cache expires. **Check catalog** refreshes it on demand. Your downloads stay unchanged. **Browse Hugging Face** searches live GGUF listings. File size, memory needs and runtime support vary. **Manage models** is where you import files or change providers. Search Settings for advanced controls or expand **More settings**.
+Open **More → Settings → Assistant settings**. **OpenAI & other providers** is the single place for API keys. **On this device → Device picks** recommends models for this phone. Open **Catalog settings** for updates. **Enable catalog updates** checks the Task Thread list on GitHub now and on startup when the daily cache expires. **Check catalog** refreshes it on demand. Your downloads stay unchanged. **Browse Hugging Face** searches live GGUF listings. File size, memory needs and runtime support vary. **Manage models** is where you import files or change providers. Search Settings for advanced controls or expand **More settings**.
 
 If a local reply starts repeating symbols, tap **Reload using CPU** in chat and resend the question. Tap **Stats** under a reply for performance details. You can save thoughts and manage tasks without loading a model.
 
@@ -85,13 +97,13 @@ The [Living Threads guide](living-threads.md) covers pinning, the Linked view, q
 5. **Inbox → Ideas** can bring back one older note per day under **Worth revisiting**. A note at least a week old can return when it connects to an open task, recent note or saved story. After 30 days, a note can return on age alone. Opening a note or tapping **Hide for two weeks** pauses it on this device. This history stays local.
 6. Use **Brief me on today** in Ideas for an on-demand AI summary of up to three open tasks and three personalized headlines. The assistant needs an active local or connected model. Cloud requests show a one-time review before sending. The briefing excludes Notebook content.
 
-**Search by meaning** is optional. In **Settings → Assistant memory → Find related memories**, download the 23 MB English MiniLM pack once. Searching for “vacation in Japan” can then find “Book a flight to Tokyo.” The same pack powers related items without a model picker. It compares the beginnings of notes and saved stories, then recent titles and general memories, up to 256 items in total. Document passages use keyword search. Similarity calculations stay on the phone. Text search, topic groups and word-based connections work without the pack.
+**Search by meaning** is optional. In **Settings → Data & privacy → Assistant memory → Find related memories**, download the 23 MB English MiniLM pack once. Searching for “vacation in Japan” can then find “Book a flight to Tokyo.” The same pack powers related items without a model picker. It compares the beginnings of notes and saved stories, then recent titles and general memories, up to 256 items in total. Document passages use keyword search. Similarity calculations stay on the phone. Text search, topic groups and word-based connections work without the pack.
 
 Android 0.54.0 stores notes, saved stories and reading copies in SQLite. The previous 150-note, 40-story and 80-copy limits apply to 0.52.1. Notes still have a 4,000-character limit and you can follow 32 feeds. The optional Firebase snapshot format retains its smaller limits. A larger library stays local. Notes enter chat only when you choose them.
 
 ## Meet your Thread
 
-Tap the avatar on Home to choose **Loop & Knot**, **Cobalt glass**, **Aurora**, **Pearl silk**, **Sunrise** or **Dusk**. The six looks share a pearl, two eyes and orbiting threads. **Shuffle** stays within that family. Tap the preview to cycle through eight expressions. **Advanced** keeps the individual controls. Your existing custom look stays on this device until you change it.
+Tap the avatar on Home to choose **Loop & Knot**, **Cobalt glass**, **Aurora**, **Pearl silk**, **Sunrise** or **Dusk**. The six looks share a pearl, two eyes and orbiting threads. **Customize → Colors → Shuffle look** stays within that family. Tap the preview to cycle through eight expressions. **Motion** pauses movement. **Customize** opens one group of adjustments at a time. Your existing custom look stays on this device until you change it.
 
 - **On Home**, hold the pearl to focus it. Drag it sideways to dock it left, center or right. On Home, lights represent saved knowledge. Tap a named thread to explore its knots. An amber light means a request needs your attention.
 - **In a conversation**, the strands respond to microphone and playback levels. They tighten while Task Thread works, then brighten on success. Warm jagged strands signal a problem. Opening a voice shortcut takes you to Capture and leaves microphone control with you.
@@ -110,16 +122,16 @@ This preview uses Task Thread’s SVG artwork and motion functions with simulate
 
 ## Make Task Thread work on your phone
 
-- **Settings → On-device workspace → Local performance** offers Saver, Balanced and Max. Balanced is the default. It checks battery, heat and available memory when loading a model. If Android or iOS interrupts a load, choose that model again in Models to retry with lower memory use. Your custom settings are preserved.
-- **Settings → Assistant memory → Find related memories** downloads an optional 23 MB English MiniLM model. Try saving “Pay the landlord on the first of each month” and asking a local model “When is the rent due?” Open the context inspector to see which note was used. Keyword search still covers all eligible notes. For chat context, meaning-based search considers the 24 most recently updated unpinned memories in scope. You can remove the model from the same screen.
-- **Settings → On-device workspace → Daily briefings on this phone** enables a morning plan at 8 am and an evening recap at 6 pm in your local time. Home shows completed work, open deadlines and what’s due tomorrow. Both work offline.
+- **Settings → Advanced → Device performance** offers Saver, Balanced and Max. Balanced is the default. It checks battery, heat and available memory when loading a model. If Android or iOS interrupts a load, choose that model again in Models to retry with lower memory use. Your custom settings are preserved.
+- **Settings → Data & privacy → Assistant memory → Find related memories** downloads an optional 23 MB English MiniLM model. Try saving “Pay the landlord on the first of each month” and asking a local model “When is the rent due?” Open the context inspector to see which note was used. Keyword search still covers all eligible notes. For chat context, meaning-based search considers the 24 most recently updated unpinned memories in scope. You can remove the model from the same screen.
+- **Settings → Appearance & voice → Daily briefings on this phone** enables a morning plan at 8 am and an evening recap at 6 pm in your local time. Home shows completed work, open deadlines and what’s due tomorrow. Both work offline.
 - **Firebase builds only.** Cloud schedules depend on a separately configured Firebase backend. The two legacy scheduler jobs are paused.
 
 ## Sync two Android phones
 
 **Firebase builds only.** These developer checks require an independent Firebase build. Supply your own Android configuration and matching `FIREBASE_PROJECT_ID`. The public GitHub workflows omit project credentials. Leave the APK’s private workspace enabled if you do not run a backend.
 
-1. Use a Firebase-enabled build and sign in to the same account on both phones. On the first phone, open **Settings → Account & sync → Enable workspace sync**. Review what will be uploaded, then confirm.
+1. Use a Firebase-enabled build and sign in to the same account on both phones. On the first phone, open **Settings → Data & privacy → Account & sync → Other sync options → Enable workspace sync**. Review what will be uploaded, then confirm.
 2. Tap **Sync now** and check the status before enabling sync on the second phone. Existing content on both devices is included. Use **Sync now** after offline work or wait for the two-minute check while the app is open.
 3. If both phones changed the same item, review which version to keep before continuing. Deletions also sync. **Pause sync** leaves existing copies in place.
 
@@ -131,12 +143,12 @@ Use the Firestore and Storage rules in this repository for your own Firebase pro
 
 ## Privacy and cloud features
 
-- **Settings → On-device workspace → Stay on this device** pauses content connections. Download local models and speech files before going offline. Cloud chat, connected tools and remote processing use the services you configure.
+- **Settings → Data & privacy → Stay on this device** pauses content connections. Download local models and speech files before going offline. Cloud chat, connected tools and remote processing use the services you configure.
 
 The following controls require a Firebase-enabled build.
 
 - To stop a cloud schedule, turn it off and confirm the change while online before signing out or switching to device-only mode. Previously enabled schedules run on Firebase independently of the phone.
-- Firebase is optional. In cloud mode, **Settings → Account & sync → Check configuration** reports SDK and endpoint availability. A configuration check does not confirm a successful sync.
+- Firebase is optional. In cloud mode, **Settings → Data & privacy → Account & sync → Check configuration** reports SDK and endpoint availability. A configuration check does not confirm a successful sync.
 - To share a project, sign in and open **Manage & Share**. Use the collaborator’s Firebase UID from their Account tab. A display handle or the link alone does not grant access. Only the owner can publish updates through the project API.
 
 See the [privacy policy draft](legal/privacy-policy.md) and [Firebase and Android test checklist](testing-handoff.md).

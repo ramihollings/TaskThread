@@ -30,38 +30,34 @@ describe('ConnectedAccountsSection', () => {
     });
   });
 
-  it('lists every provider with the plan cards honestly pending', () => {
-    const {getByText, getByTestId, getAllByText} = render(
-      <ConnectedAccountsSection />,
+  it('opens one key form at a time with no unavailable subscriptions', () => {
+    const view = render(<ConnectedAccountsSection />);
+    expect(view.queryByText(/Coming soon/)).toBeNull();
+    expect(view.queryByTestId('plan-connect-chatgpt')).toBeNull();
+    expect(view.getByTestId('provider-key-openai').props.secureTextEntry).toBe(
+      true,
     );
-
-    fireEvent.press(getByText('Other providers'));
-    // Plan sign-in is flag-off: pending notes show, buttons disabled.
-    expect(getByText(/Coming soon · ChatGPT sign-in/)).toBeTruthy();
-    expect(getByText(/Coming soon · Grok plan sign-in/)).toBeTruthy();
-    expect(
-      getByTestId('plan-connect-chatgpt').props.accessibilityState.disabled,
-    ).toBe(true);
-    expect(
-      getByTestId('plan-connect-grok').props.accessibilityState.disabled,
-    ).toBe(true);
-    // Every API-key provider gets a card.
     for (const id of [
-      'openai',
       'anthropic',
       'xai',
       'gemini',
       'openrouter',
       'custom',
+      'openai',
     ]) {
-      expect(getByTestId(`provider-card-${id}`)).toBeTruthy();
+      fireEvent.press(view.getByText('Other providers'));
+      fireEvent.press(view.getByTestId('choose-provider-' + id));
+      expect(view.queryByTestId('plan-connect-grok')).toBeNull();
+      expect(view.getByTestId('provider-card-' + id)).toBeTruthy();
+      expect(view.getAllByTestId(/^provider-editor-/)).toHaveLength(1);
+      if (id === 'anthropic' || id === 'gemini') {
+        expect(
+          view.getByText(
+            "Use an API key — subscription sign-in isn't allowed in other apps.",
+          ),
+        ).toBeTruthy();
+      }
     }
-    // The key-only rule is stated on the Anthropic and Google cards.
-    expect(
-      getAllByText(
-        "Use an API key — subscription sign-in isn't allowed in other apps.",
-      ),
-    ).toHaveLength(2);
   });
 
   it('offers OpenAI text chat ahead of xAI without selecting media or a paid model automatically', async () => {
@@ -76,13 +72,8 @@ describe('ConnectedAccountsSection', () => {
         ]),
       ) as any;
     const view = render(<ConnectedAccountsSection />);
-    fireEvent.press(view.getByText('Other providers'));
-    expect(
-      view
-        .getAllByTestId(/^(plan|provider)-card-/)
-        .slice(0, 3)
-        .map(v => v.props.testID),
-    ).toEqual(['plan-card-chatgpt', 'provider-card-openai', 'plan-card-grok']);
+    expect(view.getByTestId('provider-card-openai')).toBeTruthy();
+    expect(view.queryByTestId('provider-card-xai')).toBeNull();
     fireEvent.changeText(view.getByTestId('provider-key-openai'), 'example');
     fireEvent.press(view.getByTestId('provider-connect-openai'));
     await waitFor(() =>
@@ -99,6 +90,7 @@ describe('ConnectedAccountsSection', () => {
       ) as any;
     const {getByTestId, getByText} = render(<ConnectedAccountsSection />);
     fireEvent.press(getByText('Other providers'));
+    fireEvent.press(getByTestId('choose-provider-xai'));
     fireEvent.changeText(getByTestId('provider-key-xai'), 'example');
     fireEvent.press(getByTestId('provider-connect-xai'));
     await waitFor(() =>
@@ -117,7 +109,7 @@ describe('ConnectedAccountsSection', () => {
     fireEvent.press(getByTestId('provider-connect-openai'));
 
     await waitFor(() => {
-      expect(getByText(/Connected — 1 models available/)).toBeTruthy();
+      expect(getByText(/Connected · 1 model available/)).toBeTruthy();
     });
     expect(findProviderServer(getApiKeyPreset('openai')!)).toBeTruthy();
 

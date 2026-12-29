@@ -1,5 +1,7 @@
 import React from 'react';
 import {Alert} from 'react-native';
+import {runInAction} from 'mobx';
+import {privacyStore} from '../../../store/PrivacyStore';
 
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import {pick} from '@react-native-documents/picker';
@@ -41,13 +43,16 @@ describe('ModelsScreen', () => {
     expect(getByText('Assistant settings')).toBeTruthy();
   });
 
-  it('puts the ChatGPT status and OpenAI key on the first screen', () => {
+  it('shows a single provider at a time and preserves drafts across back navigation', () => {
     const page = render(<ModelsScreen />);
+    expect(page.queryByTestId('hf-fab')).toBeNull();
+    expect(page.queryByTestId('provider-key-openai')).toBeNull();
     fireEvent.press(page.getByTestId('openai-setup'));
-    expect(page.getByTestId('plan-card-chatgpt')).toBeTruthy();
+    expect(page.queryByTestId('plan-card-chatgpt')).toBeNull();
     expect(page.getByTestId('provider-key-openai')).toBeTruthy();
     expect(page.queryByTestId('provider-key-xai')).toBeNull();
     fireEvent.press(page.getByText('Other providers'));
+    fireEvent.press(page.getByTestId('choose-provider-custom'));
     fireEvent.changeText(
       page.getByTestId('provider-key-custom'),
       'draft-api-key',
@@ -56,14 +61,13 @@ describe('ModelsScreen', () => {
       page.getByTestId('provider-url-custom'),
       'https://localhost.example/v1',
     );
-    fireEvent.press(page.getByText('Other providers'));
-    const hidden = page.getByTestId('settings-content-other-providers', {
+    expect(page.queryByTestId('provider-key-openai')).toBeNull();
+    const hidden = page.getByTestId('provider-editor-openai', {
       includeHiddenElements: true,
     });
     expect(hidden.props.accessibilityElementsHidden).toBe(true);
     expect(hidden.props.importantForAccessibility).toBe('no-hide-descendants');
-    fireEvent.press(page.getByText('Other providers'));
-    fireEvent.press(page.getByTestId('openai-setup'));
+    fireEvent.press(page.getByLabelText('Back to Assistant settings'));
     expect(page.queryByTestId('provider-key-custom')).toBeNull();
     fireEvent.press(page.getByTestId('openai-setup'));
     expect(page.getByTestId('provider-key-custom').props.value).toBe(
@@ -72,7 +76,54 @@ describe('ModelsScreen', () => {
     expect(page.getByTestId('provider-url-custom').props.value).toBe(
       'https://localhost.example/v1',
     );
-    expect(page.getAllByTestId('provider-key-openai')).toHaveLength(1);
+    expect(page.getAllByTestId(/^provider-editor-/)).toHaveLength(1);
+  });
+
+  it('closes provider setup when privacy changes and removes unsaved credentials', () => {
+    const page = render(<ModelsScreen />);
+    fireEvent.press(page.getByTestId('openai-setup'));
+    fireEvent.changeText(
+      page.getByTestId('provider-key-openai'),
+      'not-a-real-key',
+    );
+    try {
+      act(() =>
+        runInAction(() => {
+          privacyStore.localOnly = true;
+        }),
+      );
+      expect(page.getByTestId('providers-paused')).toBeTruthy();
+      expect(page.queryByTestId('openai-setup')).toBeNull();
+      expect(
+        page.queryByTestId('provider-key-openai', {
+          includeHiddenElements: true,
+        }),
+      ).toBeNull();
+      fireEvent.press(page.getByTestId('show-model-options'));
+      expect(page.getByTestId('local-fab')).toBeTruthy();
+      expect(page.queryByTestId('remote-fab')).toBeNull();
+    } finally {
+      act(() =>
+        runInAction(() => {
+          privacyStore.localOnly = false;
+        }),
+      );
+    }
+  });
+
+  it('keeps local setup, suggestions and model inventory separate', () => {
+    const page = render(<ModelsScreen />);
+    expect(page.queryByTestId('device-picks')).toBeNull();
+    fireEvent.press(page.getByTestId('on-device-setup'));
+    expect(page.queryByTestId('openai-setup')).toBeNull();
+    expect(page.queryByTestId('model-source-actions')).toBeNull();
+    fireEvent.press(page.getByTestId('device-picks'));
+    expect(page.getByLabelText('Catalog settings')).toBeTruthy();
+    expect(page.queryByTestId('catalog-status')).toBeNull();
+    fireEvent.press(page.getByLabelText('Back to On this device'));
+    expect(page.getByTestId('hf-fab')).toBeTruthy();
+    fireEvent.press(page.getByLabelText('Back to Assistant settings'));
+    expect(page.getByTestId('openai-setup')).toBeTruthy();
   });
 
   it('renders correctly', async () => {
@@ -97,6 +148,7 @@ describe('ModelsScreen', () => {
 
   it('opens live Hugging Face search without expanding model management', async () => {
     const {getByTestId, getByText, queryByTestId} = render(<ModelsScreen />);
+    fireEvent.press(getByTestId('on-device-setup'));
     expect(getByText('Browse Hugging Face')).toBeTruthy();
     expect(queryByTestId('model-source-actions')).toBeNull();
 

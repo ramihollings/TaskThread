@@ -1,5 +1,13 @@
 # Task Thread changelog
 
+## Unreleased
+
+- Search from More. Open Settings, Memories or Tools without browsing the whole catalog.
+- Choose a look or pause avatar motion directly. Customize individual details one group at a time.
+- Open Assistant settings for the current reply status and a choice of a personal provider, on-device setup or model management. Technical tuning lives under Advanced.
+- Save encrypted snapshots to a phone or cloud folder and check a backup without restoring. Data & privacy holds the controls and the latest export time.
+- In Firebase-enabled builds, start with Notebook and feed sync. The wider workspace remains a separate opt-in.
+
 ## 0.54.0 · Android test build 4016
 
 [Install and verify](README.md#get-task-thread) · [Phone checklist](docs/testing-handoff.md) · [App changes since 0.53.0](https://github.com/ramihollings/TaskThread/compare/0bf57bb8b91b5c6f537bc3c443121fbbdae45b06...e5f41d179db20341987696470b64a01cbec9597d)

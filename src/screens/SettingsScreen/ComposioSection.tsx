@@ -93,8 +93,8 @@ export const ComposioSection: React.FC<{embedded?: boolean; reader?: boolean}> =
           {reader && composioStore.chatToolsEnabled && (
             <Text variant="labelSmall" style={styles.textDescription}>
               Chat tools are enabled for this project, including new apps. Turn
-              them off in Settings → Connected apps to use these accounts only
-              for reading.
+              them off in Settings → Advanced → Connected apps to use these
+              accounts only for reading.
             </Text>
           )}
           {!composioStore.hasApiKey ? (

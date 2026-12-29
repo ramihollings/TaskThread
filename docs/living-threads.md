@@ -55,11 +55,16 @@ Choose **Markdown** for a readable handoff or **JSON · MCP** for the [read-only
 
 ## Backup and recovery
 
-On Android 8 or newer open **Library → Notebook** with filters cleared and choose **Encrypted backup**. Choose a unique passphrase of at least 12 characters. Keep the passphrase in a separate safe place. Task Thread cannot reset it. Choose a private folder in the Android picker. A cloud folder can transfer the encrypted file to its provider.
+On Android 8 or newer, open **More → Settings → Data & privacy → Back up & restore**. In the 0.54.0 test APK the older control is under **Library → Notebook → Encrypted backup** with filters cleared.
+
+1. Choose **Back up**. Enter a unique passphrase of at least 12 characters. Keep it somewhere safe. Task Thread cannot reset it.
+2. Tap **Choose where to save**. Pick a local folder or a cloud provider that appears in Android’s file picker. The app encrypts the archive on the phone before writing it. To keep it local, choose a folder on your phone, even when **Stay on this device** is on.
+3. **Last export** records when the picker confirmed the write. Check the provider’s app for upload completion. An exported file is a snapshot. Make a new one after changes.
+4. To test the file, choose **Check & restore**, enter the passphrase, tap **Check backup** and select the file. Check the counts, then tap **Done**. You can do this with a populated library.
 
 - The archive holds notes, saved stories including publisher URLs, reading copies and marks, followed questions, review history and collection references. Maximum unencrypted payload is 16 MiB.
 - Keep original documents, photos, recordings, conversations and tasks separately. The archive excludes image previews, subscriptions, mail logins, unsaved mail previews, model downloads, provider keys and automatic refresh permissions. A passage you saved from an email is a note and is included. Some collection references will be unavailable without their original sources.
-- On the destination phone use an empty Notebook and reading list with sync disabled. Choose **Switch to restoring a backup**, enter the passphrase, select the file and review the counts. Restore commits both stores together. A wrong passphrase, damaged archive or an occupied library blocks the restore. The file picker does not enable sync.
+- On the destination phone use an empty Notebook and reading list with sync disabled. Check the file, select **Restore backup** and confirm. Restore commits both stores together. A wrong passphrase, damaged archive or an occupied library blocks the restore. The file picker does not enable sync.
 - The archive uses authenticated AES-256-GCM encryption with a random salt and nonce. Key derivation uses PBKDF2-HMAC-SHA256 with 600,000 iterations. The local database is separate and relies on Android app isolation and device security. Use a screen lock.
 
 ## Storage and validation

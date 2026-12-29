@@ -29,6 +29,7 @@ describe('workspace hubs', () => {
       ['Assistant styles', 'Pals (experimental)'],
       ['Benchmarks', 'Benchmark'],
     ]) {
+      if (title !== 'Memories') fireEvent.press(view.getByLabelText('Tools'));
       fireEvent.press(view.getByText(title));
       expect(mockNavigate).toHaveBeenLastCalledWith(route);
     }

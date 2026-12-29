@@ -246,31 +246,15 @@ const Reader = observer(
         )}
         {page === 'sources' && (
           <>
-            <Text style={heading}>Bring a source into a thread</Text>
             <Text style={muted}>
-              Preview one item, then keep what matters as a knot. Reads use your
-              own accounts and may cost money. Nothing runs on a schedule.
-            </Text>
-            <WorkspaceLink
-              title="MCP server"
-              icon="server-outline"
-              description="Read text from a trusted server directly."
-              disabled={pending}
-              onPress={() => {
-                setPage('mcp');
-                setMessage('');
-              }}
-            />
-            <Text style={heading}>Composio</Text>
-            <Text style={muted}>
-              Choose a connected app. Each list uses one tool call on your own
-              project.
+              Review a source before saving. Reads use your own accounts and may
+              cost money.
             </Text>
             {apps.map((source, i) => (
               <WorkspaceLink
                 key={i}
                 title={source.title}
-                description={'Load up to ' + PAGE + ' titles and details'}
+                description={'Up to ' + PAGE + ' results · 1 Composio call'}
                 icon="book-open-page-variant-outline"
                 disabled={pending}
                 onPress={() => browse(source)}
@@ -281,14 +265,31 @@ const Reader = observer(
                 Refresh connected apps
               </SuprButton>
             )}
-            <SuprButton
-              variant={project.hasApiKey ? 'ghost' : 'secondary'}
+            <WorkspaceLink
+              icon="apps"
+              title={
+                project.hasApiKey
+                  ? 'Manage Composio'
+                  : 'GitHub, Drive or Notion'
+              }
+              description={
+                project.hasApiKey
+                  ? 'Add or disconnect accounts'
+                  : 'Requires your own Composio project'
+              }
               disabled={pending}
-              onPress={setup}>
-              {project.hasApiKey
-                ? 'Manage Composio'
-                : 'Connect my Composio project'}
-            </SuprButton>
+              onPress={setup}
+            />
+            <WorkspaceLink
+              title="MCP server"
+              icon="server-outline"
+              description="Read text from a trusted server"
+              disabled={pending}
+              onPress={() => {
+                setPage('mcp');
+                setMessage('');
+              }}
+            />
           </>
         )}
         {page === 'mcp' && (

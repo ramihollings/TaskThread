@@ -1,4 +1,3 @@
-import {standalone, syncComingSoon} from '../config/distribution';
 import React from 'react';
 import {observer} from 'mobx-react-lite';
 import {useNavigation} from '@react-navigation/native';
@@ -11,17 +10,15 @@ import {WorkspaceLink} from './WorkspaceLink';
 export const AccountLink = observer(() => {
   const navigation = useNavigation<any>();
   const user = threadHubStore.user;
-  const detail = standalone
-    ? syncComingSoon
-    : !isCloudUiVisible()
-      ? 'Cloud features paused. Manage on-device privacy.'
-      : !user || user.provider === 'anonymous'
-        ? 'Optional Firebase sign-in for sync and shared reviews.'
-        : workspaceSyncStore.enabled && workspaceSyncStore.owner === user.uid
-          ? workspaceSyncStore.notebookOnly
-            ? 'Only Notebook and feed sync with Firebase.'
-            : 'Workspace sync enabled. Review status and sharing.'
-          : 'Signed in. Manage Firebase sync and sharing.';
+  if (!isCloudUiVisible()) return null;
+  const detail =
+    !user || user.provider === 'anonymous'
+      ? 'Sign in to sync between your devices'
+      : workspaceSyncStore.enabled && workspaceSyncStore.owner === user.uid
+        ? workspaceSyncStore.notebookOnly
+          ? 'Syncing Notebook and feed only'
+          : 'Workspace sync is on'
+        : 'Signed in · Sync is off';
   return (
     <WorkspaceLink
       title="Account & sync"

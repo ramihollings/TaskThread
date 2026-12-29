@@ -387,10 +387,7 @@ const App = observer(() => {
                               <Drawer.Screen
                                 name={ROUTES.MODELS}
                                 component={gestureHandlerRootHOC(ModelsScreen)}
-                                options={{
-                                  headerStyle: styles.headerWithoutDivider,
-                                  title: currentL10n.screenTitles.models,
-                                }}
+                                options={{headerShown: false}}
                               />
                               <Drawer.Screen
                                 name={ROUTES.BENCHMARK}
@@ -408,8 +405,7 @@ const App = observer(() => {
                                   SettingsScreen,
                                 )}
                                 options={{
-                                  headerStyle: styles.headerWithoutDivider,
-                                  title: currentL10n.screenTitles.settings,
+                                  headerShown: false,
                                 }}
                               />
                               <Drawer.Screen

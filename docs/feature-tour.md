@@ -187,7 +187,7 @@ The **Quick capture** Android widget opens Home, a task draft, Voice or Chat. Us
 
 ### Offline mode
 
-Turn on **Settings → On-device workspace → Stay on this device** to pause content connections, including cloud chat and transcription, web tools and connected apps. A readiness panel helps you check your downloaded model and speech packs before you go offline.
+Turn on **Settings → Data & privacy → Stay on this device** to pause content connections, including cloud chat and transcription, web tools and connected apps. A readiness panel helps you check your downloaded model and speech packs before you go offline.
 
 Model and voice downloads, catalog checks, sign-in, purchases and exports you explicitly choose remain separate internet or sharing actions. This setting does not control Android backups or other apps. Downloaded neural voices work locally; system voices pause because their offline eligibility cannot be verified.
 
@@ -232,7 +232,7 @@ Advanced controls vary by model and device. Start with the defaults, then experi
 
 ## Customize your assistant
 
-Tap the avatar on Home. Choose a Loop & Knot variation or tap **Shuffle**. Open **Advanced** for individual controls. See the [design guide](../DESIGN_LANGUAGE.md).
+Tap the avatar on Home or in Chat. Try a look and tap the preview to cycle expressions. Use **Motion** to pause it. Open **Customize → Colors → Shuffle look** to vary the colors. See the [design guide](../DESIGN_LANGUAGE.md).
 
 ## Purchases
 

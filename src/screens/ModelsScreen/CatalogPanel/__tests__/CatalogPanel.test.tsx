@@ -43,6 +43,7 @@ afterAll(() => {
 it('opts into the official feed only on confirmation and keeps benchmarks available', async () => {
   const confirm = jest.spyOn(Alert, 'alert');
   const screen = render(<CatalogPanel />);
+  fireEvent.press(screen.getByLabelText('Catalog settings'));
   expect(screen.getByText(/Catalog updates are off/)).toBeTruthy();
   fireEvent.press(screen.getByText('Enable catalog updates'));
   expect(setCatalogFeed).not.toHaveBeenCalled();
@@ -57,6 +58,7 @@ it('opts into the official feed only on confirmation and keeps benchmarks availa
 it('saves a reviewed source and refreshes after persistence succeeds', async () => {
   (setCatalogFeed as jest.Mock).mockResolvedValue(undefined);
   const screen = render(<CatalogPanel />);
+  fireEvent.press(screen.getByLabelText('Catalog settings'));
   fireEvent.press(screen.getByText('Update source'));
   fireEvent.changeText(
     screen.getByTestId('catalog-feed-url'),
@@ -76,6 +78,7 @@ it('preserves the current catalog and editor when a source setting cannot be sav
   );
   const alert = jest.spyOn(Alert, 'alert');
   const screen = render(<CatalogPanel />);
+  fireEvent.press(screen.getByLabelText('Catalog settings'));
   fireEvent.press(screen.getByText('Update source'));
   fireEvent.press(screen.getByText('Save source'));
   await waitFor(() =>

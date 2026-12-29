@@ -10,6 +10,9 @@ import {
 import {AboutScreen} from '../AboutScreen';
 import {submitFeedback} from '../../../api/feedback';
 import {l10n} from '../../../locales';
+import {publicLegal} from '../../../config/publicLegal';
+import Clipboard from '@react-native-clipboard/clipboard';
+import * as startup from '../../../services/startupDiagnostic';
 
 const render = (ui: React.ReactElement, options: any = {}) =>
   baseRender(ui, {withBottomSheetProvider: true, ...options});
@@ -42,21 +45,28 @@ jest.mock('../../../api/feedback', () => ({
 jest.spyOn(Alert, 'alert');
 
 describe('AboutScreen', () => {
+  const originalEndpoint = publicLegal.reporting.endpoint;
+  afterEach(() => {
+    publicLegal.reporting.endpoint = originalEndpoint;
+  });
   beforeEach(() => {
     jest.clearAllMocks();
+    publicLegal.reporting.endpoint = 'https://example.test/v1/reports';
   });
 
-  it('renders correctly', () => {
-    const {getByText} = render(<AboutScreen />);
+  it('keeps the title, version and useful actions without duplicate headings', () => {
+    const {getByText, queryByText} = render(<AboutScreen />);
+    expect(queryByText('About Task Thread')).toBeNull();
+    expect(queryByText(l10n.en.about.supportProject)).toBeNull();
+    expect(queryByText(l10n.en.about.tourDescription)).toBeNull();
 
     expect(getByText('Task Thread')).toBeTruthy();
-    expect(getByText('v1.0.0 (100)')).toBeTruthy();
-    expect(getByText(l10n.en.about.supportProject)).toBeTruthy();
+    expect(getByText('v1.0.0')).toBeTruthy();
+    expect(getByText(l10n.en.about.showIntroButton)).toBeTruthy();
     expect(getByText(l10n.en.about.githubButton)).toBeTruthy();
   });
 
   it('shows contact fallback when legal URLs are unconfigured in OSS builds and opens configured HTTPS links', () => {
-    const {publicLegal} = require('../../../config/publicLegal');
     const {getByText} = render(<AboutScreen />);
     fireEvent.press(getByText(l10n.en.about.privacyPolicy));
     expect(Alert.alert).toHaveBeenCalledWith(
@@ -81,11 +91,59 @@ describe('AboutScreen', () => {
     }
   });
 
+  it('offers email instead of a nonfunctional feedback survey on standalone builds', () => {
+    publicLegal.reporting.endpoint = undefined;
+    const {getByText, queryByText} = render(<AboutScreen />);
+    expect(queryByText(l10n.en.feedback.shareThoughtsButton)).toBeNull();
+    fireEvent.press(getByText('Email support & feedback'));
+    expect(Linking.openURL).toHaveBeenCalledWith('mailto:editor@mr.technology');
+    expect(submitFeedback).not.toHaveBeenCalled();
+  });
+
+  it('only reads technical details on request and folds them away again', async () => {
+    const current = jest
+      .spyOn(startup, 'getLastStartupStage')
+      .mockResolvedValue({stage: 'chat-mounted', at: 2});
+    const previous = jest
+      .spyOn(startup, 'getPreviousStartupStage')
+      .mockResolvedValue({stage: 'entry', at: 1});
+    try {
+      const {getByRole, queryByText, getByText, findByTestId} = render(
+        <AboutScreen />,
+      );
+      const button = () => getByRole('button', {name: 'Build & diagnostics'});
+      expect(button().props.accessibilityState.expanded).toBe(false);
+      expect(current).not.toHaveBeenCalled();
+      expect(previous).not.toHaveBeenCalled();
+      expect(queryByText(/llama.cpp/)).toBeNull();
+      expect(queryByText('Build 100')).toBeNull();
+      fireEvent.press(button());
+      expect(getByText('Build 100')).toBeTruthy();
+      expect(getByText(/llama.cpp/)).toBeTruthy();
+      expect(
+        await findByTestId('about-startup-stage-current'),
+      ).toHaveTextContent('Current launch · chat-mounted');
+      expect(
+        await findByTestId('about-startup-stage-previous'),
+      ).toHaveTextContent('Previous launch · entry');
+      fireEvent.press(button());
+      expect(queryByText(/llama.cpp/)).toBeNull();
+      expect(button().props.accessibilityState.expanded).toBe(false);
+    } finally {
+      current.mockRestore();
+      previous.mockRestore();
+    }
+  });
+
+  it('opens the publisher website', () => {
+    const {getByText} = render(<AboutScreen />);
+    fireEvent.press(getByText(publicLegal.publisher));
+    expect(Linking.openURL).toHaveBeenCalledWith(publicLegal.website);
+  });
+
   it('opens a support email composer without claiming delivery', () => {
     const {getByText} = render(<AboutScreen />);
-    fireEvent.press(
-      getByText('Support / privacy / content reports: editor@mr.technology'),
-    );
+    fireEvent.press(getByText('Email support'));
     expect(Linking.openURL).toHaveBeenCalledWith('mailto:editor@mr.technology');
     expect(Alert.alert).not.toHaveBeenCalled();
   });
@@ -93,8 +151,9 @@ describe('AboutScreen', () => {
   it('copies version to clipboard when version button is pressed', () => {
     const {getByText} = render(<AboutScreen />);
 
-    fireEvent.press(getByText('v1.0.0 (100)'));
+    fireEvent.press(getByText('v1.0.0'));
 
+    expect(Clipboard.setString).toHaveBeenCalledWith('Version 1.0.0 (100)');
     expect(Alert.alert).toHaveBeenCalledWith(
       l10n.en.about.versionCopiedTitle,
       l10n.en.about.versionCopiedDescription,
@@ -150,7 +209,7 @@ describe('AboutScreen', () => {
 
       expect(queryByText('Become a Sponsor')).toBeNull();
       expect(getByText(l10n.en.about.githubButton)).toBeTruthy();
-      expect(getByText(l10n.en.about.orBy)).toBeTruthy();
+      expect(queryByText(l10n.en.about.orBy)).toBeNull();
       expect(getByText(l10n.en.feedback.shareThoughtsButton)).toBeTruthy();
     });
   });

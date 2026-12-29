@@ -146,18 +146,13 @@ const AddPanel = observer(
       [
         'file',
         busy ? 'Opening…' : 'File',
-        'Choose a file to preview',
+        'From your phone or cloud storage',
         () => run('file'),
       ],
       ['voice', 'Voice', 'Record or import audio', voice],
-      [
-        'feed',
-        'Feeds',
-        'RSS or topic, OPML and subscriptions',
-        () => choose('feed'),
-      ],
+      ['feed', 'Feeds', 'Follow a topic or publisher', () => choose('feed')],
       ['mail', 'Mail', 'Read newsletters or manage email', email],
-      ['connect', 'Connections', 'Composio and MCP', connections],
+      ['connect', 'Connections', 'Read from other apps', connections],
     ];
     return (
       <Sheet

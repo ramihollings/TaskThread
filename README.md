@@ -49,6 +49,14 @@ This prerelease uses a public development signing key. Use sample data on a test
 
 </details>
 
+## Changes on main since 0.54.0
+
+The public APK above still uses the 0.54.0 layout. These changes are available from source.
+
+- **More** shows Settings, Memories and Tools. Search there for a specific feature such as voice, backup or OpenAI. Settings has five choices. Diagnostics and model tuning stay under **Advanced**.
+- Tap the avatar on Home or in Chat to try six looks, preview expressions, pause motion or **Customize** one detail at a time.
+- On Android 8+, **More → Settings → Data & privacy → Back up & restore** exports an encrypted snapshot to a phone folder or a cloud provider in the Android picker. Check the file without restoring it. Your storage provider handles any upload. [Backup and recovery](docs/living-threads.md#backup-and-recovery)
+
 ## Find your way around
 
 | Where | What you can do |
@@ -56,8 +64,8 @@ This prerelease uses a public development signing key. Use sample data on a test
 | **Home** | Save a thought, search privately, follow a question or return to a chat. Tap the avatar for appearance and motion settings. |
 | **Inbox** | Read RSS and Atom feeds, articles, newsletters, PDFs and mail. Switch to Ideas for matches or Today for deadlines and recordings. |
 | **+** | Add text, links or files. Connect a feed, mailbox or another app. Record voice with everyone’s consent. |
-| **Library** | Edit originals in Notebook. Explore Files, Media and Projects. Back up saved knowledge and review exports. |
-| **More** | Search tools, configure models and connections, or review privacy settings. |
+| **Library** | Edit originals in Notebook, browse Files, Media and Projects, or review exports. |
+| **More** | Find tools, review Memories and manage settings, backups and privacy. |
 
 ### Follow a question
 
@@ -78,7 +86,7 @@ Follow up to 32 feeds, import an OPML list, use folders, or opt up to four publi
 
 | Choice | What it means |
 | --- | --- |
-| **Local workspace** | Notes, topic links, private search and reading copies work on the phone. Use **Settings → On-device workspace → Stay on this device** to pause content connections. |
+| **Local workspace** | Notes, topic links, private search and reading copies work on the phone. Use **Settings → Data & privacy → Stay on this device** to pause content connections. |
 | **AI** | In **More → Settings → Assistant settings**, download a compatible model or supply your own provider key. Cloud chat and connected tools can send data off the phone and incur charges. |
 | **Network sources** | Fetching feeds, pages, models, mail and remote images contacts their providers. A pasted link stays unopened during knot review. |
 | **Sync** | This standalone APK has no publisher Firebase configuration or shared inference key. Cloud sign-in, sync and shared projects require a separately configured build. Back up cloud-only work before switching. |
@@ -118,4 +126,4 @@ Start with the [contributor guide](CONTRIBUTING.md) and [code of conduct](CODE_O
 
 ## License
 
-[MIT](LICENSE) · Maintained by [Mr.Technology](https://mr.technology). Preserve the copyright and license notices when redistributing the software. [Third-party credits](ATTRIBUTION.md) cover the upstream projects, prompts and fonts. Downloaded models and connected services have their own terms. On Android, open **About Task Thread → MIT license & credits** for offline notices.
+[MIT](LICENSE) · Maintained by [Mr.Technology](https://mr.technology). Preserve the copyright and license notices when redistributing the software. [Third-party credits](ATTRIBUTION.md) cover the upstream projects, prompts and fonts. Downloaded models and connected services have their own terms. On Android, open **More → Settings → Help & about → App Info → MIT license & credits** for offline notices.

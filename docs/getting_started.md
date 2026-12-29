@@ -29,11 +29,15 @@ On **Home**, type a question and tap **Chat**. Review your draft before sending.
 
 Open **More → Settings → Assistant settings**.
 
-- **On this phone** · Check the download size and tap the download button beside the recommended model. Open chat when it finishes. If you already have a compatible download, you can switch from cloud to **Use on-device replies**.
+- **On this device** · Check the download size and tap the download button beside the recommended model. Open chat when it finishes. If you already have a compatible download, you can switch from cloud to **Use on-device replies**.
 - **Cloud** · Open **OpenAI & other providers** to enter your own API key. Expand **Other providers** for alternatives. ChatGPT sign-in is unavailable in this build.
-- **Privacy** · In **Settings → On-device workspace**, enable **Stay on this device** to block content requests to cloud services. Download the files you need before going offline.
+- **Privacy** · In **Settings → Data & privacy**, enable **Stay on this device** to block content requests to cloud services. Download the files you need before going offline.
 
-**Browse Hugging Face** searches GGUF files. **Device picks** lists recommendations and offers optional updates from GitHub.
+In **On this device**, use **Browse Hugging Face** for GGUF files or **Device picks → Catalog settings** to manage recommendations. **Manage models** keeps installed models, files and servers together.
+
+## Keep a copy
+
+Use **More → Settings → Data & privacy → Back up & restore** on Android 8 or newer. You can save an encrypted file to your phone or a cloud folder through Android. Check the file before relying on it. Read [backup and recovery](living-threads.md#backup-and-recovery) for the contents and limits.
 
 ### Work with the same assistant
 

@@ -66,22 +66,35 @@ describe('ThreadCustomizationSheet', () => {
     expect(change).not.toHaveBeenCalled();
   });
 
-  it('keeps custom colors and geometry behind Advanced', () => {
-    const {getByText, getByTestId, queryByTestId, queryByText} = renderSheet();
+  it('opens to the selected look and motion without the studio controls', () => {
+    const {getByText, getByTestId, queryByTestId, queryByText, getByRole} =
+      renderSheet();
 
     for (const label of [
-      'Style',
-      'Sunrise',
-      'Pearl silk',
-      'Personality',
-      'Curious',
-      'Advanced',
-      'Reset to defaults',
+      'Look',
+      'Loop & Knot',
+      'Motion',
+      'Customize',
       'Done',
     ]) {
       expect(getByText(label)).toBeTruthy();
     }
-
+    for (const preset of THREAD_STYLE_PRESETS) {
+      const button = getByRole('button', {name: preset.label});
+      expect(button.props.accessibilityState.selected).toBe(
+        preset.id === 'loop',
+      );
+      expect(button.props.accessibilityHint).toBe(preset.description);
+    }
+    for (const label of [
+      'Reset to defaults',
+      'Personality',
+      'Star core',
+      'Greet',
+      'Shuffle look',
+    ]) {
+      expect(queryByText(label)).toBeNull();
+    }
     const expander = getByTestId('thread-advanced-expander');
     expect(expander.props.accessibilityState).toEqual({expanded: false});
 
@@ -105,57 +118,91 @@ describe('ThreadCustomizationSheet', () => {
     }
   });
 
-  it('reveals fine-tuning pickers and sliders with numeric readouts when Advanced is expanded', () => {
-    const {getByText, getByTestId} = renderSheet();
+  it('shows a single group of fine adjustments and returns to looks', () => {
+    const {getByText, getByTestId, queryByTestId} = renderSheet();
     fireEvent.press(getByTestId('thread-advanced-expander'));
 
     expect(
       getByTestId('thread-advanced-expander').props.accessibilityState,
     ).toEqual({expanded: true});
-
-    for (const label of [
-      'Primary color',
-      'Lavender',
-      'Preview state',
-      'Eyes',
-      'Surface finish',
-      'Accent color',
-      'Material',
-      'Brushed',
-      'Shape',
-      'Pattern',
-      'Knot shape',
-      'Motion',
-      'Movement speed',
-      'Movement energy',
-    ]) {
-      expect(getByText(label)).toBeTruthy();
+    const groups = [
+      [
+        'Movement',
+        ['Personality', 'Movement speed', 'Movement energy'],
+        ['speed', 'motion'],
+      ],
+      [
+        'Face',
+        ['Eyes'],
+        ['attentiveness', 'eye-size', 'eye-spacing', 'core-depth'],
+      ],
+      ['Colors', ['Primary color', 'Lavender', 'Accent color'], []],
+      [
+        'Finish',
+        ['Surface finish', 'Material', 'Brushed'],
+        ['texture', 'glow'],
+      ],
+      ['Shape', ['Pattern', 'Knot shape'], ['density', 'width', 'depth']],
+      ['Expressions', ['Preview state'], []],
+    ] as const;
+    for (const [name, labels, controls] of groups) {
+      fireEvent.press(getByText(name));
+      for (const label of labels) expect(getByText(label)).toBeTruthy();
+      for (const control of controls) {
+        const id = 'thread-' + control + '-slider';
+        expect(getByTestId(id).props.accessibilityLabel).toBeTruthy();
+        expect(getByTestId(id + '-input')).toBeTruthy();
+      }
+      if (name !== 'Movement')
+        expect(queryByTestId('thread-speed-slider')).toBeNull();
     }
+    fireEvent.press(getByText('Back to looks'));
+    expect(queryByTestId('thread-advanced-controls')).toBeNull();
+    expect(getByTestId('thread-motion-switch')).toBeTruthy();
+  });
 
-    for (const id of [
-      'thread-attentiveness-slider',
-      'thread-eye-size-slider',
-      'thread-eye-spacing-slider',
-      'thread-core-depth-slider',
-      'thread-texture-slider',
-      'thread-glow-slider',
-      'thread-density-slider',
-      'thread-width-slider',
-      'thread-depth-slider',
-      'thread-speed-slider',
-      'thread-motion-slider',
-    ]) {
-      expect(getByTestId(id).props.accessibilityLabel).toBeTruthy();
-      expect(getByTestId(`${id}-input`)).toBeTruthy();
+  it('can pause and resume the same speed without opening customization', () => {
+    const config = {...DEFAULT_THREAD_AVATAR_CONFIG, motionSpeed: 1.45};
+    function InteractiveSheet() {
+      const [value, change] = React.useState<ThreadAvatarConfig>(config);
+      return (
+        <ThreadCustomizationSheet
+          visible
+          config={value}
+          onChange={change}
+          onClose={jest.fn()}
+        />
+      );
     }
+    const {getByRole, getByText} = render(<InteractiveSheet />);
+    const toggle = () => getByRole('switch', {name: 'Avatar motion'});
+    fireEvent.press(toggle());
+    expect(threadAvatarPreferences.getSnapshot().config.motionSpeed).toBe(0);
+    expect(toggle().props.accessibilityState.checked).toBe(false);
+    fireEvent.press(toggle());
+    expect(threadAvatarPreferences.getSnapshot().config.motionSpeed).toBe(1.45);
+    fireEvent.press(toggle());
+    fireEvent.press(getByRole('button', {name: 'Aurora'}));
+    expect(getByText('Aurora')).toBeTruthy();
+    expect(toggle().props.accessibilityState.checked).toBe(false);
+    fireEvent.press(toggle());
+    expect(threadAvatarPreferences.getSnapshot().config.motionSpeed).toBe(
+      THREAD_STYLE_PRESETS.find(p => p.id === 'aurora')!.config.motionSpeed,
+    );
   });
 
   it('hides eye spacing slider for single-iris eye styles inside Advanced', () => {
-    const {getByTestId, queryByTestId} = renderSheet(jest.fn(), jest.fn(), {
-      ...DEFAULT_THREAD_AVATAR_CONFIG,
-      eyeStyle: 'SOUL_IRIS',
-    });
+    const {getByText, getByTestId, queryByTestId} = renderSheet(
+      jest.fn(),
+      jest.fn(),
+      {
+        ...DEFAULT_THREAD_AVATAR_CONFIG,
+        eyeStyle: 'SOUL_IRIS',
+      },
+    );
     fireEvent.press(getByTestId('thread-advanced-expander'));
+    fireEvent.press(getByText('Face'));
+    expect(getByTestId('thread-eye-size-slider')).toBeTruthy();
     expect(queryByTestId('thread-eye-spacing-slider')).toBeNull();
   });
 
@@ -169,6 +216,7 @@ describe('ThreadCustomizationSheet', () => {
       attentiveness: 0.77,
     };
     const {getByRole, getByText} = renderSheet(onChange, jest.fn(), config);
+    fireEvent.press(getByText('Customize'));
     expect(
       getByRole('button', {name: 'Focused'}).props.accessibilityState.selected,
     ).toBe(true);
@@ -191,11 +239,14 @@ describe('ThreadCustomizationSheet', () => {
       ...DEFAULT_THREAD_AVATAR_CONFIG,
       motionSpeed: 0,
     });
-    expect(getByText(/Motion is paused/)).toBeTruthy();
+
     fireEvent.press(getByTestId('thread-style-aurora'));
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({motionSpeed: 0, personality: 'PLAYFUL'}),
     );
+    fireEvent.press(getByText('Customize'));
+    expect(getByText(/Motion is paused/)).toBeTruthy();
+    fireEvent.press(getByText('Colors'));
     fireEvent.press(getByTestId('thread-randomize-button'));
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({motionSpeed: 0}),
@@ -203,7 +254,7 @@ describe('ThreadCustomizationSheet', () => {
   });
   it('restores the same pearl and two eyes from any advanced shape in every look and shuffle', () => {
     const onChange = jest.fn();
-    const {getByTestId} = renderSheet(onChange, jest.fn(), {
+    const {getByText, getByTestId} = renderSheet(onChange, jest.fn(), {
       ...DEFAULT_THREAD_AVATAR_CONFIG,
       dimension: 'ORIGAMI_RIBBON',
       geometryPreset: {p: 5, q: 8},
@@ -216,6 +267,8 @@ describe('ThreadCustomizationSheet', () => {
       expect(config.eyeStyle).toBe('EXPRESSIVE_PAIR');
       expect(onChange).toHaveBeenLastCalledWith(preset.config);
     }
+    fireEvent.press(getByText('Customize'));
+    fireEvent.press(getByText('Colors'));
     fireEvent.press(getByTestId('thread-randomize-button'));
     const {config} = threadAvatarPreferences.getSnapshot();
     expect(isLoop(config)).toBe(true);
@@ -226,6 +279,7 @@ describe('ThreadCustomizationSheet', () => {
     const onChange = jest.fn();
     const {getByText, getByTestId} = renderSheet(onChange);
     fireEvent.press(getByTestId('thread-advanced-expander'));
+    fireEvent.press(getByText('Shape'));
     fireEvent.press(getByText('Braided'));
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({pattern: 'BRAIDED'}),
@@ -240,11 +294,13 @@ describe('ThreadCustomizationSheet', () => {
     const onChange = jest.fn();
     const {getByText, getByTestId} = renderSheet(onChange);
     fireEvent.press(getByTestId('thread-advanced-expander'));
+    fireEvent.press(getByText('Colors'));
     fireEvent.press(getByText('Lavender'));
     expect(threadAvatarPreferences.getSnapshot().config.baseColor).toBe(
       '#D7C3F1',
     );
 
+    fireEvent.press(getByText('Shape'));
     fireEvent.press(getByText('Origami ribbon'));
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({dimension: 'ORIGAMI_RIBBON'}),
@@ -287,9 +343,10 @@ describe('ThreadCustomizationSheet', () => {
     jest.useFakeTimers();
     const onChange = jest.fn();
     const onClose = jest.fn();
-    const {getByTestId} = renderSheet(onChange, onClose);
+    const {getByText, getByTestId} = renderSheet(onChange, onClose);
     fireEvent.press(getByTestId('thread-advanced-expander'));
 
+    fireEvent.press(getByText('Shape'));
     fireEvent(getByTestId('thread-density-slider'), 'valueChange', 22);
     expect(onChange).not.toHaveBeenCalled();
 
@@ -305,29 +362,39 @@ describe('ThreadCustomizationSheet', () => {
     const onChange = jest.fn();
     const {getByText, getByTestId} = renderSheet(onChange);
 
+    fireEvent.press(getByText('Customize'));
     fireEvent.press(getByText('Playful'));
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({personality: 'PLAYFUL'}),
     );
 
-    fireEvent.press(getByTestId('thread-advanced-expander'));
-
+    fireEvent.press(getByText('Face'));
     fireEvent.press(getByText('Star core'));
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({eyeStyle: 'STAR_CORE'}),
     );
 
+    fireEvent.press(getByText('Finish'));
     fireEvent.press(getByText('Spun silk'));
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({texture: 'SILK_WEAVE'}),
     );
 
+    fireEvent.press(getByText('Colors'));
     fireEvent.press(getByText('Rose Prism'));
     expect(threadAvatarPreferences.getSnapshot().config.accentColor).toBe(
       '#F472B6',
     );
 
+    fireEvent.press(getByText('Finish'));
     fireEvent(getByTestId('thread-texture-slider'), 'valueChange', 0.9);
+    expect(onChange).not.toHaveBeenCalledWith(
+      expect.objectContaining({textureIntensity: 0.9}),
+    );
+    fireEvent.press(getByText('Face'));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({textureIntensity: 0.9}),
+    );
     fireEvent(getByTestId('thread-attentiveness-slider'), 'valueChange', 0.95);
     fireEvent(getByTestId('thread-eye-size-slider'), 'valueChange', 1.15);
     fireEvent(getByTestId('thread-core-depth-slider'), 'valueChange', 0.9);
@@ -349,10 +416,10 @@ describe('ThreadCustomizationSheet', () => {
       expect.objectContaining({coreDepth: 0.9}),
     );
 
+    fireEvent.press(getByText('Expressions'));
     fireEvent.press(getByTestId('thread-emote-pet'));
     fireEvent.press(getByTestId('thread-emote-spin'));
     fireEvent.press(getByTestId('thread-emote-tilt'));
-    fireEvent.press(getByTestId('thread-randomize-button'));
     expect(onChange).toHaveBeenCalled();
   });
 });

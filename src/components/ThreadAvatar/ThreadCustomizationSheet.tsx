@@ -7,7 +7,17 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import {useSuprTheme} from '../SuprSurface';
+import Svg, {
+  Circle,
+  Defs,
+  Ellipse,
+  LinearGradient,
+  Rect,
+  Stop,
+} from 'react-native-svg';
+import {threadGlass} from '../../theme/threadGlass';
+import {SuprButton, SuprSwitch, useSuprTheme} from '../SuprSurface';
+import {FiberWings} from './LivingFiber';
 import {InputSlider} from '../InputSlider';
 import {Sheet} from '../Sheet';
 import {ThreadAvatar, type ThreadEmoteTrigger} from './ThreadAvatar';
@@ -28,9 +38,7 @@ import {
   type ThreadAiState,
   type ThreadAvatarConfig,
   type ThreadEmoteCode,
-  type ThreadEyeStyle,
   type ThreadPersonality,
-  type ThreadTexture,
 } from './threadKnot';
 
 export interface ThreadCustomizationSheetProps {
@@ -137,28 +145,18 @@ const previewActions = [
     accessibilityLabel: 'Spin avatar',
     code: 2,
   },
-  {
-    id: 'randomize-button',
-    label: 'Shuffle',
-    accessibilityLabel: 'Shuffle appearance',
-    code: 0,
-  },
 ] as const;
 
-const TEXTURE_LABELS: Record<ThreadTexture, string> = {
-  LIQUID_GLASS: 'Liquid glass',
-  SILK_WEAVE: 'Spun silk',
-  STARDUST_GRAIN: 'Stardust',
-  BRUSHED_ALLOY: 'Brushed alloy',
-  BIO_PLASMA: 'Bio-plasma',
-};
-
-const EYE_LABELS: Record<ThreadEyeStyle, string> = {
-  EXPRESSIVE_PAIR: 'Twin eyes',
-  SOUL_IRIS: 'Living iris',
-  STAR_CORE: 'Star core',
-  MINIMAL_VOID: 'Pure void',
-};
+const details = [
+  'Movement',
+  'Face',
+  'Colors',
+  'Finish',
+  'Shape',
+  'Expressions',
+] as const;
+type Detail = (typeof details)[number];
+const sections = details.map(label => ({value: label, label}));
 
 type NumericSliderKey =
   | 'density'
@@ -177,12 +175,36 @@ export const ThreadCustomizationSheet: React.FC<
   ThreadCustomizationSheetProps
 > = ({visible, config: configProp, onChange, onClose}) => {
   const supr = useSuprTheme();
-  const {width} = useWindowDimensions();
-  const {updateConfig, resetConfig, saving, error} = useThreadAvatarConfig();
+  const {width, height, fontScale} = useWindowDimensions();
+  const glass = threadGlass[supr.mode];
+  const previewId = 'preview' + React.useId().replace(/[^a-z0-9]/gi, '');
+  const {colors, typography} = supr;
+  const text = {
+    color: colors.text,
+    ...typography.sizes.base,
+    fontWeight: typography.weights.medium,
+  };
+  const caption = {color: colors.textMuted, ...typography.sizes.sm};
+  const {updateConfig, resetConfig, error} = useThreadAvatarConfig();
   const config = clampThreadAvatarConfig(configProp);
   const [previewIndex, setPreviewIndex] = React.useState(0);
   const {value: previewState, label: previewLabel} = states[previewIndex];
-  const [showAdvanced, setShowAdvanced] = React.useState(false);
+  const [detail, setDetail] = React.useState<Detail>();
+  const avatarSize = Math.max(
+    64,
+    Math.min(detail ? 112 : 158, height * 0.2, width - 56),
+  );
+  const look = THREAD_STYLE_PRESETS.find(
+    ({config: style}) =>
+      config.geometryPreset.p === style.geometryPreset.p &&
+      config.geometryPreset.q === style.geometryPreset.q &&
+      config.baseColor === style.baseColor &&
+      config.accentColor === style.accentColor &&
+      config.eyeStyle === style.eyeStyle &&
+      config.texture === style.texture &&
+      config.dimension === style.dimension,
+  );
+  const resumeSpeed = React.useRef<number | undefined>(undefined);
   const [emoteSignal, setEmoteSignal] = React.useState<ThreadEmoteTrigger>({
     id: 0,
     code: 0,
@@ -194,6 +216,9 @@ export const ThreadCustomizationSheet: React.FC<
   };
 
   const update = (patch: Partial<ThreadAvatarConfig>) => {
+    if (patch.motionSpeed === 0 && config.motionSpeed > 0) {
+      resumeSpeed.current = config.motionSpeed;
+    }
     const next = clampThreadAvatarConfig({...config, ...patch});
     updateConfig(patch);
     if (onChange !== updateConfig) {
@@ -226,15 +251,17 @@ export const ThreadCustomizationSheet: React.FC<
     update({[key]: next});
   };
 
-  const applyLook = (look: Partial<ThreadAvatarConfig>) => {
+  const applyLook = (style: ThreadAvatarConfig) => {
+    resumeSpeed.current =
+      style.motionSpeed || DEFAULT_THREAD_AVATAR_CONFIG.motionSpeed;
     const still =
       (pendingSliderPatchRef.current.motionSpeed ?? config.motionSpeed) === 0;
     pendingSliderPatchRef.current = {};
-    update(still ? {...look, motionSpeed: 0} : look);
+    update(still ? {...style, motionSpeed: 0} : style);
     fireEmote(1);
   };
 
-  const harmonizeCompanion = () => {
+  const shuffleLook = () => {
     const otherLooks = THREAD_STYLE_PRESETS.filter(
       preset => preset.config.baseColor !== config.baseColor,
     );
@@ -242,7 +269,7 @@ export const ThreadCustomizationSheet: React.FC<
   };
 
   const close = () => {
-    setShowAdvanced(false);
+    setDetail(undefined);
     setPreviewIndex(0);
     flushPendingSliders();
     setEmoteSignal({id: 0, code: 0});
@@ -253,17 +280,17 @@ export const ThreadCustomizationSheet: React.FC<
   const reset = () => {
     setPreviewIndex(0);
     pendingSliderPatchRef.current = {};
+    resumeSpeed.current = DEFAULT_THREAD_AVATAR_CONFIG.motionSpeed;
     resetConfig();
     if (onChange !== updateConfig) {
       onChange({...DEFAULT_THREAD_AVATAR_CONFIG});
     }
   };
 
-  const toggleAdvanced = () => {
-    if (showAdvanced) {
-      flushPendingSliders();
-    }
-    setShowAdvanced(prev => !prev);
+  // A category switch unmounts the old sliders before their debounce fires.
+  const show = (next?: Detail) => {
+    flushPendingSliders();
+    setDetail(next);
   };
 
   const section = (title: string, description?: string) => (
@@ -292,10 +319,10 @@ export const ThreadCustomizationSheet: React.FC<
 
   const paletteGrid = (
     key: 'baseColor' | 'accentColor',
-    colors: typeof THREAD_PALETTES,
+    palettes: typeof THREAD_PALETTES,
   ) => (
     <View style={styles.paletteGrid}>
-      {colors.map(palette => {
+      {palettes.map(palette => {
         const selected = config[key] === palette.color;
         return (
           <TouchableOpacity
@@ -362,27 +389,20 @@ export const ThreadCustomizationSheet: React.FC<
   );
 
   return (
-    <Sheet isVisible={visible} onClose={close} title="Your avatar">
-      {visible ? (
+    <Sheet
+      isVisible={visible}
+      onClose={close}
+      title="Your avatar"
+      showCloseButton={false}>
+      {visible && (
         <>
           <Sheet.ScrollView
             testID="thread-customization-content"
-            contentContainerStyle={[
-              styles.content,
-              {backgroundColor: supr.colors.background},
-            ]}>
-            {/* Live Preview Stage */}
-            <View
-              testID="thread-customization-preview"
-              style={[
-                styles.previewStage,
-                {
-                  borderRadius: supr.radii.extraRounded,
-                  backgroundColor: supr.colors.surface,
-                  borderWidth: supr.borderWidth.thin,
-                  borderColor: supr.colors.border,
-                },
-              ]}>
+            stickyHeaderIndices={
+              detail && height >= 640 && fontScale <= 1.3 ? [0] : undefined
+            }
+            contentContainerStyle={styles.content}>
+            <View style={{backgroundColor: colors.background}}>
               <Pressable
                 testID="thread-next-expression"
                 accessibilityRole="button"
@@ -397,10 +417,44 @@ export const ThreadCustomizationSheet: React.FC<
                 }}
                 onPress={() =>
                   setPreviewIndex(index => (index + 1) % states.length)
-                }>
+                }
+                style={[
+                  styles.previewStage,
+                  {backgroundColor: glass.sky[1], borderColor: glass.edge},
+                ]}>
+                <View
+                  testID="thread-customization-preview"
+                  style={styles.stageArt}
+                  pointerEvents="none">
+                  <Svg
+                    width="100%"
+                    height="100%"
+                    viewBox="0 0 400 200"
+                    preserveAspectRatio="none">
+                    <Defs>
+                      <LinearGradient id={previewId} x2="100%" y2="65%">
+                        <Stop offset="0" stopColor={glass.sky[0]} />
+                        <Stop offset="0.5" stopColor={glass.sky[1]} />
+                        <Stop offset="1" stopColor={glass.sky[2]} />
+                      </LinearGradient>
+                    </Defs>
+                    <Rect
+                      width={400}
+                      height={200}
+                      fill={'url(#' + previewId + ')'}
+                    />
+                    <FiberWings
+                      id={previewId}
+                      config={config}
+                      state={previewState}
+                      attention={false}
+                      nodes={4}
+                    />
+                  </Svg>
+                </View>
                 <ThreadAvatar
                   testID="thread-customization-preview-avatar"
-                  size={Math.min(184, width - 80)}
+                  size={avatarSize}
                   config={config}
                   aiState={previewState}
                   audioAmplitude={
@@ -409,609 +463,544 @@ export const ThreadCustomizationSheet: React.FC<
                       : undefined
                   }
                   emoteSignal={emoteSignal}
-                  paused={!visible}
                 />
                 <Text
-                  style={[styles.previewCaption, {color: supr.colors.brand}]}>
-                  {previewLabel} · Tap to preview
+                  style={[
+                    caption,
+                    styles.previewCaption,
+                    {color: colors.text},
+                  ]}>
+                  {previewIndex === 0 ? 'Tap to try expressions' : previewLabel}
                 </Text>
               </Pressable>
-              <Text
-                style={[
-                  styles.previewCaption,
-                  {
-                    color: supr.colors.textMuted,
-                    fontSize: supr.typography.sizes.xs.fontSize,
-                    lineHeight: supr.typography.sizes.xs.lineHeight,
-                    fontWeight: supr.typography.weights.medium,
-                  },
-                ]}>
-                {EYE_LABELS[config.eyeStyle]} · {TEXTURE_LABELS[config.texture]}
-              </Text>
-              <View style={styles.emoteBar}>
-                {previewActions.map(({id, label, accessibilityLabel, code}) => (
-                  <TouchableOpacity
-                    key={id}
-                    testID={`thread-${id}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={accessibilityLabel}
-                    onPress={code ? () => fireEmote(code) : harmonizeCompanion}
-                    style={[
-                      styles.emotePill,
-                      {
-                        borderRadius: supr.radii.circular,
-                        borderWidth: supr.borderWidth.thin,
-                        borderColor: supr.colors.border,
-                        backgroundColor: supr.colors.surface,
-                      },
-                    ]}>
-                    <Text
-                      style={[styles.emotePillText, {color: supr.colors.text}]}>
-                      {label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
             </View>
-
-            {section('Style')}
-            <View style={styles.presets}>
-              {THREAD_STYLE_PRESETS.map(preset => {
-                const isSelected =
-                  config.geometryPreset.p === preset.config.geometryPreset?.p &&
-                  config.geometryPreset.q === preset.config.geometryPreset?.q &&
-                  config.baseColor === preset.config.baseColor &&
-                  config.accentColor === preset.config.accentColor &&
-                  config.eyeStyle === preset.config.eyeStyle &&
-                  config.texture === preset.config.texture &&
-                  config.dimension === preset.config.dimension;
-                return (
-                  <TouchableOpacity
-                    key={preset.id}
-                    testID={`thread-style-${preset.id}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={preset.label}
-                    accessibilityState={{selected: isSelected}}
-                    onPress={() => applyLook(preset.config)}
-                    style={[
-                      styles.preset,
-                      {
-                        borderRadius: supr.radii.extraRounded,
-                        borderWidth: supr.borderWidth.thin,
-                        backgroundColor: isSelected
-                          ? supr.colors.surfaceRaised
-                          : supr.colors.surface,
-                        borderColor: isSelected
-                          ? supr.colors.brand
-                          : supr.colors.border,
-                      },
-                    ]}>
-                    <View style={styles.presetHeader}>
-                      <View
-                        style={[
-                          styles.presetOrbDot,
+            {!detail ? (
+              <View style={styles.basics}>
+                <View style={styles.row}>
+                  <Text style={text}>Look</Text>
+                  <Text
+                    style={[caption, styles.presetLabel]}
+                    accessibilityLiveRegion="polite">
+                    {look?.label ?? 'Custom'}
+                  </Text>
+                </View>
+                <View style={styles.presets}>
+                  {THREAD_STYLE_PRESETS.map(preset => {
+                    const selected = look === preset;
+                    return (
+                      <Pressable
+                        key={preset.id}
+                        testID={'thread-style-' + preset.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={preset.label}
+                        accessibilityHint={preset.description}
+                        accessibilityState={{selected}}
+                        onPress={() => applyLook(preset.config)}
+                        style={({pressed}) => [
+                          styles.preset,
+                          width < 348 && styles.narrow,
                           {
-                            backgroundColor:
-                              preset.config.baseColor ??
-                              DEFAULT_THREAD_AVATAR_CONFIG.baseColor,
-                            borderColor:
-                              preset.config.accentColor ??
-                              DEFAULT_THREAD_AVATAR_CONFIG.accentColor,
-                          },
-                        ]}
-                      />
-                      <Text
-                        numberOfLines={1}
-                        style={[
-                          styles.presetLabel,
-                          {
-                            color: supr.colors.text,
-                            fontSize: supr.typography.sizes.sm.fontSize,
-                            lineHeight: supr.typography.sizes.sm.lineHeight,
-                            fontWeight: supr.typography.weights.semibold,
+                            backgroundColor: selected
+                              ? glass.selection
+                              : pressed
+                                ? colors.surfaceRaised
+                                : 'transparent',
+                            borderColor: selected
+                              ? colors.brand
+                              : 'transparent',
                           },
                         ]}>
-                        {preset.label}
-                      </Text>
-                    </View>
-                    <Text
-                      numberOfLines={2}
-                      style={{
-                        color: supr.colors.textMuted,
-                        fontSize: supr.typography.sizes.xs.fontSize,
-                        lineHeight: supr.typography.sizes.xs.lineHeight,
-                      }}>
-                      {preset.description}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            <View
-              style={styles.personality}
-              testID="thread-personality-segmented">
-              {section(
-                'Personality',
-                config.motionSpeed === 0
-                  ? 'Motion is paused. Raise Movement speed in Advanced to preview.'
-                  : PERSONALITY_HINTS[config.personality],
-              )}
-              <Choices
-                value={config.personality}
-                options={personalities}
-                onChange={value => {
-                  const personality = value as ThreadPersonality;
-                  update({personality});
-                  if (personality === 'CURIOUS') fireEmote(3);
-                  else if (
-                    personality === 'PLAYFUL' ||
-                    personality === 'ENERGETIC'
-                  )
-                    fireEmote(1);
-                }}
-              />
-            </View>
-
-            <Pressable
-              testID="thread-advanced-expander"
-              accessibilityRole="button"
-              accessibilityLabel="Advanced"
-              accessibilityState={{expanded: showAdvanced}}
-              onPress={toggleAdvanced}
-              style={[
-                styles.advancedToggle,
-                {
-                  borderRadius: supr.radii.extraRounded,
-                  borderWidth: supr.borderWidth.thin,
-                  borderColor: showAdvanced
-                    ? supr.colors.brand
-                    : supr.colors.border,
-                  backgroundColor: showAdvanced
-                    ? supr.colors.surfaceRaised
-                    : supr.colors.surface,
-                },
-              ]}>
-              <View style={styles.advancedToggleText}>
-                <Text
-                  style={{
-                    color: supr.colors.text,
-                    fontSize: supr.typography.sizes.base.fontSize,
-                    lineHeight: supr.typography.sizes.base.lineHeight,
-                    fontWeight: supr.typography.weights.semibold,
-                  }}>
-                  Advanced
-                </Text>
-                <Text
-                  style={{
-                    color: supr.colors.textMuted,
-                    fontSize: supr.typography.sizes.xs.fontSize,
-                    lineHeight: supr.typography.sizes.xs.lineHeight,
-                  }}>
-                  Eyes, finish, shape, and motion
-                </Text>
+                        <Svg
+                          width={36}
+                          height={36}
+                          viewBox="0 0 36 36"
+                          accessible={false}>
+                          <Circle
+                            cx={18}
+                            cy={18}
+                            r={18}
+                            fill={threadGlass.dark.sky[1]}
+                          />
+                          <Ellipse
+                            cx={18}
+                            cy={18}
+                            rx={15}
+                            ry={8}
+                            transform="rotate(-42 18 18)"
+                            stroke={preset.config.baseColor}
+                            strokeWidth={3}
+                            fill="none"
+                          />
+                          <Ellipse
+                            cx={18}
+                            cy={18}
+                            rx={15}
+                            ry={8}
+                            transform="rotate(42 18 18)"
+                            stroke={preset.config.accentColor}
+                            strokeWidth={3}
+                            fill="none"
+                          />
+                          <Circle
+                            cx={18}
+                            cy={18}
+                            r={7}
+                            fill={threadGlass.light.sheet}
+                          />
+                          <Circle
+                            cx={15.5}
+                            cy={17}
+                            r={1.25}
+                            fill={threadGlass.dark.sky[1]}
+                          />
+                          <Circle
+                            cx={20.5}
+                            cy={17}
+                            r={1.25}
+                            fill={threadGlass.dark.sky[1]}
+                          />
+                        </Svg>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <View
+                  style={[
+                    styles.row,
+                    styles.motion,
+                    {borderTopColor: glass.edge},
+                  ]}>
+                  <Text style={text}>Motion</Text>
+                  <SuprSwitch
+                    testID="thread-motion-switch"
+                    accessibilityLabel="Avatar motion"
+                    checked={config.motionSpeed > 0}
+                    onCheckedChange={enabled => {
+                      update({
+                        motionSpeed: enabled
+                          ? (resumeSpeed.current ??
+                            look?.config.motionSpeed ??
+                            DEFAULT_THREAD_AVATAR_CONFIG.motionSpeed)
+                          : 0,
+                      });
+                    }}
+                  />
+                </View>
               </View>
-              <Text
-                style={[
-                  styles.advancedChevron,
-                  {color: supr.colors.textMuted},
-                ]}>
-                {showAdvanced ? '▾' : '›'}
-              </Text>
-            </Pressable>
-
-            {showAdvanced ? (
+            ) : (
               <View
                 testID="thread-advanced-controls"
                 style={styles.advancedBody}>
-                {section(
-                  'Preview state',
-                  'Choose an expression for the preview above.',
-                )}
                 <Choices
-                  value={previewState}
-                  options={states}
-                  onChange={value =>
-                    setPreviewIndex(
-                      states.findIndex(item => item.value === value),
-                    )
-                  }
+                  value={detail}
+                  options={sections}
+                  onChange={value => show(value as Detail)}
                 />
-
-                {section('Eyes', 'Choose how your avatar looks back at you.')}
-                <View testID="thread-eye-segmented">
-                  <Choices
-                    value={config.eyeStyle}
-                    options={[
-                      {value: 'EXPRESSIVE_PAIR', label: 'Twin eyes'},
-                      {value: 'SOUL_IRIS', label: 'Living iris'},
-                      {value: 'STAR_CORE', label: 'Star core'},
-                      {value: 'MINIMAL_VOID', label: 'Pure void'},
-                    ]}
-                    onChange={eyeStyle => {
-                      update({
-                        eyeStyle: eyeStyle as ThreadAvatarConfig['eyeStyle'],
-                      });
-                      fireEmote(1);
-                    }}
-                  />
-                </View>
-                {slider(
-                  'thread-attentiveness-slider',
-                  'Eye contact',
-                  0,
-                  1,
-                  'attentiveness',
-                  'How steadily your avatar holds your gaze',
+                {detail === 'Movement' && (
+                  <>
+                    <View
+                      style={styles.personality}
+                      testID="thread-personality-segmented">
+                      {section(
+                        'Personality',
+                        config.motionSpeed === 0
+                          ? 'Motion is paused. Increase the speed to preview.'
+                          : PERSONALITY_HINTS[config.personality],
+                      )}
+                      <Choices
+                        value={config.personality}
+                        options={personalities}
+                        onChange={value => {
+                          const personality = value as ThreadPersonality;
+                          update({personality});
+                          if (personality === 'CURIOUS') fireEmote(3);
+                          else if (
+                            personality === 'PLAYFUL' ||
+                            personality === 'ENERGETIC'
+                          )
+                            fireEmote(1);
+                        }}
+                      />
+                    </View>
+                    {section(
+                      'Motion',
+                      'Speed and energy work separately. Set speed to 0 for stillness.',
+                    )}
+                    {slider(
+                      'thread-speed-slider',
+                      'Movement speed',
+                      0,
+                      2,
+                      'motionSpeed',
+                      'How slowly or quickly your avatar turns',
+                    )}
+                    {slider(
+                      'thread-motion-slider',
+                      'Movement energy',
+                      0,
+                      1,
+                      'motionChaos',
+                      'How lively the breathing motion feels',
+                    )}
+                  </>
                 )}
-                {slider(
-                  'thread-eye-size-slider',
-                  'Eye size',
-                  0.75,
-                  1.3,
-                  'eyeSize',
-                  'Size of the eyes inside the center',
-                )}
-                {config.eyeStyle === 'EXPRESSIVE_PAIR'
-                  ? slider(
-                      'thread-eye-spacing-slider',
-                      'Eye spacing',
+                {detail === 'Face' && (
+                  <>
+                    {section(
+                      'Eyes',
+                      'Choose how your avatar looks back at you.',
+                    )}
+                    <View testID="thread-eye-segmented">
+                      <Choices
+                        value={config.eyeStyle}
+                        options={[
+                          {value: 'EXPRESSIVE_PAIR', label: 'Twin eyes'},
+                          {value: 'SOUL_IRIS', label: 'Living iris'},
+                          {value: 'STAR_CORE', label: 'Star core'},
+                          {value: 'MINIMAL_VOID', label: 'Pure void'},
+                        ]}
+                        onChange={eyeStyle => {
+                          update({
+                            eyeStyle:
+                              eyeStyle as ThreadAvatarConfig['eyeStyle'],
+                          });
+                          fireEmote(1);
+                        }}
+                      />
+                    </View>
+                    {slider(
+                      'thread-attentiveness-slider',
+                      'Eye contact',
+                      0,
+                      1,
+                      'attentiveness',
+                      'How steadily your avatar holds your gaze',
+                    )}
+                    {slider(
+                      'thread-eye-size-slider',
+                      'Eye size',
                       0.75,
                       1.3,
-                      'eyeSpacing',
-                      'Space between the left and right eyes',
-                    )
-                  : null}
-                {slider(
-                  'thread-core-depth-slider',
-                  'Center depth',
-                  0,
-                  1,
-                  'coreDepth',
-                  'Depth and gloss of the glass center',
+                      'eyeSize',
+                      'Size of the eyes inside the center',
+                    )}
+                    {config.eyeStyle === 'EXPRESSIVE_PAIR'
+                      ? slider(
+                          'thread-eye-spacing-slider',
+                          'Eye spacing',
+                          0.75,
+                          1.3,
+                          'eyeSpacing',
+                          'Space between the left and right eyes',
+                        )
+                      : null}
+                    {slider(
+                      'thread-core-depth-slider',
+                      'Center depth',
+                      0,
+                      1,
+                      'coreDepth',
+                      'Depth and gloss of the glass center',
+                    )}
+                  </>
+                )}
+                {detail === 'Colors' && (
+                  <>
+                    {section('Primary color')}
+                    {paletteGrid('baseColor', THREAD_PALETTES)}
+                    {section(
+                      'Accent color',
+                      'Secondary highlight color for the glow and rim.',
+                    )}
+                    {paletteGrid('accentColor', THREAD_ACCENT_PALETTES)}
+                    <SuprButton
+                      testID="thread-randomize-button"
+                      variant="secondary"
+                      accessibilityLabel="Shuffle appearance"
+                      onPress={shuffleLook}>
+                      Shuffle look
+                    </SuprButton>
+                  </>
+                )}
+                {detail === 'Finish' && (
+                  <>
+                    {section(
+                      'Surface finish',
+                      'Choose the look and feel of the strands.',
+                    )}
+                    <View testID="thread-texture-segmented">
+                      <Choices
+                        value={config.texture}
+                        options={[
+                          {value: 'LIQUID_GLASS', label: 'Liquid glass'},
+                          {value: 'SILK_WEAVE', label: 'Spun silk'},
+                          {value: 'STARDUST_GRAIN', label: 'Stardust'},
+                          {value: 'BRUSHED_ALLOY', label: 'Brushed alloy'},
+                          {value: 'BIO_PLASMA', label: 'Bio-plasma'},
+                        ]}
+                        onChange={texture =>
+                          update({
+                            texture: texture as ThreadAvatarConfig['texture'],
+                          })
+                        }
+                      />
+                    </View>
+                    {slider(
+                      'thread-texture-slider',
+                      'Surface detail',
+                      0,
+                      1,
+                      'textureIntensity',
+                      'Strength of the surface texture',
+                    )}
+                    {section(
+                      'Material',
+                      'Choose a bright glow, brushed metal, or soft satin look.',
+                    )}
+                    <Choices
+                      value={config.material}
+                      options={[
+                        {value: 'LUMINOUS', label: 'Luminous'},
+                        {value: 'BRUSHED', label: 'Brushed'},
+                        {value: 'SATIN', label: 'Satin'},
+                      ]}
+                      onChange={material =>
+                        update({
+                          material: material as ThreadAvatarConfig['material'],
+                        })
+                      }
+                    />
+                    {slider(
+                      'thread-glow-slider',
+                      'Glow',
+                      0,
+                      1,
+                      'glow',
+                      'Soft light around the edges',
+                    )}
+                  </>
+                )}
+                {detail === 'Shape' && (
+                  <>
+                    {section(
+                      'Strands',
+                      'Choose fine glowing strands or folded ribbons.',
+                    )}
+                    <View testID="thread-dimension-segmented">
+                      <Choices
+                        value={config.dimension}
+                        options={[
+                          {value: 'GLOWING_FIBERS', label: 'Glowing fibers'},
+                          {value: 'ORIGAMI_RIBBON', label: 'Origami ribbon'},
+                        ]}
+                        onChange={dimension =>
+                          update({
+                            dimension:
+                              dimension as ThreadAvatarConfig['dimension'],
+                          })
+                        }
+                      />
+                    </View>
+                    {slider(
+                      'thread-density-slider',
+                      'Density',
+                      DENSITY_MIN,
+                      DENSITY_MAX,
+                      'density',
+                      'Number of strands in the weave',
+                    )}
+                    {slider(
+                      'thread-width-slider',
+                      'Strand thickness',
+                      0.4,
+                      2,
+                      'strandWidth',
+                      'From thin strands to bold ribbons',
+                    )}
+                    {section('Pattern')}
+                    <View testID="thread-pattern-segmented">
+                      <Choices
+                        value={config.pattern}
+                        options={[
+                          {value: 'SOLID', label: 'Solid'},
+                          {value: 'DASHED', label: 'Dashed'},
+                          {value: 'DATA_STREAM', label: 'Data stream'},
+                          {value: 'BRAIDED', label: 'Braided'},
+                        ]}
+                        onChange={pattern =>
+                          update({
+                            pattern: pattern as ThreadAvatarConfig['pattern'],
+                          })
+                        }
+                      />
+                    </View>
+                    {section('Knot shape')}
+                    <View testID="thread-geometry-segmented">
+                      <Choices
+                        value={`${config.geometryPreset.p}:${config.geometryPreset.q}`}
+                        options={GEOMETRY_PRESETS.map(preset => ({
+                          value: `${preset.p}:${preset.q}`,
+                          label: preset.label,
+                        }))}
+                        onChange={value => {
+                          const [p, q] = value.split(':').map(Number);
+                          update({geometryPreset: {p, q}});
+                        }}
+                      />
+                    </View>
+                    {slider(
+                      'thread-depth-slider',
+                      '3D depth',
+                      0,
+                      1,
+                      'depth',
+                      'How rounded the weave looks',
+                    )}
+                  </>
+                )}
+                {detail === 'Expressions' && (
+                  <>
+                    {section(
+                      'Preview state',
+                      'Choose an expression for the preview above.',
+                    )}
+                    <Choices
+                      value={previewState}
+                      options={states}
+                      onChange={value =>
+                        setPreviewIndex(
+                          states.findIndex(item => item.value === value),
+                        )
+                      }
+                    />
+                    {config.motionSpeed === 0 && (
+                      <Text style={caption}>
+                        Turn on Motion to try gestures.
+                      </Text>
+                    )}
+                    <View style={styles.choices}>
+                      {previewActions.map(
+                        ({id, label, accessibilityLabel, code}) => (
+                          <SuprButton
+                            disabled={config.motionSpeed === 0}
+                            key={id}
+                            testID={'thread-' + id}
+                            size="sm"
+                            variant="secondary"
+                            accessibilityLabel={accessibilityLabel}
+                            onPress={() => fireEmote(code)}>
+                            {label}
+                          </SuprButton>
+                        ),
+                      )}
+                    </View>
+                  </>
                 )}
 
-                {section(
-                  'Surface finish',
-                  'Choose the look and feel of the strands.',
-                )}
-                <View testID="thread-texture-segmented">
-                  <Choices
-                    value={config.texture}
-                    options={[
-                      {value: 'LIQUID_GLASS', label: 'Liquid glass'},
-                      {value: 'SILK_WEAVE', label: 'Spun silk'},
-                      {value: 'STARDUST_GRAIN', label: 'Stardust'},
-                      {value: 'BRUSHED_ALLOY', label: 'Brushed alloy'},
-                      {value: 'BIO_PLASMA', label: 'Bio-plasma'},
-                    ]}
-                    onChange={texture =>
-                      update({
-                        texture: texture as ThreadAvatarConfig['texture'],
-                      })
-                    }
-                  />
-                </View>
-                {slider(
-                  'thread-texture-slider',
-                  'Surface detail',
-                  0,
-                  1,
-                  'textureIntensity',
-                  'Strength of the surface texture',
-                )}
-
-                {section('Primary color')}
-                {paletteGrid('baseColor', THREAD_PALETTES)}
-                {section(
-                  'Accent color',
-                  'Secondary highlight color for the glow and rim.',
-                )}
-                {paletteGrid('accentColor', THREAD_ACCENT_PALETTES)}
-
-                {section(
-                  'Material',
-                  'Choose a bright glow, brushed metal, or soft satin look.',
-                )}
-                <Choices
-                  value={config.material}
-                  options={[
-                    {value: 'LUMINOUS', label: 'Luminous'},
-                    {value: 'BRUSHED', label: 'Brushed'},
-                    {value: 'SATIN', label: 'Satin'},
-                  ]}
-                  onChange={material =>
-                    update({
-                      material: material as ThreadAvatarConfig['material'],
-                    })
-                  }
-                />
-                {slider(
-                  'thread-glow-slider',
-                  'Glow',
-                  0,
-                  1,
-                  'glow',
-                  'Soft light around the edges',
-                )}
-
-                {section(
-                  'Shape',
-                  'Choose fine glowing strands or folded ribbons.',
-                )}
-                <View testID="thread-dimension-segmented">
-                  <Choices
-                    value={config.dimension}
-                    options={[
-                      {value: 'GLOWING_FIBERS', label: 'Glowing fibers'},
-                      {value: 'ORIGAMI_RIBBON', label: 'Origami ribbon'},
-                    ]}
-                    onChange={dimension =>
-                      update({
-                        dimension: dimension as ThreadAvatarConfig['dimension'],
-                      })
-                    }
-                  />
-                </View>
-                {slider(
-                  'thread-density-slider',
-                  'Density',
-                  DENSITY_MIN,
-                  DENSITY_MAX,
-                  'density',
-                  'Number of strands in the weave',
-                )}
-                {slider(
-                  'thread-width-slider',
-                  'Strand thickness',
-                  0.4,
-                  2,
-                  'strandWidth',
-                  'From thin strands to bold ribbons',
-                )}
-                {section('Pattern')}
-                <View testID="thread-pattern-segmented">
-                  <Choices
-                    value={config.pattern}
-                    options={[
-                      {value: 'SOLID', label: 'Solid'},
-                      {value: 'DASHED', label: 'Dashed'},
-                      {value: 'DATA_STREAM', label: 'Data stream'},
-                      {value: 'BRAIDED', label: 'Braided'},
-                    ]}
-                    onChange={pattern =>
-                      update({
-                        pattern: pattern as ThreadAvatarConfig['pattern'],
-                      })
-                    }
-                  />
-                </View>
-                {section('Knot shape')}
-                <View testID="thread-geometry-segmented">
-                  <Choices
-                    value={`${config.geometryPreset.p}:${config.geometryPreset.q}`}
-                    options={GEOMETRY_PRESETS.map(preset => ({
-                      value: `${preset.p}:${preset.q}`,
-                      label: preset.label,
-                    }))}
-                    onChange={value => {
-                      const [p, q] = value.split(':').map(Number);
-                      update({geometryPreset: {p, q}});
-                    }}
-                  />
-                </View>
-                {slider(
-                  'thread-depth-slider',
-                  '3D depth',
-                  0,
-                  1,
-                  'depth',
-                  'How rounded the weave looks',
-                )}
-                {section(
-                  'Motion',
-                  'Speed and energy work separately. Set speed to 0 for stillness.',
-                )}
-                {slider(
-                  'thread-speed-slider',
-                  'Movement speed',
-                  0,
-                  2,
-                  'motionSpeed',
-                  'How slowly or quickly your avatar turns',
-                )}
-                {slider(
-                  'thread-motion-slider',
-                  'Movement energy',
-                  0,
-                  1,
-                  'motionChaos',
-                  'How lively the breathing motion feels',
-                )}
+                <SuprButton
+                  testID="thread-reset-button"
+                  variant="ghost"
+                  onPress={reset}>
+                  Reset to defaults
+                </SuprButton>
               </View>
-            ) : null}
+            )}
           </Sheet.ScrollView>
 
           <Sheet.Actions
-            style={[
-              styles.footer,
-              {
-                backgroundColor: supr.colors.background,
-                borderTopWidth: supr.borderWidth.thin,
-                borderTopColor: supr.colors.border,
-              },
-            ]}>
-            <View
-              testID="thread-avatar-save-status"
-              accessibilityLiveRegion="polite"
-              style={styles.saveStatus}>
-              <Text
-                style={[
-                  styles.saveStatusText,
-                  {
-                    color: error ? supr.colors.danger : supr.colors.textMuted,
-                    fontSize: supr.typography.sizes.xs.fontSize,
-                    lineHeight: supr.typography.sizes.xs.lineHeight,
-                  },
-                ]}>
-                {error ??
-                  (saving
-                    ? 'Saving appearance…'
-                    : 'Your companion follows you across every screen.')}
-              </Text>
-              {error ? (
-                <Pressable
-                  accessibilityRole="button"
+            style={[styles.footer, {backgroundColor: colors.background}]}>
+            {error && (
+              <View
+                testID="thread-avatar-save-status"
+                accessibilityLiveRegion="polite">
+                <Text style={[caption, {color: colors.danger}]}>{error}</Text>
+                <SuprButton
+                  variant="secondary"
                   onPress={() => {
                     void threadAvatarPreferences.flush();
-                  }}
-                  style={[
-                    styles.retryButton,
-                    {
-                      borderRadius: supr.radii.rounded,
-                      borderWidth: supr.borderWidth.thin,
-                      borderColor: supr.colors.border,
-                      backgroundColor: supr.colors.surfaceRaised,
-                    },
-                  ]}>
-                  <Text
-                    style={{
-                      color: supr.colors.text,
-                      fontSize: supr.typography.sizes.xs.fontSize,
-                      fontWeight: supr.typography.weights.semibold,
-                    }}>
-                    Try again
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
+                  }}>
+                  Try again
+                </SuprButton>
+              </View>
+            )}
             <View style={styles.footerButtons}>
               <Pressable
-                testID="thread-reset-button"
+                testID="thread-advanced-expander"
                 accessibilityRole="button"
-                accessibilityLabel="Reset to defaults"
-                onPress={reset}
-                style={[
-                  styles.footerButton,
-                  {
-                    borderRadius: supr.radii.rounded,
-                    borderWidth: supr.borderWidth.thin,
-                    borderColor: supr.colors.border,
-                    backgroundColor: supr.colors.surface,
-                  },
-                ]}>
+                accessibilityState={{expanded: !!detail}}
+                onPress={() => show(detail ? undefined : 'Movement')}
+                style={styles.customize}>
                 <Text
-                  style={{
-                    color: supr.colors.text,
-                    fontSize: supr.typography.sizes.sm.fontSize,
-                    lineHeight: supr.typography.sizes.sm.lineHeight,
-                    fontWeight: supr.typography.weights.semibold,
-                  }}>
-                  Reset to defaults
+                  style={[text, styles.previewCaption, {color: colors.brand}]}>
+                  {detail ? 'Back to looks' : 'Customize'}
                 </Text>
               </Pressable>
-              <Pressable
-                testID="thread-done-button"
-                accessibilityRole="button"
-                accessibilityLabel="Done"
-                onPress={close}
-                style={[
-                  styles.footerButton,
-                  {
-                    borderRadius: supr.radii.rounded,
-                    backgroundColor: supr.colors.brand,
-                  },
-                ]}>
-                <Text
-                  style={{
-                    color: supr.colors.brandForeground,
-                    fontSize: supr.typography.sizes.sm.fontSize,
-                    lineHeight: supr.typography.sizes.sm.lineHeight,
-                    fontWeight: supr.typography.weights.semibold,
-                  }}>
+              <View style={styles.done}>
+                <SuprButton
+                  testID="thread-done-button"
+                  shape="pill"
+                  onPress={close}>
                   Done
-                </Text>
-              </Pressable>
+                </SuprButton>
+              </View>
             </View>
           </Sheet.Actions>
         </>
-      ) : null}
+      )}
     </Sheet>
   );
 };
 
 const styles = StyleSheet.create({
-  content: {paddingHorizontal: 16, paddingBottom: 24, gap: 18},
+  content: {paddingHorizontal: 16, paddingBottom: 10, gap: 14},
   previewStage: {
     alignItems: 'center',
-    paddingTop: 16,
-    paddingBottom: 16,
-    paddingHorizontal: 12,
-    gap: 10,
+    overflow: 'hidden',
+    borderRadius: 26,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingBottom: 12,
   },
-  previewCaption: {
-    textAlign: 'center',
+  stageArt: {...StyleSheet.absoluteFillObject},
+  previewCaption: {textAlign: 'center'},
+  basics: {gap: 8},
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 6,
   },
-  emoteBar: {
+  motion: {paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth},
+  presetLabel: {flexShrink: 1, textAlign: 'right'},
+  presets: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 4,
+  },
+  preset: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    marginTop: 2,
+    borderRadius: 24,
+    borderWidth: 2,
   },
-  emotePill: {
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  emotePillText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  personality: {gap: 12},
+  narrow: {marginHorizontal: '6%'},
+  personality: {gap: 10},
   choices: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
   choicePill: {
     flexGrow: 1,
     minWidth: 84,
-    minHeight: 40,
+    maxWidth: '100%',
+    minHeight: 48,
     paddingHorizontal: 12,
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   sectionHeading: {gap: 4, marginTop: 4},
-  presets: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  preset: {
-    flexBasis: '47%',
-    flexGrow: 1,
-    padding: 12,
-    minHeight: 72,
-    gap: 6,
-  },
-  presetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  presetOrbDot: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 4,
-  },
-  presetLabel: {
-    flex: 1,
-  },
-  paletteGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
+  paletteGrid: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
   paletteItem: {
     width: '22%',
     minWidth: 68,
@@ -1029,63 +1018,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  swatchRingUnselected: {
-    borderColor: 'transparent',
-  },
-  swatch: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 16,
-  },
-  paletteLabel: {
-    textAlign: 'center',
-  },
-  advancedToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 12,
-  },
-  advancedToggleText: {
-    flex: 1,
-    gap: 2,
-  },
-  advancedChevron: {
-    fontSize: 18,
-    lineHeight: 20,
-  },
-  advancedBody: {
-    gap: 18,
-  },
-  footer: {
-    flexDirection: 'column',
-    alignItems: 'stretch',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-  },
-  saveStatus: {
-    alignItems: 'center',
-    gap: 6,
-  },
-  saveStatusText: {
-    textAlign: 'center',
-  },
-  retryButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  footerButtons: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  footerButton: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-  },
+  swatchRingUnselected: {borderColor: 'transparent'},
+  swatch: {width: '100%', height: '100%', borderRadius: 16},
+  paletteLabel: {textAlign: 'center'},
+  advancedBody: {gap: 14},
+  footer: {flexDirection: 'column', alignItems: 'stretch'},
+  footerButtons: {flexDirection: 'row', gap: 10, alignItems: 'center'},
+  customize: {flex: 1, minHeight: 48, justifyContent: 'center'},
+  done: {flex: 1},
 });

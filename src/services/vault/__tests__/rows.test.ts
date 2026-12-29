@@ -1,7 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {saveDocuments} from '@react-native-documents/picker';
+import {unlink} from '@dr.pogodin/react-native-fs';
 import vault from '../../../specs/NativeKnowledgeVault';
 import {indexedKeys, loadRows, patch, saveRows} from '../rows';
-import {parseArchive, restoreArchive, saveArchive} from '../backup';
+import {
+  parseArchive,
+  restoreArchive,
+  saveArchive,
+  openArchive,
+} from '../backup';
 import {interests} from '../../interests/store';
 import {inbox} from '../../inbox/store';
 import {personalScope} from '../../notebook/privateRecall';
@@ -13,10 +20,13 @@ jest.mock('../../../specs/NativeKnowledgeVault', () => ({
     page: jest.fn(),
     matches: jest.fn(),
     encryptArchive: jest.fn(),
+    decryptArchive: jest.fn(),
   },
 }));
 jest.mock('@react-native-documents/picker', () => ({
   saveDocuments: jest.fn(async () => [{uri: 'content://archive'}]),
+  pick: jest.fn(async () => [{uri: 'content://cloud/backup'}]),
+  types: {allFiles: '*/*'},
 }));
 jest.mock('@dr.pogodin/react-native-fs', () => ({
   unlink: jest.fn(async () => {}),
@@ -122,6 +132,40 @@ const file = {
     ],
   },
 };
+
+it('checks a document provider backup without changing the library', async () => {
+  native.decryptArchive.mockResolvedValueOnce(JSON.stringify(file));
+  await expect(openArchive('fictional test password')).resolves.toEqual(file);
+  expect(native.decryptArchive).toHaveBeenCalledWith(
+    'content://cloud/backup',
+    'fictional test password',
+  );
+  expect(native.commit).not.toHaveBeenCalled();
+});
+
+it('only hands an encrypted file to the picker and removes it on failure or cancellation', async () => {
+  const path = '/cache/private archive.ttbackup';
+  native.encryptArchive.mockResolvedValue(path);
+  jest
+    .mocked(saveDocuments)
+    .mockResolvedValueOnce([
+      {uri: 'content://cloud', error: 'full', name: null},
+    ])
+    .mockRejectedValueOnce({code: 'OPERATION_CANCELED'});
+  await expect(saveArchive('fictional test password')).rejects.toThrow(
+    'Not saved',
+  );
+  await expect(saveArchive('fictional test password')).rejects.toMatchObject({
+    code: 'OPERATION_CANCELED',
+  });
+  expect(saveDocuments).toHaveBeenCalledWith({
+    sourceUris: ['file:///cache/private%20archive.ttbackup'],
+    fileName: expect.stringMatching(/^Task-Thread-.+\.ttbackup$/),
+    mimeType: 'application/octet-stream',
+  });
+  expect(unlink).toHaveBeenCalledTimes(2);
+  expect(unlink).toHaveBeenCalledWith(path);
+});
 
 it('rejects malformed archives and duplicate records before writing', () => {
   for (const unsafe of [

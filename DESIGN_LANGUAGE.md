@@ -18,6 +18,12 @@ A **thread** is a topic. A **knot** is a saved source. A knot can belong to seve
 
 Use the [shared dock and tablet rail](src/navigation/AppNavigationShell.tsx). This shell reads the shared typography weights directly. Use semibold for the active destination and medium for the others. The mint lens, icon and accessible selected state also identify the active destination when the device font renders both weights the same way. Keep the internal route IDs stable. Preserve unfinished drafts when changing tabs. A visible suggestion opens its review screen. It must never start recording, send content or grant permission on its own.
 
+## Keep the first view small
+
+More has three rows. Keep the app-wide search here. A search result links to its existing destination. Settings names five destinations and loads model diagnostics only inside Advanced. The same back button and the Android Back gesture return from a detail to its parent. Hide unavailable account controls in the standalone build.
+
+The avatar has a single shared editor. Start with the preview, looks and Motion. Show one group of custom adjustments at a time. Respect system reduced motion across previews and transitions.
+
 ## Expressive, quiet surfaces
 
 - Use [ThreadPage and ThreadSection](src/components/ThreadScaffold/ThreadScaffold.tsx) for headings and page spacing, [ThreadTabs](src/components/ThreadTabs.tsx) for local views, and [SuprSurface](src/components/SuprSurface/index.tsx) for cards, controls and themed text. Use [Sheet](src/components/Sheet/Sheet.tsx) for a focused review.

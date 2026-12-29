@@ -21,7 +21,11 @@ import {
 } from './types';
 import type {SpaceStore} from '../spaces/store';
 import type {SpaceKind} from '../spaces/types';
-import {isSpaceKind, normalizeRefreshMinutes, refreshLabel} from '../spaces/types';
+import {
+  isSpaceKind,
+  normalizeRefreshMinutes,
+  refreshLabel,
+} from '../spaces/types';
 import {classifySpaceDescription, sourceFor} from '../spaces/classify';
 
 /** Injected dependencies — `registerDefaultTalents` wires the real store
@@ -109,15 +113,9 @@ export class CreateSpaceEngine implements TalentEngine {
         : classified.refreshMinutes,
     );
     const connected = (this.deps.connectedToolkits ?? (() => []))();
-    const source = sourceFor(
-      {...classified, kind},
-      connected,
-    );
+    const source = sourceFor({...classified, kind}, connected);
     // An explicit source app from the model wins over the classifier.
-    if (
-      typeof args.source_app === 'string' &&
-      args.source_app.trim()
-    ) {
+    if (typeof args.source_app === 'string' && args.source_app.trim()) {
       const slug = args.source_app.trim().toLowerCase();
       const label =
         slug === 'googlecalendar'
@@ -128,7 +126,7 @@ export class CreateSpaceEngine implements TalentEngine {
       source.connected = connected.includes(slug);
       source.enrichmentNote = source.connected
         ? `Refreshes from ${label}.`
-        : `Connect ${label} in Settings → Connect apps to refresh this Space automatically. Until then it uses what you add on this device.`;
+        : `Connect ${label} in Settings → Advanced → Connected apps to refresh this Space automatically. Until then it uses what you add on this device.`;
     }
 
     let space;
@@ -183,7 +181,7 @@ export class CreateSpaceEngine implements TalentEngine {
             description: {
               type: 'string',
               description:
-                'The user\'s own words describing the tracker, planner, or board to create.',
+                "The user's own words describing the tracker, planner, or board to create.",
             },
             name: {
               type: 'string',
@@ -279,10 +277,7 @@ export class PublishSpaceEngine implements TalentEngine {
       : spaces[0];
 
     if (!target) {
-      return toolError(
-        this.name,
-        `no Space matching "${query}" was found.`,
-      );
+      return toolError(this.name, `no Space matching "${query}" was found.`);
     }
 
     try {
@@ -336,4 +331,3 @@ export class PublishSpaceEngine implements TalentEngine {
     };
   }
 }
-

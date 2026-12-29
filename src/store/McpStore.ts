@@ -42,7 +42,7 @@ import type {
  */
 
 export const MCP_ADDON_REQUIRED_MESSAGE =
-  'Buy the MCP add-on in Settings → MCP servers to connect MCP servers.';
+  'Buy the MCP add-on in Settings → Advanced → MCP servers to connect MCP servers.';
 
 const keychainServiceFor = (serverId: string): string =>
   `taskthread-mcp-secret-${serverId}`;

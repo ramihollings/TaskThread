@@ -120,7 +120,7 @@ export class McpCatalogEngine implements TalentEngine {
         type: 'error',
         summary: 'MCP add-on not purchased',
         errorMessage:
-          'The user has not bought the MCP add-on yet. They can buy it in Settings → MCP servers.',
+          'The user has not bought the MCP add-on yet. They can buy it in Settings → Advanced → MCP servers.',
       };
     }
     if (snapshot.connectedServers.length === 0) {
@@ -128,7 +128,7 @@ export class McpCatalogEngine implements TalentEngine {
         type: 'error',
         summary: 'No MCP servers connected',
         errorMessage:
-          'The user has not connected an MCP server yet. They can add one in Settings → MCP servers.',
+          'The user has not connected an MCP server yet. They can add one in Settings → Advanced → MCP servers.',
       };
     }
     const lines = snapshot.tools.map(

@@ -34,7 +34,7 @@ describe('ConnectedAccountsSection (sideload OSS test posture)', () => {
     (global as typeof global & {__PHONE_AGENT__: boolean}).__PHONE_AGENT__ =
       false;
   });
-  it('enables Continue with ChatGPT with sideload-test labeling, Grok still pending', () => {
+  it('enables Continue with ChatGPT with sideload-test labeling, unavailable Grok sign-in hidden', () => {
     const {getByText, getByTestId, queryByText} = render(
       <ConnectedAccountsSection />,
     );
@@ -47,9 +47,8 @@ describe('ConnectedAccountsSection (sideload OSS test posture)', () => {
     expect(queryByText(/Coming soon · ChatGPT sign-in/)).toBeNull();
     expect(queryByText(/Coming soon · Grok plan sign-in/)).toBeNull();
     fireEvent.press(getByText('Other providers'));
-    expect(getByText(/Coming soon · Grok plan sign-in/)).toBeTruthy();
-    expect(
-      getByTestId('plan-connect-grok').props.accessibilityState.disabled,
-    ).toBe(true);
+    fireEvent.press(getByTestId('choose-provider-xai'));
+    expect(queryByText(/Coming soon · Grok plan sign-in/)).toBeNull();
+    expect(getByTestId('provider-key-xai')).toBeTruthy();
   });
 });

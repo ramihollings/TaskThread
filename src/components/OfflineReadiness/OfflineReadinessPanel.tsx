@@ -1,15 +1,80 @@
-import React, {useEffect} from 'react';
+import React, {useEffect, useState} from 'react';
 import {StyleSheet, View} from 'react-native';
 import {Button, Text} from 'react-native-paper';
 import {Switch} from '../ui';
 import {observer} from 'mobx-react-lite';
 import {useTheme} from '../../hooks';
-import {ThreadSection} from '../ThreadScaffold';
+import {standalone} from '../../config/distribution';
 import {modelStore, ttsStore} from '../../store';
 import {sttStore} from '../../store/STTStore';
 import {privacyStore} from '../../store/PrivacyStore';
 import {ModelOrigin} from '../../utils/types';
 import {isProjectionModel} from '../../utils/multimodalHelpers';
+
+export const LocalPrivacy = observer(() => {
+  const theme = useTheme();
+  const [details, expand] = useState(false);
+  const bodyStyle = {color: theme.colors.textSecondary};
+  useEffect(() => {
+    void privacyStore.load().catch(() => undefined);
+  }, []);
+  return (
+    <View style={styles.readiness}>
+      <View style={styles.switchRow}>
+        <View style={styles.copy}>
+          <Text variant="titleMedium">Stay on this device</Text>
+          <Text style={bodyStyle}>
+            {privacyStore.hydrated
+              ? privacyStore.localOnly
+                ? 'Content connections are paused.'
+                : 'Your chosen online features are available.'
+              : 'Loading your privacy preference. Content connections are paused.'}
+          </Text>
+        </View>
+        <Switch
+          testID="content-local-switch-container"
+          switchTestID="content-local-switch"
+          accessibilityLabel="Stay on this device"
+          value={privacyStore.localOnly}
+          disabled={privacyStore.saving}
+          onValueChange={value => {
+            void privacyStore.setLocalOnly(value).catch(() => undefined);
+          }}
+        />
+      </View>
+
+      <Text style={bodyStyle}>
+        Pauses content sharing with online services. Downloads, purchases and
+        exports you choose can still go online.
+      </Text>
+      <Button
+        accessibilityState={{expanded: details}}
+        onPress={() => expand(!details)}>
+        {details ? 'Hide details' : 'What pauses?'}
+      </Button>
+      {details && (
+        <Text style={bodyStyle}>
+          Cloud chat, dictation, web tools, connected apps, remote images and
+          actions in other apps pause.{' '}
+          {!standalone && 'Firebase sign-in and cloud sync also pause. '}Catalog
+          checks can still go online. Task Thread stops existing requests where
+          possible. It cannot recall content already sent.
+        </Text>
+      )}
+      {privacyStore.error ? (
+        <View accessibilityLiveRegion="polite">
+          <Text style={{color: theme.colors.error}}>{privacyStore.error}</Text>
+          <Button
+            onPress={() => {
+              void privacyStore.setLocalOnly(true).catch(() => undefined);
+            }}>
+            Save local preference again
+          </Button>
+        </View>
+      ) : null}
+    </View>
+  );
+});
 
 export const OfflineReadinessPanel = observer(
   ({
@@ -18,7 +83,6 @@ export const OfflineReadinessPanel = observer(
   }: {onOpenModels?: () => void; onOpenVoice?: () => void} = {}) => {
     const theme = useTheme();
     useEffect(() => {
-      void privacyStore.load().catch(() => undefined);
       void sttStore.init().catch(() => undefined);
       void ttsStore.init().catch(() => undefined);
     }, []);
@@ -51,57 +115,9 @@ export const OfflineReadinessPanel = observer(
     ].some(state => state === 'downloading');
     const bodyStyle = {color: theme.colors.textSecondary};
     return (
-      <ThreadSection
-        title="Your private workspace"
-        description="Choose where your words, files and audio can go.">
-        <View style={styles.switchRow}>
-          <View style={styles.copy}>
-            <Text variant="titleMedium">Stay on this device</Text>
-            <Text style={bodyStyle}>
-              {privacyStore.hydrated
-                ? privacyStore.localOnly
-                  ? 'Content connections are paused.'
-                  : 'Your chosen online features are available.'
-                : 'Loading your privacy preference. Content connections are paused.'}
-            </Text>
-          </View>
-          <Switch
-            testID="content-local-switch-container"
-            switchTestID="content-local-switch"
-            accessibilityLabel="Stay on this device"
-            value={privacyStore.localOnly}
-            disabled={privacyStore.saving}
-            onValueChange={value => {
-              void privacyStore.setLocalOnly(value).catch(() => undefined);
-            }}
-          />
-        </View>
-        <Text style={bodyStyle}>
-          Pauses cloud chat and dictation, Firebase sign-in and cloud sync, web
-          tools, connected apps, remote message images and phone actions in
-          other apps. Existing requests are stopped where possible; content
-          already sent cannot be recalled.
-        </Text>
-        <Text style={bodyStyle}>
-          Model and voice downloads, catalog checks and purchases still use the
-          internet. Exports you choose are shared through your device. This
-          setting is not airplane mode.
-        </Text>
-        {privacyStore.error ? (
-          <View accessibilityLiveRegion="polite">
-            <Text style={{color: theme.colors.error}}>
-              {privacyStore.error}
-            </Text>
-            <Button
-              onPress={() => {
-                void privacyStore.setLocalOnly(true).catch(() => undefined);
-              }}>
-              Save local preference again
-            </Button>
-          </View>
-        ) : null}
+      <View>
+        {' '}
         <View style={styles.readiness}>
-          <Text variant="titleSmall">Ready without a connection</Text>
           <Text style={bodyStyle}>
             Chat ·{' '}
             {activeLocal
@@ -143,7 +159,7 @@ export const OfflineReadinessPanel = observer(
             ) : null}
           </View>
         ) : null}
-      </ThreadSection>
+      </View>
     );
   },
 );

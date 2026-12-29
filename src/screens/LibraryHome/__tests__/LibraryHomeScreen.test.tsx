@@ -74,7 +74,7 @@ describe('LibraryHomeScreen local-only cloud gating', () => {
       ),
     ).toBeTruthy();
     fireEvent.press(view.getByTestId('library-notice-settings'));
-    expect(mockNavigate).toHaveBeenCalledWith('Settings');
+    expect(mockNavigate).toHaveBeenCalledWith('Settings', {section: 'privacy'});
   });
 
   it('reactively reveals Hub, Account, and Get a daily brief when Stay on this device is disabled', () => {
@@ -105,8 +105,8 @@ describe('LibraryHomeScreen local-only cloud gating', () => {
     fireEvent.press(view.getByText('Account'));
     expect(view.getByText(/Firebase is not configured/)).toBeTruthy();
     expect(view.queryByText('Google Sign-In')).toBeNull();
-    expect(view.queryByText('Phone OTP')).toBeNull();
-    expect(view.queryByText('Email')).toBeNull();
+    expect(view.queryByText('Use a phone number')).toBeNull();
+    expect(view.queryByText('Continue with email')).toBeNull();
     await act(async () => {
       fireEvent.press(view.getByText('Check configuration'));
     });

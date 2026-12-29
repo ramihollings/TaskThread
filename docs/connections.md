@@ -21,7 +21,7 @@ This reader supports MCP 2025-06-18 with the resources capability, public port 4
 ### Personal Composio project
 
 1. Create a personal project in the [Composio dashboard](https://app.composio.dev). Set up an enabled auth config with the narrowest scopes you need. Use a dedicated key and review the [provider's billing](https://composio.dev/pricing/platform). A project key can grant broader access than this reader uses.
-2. Select **Connect my Composio project**. Paste your own project key and tap **Save key**. Task Thread validates the key with Composio and stores it in this device’s Keychain. Never put a key in source control, build settings, a note or chat.
+2. Select **GitHub, Drive or Notion**. Paste your own project key and tap **Save key**. Task Thread validates the key with Composio and stores it in this device’s Keychain. Never put a key in source control, build settings, a note or chat.
 3. Choose GitHub, Google Drive or Notion. Check the permission screen in the browser. Sign in only if the requested scope is acceptable. Return to the app, tap **Refresh** and **All sources**. On a later visit use **Refresh connected apps**. This install has its own user ID. An account connected under a different ID may require a new sign-in.
 4. Select a source. The suffix distinguishes accounts. Each list requests one tool execution on that project. Opening a returned result for review makes no further Composio call.
 
@@ -57,13 +57,22 @@ In Connections, pick from up to eight items on the first page. Review the exact 
 
 **Save knot** creates an ordinary Notebook note. Identical text is flagged as already saved. Changing the tag or source text can produce a different note. You can edit or delete the note, ask privately about it or select it later for a separate export. Notebook sync settings apply, including future opt-in sync in configured Firebase builds. No preview, account ID, API key or token field is included in a note automatically.
 
-**Manage Composio** lets you disconnect a linked account or remove the local key. Removing a key leaves remote authorizations in place. Revoke those separately in your project or the source app. Saved knots survive disconnection and work offline. **Stay on this device** pauses remote reads. Composio chat tools require a separate switch under **Settings → Connected apps**, including for returning users. Enabling it can load tools at startup and allow actions in connected apps. Leave it off for collection alone. When enabled it applies to new apps in the project. Chat needs exactly one active account for a given app. You can choose among several accounts for manual imports.
+**Manage Composio** lets you disconnect a linked account or remove the local key. Removing a key leaves remote authorizations in place. Revoke those separately in your project or the source app. Saved knots survive disconnection and work offline. **Stay on this device** pauses remote reads. Composio chat tools require a separate switch under **Settings → Advanced → Connected apps**, including for returning users. Enabling it can load tools at startup and allow actions in connected apps. Leave it off for collection alone. When enabled it applies to new apps in the project. Chat needs exactly one active account for a given app. You can choose among several accounts for manual imports.
 
 ## How we keep ownership portable
 
 - The [MIT source interface](../src/services/connections/source.ts) takes a list request and a selection and returns text. A provider never needs access to the Notebook. Add an independent adapter and test it with the others disabled. Do not add an execution method to the reader.
 - Android sends requests directly to the chosen host or [Composio v3.1](https://docs.composio.dev/reference). The reader uses three fixed operations, an explicit private account and the install's user ID. It has no publisher proxy, shared credentials, instant-account fallback, automatic polling, model calls or Firebase dependency. Provider charges follow the configured project or server. Enabling separate hosted features can incur their own costs.
 - To share in the other direction, export only reviewed passages and run the [local companion](../tools/thread-knowledge/README.md). A desktop client can search or read the selected JSON snapshot. It cannot browse your phone. Deleting the file stops subsequent reads at that path. Copies already made by others remain outside your control.
+
+## Customer sign-in proposal
+
+The Android build currently supports personal Composio projects and direct MCP. A hosted customer edition would use [Composio Platform](https://docs.composio.dev/docs) and [Connect Link](https://docs.composio.dev/docs/authentication/managed-auth-for-custom-tools). It would let someone choose an app and authorize it in a browser without asking for a developer key. This is a proposal.
+
+- Offer an optional service run by the operator. The phone requests a short-lived link for a named app. The service authenticates the person and derives the connection owner from their verified identity. The project key stays on the server.
+- On return, the server checks that the connection is active and belongs to that user and provider. Start with the same three read operations. Review each import on the phone. A connection never authorizes a write, a recurring fetch or an export.
+- Limit calls per user and across the project. [Platform pricing](https://composio.dev/pricing/platform) currently describes a capped Hobby plan. Quotas apply to the project. If a limit is reached, stop and explain when access can resume. Do not silently switch providers or upgrade plans. Hosting and third-party provider costs are separate.
+- Keep direct MCP, personal projects and file imports independent of that service. A saved knot stays available when someone disconnects. Test revocation and isolation across two accounts before making this available.
 
 ## Before release
 

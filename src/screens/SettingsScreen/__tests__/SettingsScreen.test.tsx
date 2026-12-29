@@ -19,13 +19,12 @@ import * as deviceCapabilities from '../../../utils/deviceCapabilities';
 
 const render = (ui: React.ReactElement, options: any = {}) => {
   const result = baseRender(ui, {withBottomSheetProvider: true, ...options});
-  fireEvent.press(result.getByText('More settings'));
+  fireEvent.press(result.getByText('Advanced'));
   // Behavioral tuning tests enter the redesigned folded groups first.
   [
     'Model startup',
     'Memory',
     'Model loading',
-    'App',
     'Internet search',
     'API settings',
   ].forEach(title => {
@@ -36,6 +35,12 @@ const render = (ui: React.ReactElement, options: any = {}) => {
       fireEvent.press(group);
     }
   });
+  return result;
+};
+
+const appearance = (ui: React.ReactElement, options: any) => {
+  const result = baseRender(ui, {withBottomSheetProvider: true, ...options});
+  fireEvent.press(result.getByText('Appearance & voice'));
   return result;
 };
 
@@ -55,20 +60,37 @@ describe('SettingsScreen', () => {
     jest.useRealTimers();
   });
 
-  it('starts with folded preferences and opens matching settings through search', () => {
+  it('keeps five everyday choices, searches advanced options only on demand, and backs out', () => {
     const screen = baseRender(<SettingsScreen />, {
       withSafeArea: true,
       withNavigation: true,
       withBottomSheetProvider: true,
     });
     expect(screen.queryByTestId('context-size-input')).toBeNull();
+    expect(screen.queryByTestId('app-info-row')).toBeNull();
+    expect(screen.queryByText('Account & sync')).toBeNull();
+    expect(screen.queryByText('Assistant memory')).toBeNull();
+    expect(screen.queryByText('Device performance')).toBeNull();
+    expect(screen.queryByText('Dev Tools')).toBeNull();
+    expect(screen.queryByTestId('settings-search')).toBeNull();
+    expect(
+      screen.getAllByRole('button').map(b => b.props.accessibilityLabel),
+    ).toEqual([
+      'Back',
+      'Assistant settings',
+      'Appearance & voice',
+      'Data & privacy',
+      'Help & about',
+      'Advanced',
+    ]);
+    fireEvent.press(screen.getByText('Advanced'));
     fireEvent.changeText(screen.getByTestId('settings-search'), 'context');
+    expect(screen.queryByText('Appearance & voice')).toBeNull();
     expect(screen.getByTestId('context-size-input')).toBeTruthy();
-    expect(screen.queryByTestId('settings-group-app')).toBeNull();
-    fireEvent.changeText(screen.getByTestId('settings-search'), '');
+    fireEvent.press(screen.getByLabelText('Back to Settings'));
     expect(screen.queryByTestId('context-size-input')).toBeNull();
     expect(screen.queryByTestId('settings-group-model-startup')).toBeNull();
-    fireEvent.press(screen.getByText('More settings'));
+    fireEvent.press(screen.getByText('Advanced'));
     fireEvent.press(screen.getByTestId('settings-group-model-startup'));
     expect(screen.getByTestId('context-size-input')).toBeTruthy();
   });
@@ -79,32 +101,36 @@ describe('SettingsScreen', () => {
       withNavigation: true,
       withBottomSheetProvider: true,
     });
+    fireEvent.press(screen.getByText('Help & about'));
     expect(screen.getByTestId('app-info-row')).toBeTruthy();
     expect(screen.getByText(l10n.en.screenTitles.appInfo)).toBeTruthy();
   });
 
-  it('directs API key searches to the only provider setup', () => {
+  it('keeps providers in Assistant settings and avatar controls in the shared sheet', () => {
     const screen = baseRender(<SettingsScreen />, {
       withSafeArea: true,
       withNavigation: true,
       withBottomSheetProvider: true,
     });
-    for (const term of ['openai', 'xai', 'api key', 'providers']) {
-      fireEvent.changeText(screen.getByTestId('settings-search'), term);
-      expect(screen.getByTestId('assistant-settings')).toBeTruthy();
-      expect(screen.queryByTestId('provider-key-openai')).toBeNull();
-      expect(screen.queryByTestId('settings-group-ai-providers')).toBeNull();
-    }
-  });
-  it('points to the Home avatar on search without a second studio', () => {
-    const screen = baseRender(<SettingsScreen />, {
-      withSafeArea: true,
-      withNavigation: true,
-      withBottomSheetProvider: true,
-    });
+    expect(screen.getByTestId('assistant-settings')).toBeTruthy();
+    expect(screen.queryByTestId('provider-key-openai')).toBeNull();
     expect(screen.queryByTestId('settings-avatar-studio')).toBeNull();
-    fireEvent.changeText(screen.getByTestId('settings-search'), 'avatar');
-    expect(screen.getByText(/Tap the avatar on Home/)).toBeTruthy();
+  });
+
+  it('keeps privacy separate from expert tuning and assistant memory opt-ins', () => {
+    const screen = baseRender(<SettingsScreen />, {
+      withSafeArea: true,
+      withNavigation: true,
+      withBottomSheetProvider: true,
+    });
+    fireEvent.press(screen.getByText('Data & privacy'));
+    expect(screen.getByTestId('content-local-switch')).toBeTruthy();
+    expect(screen.queryByTestId('memory-cloud-chat-switch')).toBeNull();
+    expect(screen.queryByText('Local performance')).toBeNull();
+    expect(screen.queryByText('Device performance')).toBeNull();
+    expect(screen.queryByLabelText('Assistant settings')).toBeNull();
+    fireEvent.press(screen.getByTestId('settings-group-assistant-memory'));
+    expect(screen.getByTestId('memory-cloud-chat-switch')).toBeTruthy();
   });
 
   it.each(['HTP*', 'HTP99'])(
@@ -156,7 +182,7 @@ describe('SettingsScreen', () => {
 
     expect(getByText('Model startup')).toBeTruthy();
     expect(getByText('Model loading')).toBeTruthy();
-    expect(getByText('App')).toBeTruthy();
+    expect(getByText('Advanced settings')).toBeTruthy();
     expect(getByDisplayValue('2048')).toBeTruthy(); // Context size
   });
 
@@ -268,11 +294,12 @@ describe('SettingsScreen', () => {
   });
 
   it('toggles Dark Mode switch', async () => {
-    const {getByTestId} = render(<SettingsScreen />, {
+    const {getByTestId} = appearance(<SettingsScreen />, {
       withSafeArea: true,
       withNavigation: true,
     });
     const darkModeSwitch = getByTestId('dark-mode-switch');
+    expect(darkModeSwitch.props.accessibilityRole).toBe('switch');
 
     await act(async () => {
       fireEvent(darkModeSwitch, 'valueChange', true);
@@ -315,7 +342,7 @@ describe('SettingsScreen', () => {
   });
 
   it('toggles Display Memory Usage switch', async () => {
-    const {getByTestId} = render(<SettingsScreen />, {
+    const {getByTestId} = appearance(<SettingsScreen />, {
       withSafeArea: true,
       withNavigation: true,
     });
@@ -1283,7 +1310,7 @@ describe('SettingsScreen', () => {
         ttsStore.deviceMeetsMemory = true;
         ttsStore.userTTSOverride = null;
       });
-      const {getByTestId, queryByText} = render(<SettingsScreen />, {
+      const {getByTestId, queryByText} = appearance(<SettingsScreen />, {
         withSafeArea: true,
         withNavigation: true,
       });
@@ -1300,7 +1327,7 @@ describe('SettingsScreen', () => {
         ttsStore.deviceMeetsMemory = false;
         ttsStore.userTTSOverride = null;
       });
-      const {getByTestId, getByText} = render(<SettingsScreen />, {
+      const {getByTestId, getByText} = appearance(<SettingsScreen />, {
         withSafeArea: true,
         withNavigation: true,
       });
@@ -1317,7 +1344,7 @@ describe('SettingsScreen', () => {
         ttsStore.deviceMeetsMemory = false;
         ttsStore.userTTSOverride = null;
       });
-      const {getByTestId} = render(<SettingsScreen />, {
+      const {getByTestId} = appearance(<SettingsScreen />, {
         withSafeArea: true,
         withNavigation: true,
       });
@@ -1335,7 +1362,7 @@ describe('SettingsScreen', () => {
         ttsStore.deviceMeetsMemory = true;
         ttsStore.userTTSOverride = null;
       });
-      const {getByTestId} = render(<SettingsScreen />, {
+      const {getByTestId} = appearance(<SettingsScreen />, {
         withSafeArea: true,
         withNavigation: true,
       });
@@ -1353,7 +1380,7 @@ describe('SettingsScreen', () => {
         ttsStore.deviceMeetsMemory = false;
         ttsStore.userTTSOverride = true;
       });
-      const {getByTestId, getByText} = render(<SettingsScreen />, {
+      const {getByTestId, getByText} = appearance(<SettingsScreen />, {
         withSafeArea: true,
         withNavigation: true,
       });
@@ -1446,11 +1473,6 @@ describe('SettingsScreen', () => {
     expect(autoOffloadRow.props.accessibilityState).toEqual(
       expect.objectContaining({checked: modelStore.useAutoRelease}),
     );
-
-    const darkModeRow = getByRole('switch', {
-      name: l10n.en.settings.darkMode,
-    });
-    expect(darkModeRow).toBeTruthy();
 
     const contextSizeInput = getByLabelText(l10n.en.settings.contextSize);
     expect(contextSizeInput.props.testID).toBe('context-size-input');

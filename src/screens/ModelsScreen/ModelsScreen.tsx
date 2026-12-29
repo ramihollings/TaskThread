@@ -3,8 +3,23 @@ import {privacyStore} from '../../store/PrivacyStore';
 import {isDraftOnlyModel} from '../../utils';
 import {ConnectedAccountsSection} from '../SettingsScreen/ConnectedAccountsSection';
 import {openAIFirst} from '../../utils/serverTypes';
-import React, {useState, useContext, useEffect} from 'react';
-import {FlatList, RefreshControl, Platform, Alert, View} from 'react-native';
+import React, {useState, useContext, useEffect, useRef} from 'react';
+import {useNavigation, useIsFocused} from '@react-navigation/native';
+import {SafeAreaView} from 'react-native-safe-area-context';
+import {WorkspaceLink} from '../../navigation/WorkspaceLink';
+import {ROUTES} from '../../utils/navigationConstants';
+import {useSuprTheme} from '../../components/SuprSurface';
+import {threadGlass} from '../../theme/threadGlass';
+import {
+  FlatList,
+  RefreshControl,
+  Platform,
+  Alert,
+  View,
+  Keyboard,
+  BackHandler,
+  I18nManager,
+} from 'react-native';
 
 import {reaction, computed} from 'mobx';
 import {v4 as uuidv4} from 'uuid';
@@ -12,7 +27,7 @@ import 'react-native-get-random-values';
 import {observer} from 'mobx-react-lite';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import {pick, types} from '@react-native-documents/picker';
-import {Portal, Text, Button} from 'react-native-paper';
+import {Portal, Text, Button, IconButton} from 'react-native-paper';
 
 import {useTheme} from '../../hooks';
 
@@ -43,11 +58,25 @@ import {L10nContext} from '../../utils';
 import {Model, ModelOrigin} from '../../utils/types';
 import {ErrorState} from '../../utils/errors';
 
+const titles = {
+  home: 'Assistant settings',
+  providers: 'Online replies',
+  device: 'On this device',
+  picks: 'Device picks',
+  manage: 'Manage models',
+};
+type Section = keyof typeof titles;
+
 export const ModelsScreen: React.FC = observer(() => {
   const l10n = useContext(L10nContext);
-  const [section, setSection] = useState<'picks' | 'manage'>();
+  const nav = useNavigation<any>();
+  const focused = useIsFocused();
+  const list = useRef<FlatList<{type: string; items: Model[]}>>(null);
+  const [section, setSection] = useState<Section>('home');
+  const online = privacyStore.hydrated && !privacyStore.localOnly;
+  const showProviders = section === 'providers' && online;
+  const glass = threadGlass[useSuprTheme().mode];
   const showSources = section === 'manage';
-  const [showProviders, setShowProviders] = useState(false);
   const [providersVisited, setProvidersVisited] = useState(false);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [hfSearchVisible, setHFSearchVisible] = useState(false);
@@ -72,6 +101,44 @@ export const ModelsScreen: React.FC = observer(() => {
   const theme = useTheme();
   const styles = createStyles(theme);
   const {config} = useThreadAvatarConfig();
+
+  // Keep a half-entered key while comparing options here. Discard it on leaving
+  // this screen or switching to local-only mode, even in a persistent drawer.
+  useEffect(() => {
+    if (!focused || !online) {
+      setProvidersVisited(false);
+      if (!focused || section === 'providers') setSection('home');
+    }
+  }, [focused, online, section]);
+
+  useEffect(() => {
+    list.current?.scrollToOffset({offset: 0, animated: false});
+  }, [section]);
+
+  const parent = section === 'picks' ? 'device' : 'home';
+  const sheetOpen =
+    hfSearchVisible ||
+    settingsVisible ||
+    remoteModelSheetVisible ||
+    serverDetailsSheetVisible ||
+    isErrorReportVisible ||
+    isShowingErrorDialog;
+  useEffect(() => {
+    if (!focused || section === 'home' || sheetOpen) return;
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+      Keyboard.dismiss();
+      setSection(parent);
+      return true;
+    });
+    return () => listener.remove();
+  }, [focused, section, parent, sheetOpen]);
+
+  const goBack = () => {
+    Keyboard.dismiss();
+    if (section !== 'home') setSection(parent);
+    else if (nav.canGoBack()) nav.goBack();
+    else nav.navigate(ROUTES.SETTINGS, {section: 'home'});
+  };
 
   const filters = uiStore.pageStates.modelsScreen.filters;
   const expandedGroups = uiStore.pageStates.modelsScreen.expandedGroups;
@@ -289,7 +356,7 @@ export const ModelsScreen: React.FC = observer(() => {
   };
 
   const activeModelId = modelStore.activeModel?.id;
-  const models = modelStore.displayModels;
+  const models = showSources ? modelStore.displayModels : [];
   const localChoice =
     modelStore.availableModels.find(
       m =>
@@ -305,7 +372,23 @@ export const ModelsScreen: React.FC = observer(() => {
     modelStore.recommendedModels ?? modelStore.models,
     'smartchat',
   )[0]?.model;
-  const remote = modelStore.activeModel?.origin === ModelOrigin.REMOTE;
+  const active = modelStore.engine ? modelStore.activeModel : undefined;
+  const remote = active?.origin === ModelOrigin.REMOTE;
+  const activeLocal = active && !remote;
+  const status = modelStore.isContextLoading
+    ? 'Getting ready'
+    : activeLocal
+      ? 'On-device replies'
+      : remote && online
+        ? 'Online replies'
+        : 'Private search is ready';
+  const detail = modelStore.isContextLoading
+    ? 'You can keep working while your assistant starts.'
+    : activeLocal
+      ? 'Your assistant replies on this device.'
+      : remote && online
+        ? 'Chat uses ' + (active?.serverName || 'your provider') + '.'
+        : 'You can save and search without setting up chat.';
   // useMemo uses shallow comaprison for dependencies,
   // so we use computed instead for deep comparison
   // (model state changes not-downloaded -> downloaded)
@@ -423,272 +506,313 @@ export const ModelsScreen: React.FC = observer(() => {
     .filter(group => group.items.length > 0);
 
   return (
-    <ThreadPage
-      title="Assistant settings"
-      description="Choose where Task Thread replies. This choice carries across new chats."
-      action={showSources ? <ModelsHeaderRight /> : undefined}
-      scroll={false}
-      style={styles.container}
-      testID="models-screen">
-      {/* Show Error Snackbar only if no dialog is visible */}
-      {!isShowingErrorDialog && activeError && (
-        <ErrorSnackbar
-          error={activeError}
-          onDismiss={handleDismissError}
-          onRetry={handleRetryAction}
-          onReport={handleReportModelError}
-        />
-      )}
-
-      <FlatList
-        ListHeaderComponent={
-          <View style={styles.inventoryHeader}>
-            <ThreadSection>
-              <View style={styles.readinessRow}>
-                <ThreadAvatar size={80} config={config} paused />
-                <View style={styles.readinessCopy}>
-                  <Text variant="labelMedium" style={styles.eyebrow}>
-                    TASK THREAD
-                  </Text>
-                  <Text accessibilityRole="header" variant="titleLarge">
-                    {modelStore.isContextLoading
-                      ? 'Getting ready'
-                      : modelStore.engine
-                        ? remote
-                          ? 'Cloud replies'
-                          : 'On-device replies'
-                        : 'Set up replies'}
-                  </Text>
-                  <Text style={styles.supporting}>
-                    {modelStore.isContextLoading
-                      ? 'You can continue working while I get ready.'
-                      : !modelStore.engine
-                        ? 'Keep your conversations on this phone or use a connected provider.'
-                        : modelStore.activeModel?.origin === ModelOrigin.REMOTE
-                          ? `Connected through ${modelStore.activeModel.serverName || 'your provider'}`
-                          : modelStore.activeModel?.name ||
-                            'Replies are generated on this phone.'}
-                  </Text>
-                </View>
-              </View>
-              {privacyStore.localOnly ? (
-                <Text style={styles.supporting}>
-                  Provider setup is paused while Stay on this device is on.
-                </Text>
-              ) : (
-                <>
-                  <Button
-                    mode="contained-tonal"
-                    icon="cloud-outline"
-                    testID="openai-setup"
-                    onPress={() => {
-                      setProvidersVisited(true);
-                      setShowProviders(v => !v);
-                    }}>
-                    {showProviders
-                      ? 'Hide providers'
-                      : 'OpenAI & other providers'}
-                  </Button>
-                  {providersVisited && (
-                    <View
-                      style={!showProviders && {display: 'none'}}
-                      accessibilityElementsHidden={!showProviders}
-                      importantForAccessibility={
-                        showProviders ? 'auto' : 'no-hide-descendants'
-                      }>
-                      <ConnectedAccountsSection />
-                    </View>
-                  )}
-                  {!showProviders && (
-                    <Text style={styles.supporting}>
-                      ChatGPT sign-in · Coming soon. OpenAI API keys work now.
-                    </Text>
-                  )}
-                </>
-              )}
-              {localChoice && localChoice.id !== activeModelId && (
-                <Button
-                  mode="contained"
-                  disabled={modelStore.isContextLoading}
-                  onPress={() =>
-                    modelStore
-                      .chooseForChat(localChoice)
-                      .catch(e =>
-                        Alert.alert('Could not load model', e.message),
-                      )
-                  }>
-                  Use on-device replies
-                </Button>
-              )}
-              {!localChoice && recommended && (
-                <Button
-                  mode="contained"
-                  disabled={modelStore.isDownloading(recommended.id)}
-                  onPress={() =>
-                    modelStore
-                      .checkSpaceAndDownload(recommended.id)
-                      .catch(() =>
-                        Alert.alert(
-                          'Download unavailable',
-                          'Check storage and your connection.',
-                        ),
-                      )
-                  }>
-                  {modelStore.isDownloading(recommended.id)
-                    ? 'Downloading…'
-                    : 'Download ' +
-                      recommended.name +
-                      ' · ' +
-                      (recommended.size / 1024 ** 3).toFixed(1) +
-                      ' GB'}
-                </Button>
-              )}
-              <View style={styles.sourceActions}>
-                <Button
-                  mode="contained-tonal"
-                  icon="magnify"
-                  testID="hf-fab"
-                  onPress={() => setHFSearchVisible(true)}>
-                  Browse Hugging Face
-                </Button>
-                <Button
-                  testID="device-picks"
-                  onPress={() =>
-                    setSection(section === 'picks' ? undefined : 'picks')
-                  }>
-                  {section === 'picks' ? 'Hide picks' : 'Device picks'}
-                </Button>
-                <Button
-                  testID="show-model-options"
-                  onPress={() => {
-                    setSection(showSources ? undefined : 'manage');
-                  }}>
-                  {showSources ? 'Done' : 'Manage models'}
-                </Button>
-              </View>
-            </ThreadSection>
-            {section === 'picks' && <CatalogPanel />}
-            {showSources && (
-              <ThreadSection title="Files and servers">
-                <View
-                  style={styles.sourceActions}
-                  testID="model-source-actions">
-                  <Button
-                    mode="outlined"
-                    icon="file-plus-outline"
-                    testID="local-fab"
-                    onPress={handleAddLocalModel}
-                    disabled={isCopyingModel}>
-                    Import local file
-                  </Button>
-                  <Button
-                    mode="outlined"
-                    icon="cloud-outline"
-                    testID="remote-fab"
-                    onPress={handleAddRemoteModel}>
-                    Add custom server
-                  </Button>
-                  {serverStore.servers.length > 0 && (
-                    <Button
-                      mode="text"
-                      testID="manage-servers-button"
-                      onPress={handleManageServers}>
-                      Manage servers
-                    </Button>
-                  )}
-                </View>
-              </ThreadSection>
-            )}
-            {showSources && (
-              <Text
-                accessibilityRole="header"
-                variant="titleMedium"
-                style={styles.inventoryTitle}>
-                Your models
-              </Text>
-            )}
-          </View>
-        }
-        ListEmptyComponent={
-          showSources ? (
-            <ThreadSection title="Your library is ready for a model">
-              <Text style={styles.supporting}>
-                Try Device picks or browse Hugging Face. If a download is
-                missing, check your filters.
-              </Text>
-            </ThreadSection>
-          ) : null
-        }
-        testID="flat-list"
-        keyboardDismissMode="on-drag"
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.listContainer}
-        data={showSources ? flatListModels : []}
-        keyExtractor={item => item.type}
-        extraData={activeModelId}
-        renderItem={renderGroupHeader}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            colors={[theme.colors.primary]}
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <ThreadPage
+        title={titles[section]}
+        leading={
+          <IconButton
+            icon={I18nManager.isRTL ? 'arrow-right' : 'arrow-left'}
+            accessibilityLabel={
+              section === 'home' ? 'Back' : 'Back to ' + titles[parent]
+            }
+            onPress={goBack}
           />
         }
-      />
+        action={showSources ? <ModelsHeaderRight /> : undefined}
+        scroll={false}
+        testID="models-screen">
+        {/* Show Error Snackbar only if no dialog is visible */}
+        {!isShowingErrorDialog && activeError && (
+          <ErrorSnackbar
+            error={activeError}
+            onDismiss={handleDismissError}
+            onRetry={handleRetryAction}
+            onReport={handleReportModelError}
+          />
+        )}
 
-      {/* DownloadErrorDialog with Portal for better visibility */}
-      <Portal>
-        <DownloadErrorDialog
-          visible={isShowingErrorDialog}
-          onDismiss={() => {
-            modelStore.clearDownloadError();
-          }}
-          error={modelStore.downloadError}
-          model={
-            modelStore.downloadError?.metadata?.modelId
-              ? modelStore.models.find(
-                  m => m.id === modelStore.downloadError?.metadata?.modelId,
-                )
-              : undefined
+        <FlatList
+          ref={list}
+          ListHeaderComponent={
+            <View style={styles.inventoryHeader}>
+              {section === 'home' && (
+                <ThreadSection>
+                  <View style={styles.readinessRow}>
+                    <ThreadAvatar size={64} config={config} paused />
+                    <View
+                      style={styles.readinessCopy}
+                      accessibilityLiveRegion="polite">
+                      <Text accessibilityRole="header" variant="titleMedium">
+                        {status}
+                      </Text>
+                      <Text style={styles.supporting}>{detail}</Text>
+                    </View>
+                  </View>
+                  {!online && (
+                    <Text style={styles.supporting} testID="providers-paused">
+                      {privacyStore.error
+                        ? 'Online replies are paused. Check Data & privacy in Settings.'
+                        : privacyStore.hydrated
+                          ? 'Stay on this device is on. Online replies are paused.'
+                          : 'Online replies are paused while privacy settings load.'}
+                    </Text>
+                  )}
+                  <View
+                    style={[
+                      styles.group,
+                      {
+                        backgroundColor: glass.fill,
+                        borderColor: glass.edge,
+                        borderTopColor: glass.shine,
+                      },
+                    ]}>
+                    {online && (
+                      <WorkspaceLink
+                        icon="cloud-outline"
+                        title="OpenAI & other providers"
+                        description="Use your own account and API key"
+                        testID="openai-setup"
+                        onPress={() => {
+                          setProvidersVisited(true);
+                          setSection('providers');
+                        }}
+                      />
+                    )}
+                    <WorkspaceLink
+                      icon="cellphone-lock"
+                      title="On this device"
+                      description={
+                        activeLocal
+                          ? active.name
+                          : localChoice
+                            ? 'Use a model already on this device'
+                            : 'Download a model for offline chat'
+                      }
+                      testID="on-device-setup"
+                      onPress={() => setSection('device')}
+                    />
+                    <WorkspaceLink
+                      icon="tune-variant"
+                      title="Manage models"
+                      description="Files, servers and advanced options"
+                      testID="show-model-options"
+                      onPress={() => setSection('manage')}
+                    />
+                  </View>
+                </ThreadSection>
+              )}
+              {online && providersVisited && (
+                <View
+                  style={!showProviders && styles.hidden}
+                  accessibilityElementsHidden={!showProviders}
+                  importantForAccessibility={
+                    showProviders ? 'auto' : 'no-hide-descendants'
+                  }>
+                  <ConnectedAccountsSection />
+                </View>
+              )}
+              {section === 'device' && (
+                <ThreadSection>
+                  {activeLocal ? (
+                    <>
+                      <Text variant="titleMedium">{active.name}</Text>
+                      <Text style={styles.supporting}>
+                        In use for on-device replies
+                      </Text>
+                    </>
+                  ) : localChoice ? (
+                    <>
+                      <Text variant="titleMedium">{localChoice.name}</Text>
+                      <Text style={styles.supporting}>
+                        Already downloaded. Chat works offline.
+                      </Text>
+                      <Button
+                        mode="contained"
+                        disabled={modelStore.isContextLoading}
+                        onPress={() =>
+                          modelStore
+                            .chooseForChat(localChoice)
+                            .catch(e =>
+                              Alert.alert('Could not load model', e.message),
+                            )
+                        }>
+                        Use on-device replies
+                      </Button>
+                    </>
+                  ) : recommended ? (
+                    <>
+                      <Text variant="titleMedium">{recommended.name}</Text>
+                      <Text style={styles.supporting}>
+                        Suggested for your device. After the download, you can
+                        chat offline.
+                      </Text>
+                      <Button
+                        mode="contained"
+                        disabled={modelStore.isDownloading(recommended.id)}
+                        onPress={() =>
+                          modelStore
+                            .checkSpaceAndDownload(recommended.id)
+                            .catch(() =>
+                              Alert.alert(
+                                'Download unavailable',
+                                'Check storage and your connection.',
+                              ),
+                            )
+                        }>
+                        {modelStore.isDownloading(recommended.id)
+                          ? 'Downloading…'
+                          : 'Download · ' +
+                            (recommended.size / 1024 ** 3).toFixed(1) +
+                            ' GB'}
+                      </Button>
+                    </>
+                  ) : (
+                    <Text style={styles.supporting}>
+                      No device recommendation yet. Browse available models or
+                      use Manage models to import a file.
+                    </Text>
+                  )}
+                  <WorkspaceLink
+                    icon="cellphone-check"
+                    title="Device picks"
+                    description="Compare suggestions and manage catalog updates"
+                    testID="device-picks"
+                    onPress={() => setSection('picks')}
+                  />
+                  <WorkspaceLink
+                    icon="magnify"
+                    title="Browse Hugging Face"
+                    description="Search the online model library"
+                    testID="hf-fab"
+                    onPress={() => setHFSearchVisible(true)}
+                  />
+                </ThreadSection>
+              )}
+              {section === 'picks' && <CatalogPanel />}
+              {showSources && (
+                <ThreadSection title="Files and servers">
+                  <View
+                    style={styles.sourceActions}
+                    testID="model-source-actions">
+                    <Button
+                      mode="outlined"
+                      icon="file-plus-outline"
+                      testID="local-fab"
+                      onPress={handleAddLocalModel}
+                      disabled={isCopyingModel}>
+                      Import local file
+                    </Button>
+                    {online && (
+                      <Button
+                        mode="outlined"
+                        icon="cloud-outline"
+                        testID="remote-fab"
+                        onPress={handleAddRemoteModel}>
+                        Add custom server
+                      </Button>
+                    )}
+                    {serverStore.servers.length > 0 && (
+                      <Button
+                        mode="text"
+                        testID="manage-servers-button"
+                        onPress={handleManageServers}>
+                        Manage servers
+                      </Button>
+                    )}
+                  </View>
+                </ThreadSection>
+              )}
+              {showSources && (
+                <Text
+                  accessibilityRole="header"
+                  variant="titleMedium"
+                  style={styles.inventoryTitle}>
+                  Your models
+                </Text>
+              )}
+            </View>
           }
-          onTryAgain={modelStore.retryDownload}
+          ListEmptyComponent={
+            showSources ? (
+              <ThreadSection>
+                <Text style={styles.supporting}>
+                  No models to show. Check the filters or go back to On this
+                  device for downloads.
+                </Text>
+              </ThreadSection>
+            ) : null
+          }
+          testID="flat-list"
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.listContainer}
+          data={showSources ? flatListModels : []}
+          keyExtractor={item => item.type}
+          extraData={activeModelId}
+          renderItem={renderGroupHeader}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[theme.colors.primary]}
+            />
+          }
         />
-      </Portal>
 
-      <HFModelSearch
-        visible={hfSearchVisible}
-        onDismiss={() => setHFSearchVisible(false)}
-      />
-      <AccessibleSnackbar
-        testID="copy-model-snackbar"
-        visible={isCopyingModel}
-        onDismiss={() => {}}
-        duration={86400000}
-        severity="info">
-        {l10n.models.fileManagement.copyingModel}
-      </AccessibleSnackbar>
-      <ModelSettingsSheet
-        isVisible={settingsVisible}
-        onClose={handleCloseSettings}
-        model={selectedModel}
-      />
-      <ModelErrorReportSheet
-        isVisible={isErrorReportVisible}
-        onClose={handleCloseErrorReport}
-        error={errorToReport}
-      />
-      <RemoteModelSheet
-        isVisible={remoteModelSheetVisible}
-        onDismiss={() => setRemoteModelSheetVisible(false)}
-      />
-      <ServerDetailsSheet
-        isVisible={serverDetailsSheetVisible}
-        onDismiss={() => {
-          setServerDetailsSheetVisible(false);
-          setSelectedServerId(null);
-        }}
-        serverId={selectedServerId}
-      />
-    </ThreadPage>
+        {/* DownloadErrorDialog with Portal for better visibility */}
+        <Portal>
+          <DownloadErrorDialog
+            visible={isShowingErrorDialog}
+            onDismiss={() => {
+              modelStore.clearDownloadError();
+            }}
+            error={modelStore.downloadError}
+            model={
+              modelStore.downloadError?.metadata?.modelId
+                ? modelStore.models.find(
+                    m => m.id === modelStore.downloadError?.metadata?.modelId,
+                  )
+                : undefined
+            }
+            onTryAgain={modelStore.retryDownload}
+          />
+        </Portal>
+
+        <HFModelSearch
+          visible={hfSearchVisible}
+          onDismiss={() => setHFSearchVisible(false)}
+        />
+        <AccessibleSnackbar
+          testID="copy-model-snackbar"
+          visible={isCopyingModel}
+          onDismiss={() => {}}
+          duration={86400000}
+          severity="info">
+          {l10n.models.fileManagement.copyingModel}
+        </AccessibleSnackbar>
+        <ModelSettingsSheet
+          isVisible={settingsVisible}
+          onClose={handleCloseSettings}
+          model={selectedModel}
+        />
+        <ModelErrorReportSheet
+          isVisible={isErrorReportVisible}
+          onClose={handleCloseErrorReport}
+          error={errorToReport}
+        />
+        <RemoteModelSheet
+          isVisible={remoteModelSheetVisible}
+          onDismiss={() => setRemoteModelSheetVisible(false)}
+        />
+        <ServerDetailsSheet
+          isVisible={serverDetailsSheetVisible}
+          onDismiss={() => {
+            setServerDetailsSheetVisible(false);
+            setSelectedServerId(null);
+          }}
+          serverId={selectedServerId}
+        />
+      </ThreadPage>
+    </SafeAreaView>
   );
 });

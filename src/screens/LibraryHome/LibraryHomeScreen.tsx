@@ -58,6 +58,14 @@ export const LibraryHomeScreen: React.FC<{
   const [smsCode, setSmsCode] = useState('');
 
   const cloudVisible = isCloudUiVisible();
+  const provider = threadHubStore.user.provider;
+  useEffect(() => {
+    if (activeDeckTab !== 'account' || provider !== 'anonymous') {
+      setAuthMode('none');
+    }
+    if (authMode !== 'email') setPassword('');
+    if (authMode !== 'phone') setSmsCode('');
+  }, [activeDeckTab, authMode, provider]);
   const scheduleUid = threadHubStore.user.uid;
 
   useEffect(() => {
@@ -159,7 +167,7 @@ export const LibraryHomeScreen: React.FC<{
     ? threadHubStore.filterItems(hubKind, hubQuery)
     : [];
   const methods =
-    cloudVisible && activeDeckTab === 'account'
+    cloudVisible && activeDeckTab === 'account' && provider === 'anonymous'
       ? availableSignInMethods(threadHubStore.bridgeStatus.initialized)
       : {email: false, phone: false};
 
@@ -172,8 +180,8 @@ export const LibraryHomeScreen: React.FC<{
         standalone
           ? syncComingSoon
           : cloudVisible
-            ? 'Use Firebase to sync selected work or invite a reviewer. Sign-in is optional.'
-            : 'Cloud features are paused. Open Settings → On-device workspace to change this.'
+            ? 'Choose what to keep in sync across your devices.'
+            : 'Cloud features are paused. Review Data & privacy to change this.'
       }>
       {cloudVisible ? (
         /* Consolidated Tabbed Cloud, Hub & Always-On Assistant Deck */
@@ -232,13 +240,7 @@ export const LibraryHomeScreen: React.FC<{
                     key={item.id}
                     raised
                     style={{padding: supr.spacing[3], gap: supr.spacing[2]}}>
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: supr.spacing[2],
-                      }}>
+                    <View style={[styles.row, {gap: supr.spacing[2]}]}>
                       <Text
                         style={{
                           color: supr.colors.brand,
@@ -306,14 +308,8 @@ export const LibraryHomeScreen: React.FC<{
                   key={wake.id}
                   raised
                   style={{padding: supr.spacing[3], gap: supr.spacing[2]}}>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: supr.spacing[2],
-                    }}>
-                    <View style={{flex: 1, gap: 2}}>
+                  <View style={[styles.row, {gap: supr.spacing[2]}]}>
+                    <View style={styles.wakeCopy}>
                       <Text
                         style={{
                           color: supr.colors.text,
@@ -502,13 +498,14 @@ export const LibraryHomeScreen: React.FC<{
                     lineHeight: supr.typography.sizes.base.lineHeight,
                     fontWeight: supr.typography.weights.semibold,
                   }}>
-                  {threadHubStore.user.displayName} (
-                  {threadHubStore.user.handle})
+                  {provider === 'anonymous'
+                    ? 'Connect this device'
+                    : threadHubStore.user.displayName}
                 </Text>
                 <Text style={{color: supr.colors.textMuted}}>
-                  {threadHubStore.user.provider === 'anonymous'
+                  {provider === 'anonymous'
                     ? threadHubStore.bridgeStatus.initialized
-                      ? 'Sign in to review agreements together or sync across devices.'
+                      ? 'Sign in with the same account on both phones. Sync stays off until you enable it.'
                       : 'Working on this device'
                     : threadHubStore.user.email ||
                       threadHubStore.user.phoneNumber ||
@@ -534,7 +531,7 @@ export const LibraryHomeScreen: React.FC<{
                       );
                   }}
                   uid={
-                    threadHubStore.user.provider === 'anonymous'
+                    provider === 'anonymous'
                       ? undefined
                       : threadHubStore.user.uid
                   }
@@ -548,7 +545,7 @@ export const LibraryHomeScreen: React.FC<{
                       onPress={() =>
                         setAuthMode(m => (m === 'email' ? 'none' : 'email'))
                       }>
-                      Email
+                      {authMode === 'email' ? 'Cancel' : 'Continue with email'}
                     </SuprButton>
                   ) : null}
                   {methods.phone ? (
@@ -558,10 +555,10 @@ export const LibraryHomeScreen: React.FC<{
                       onPress={() =>
                         setAuthMode(m => (m === 'phone' ? 'none' : 'phone'))
                       }>
-                      Phone OTP
+                      {authMode === 'phone' ? 'Cancel' : 'Use a phone number'}
                     </SuprButton>
                   ) : null}
-                  {threadHubStore.user.provider !== 'anonymous' ? (
+                  {provider !== 'anonymous' ? (
                     <SuprButton
                       size="sm"
                       variant="ghost"
@@ -612,7 +609,7 @@ export const LibraryHomeScreen: React.FC<{
                             setAuthMode('none');
                             setPassword('');
                             setSmsCode('');
-                            setHubNotice('Signed in with Email & Password.');
+                            setHubNotice('Signed in.');
                           })
                           .catch(e =>
                             setHubNotice(
@@ -632,9 +629,7 @@ export const LibraryHomeScreen: React.FC<{
                             setAuthMode('none');
                             setPassword('');
                             setSmsCode('');
-                            setHubNotice(
-                              'Created account with Email & Password.',
-                            );
+                            setHubNotice('Account created.');
                           })
                           .catch(e =>
                             setHubNotice(
@@ -771,12 +766,14 @@ export const LibraryHomeScreen: React.FC<{
                 color={supr.colors.textMuted}
               />
               <Text
-                style={{
-                  flex: 1,
-                  color: supr.colors.textMuted,
-                  fontSize: supr.typography.sizes.xs.fontSize,
-                  lineHeight: supr.typography.sizes.xs.lineHeight,
-                }}>
+                style={[
+                  styles.flex,
+                  {
+                    color: supr.colors.textMuted,
+                    fontSize: supr.typography.sizes.xs.fontSize,
+                    lineHeight: supr.typography.sizes.xs.lineHeight,
+                  },
+                ]}>
                 {standalone
                   ? 'Coming soon · Cloud Hub. Local memory works now.'
                   : 'Stay on this device is on · Cloud Hub and sharing are paused'}
@@ -786,7 +783,9 @@ export const LibraryHomeScreen: React.FC<{
               testID="library-notice-settings"
               accessibilityRole="button"
               accessibilityLabel="Open Settings"
-              onPress={() => navigation.navigate(ROUTES.SETTINGS)}
+              onPress={() =>
+                navigation.navigate(ROUTES.SETTINGS, {section: 'privacy'})
+              }
               hitSlop={8}>
               <Text
                 style={{
@@ -806,6 +805,13 @@ export const LibraryHomeScreen: React.FC<{
 });
 
 const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  flex: {flex: 1},
+  wakeCopy: {flex: 1, gap: 2},
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

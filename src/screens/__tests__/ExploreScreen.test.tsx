@@ -8,6 +8,51 @@ jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({navigate: mockNavigate}),
 }));
 
+it('shows just three destinations and keeps technical tools in one sheet', () => {
+  const view = render(<ExploreScreen />, {withSafeArea: true});
+  expect(
+    view.getAllByRole('button').map(button => button.props.accessibilityLabel),
+  ).toEqual(['Settings', 'Memories', 'Tools']);
+  expect(view.queryByText('Benchmarks')).toBeNull();
+  fireEvent.press(view.getByLabelText('Tools'));
+  for (const label of [
+    'Skills',
+    'Assistant styles',
+    'Patterns',
+    'Routines',
+    'Benchmarks',
+  ])
+    expect(view.getByLabelText(label)).toBeTruthy();
+  fireEvent.press(view.getByTestId('sheet-close-button'));
+  expect(view.queryByLabelText('Skills')).toBeNull();
+  fireEvent.changeText(
+    view.getByLabelText('Find a feature or setting'),
+    'skills',
+  );
+  fireEvent.press(view.getByLabelText('Skills'));
+  expect(mockNavigate).toHaveBeenLastCalledWith('Skills');
+  expect(view.queryByLabelText('Tools')).toBeNull();
+});
+
+it('opens the matching settings section or avatar directly from a search', () => {
+  const view = render(<ExploreScreen />, {withSafeArea: true});
+  for (const [query, label, target, section] of [
+    ['dark mode', 'Appearance & voice', 'Settings', 'appearance'],
+    ['encrypted backup', 'Data & privacy', 'Settings', 'privacy'],
+    ['offline', 'Data & privacy', 'Settings', 'privacy'],
+    ['gpu', 'Advanced', 'Settings', 'advanced'],
+    ['avatar settings', 'Personalize avatar', 'Thread', 'avatar'],
+    ['', 'Settings', 'Settings', 'home'],
+  ]) {
+    fireEvent.changeText(
+      view.getByLabelText('Find a feature or setting'),
+      query,
+    );
+    fireEvent.press(view.getByLabelText(label));
+    expect(mockNavigate).toHaveBeenLastCalledWith(target, {section});
+  }
+});
+
 it('links to specific tools and keeps account sync separate from model setup', () => {
   const view = render(<ExploreScreen />, {withSafeArea: true});
   const find = (term: string) =>
@@ -18,7 +63,7 @@ it('links to specific tools and keeps account sync separate from model setup', (
   expect(view.queryByText('Try a sample review')).toBeNull();
   expect(view.queryByText('Notebook')).toBeNull();
   fireEvent.press(view.getByLabelText('Settings'));
-  expect(mockNavigate).toHaveBeenLastCalledWith('Settings');
+  expect(mockNavigate).toHaveBeenLastCalledWith('Settings', {section: 'home'});
   find('firebase');
   fireEvent.press(view.getByText('Account & sync'));
   expect(mockNavigate).toHaveBeenLastCalledWith('Library', {
@@ -32,7 +77,17 @@ it('links to specific tools and keeps account sync separate from model setup', (
   expect(mockNavigate).toHaveBeenLastCalledWith('Workspace', {
     section: 'notebook',
   });
-  find('Hugging Face');
+  for (const term of [
+    'openai',
+    'xai',
+    'api key',
+    'providers',
+    'Hugging Face',
+  ]) {
+    find(term);
+    expect(view.getByLabelText('Assistant settings')).toBeTruthy();
+    expect(view.queryByLabelText('Advanced')).toBeNull();
+  }
   fireEvent.press(view.getByText('Assistant settings'));
   expect(mockNavigate).toHaveBeenLastCalledWith('Models');
   find('xxx');
@@ -52,17 +107,14 @@ it('opens the reading inbox and finds it by source type, without another feed me
   fireEvent.press(view.getByRole('button', {name: 'Reading inbox'}));
   expect(mockNavigate).toHaveBeenLastCalledWith('Activity', {section: 'inbox'});
 
-  for (const phrase of [
-    'newsletter',
-    'pdf',
-    'Email login',
-    'web articles',
-    'RSS',
-  ]) {
+  for (const phrase of ['newsletter', 'pdf', 'web articles', 'RSS']) {
     fireEvent.changeText(search, phrase);
     expect(view.getByText('Reading inbox')).toBeTruthy();
   }
   expect(view.queryByText('Feed')).toBeNull();
+  fireEvent.changeText(search, 'Email login');
+  fireEvent.press(view.getByText('Mail'));
+  expect(mockNavigate).toHaveBeenLastCalledWith('Activity', {section: 'email'});
   fireEvent.changeText(search, 'mcp');
   fireEvent.press(view.getByText('Connections'));
   expect(mockNavigate).toHaveBeenLastCalledWith('Activity', {

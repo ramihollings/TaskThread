@@ -526,7 +526,7 @@ export class ResponsesCompletionEngine implements CompletionEngine {
     const token = await this.tokenProvider.getToken();
     if (!token) {
       throw new Error(
-        `Connect ${this.providerLabel} in Settings → AI providers to use this model.`,
+        `Connect ${this.providerLabel} in Settings → Assistant settings → OpenAI & other providers to use this model.`,
       );
     }
     try {
@@ -546,7 +546,7 @@ export class ResponsesCompletionEngine implements CompletionEngine {
       const refreshed = await this.tokenProvider.onUnauthorized();
       if (!refreshed) {
         throw new Error(
-          `Your ${this.providerLabel} sign-in could not be renewed. Reconnect it in Settings → AI providers.`,
+          `Your ${this.providerLabel} sign-in could not be renewed. Reconnect it in Settings → Assistant settings → OpenAI & other providers.`,
         );
       }
       try {
@@ -560,7 +560,7 @@ export class ResponsesCompletionEngine implements CompletionEngine {
       } catch (retryError: any) {
         if (retryError?.message === 'UNAUTHORIZED') {
           throw new Error(
-            `Your ${this.providerLabel} sign-in was rejected. Reconnect it in Settings → AI providers.`,
+            `Your ${this.providerLabel} sign-in was rejected. Reconnect it in Settings → Assistant settings → OpenAI & other providers.`,
           );
         }
         throw retryError;

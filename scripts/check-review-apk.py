@@ -59,7 +59,7 @@ if len(sys.argv) > 1:
                 "Unexpected publisher Firebase configuration")
         # The native evidence player still bundles the sample media checked
         # above. The knowledge workspace no longer imports the launch replay UI.
-        for label in (b"explore-screen", b"account-sync", b"openai-setup",
+        for label in (b"explore-screen", b"knowledge-backup", b"openai-setup",
                       b"knowledge-map-all", b"reading-inbox", b"inbox-search",
                       b"add-to-thread", b"Reading options",
                       b"Review knot", b"Ask privately", b"Mail & newsletters",

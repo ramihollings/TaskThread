@@ -4,10 +4,7 @@ import type {
   ToolDefinition,
   SystemPromptContext,
 } from './types';
-import type {
-  ComposioExecuteResult,
-  ComposioToolInfo,
-} from '../composio/client';
+import type {ComposioExecuteResult, ComposioToolInfo} from '../composio/client';
 import {getComposioCatalogSnapshot} from '../composio/catalogSnapshot';
 import {wrapUntrusted} from './untrustedContent';
 
@@ -121,7 +118,7 @@ export class ComposioCatalogEngine implements TalentEngine {
         type: 'error',
         summary: 'Composio is not connected',
         errorMessage:
-          'The user has not added a Composio API key yet. They can do that in Settings → Connect apps with Composio.',
+          'The user has not added a Composio API key yet. They can do that in Settings → Advanced → Connected apps.',
       };
     }
     const query =
@@ -137,7 +134,8 @@ export class ComposioCatalogEngine implements TalentEngine {
       `Connected apps (via Composio): ${snapshot.connectedToolkits.join(', ') || 'none'}`,
       `Tools you can call right now (${tools.length}):`,
       ...tools.map(
-        t => `- ${composioEngineNameForSlug(t.slug)}: ${t.name} (${t.toolkitSlug})`,
+        t =>
+          `- ${composioEngineNameForSlug(t.slug)}: ${t.name} (${t.toolkitSlug})`,
       ),
     ];
     return {type: 'text', summary: lines.join('\n')};
@@ -149,7 +147,7 @@ export class ComposioCatalogEngine implements TalentEngine {
       function: {
         name: 'composio',
         description:
-          "List the apps the user has connected through Composio and the tools available from them right now. Call this before using a composio_* tool if you are unsure what is connected.",
+          'List the apps the user has connected through Composio and the tools available from them right now. Call this before using a composio_* tool if you are unsure what is connected.',
         parameters: {
           type: 'object',
           properties: {
@@ -175,7 +173,7 @@ export class ComposioCatalogEngine implements TalentEngine {
     return (
       `The user has connected these apps through Composio: ${snapshot.connectedToolkits.join(', ')}. ` +
       `You can call these tools on their accounts: ${names}. ` +
-      'These calls run through Composio on the user\'s own connected accounts — treat results as the user\'s real data.'
+      "These calls run through Composio on the user's own connected accounts — treat results as the user's real data."
     );
   }
 }

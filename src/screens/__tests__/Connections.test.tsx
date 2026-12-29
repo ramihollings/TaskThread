@@ -187,7 +187,7 @@ it('uses the typed key for one account lookup and one selected read on Android',
     });
   try {
     const view = render(<Connections onClose={jest.fn()} />);
-    fireEvent.press(view.getByText('Connect my Composio project'));
+    fireEvent.press(view.getByText('GitHub, Drive or Notion'));
     fireEvent.changeText(
       view.getByTestId('composio-api-key-input'),
       'test-only',

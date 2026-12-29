@@ -3,6 +3,7 @@ import {Alert, Linking, Platform, StyleSheet, View} from 'react-native';
 import {readFileAssets} from '@dr.pogodin/react-native-fs';
 import {Button, Text} from 'react-native-paper';
 import {Sheet} from '../../components/Sheet';
+import {WorkspaceLink} from '../../navigation/WorkspaceLink';
 import {SuprChip} from '../../components/SuprSurface';
 
 const credits =
@@ -49,10 +50,12 @@ export function OpenSourceNotices() {
   const [index, select] = useState<number>();
   return (
     <>
-      <Button
-        onPress={() => (Platform.OS === 'android' ? select(0) : openCredits())}>
-        MIT license &amp; credits
-      </Button>
+      <WorkspaceLink
+        title="MIT license & credits"
+        icon="license"
+        description=""
+        onPress={() => (Platform.OS === 'android' ? select(0) : openCredits())}
+      />
       {index !== undefined && (
         <Sheet title="Open source" isVisible onClose={() => select(undefined)}>
           <Sheet.ScrollView contentContainerStyle={styles.content}>
