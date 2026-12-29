@@ -1,4 +1,5 @@
 import {discover, storyKey, type Preferences} from '../notebook/discovery';
+import {homeMap} from '../notebook/homeMap';
 import {avatarPresence} from '../avatarPresence';
 import {v4 as uuid} from 'uuid';
 import {Buffer} from 'buffer';
@@ -38,6 +39,7 @@ export function readPublic(url: string, image = false, parent?: AbortSignal) {
 const storageKey = 'thread.feed.v1';
 export type Data = Preferences & {
   living?: LivingData;
+  homePins?: string[]; // Local map layout. Excluded from sync and exports.
   collections?: AgentCollections;
   autoImages?: boolean; // This device only. Never sync preview preferences or bytes.
   homeChecks?: {url: string; at: number}[]; // Per-device opt-in for public feeds.
@@ -78,6 +80,7 @@ class Interests {
       });
       next.living = reconcileLiving(next.living, next);
       next.collections = pruneCollections(next.collections, next);
+      if (next.homePins) next.homePins = homeMap(next).pins;
       await pruneKnotPreviews(next.notes.map(n => n.id)).catch(() => {});
       runInAction(() => {
         this.data = {...next, notes: next.notes ?? []};
@@ -339,6 +342,13 @@ class Interests {
     if (patch.notes || patch.saved) {
       next.living = reconcileLiving(next.living, next);
       next.collections = pruneCollections(next.collections, next);
+    }
+    if (
+      next.homePins &&
+      (patch.notes || patch.saved || 'living' in patch || patch.homePins)
+    ) {
+      const valid = homeMap(next).pins;
+      next.homePins = valid.length ? valid : undefined;
     }
     if (patch.sources || patch.mutedFeeds || patch.homeChecks) {
       const active = new Set(next.sources.map(source => source.url));

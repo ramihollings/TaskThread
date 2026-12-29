@@ -520,10 +520,10 @@
   },
   "about": {
     "screenTitle": "App Info",
-    "description": "Task Thread brings feedback, notes, conversations and tasks together. Check what arrived against the brief, then follow through on the next step.",
+    "description": "An open-source knowledge assistant. Save a note, link or story as a knot, then follow the threads that connect it to other sources.",
     "supportProject": "Help shape Task Thread",
     "supportProjectDescription": "Follow the project on GitHub or share what would make Task Thread more useful to you.",
-    "githubButton": "Star on GitHub",
+    "githubButton": "View source on GitHub",
     "orBy": "or",
     "versionCopiedTitle": "Version copied",
     "versionCopiedDescription": "Version information has been copied to clipboard",

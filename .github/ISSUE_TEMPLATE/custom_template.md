@@ -1,14 +1,12 @@
 ---
-name: General issue
-about: Use this for general issues or questions (when it is not a bug or feature request)
-title: "[General]: "
+name: Question
+about: Ask about using, building or contributing to Task Thread
+title: "[Question] "
 labels: question
-assignees: ''
-
 ---
 
-**Issue description**
-Provide a clear and concise description of your issue.
+### What would you like to know?
 
-**Context**
-Provide any relevant information that might help resolve the issue.
+Mention the feature, guide or build step and what you already tried. Include the app version and platform if relevant.
+
+Use fictional examples. Leave out account details, API keys, private notes and unredacted logs. Report security or privacy concerns [privately](https://github.com/ramihollings/TaskThread/blob/main/SECURITY.md).

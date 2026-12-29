@@ -4,6 +4,8 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import {observer} from 'mobx-react';
 import {Sheet} from '../../components/Sheet';
 import {SuprButton, useSuprTheme} from '../../components/SuprSurface';
+import {homeLimit} from '../../services/notebook/homeMap';
+import {threadGlass} from '../../theme/threadGlass';
 import {indexed} from '../../services/vault/rows';
 import {interests} from '../../services/interests/store';
 import {
@@ -52,7 +54,8 @@ export const LivingThread = observer(
     match?: Update;
     onOpen: (item: Entry) => void;
   }) => {
-    const {colors: c} = useSuprTheme();
+    const {colors: c, mode: themeMode} = useSuprTheme();
+    const glass = threadGlass[themeMode];
     const [mode, show] = useState<Mode>('overview');
     const [expanded, expand] = useState(false);
     const [prompt, type] = useState('');
@@ -65,6 +68,25 @@ export const LivingThread = observer(
     const lock = useRef(false);
     const book = interests.data;
     const living = book.living;
+    const pins = book.homePins ?? [];
+    const pinned = pins.includes(label);
+    const [choosing, choose] = useState(false);
+    const pin = (replace?: string) => {
+      if (!pinned && pins.length >= homeLimit && !replace) {
+        choose(!choosing);
+        return;
+      }
+      const next = pinned
+        ? pins.filter(t => t !== label)
+        : replace
+          ? pins.map(t => (t === replace ? label : t))
+          : [...pins, label];
+      choose(false);
+      void save(
+        () => ({homePins: next}),
+        pinned ? 'Unpinned from Home.' : 'Pinned to Home on this device.',
+      );
+    };
     const summary = useMemo(
       () => (expanded ? digest(label, items, living) : undefined),
       [expanded, label, items, living],
@@ -101,6 +123,7 @@ export const LivingThread = observer(
     const heading = {color: c.text, fontWeight: '600' as const, fontSize: 16};
     const go = (next: Mode) => {
       show(next);
+      choose(false);
       select(undefined);
       setSubstitute(undefined);
       more(5);
@@ -191,7 +214,11 @@ export const LivingThread = observer(
       <View
         style={[
           styles.card,
-          {backgroundColor: c.surfaceRaised, borderColor: c.border},
+          {
+            backgroundColor: glass.fill,
+            borderColor: glass.edge,
+            borderTopColor: glass.shine,
+          },
         ]}>
         <View style={styles.row}>
           <Icon
@@ -199,7 +226,7 @@ export const LivingThread = observer(
             size={19}
             color={c.brand}
           />
-          <Text style={heading}>
+          <Text style={[heading, styles.heading]}>
             {mode === 'overview'
               ? q
                 ? 'Following'
@@ -212,9 +239,58 @@ export const LivingThread = observer(
                     ? 'Compare sources'
                     : 'Review evidence'}
           </Text>
+          {mode === 'overview' && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                pinned
+                  ? 'Unpin from Home'
+                  : choosing
+                    ? 'Cancel replacement'
+                    : 'Pin to Home'
+              }
+              accessibilityState={{disabled: busy, selected: pinned}}
+              disabled={busy}
+              onPress={() => pin()}
+              style={({pressed}) => [
+                styles.pin,
+                {
+                  backgroundColor:
+                    pinned || pressed || choosing
+                      ? glass.selection
+                      : glass.lens,
+                },
+              ]}>
+              <Icon
+                name={pinned ? 'pin' : 'pin-outline'}
+                size={17}
+                color={c.brand}
+              />
+              <Text style={{color: c.brand}}>
+                {pinned ? 'Pinned' : choosing ? 'Cancel' : 'Pin'}
+              </Text>
+            </Pressable>
+          )}
         </View>
         {mode === 'overview' && (
           <>
+            {choosing && (
+              <View>
+                <Text style={body}>
+                  All four spots are pinned. Choose one to replace.
+                </Text>
+                {pins.map(name => (
+                  <Pressable
+                    key={name}
+                    accessibilityRole="button"
+                    accessibilityLabel={'Replace ' + name}
+                    style={styles.link}
+                    onPress={() => pin(name)}>
+                    <Text style={{color: c.brand}}>{name}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
             {q ? (
               <Text style={body}>{q.prompt}</Text>
             ) : (
@@ -613,6 +689,15 @@ export const LivingThread = observer(
 );
 
 const styles = StyleSheet.create({
+  heading: {flexGrow: 1, flexShrink: 1},
+  pin: {
+    minHeight: 48,
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 5,
+    paddingHorizontal: 12,
+    borderRadius: 24,
+  },
   summary: {
     flexDirection: 'row',
     justifyContent: 'space-between',

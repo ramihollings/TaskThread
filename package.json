@@ -1,7 +1,16 @@
 {
   "name": "TaskThread",
-  "version": "0.53.0",
+  "version": "0.54.0",
   "private": true,
+  "description": "An open-source knowledge assistant for Android. Connect notes, links and saved stories on your device.",
+  "homepage": "https://github.com/ramihollings/TaskThread#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ramihollings/TaskThread.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ramihollings/TaskThread/issues"
+  },
   "license": "MIT",
   "scripts": {
     "prepare": "husky",

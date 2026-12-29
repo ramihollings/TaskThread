@@ -17,6 +17,7 @@ import {ThreadAvatar} from '../../components/ThreadAvatar';
 import {ThreadPage, ThreadSection} from '../../components/ThreadScaffold';
 import {useTheme} from '../../hooks';
 import {createStyles} from './styles';
+import {OpenSourceNotices} from './OpenSourceNotices';
 import {L10nContext} from '../../utils';
 import {uiStore} from '../../store';
 import {
@@ -239,6 +240,7 @@ export const AboutScreen: React.FC = () => {
         </ThreadSection>
 
         <ThreadSection>
+          <OpenSourceNotices />
           <Button
             mode="text"
             onPress={() => {

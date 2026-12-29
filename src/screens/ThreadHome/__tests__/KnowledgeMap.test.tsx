@@ -75,3 +75,63 @@ it('forgets selections after a source edit', async () => {
   expect(page.getByText('Review in Chat (0)')).toBeDisabled();
   expect(page.queryByText(text)).toBeNull();
 });
+
+it('keeps a pin ahead of newer topics locally and drops it with its last source', async () => {
+  const page = render(<KnowledgeMap>{null}</KnowledgeMap>);
+  fireEvent.press(page.getByLabelText('#memory, 1 knot'));
+  await act(async () => fireEvent.press(page.getByLabelText('Pin to Home')));
+  expect(interests.data.homePins).toEqual(['#memory']);
+  expect(interests.snapshot()).not.toHaveProperty('homePins');
+  await act(async () =>
+    interests.update({
+      notes: [
+        ...notes,
+        {text: 'New #sky #waves #sand #water', id: 'sea', updated: 11},
+      ],
+    }),
+  );
+  page.unmount();
+  const view = render(<KnowledgeMap>{null}</KnowledgeMap>);
+  expect(view.getByHintText('Pinned to Home').props.accessibilityLabel).toBe(
+    '#memory, 1 knot',
+  );
+  await act(async () => interests.update({notes: [notes[1]]}));
+  expect(interests.data.homePins).toBeUndefined();
+  expect(view.queryByHintText('Pinned to Home')).toBeNull();
+});
+
+it('asks which pin to replace and allows removing it without changing saved knots', async () => {
+  const original = [
+    {text: 'Outside #land #sea #air #fire #sun', id: '1', updated: 42},
+  ];
+  const homePins = ['#land', '#sea', '#air', '#fire'];
+  await interests.update({notes: original, homePins});
+  const page = render(<KnowledgeMap>{null}</KnowledgeMap>);
+  fireEvent.press(page.getByTestId('knowledge-map-all'));
+  fireEvent.press(page.getByLabelText('#sun, 1 knot'));
+  fireEvent.press(page.getByLabelText('Pin to Home'));
+  expect(interests.data.homePins).toEqual(homePins);
+  fireEvent.press(page.getByLabelText('Cancel replacement'));
+  expect(page.queryByLabelText('Replace #sea')).toBeNull();
+  fireEvent.press(page.getByLabelText('Pin to Home'));
+  await act(async () => fireEvent.press(page.getByLabelText('Replace #sea')));
+  expect(interests.data.homePins).toEqual(['#land', '#sun', '#air', '#fire']);
+  await act(async () =>
+    fireEvent.press(page.getByLabelText('Unpin from Home')),
+  );
+  expect(interests.data.homePins).toEqual(['#land', '#air', '#fire']);
+  expect(interests.data.notes).toEqual(original);
+});
+
+it('linked view shows only multi-topic knots and limits chat review to that selection', () => {
+  const page = render(<KnowledgeMap>{null}</KnowledgeMap>);
+  fireEvent.press(page.getByTestId('knowledge-map-all'));
+  fireEvent.press(page.getByText('Linked · 1'));
+  expect(page.getByText(text)).toBeTruthy();
+  expect(page.queryByText(notes[1].text)).toBeNull();
+  fireEvent.press(page.getByText('Ask about these knots'));
+  expect(page.getAllByRole('checkbox')).toHaveLength(1);
+  fireEvent.press(page.getByText('Back to knots'));
+  fireEvent.press(page.getByLabelText('Follow #birds'));
+  expect(page.getByText(notes[1].text)).toBeTruthy();
+});

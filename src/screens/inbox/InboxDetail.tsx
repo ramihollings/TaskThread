@@ -48,6 +48,9 @@ export const InboxDetail = observer(({item, syncs, close}: Props) => {
   const [pages, setPages] = useState<DocumentPage[]>([]);
   const [index, setPage] = useState(0);
   const [article, display] = useState<Article>();
+  // Ephemeral per opened item, so backing out of a clip returns to the same passage.
+  const [focus, focusAt] = useState<number>();
+  const focused = focus !== undefined;
   const [review, show] = useState<ReturnType<typeof clipping>>();
   const [busy, wait] = useState(false);
   const folder = inbox.marks[item.id]?.folder;
@@ -105,6 +108,7 @@ export const InboxDetail = observer(({item, syncs, close}: Props) => {
   const current = pages[index];
   const title = article?.title || item.title;
   const text = doc ? (current?.text ?? '') : (article?.text ?? item.text);
+  useEffect(() => focusAt(undefined), [title, text]);
   const source = current ? 'Documents · page ' + current.page : item.source;
   const url = articleURL(item.url);
   const possibleFeed = articleURL(article?.feed || item.feed);
@@ -208,11 +212,13 @@ export const InboxDetail = observer(({item, syncs, close}: Props) => {
   return (
     <Sheet
       isVisible
-      title={review ? 'Save to a thread' : item.kind}
+      title={review ? 'Save to a thread' : focused ? 'Focus' : item.kind}
       onClose={() => close()}
       snapPoints={['91%', '97%']}>
       <Sheet.ScrollView
-        key={review ? 'review' : article ? 'article' : index}
+        key={
+          review ? 'review' : focused ? 'focus' : article ? 'article' : index
+        }
         contentContainerStyle={styles.sheet}
         keyboardShouldPersistTaps="handled">
         <ThreadReveal style={styles.stack}>
@@ -234,7 +240,7 @@ export const InboxDetail = observer(({item, syncs, close}: Props) => {
                 Back to reading
               </SuprButton>
             </>
-          ) : (
+          ) : focused ? null : (
             <>
               <Text style={[styles.byline, {color: colors.brand}]} selectable>
                 {[source, article?.author, item.offline ? 'Offline copy' : '']
@@ -468,7 +474,8 @@ export const InboxDetail = observer(({item, syncs, close}: Props) => {
           )}
           {!review && (
             <>
-              {allowed &&
+              {!focused &&
+                allowed &&
                 feed &&
                 !interests.data.sources.some(s => s.url === feed.url) && (
                   <View style={styles.stack}>
@@ -495,20 +502,23 @@ export const InboxDetail = observer(({item, syncs, close}: Props) => {
                     </SuprButton>
                   </View>
                 )}
-              {pager}
+              {!focused && pager}
               {!!text && (
                 <ArticleReader
                   key={index}
                   title={title}
                   text={text}
                   onClip={clip}
+                  focus={focus}
+                  onFocus={focusAt}
                 />
               )}
               {!!current && !text && (
                 <Text style={muted}>No selectable text on this page.</Text>
               )}
-              {pager}
-              {item.local &&
+              {!focused && pager}
+              {!focused &&
+                item.local &&
                 (remove ? (
                   <>
                     <Text style={muted}>

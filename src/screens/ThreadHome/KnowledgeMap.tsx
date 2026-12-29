@@ -14,14 +14,14 @@ import {Sheet} from '../../components/Sheet';
 import {SuprButton, SuprChip, useSuprTheme} from '../../components/SuprSurface';
 import {useScreenVisible} from '../../hooks/useScreenVisible';
 import {interests} from '../../services/interests/store';
-import {knowledgeThreads} from '../../services/notebook/threads';
+import {homeMap, homeLimit} from '../../services/notebook/homeMap';
 import {ROUTES} from '../../utils/navigationConstants';
 import {threadGlass} from '../../theme/threadGlass';
 import {ThreadSky} from './ThreadSky';
 import {ThreadQuestion} from './ThreadQuestion';
 import {LivingThread} from './LivingThread';
 import {statusOf} from '../../services/living';
-import {questionMatches, withPages} from '../../services/living/questions';
+import {questionMatches} from '../../services/living/questions';
 import type {Entry} from '../../services/notebook/recall';
 import {avatarPresence} from '../../services/avatarPresence';
 import {threadHubStore} from '../../store/ThreadHubStore';
@@ -50,7 +50,7 @@ export const KnowledgeMap = observer(
     const [limit, more] = useState(8);
     const [groupLimit, expandGroups] = useState(16);
     const [query, search] = useState('');
-    const [following, showFollowing] = useState(false);
+    const [view, setView] = useState<'all' | 'following' | 'linked'>('all');
     const [asking, ask] = useState(false);
     const [panelWidth, resize] = useState(width - 32);
     const stacked = panelWidth < 322 || fontScale > 1.27;
@@ -62,17 +62,15 @@ export const KnowledgeMap = observer(
       }
     }, [visible]);
     const book = visible && interests.ready ? interests.data : null;
-    const {knots, groups} = useMemo(
+    const {knots, groups, pins} = useMemo(
       () =>
-        book
-          ? withPages(knowledgeThreads(book), book.living)
-          : {knots: [], groups: []},
+        book ? homeMap(book) : {knots: [], groups: [], pins: [] as string[]},
       [book],
     );
     // Only a confirmed local capture may light a strand. Refreshes, edits and
     // background sync also reorder groups, so never infer a save from position.
     const lit = groups
-      .slice(0, 4)
+      .slice(0, homeLimit)
       .map(
         g =>
           !!newKnot && g.items.some(k => k.kind === 'Note' && k.id === newKnot),
@@ -87,7 +85,16 @@ export const KnowledgeMap = observer(
       if (incoming) avatarPresence.signal('FOCUS');
     }, [incoming]);
     const questions = book?.living?.questions;
-    const showQuestions = following && !!questions?.length;
+    const showQuestions = view === 'following' && !!questions?.length;
+    const linked = useMemo(() => knots.filter(k => k.tags.length > 1), [knots]);
+    const showLinked = view === 'linked' && !active;
+    const switchView = (section: typeof view) => {
+      setView(section);
+      search('');
+      expandGroups(16);
+      more(8);
+      chooseFilter('Current');
+    };
     const term = query.trim().toLowerCase();
     const topics = useMemo(() => {
       if (active !== '' || !term) return groups;
@@ -115,15 +122,11 @@ export const KnowledgeMap = observer(
     }, [active, current]);
     const open = (label: string) => {
       ask(false);
-      search('');
-      showFollowing(false);
-      expandGroups(16);
-      more(8);
-      chooseFilter('Current');
+      switchView('all');
       select(label);
     };
     const browsingTopics = !current && (showQuestions || !!term);
-    const items = current?.items ?? knots;
+    const items = current?.items ?? (showLinked ? linked : knots);
     const buckets = useMemo(() => {
       const result: Record<typeof filter, Entry[]> = {
         Current: [],
@@ -164,7 +167,11 @@ export const KnowledgeMap = observer(
         accessibilityRole="button"
         accessibilityLabel={label + ', ' + count(size, 'knot')}
         accessibilityHint={
-          active === undefined && lit[i] ? 'Includes your new knot' : undefined
+          active === undefined && lit[i]
+            ? 'Includes your new knot'
+            : pins.includes(label)
+              ? 'Pinned to Home'
+              : undefined
         }
         accessibilityState={{selected: active === label}}
         key={label}
@@ -194,7 +201,11 @@ export const KnowledgeMap = observer(
               borderTopColor: glass.shine,
             },
           ]}>
-          <View style={[styles.dot, {backgroundColor: fibers[i % 4]}]} />
+          {pins.includes(label) ? (
+            <Icon name="pin" size={13} color={fibers[i % 4]} />
+          ) : (
+            <View style={[styles.dot, {backgroundColor: fibers[i % 4]}]} />
+          )}
           <Text
             numberOfLines={floating ? 1 : undefined}
             style={[styles.label, {color: colors.text}]}>
@@ -221,7 +232,7 @@ export const KnowledgeMap = observer(
           {children}
           {!stacked &&
             groups
-              .slice(0, 4)
+              .slice(0, homeLimit)
               .map((group, i) =>
                 topic(group.label, group.items.length, i, true),
               )}
@@ -229,7 +240,7 @@ export const KnowledgeMap = observer(
         {stacked && groups.length > 0 && (
           <View style={styles.wrap}>
             {groups
-              .slice(0, 4)
+              .slice(0, homeLimit)
               .map((g, i) => topic(g.label, g.items.length, i, false))}
           </View>
         )}
@@ -316,53 +327,61 @@ export const KnowledgeMap = observer(
                         A thread is a topic. A knot is a note or saved story.
                         One knot can tie several threads together.
                       </Text>
-                      {!!questions?.length && (
+                      {(!!questions?.length ||
+                        linked.length > 0 ||
+                        showLinked) && (
                         <View style={styles.wrap}>
                           <SuprChip
-                            selected={!showQuestions}
-                            onPress={() => {
-                              showFollowing(false);
-                              search('');
-                              expandGroups(16);
-                            }}>
+                            selected={!showQuestions && !showLinked}
+                            onPress={() => switchView('all')}>
                             All threads
                           </SuprChip>
-                          <SuprChip
-                            selected={showQuestions}
-                            onPress={() => {
-                              showFollowing(true);
-                              search('');
-                              expandGroups(16);
-                            }}>
-                            {'Following · ' + questions.length}
-                          </SuprChip>
+                          {(!!linked.length || showLinked) && (
+                            <SuprChip
+                              selected={showLinked}
+                              onPress={() => switchView('linked')}>
+                              {'Linked · ' + linked.length}
+                            </SuprChip>
+                          )}
+                          {!!questions?.length && (
+                            <SuprChip
+                              selected={showQuestions}
+                              onPress={() => switchView('following')}>
+                              {'Following · ' + questions.length}
+                            </SuprChip>
+                          )}
                         </View>
                       )}
-                      {(groups.length > 8 || showQuestions || !!query) && (
-                        <Sheet.TextInput
-                          accessibilityLabel={
-                            showQuestions ? 'Find a question' : 'Find a thread'
-                          }
-                          placeholder={
-                            showQuestions ? 'Find a question' : 'Find a thread'
-                          }
-                          placeholderTextColor={colors.textMuted}
-                          style={[
-                            styles.search,
-                            {
-                              color: colors.text,
-                              backgroundColor: colors.surfaceRaised,
-                            },
-                          ]}
-                          value={query}
-                          autoCorrect={false}
-                          autoCapitalize="none"
-                          onChangeText={value => {
-                            search(value);
-                            expandGroups(16);
-                          }}
-                        />
-                      )}
+                      {!showLinked &&
+                        (groups.length > 8 || showQuestions || !!query) && (
+                          <Sheet.TextInput
+                            accessibilityLabel={
+                              showQuestions
+                                ? 'Find a question'
+                                : 'Find a thread'
+                            }
+                            placeholder={
+                              showQuestions
+                                ? 'Find a question'
+                                : 'Find a thread'
+                            }
+                            placeholderTextColor={colors.textMuted}
+                            style={[
+                              styles.search,
+                              {
+                                color: colors.text,
+                                backgroundColor: colors.surfaceRaised,
+                              },
+                            ]}
+                            value={query}
+                            autoCorrect={false}
+                            autoCapitalize="none"
+                            onChangeText={value => {
+                              search(value);
+                              expandGroups(16);
+                            }}
+                          />
+                        )}
                     </>
                   )}
                   {current ? (
@@ -384,6 +403,11 @@ export const KnowledgeMap = observer(
                         All threads
                       </SuprButton>
                     </>
+                  ) : showLinked ? (
+                    <Text style={{color: colors.textMuted}}>
+                      Knots with two or more #topics. Tap a thread below a knot
+                      to follow it.
+                    </Text>
                   ) : showQuestions ? (
                     followed.slice(0, groupLimit).map(q => (
                       <Pressable
@@ -443,6 +467,7 @@ export const KnowledgeMap = observer(
                       </Text>
                     )}
                   {!current &&
+                    !showLinked &&
                     (showQuestions ? followed : topics).length > groupLimit && (
                       <SuprButton
                         variant="ghost"
@@ -450,6 +475,13 @@ export const KnowledgeMap = observer(
                         {showQuestions ? 'More questions' : 'More threads'}
                       </SuprButton>
                     )}
+                  {showLinked && !linked.length && (
+                    <Text
+                      accessibilityLiveRegion="polite"
+                      style={{color: colors.textMuted}}>
+                      No linked knots remain.
+                    </Text>
+                  )}
                   {!browsingTopics && tabs.length > 1 && (
                     <View style={styles.wrap}>
                       {tabs.map(tab => (

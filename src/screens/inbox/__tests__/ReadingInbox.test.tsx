@@ -9,6 +9,7 @@ import {mail} from '../../../services/mail';
 import {readArticle} from '../../../services/reader';
 import {documentStore} from '../../../store/DocumentStore';
 import {AppNavigationShell} from '../../../navigation/AppNavigationShell';
+import {InboxDetail} from '../InboxDetail';
 import {ReadingInbox} from '../ReadingInbox';
 
 jest.mock('@react-navigation/native', () => ({
@@ -343,4 +344,55 @@ it('can add one knot straight from the dock preview without creating an inbox co
     section: 'notebook',
     reviewId: interests.data.notes[0].id,
   });
+});
+
+it('focuses a search result by original position, keeps clipping private, and returns to the same passage', async () => {
+  const item = {
+    id: 'local:coast',
+    title: 'Shorebirds',
+    kind: 'File' as const,
+    date: 3,
+    local: true,
+    source: 'On this device',
+    text: 'Dune grass.\nA heron.\nIncoming tide.\nA heron.\nSandpipers.',
+  };
+  const page = render(
+    <InboxDetail item={item} syncs={false} close={jest.fn()} />,
+  );
+  fireEvent.press(page.getByLabelText('Find in text'));
+  const search = page.getByLabelText('Search passages');
+  fireEvent.changeText(search, 'penguins');
+  expect(page.getByLabelText('Focus reading')).toBeDisabled();
+  fireEvent.changeText(search, 'heron');
+  fireEvent.press(page.getAllByLabelText('A heron.')[1]);
+  fireEvent.press(page.getByText('Focus here'));
+  expect(page.getByText('Passage 4 of 5')).toBeTruthy();
+  expect(page.queryByText('Reading options')).toBeNull();
+  expect(page.queryByText('Remove local copy')).toBeNull();
+  expect(page.queryByText('Incoming tide.')).toBeNull();
+  fireEvent.press(page.getByLabelText('Next passage'));
+  expect(page.getByLabelText('Next passage')).toBeDisabled();
+  expect(page.getByText('Sandpipers.')).toBeTruthy();
+  fireEvent.press(page.getByLabelText('Previous passage'));
+  fireEvent.press(page.getByText('A heron.'));
+  fireEvent.press(page.getByText('Clip to knot'));
+  expect(page.queryByText(/Sandpipers/)).toBeNull();
+  expect(interests.data.notes).toEqual([]);
+  fireEvent.press(page.getByText('Back to reading'));
+  expect(page.getByText('Passage 4 of 5')).toBeTruthy();
+  fireEvent.press(page.getByLabelText('Exit focus'));
+  expect(page.getByText('Reading options')).toBeTruthy();
+  fireEvent.press(page.getByLabelText('Focus reading'));
+  expect(page.getByLabelText('Previous passage')).toBeDisabled();
+  expect(page.getByText('Dune grass.')).toBeTruthy();
+  expect(readArticle).not.toHaveBeenCalled();
+  page.rerender(
+    <InboxDetail
+      item={{...item, text: 'Short copy.'}}
+      syncs={false}
+      close={jest.fn()}
+    />,
+  );
+  expect(page.queryByLabelText('Focus reading')).toBeNull();
+  expect(page.getByText('Reading options')).toBeTruthy();
 });

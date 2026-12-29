@@ -1,18 +1,15 @@
-## Description
+## Change
 
-Provide a brief description of the changes made and the issue(s) this resolves.
+What does this improve for someone using Task Thread? Link related issues if applicable.
 
-Fixes # (issue number)
+## Verification
 
-## Platform Affected
+List the checks you ran, their results and anything untested. Include a phone or emulator model when relevant. For visual changes, attach a comparison with fictional data.
 
-- [ ] iOS
-- [ ] Android
+## Review
 
-## Checklist
+- [ ] I checked for personal data, credentials and signing material in the diff and attachments.
+- [ ] I described any changes to permissions, network use, costs, storage or migration.
+- [ ] I updated relevant tests, documentation and third-party credits where needed.
 
-- [ ] Necessary comments have been made.
-- [ ] I have tested this change on:
-  - [ ] iOS Simulator/Device
-  - [ ] Android Emulator/Device
-- [ ] Unit tests and integration tests pass locally.
+See [Contributing](https://github.com/ramihollings/TaskThread/blob/main/CONTRIBUTING.md).

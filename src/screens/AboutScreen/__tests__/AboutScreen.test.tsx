@@ -1,4 +1,6 @@
 import React from 'react';
+import {readFileSync} from 'fs';
+import {readFileAssets} from '@dr.pogodin/react-native-fs';
 import {Alert, Linking, Platform} from 'react-native';
 import {
   render as baseRender,
@@ -11,6 +13,11 @@ import {l10n} from '../../../locales';
 
 const render = (ui: React.ReactElement, options: any = {}) =>
   baseRender(ui, {withBottomSheetProvider: true, ...options});
+
+jest.mock('@dr.pogodin/react-native-fs', () => ({
+  ...jest.requireActual('@dr.pogodin/react-native-fs'),
+  readFileAssets: jest.fn(),
+}));
 
 // Mock DeviceInfo
 jest.mock('react-native-device-info', () => ({
@@ -97,11 +104,34 @@ describe('AboutScreen', () => {
   it('opens GitHub URL when GitHub button is pressed', () => {
     const {getByText} = render(<AboutScreen />);
 
-    fireEvent.press(getByText('Star on GitHub'));
+    fireEvent.press(getByText(l10n.en.about.githubButton));
 
     expect(Linking.openURL).toHaveBeenCalledWith(
       'https://github.com/ramihollings/TaskThread',
     );
+  });
+
+  it('shows the bundled MIT license and upstream notices offline on Android', async () => {
+    const originalOS = Platform.OS;
+    Platform.OS = 'android';
+    try {
+      const read = jest.mocked(readFileAssets);
+      read.mockImplementation(async path =>
+        readFileSync('android/app/src/main/assets/' + path, 'utf8'),
+      );
+      const page = render(<AboutScreen />);
+      expect(read).not.toHaveBeenCalled();
+      fireEvent.press(page.getByText('MIT license & credits'));
+      const text = await page.findByText(/Copyright \(c\) 2026 Mr.Technology/);
+      expect(text.props.children).toBe(readFileSync('LICENSE', 'utf8'));
+      fireEvent.press(page.getByText('Fonts'));
+      expect(
+        await page.findByText(/The Fraunces Project Authors/),
+      ).toBeTruthy();
+      expect(Linking.openURL).not.toHaveBeenCalled();
+    } finally {
+      Platform.OS = originalOS;
+    }
   });
 
   describe.each(['android', 'ios'] as const)('on %s', os => {

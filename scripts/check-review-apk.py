@@ -16,7 +16,11 @@ def require(ok, message):
         raise SystemExit(message)
 
 
-demo = Path(__file__).resolve().parents[1] / "firebase" / "hosting" / "public" / "demo"
+root = Path(__file__).resolve().parents[1]
+notices = root / "android/app/src/main/assets/licenses"
+require((notices / "task-thread-MIT.txt").read_bytes() == (root / "LICENSE").read_bytes(),
+        "Refresh the in-app MIT notice to match LICENSE")
+demo = root / "firebase" / "hosting" / "public" / "demo"
 archive = json.loads((demo / "replays.json").read_text())
 proof_hash = digest((demo / "revision.png").read_bytes())
 verdicts = {"A": "Discrepancy", "B": "Matched", "C": "Needs clarification"}
@@ -47,6 +51,9 @@ if len(sys.argv) > 1:
                     if name.endswith((".mp3", ".mp4"))}
         for filename, expected in media.items():
             require(expected in packaged, f"Missing or stale APK media: {filename}")
+        for notice in notices.glob("*.txt"):
+            require(apk.read("assets/licenses/" + notice.name) == notice.read_bytes(),
+                    f"Missing or stale notice: {notice.name}")
         bundle = apk.read("assets/index.android.bundle")
         require(b"task-thread-e8aad" not in bundle and b"task-thread-e8aad" not in apk.read("resources.arsc"),
                 "Unexpected publisher Firebase configuration")
@@ -56,7 +63,8 @@ if len(sys.argv) > 1:
                       b"knowledge-map-all", b"reading-inbox", b"inbox-search",
                       b"add-to-thread", b"Reading options",
                       b"Review knot", b"Ask privately", b"Mail & newsletters",
-                      b"MCP server", b"Thread matches"):
+                      b"MCP server", b"Thread matches", b"Pin to Home", b"Focus reading",
+                      b"Wide line spacing", b"task-thread-MIT.txt"):
             require(label in bundle, f"Missing Android feature: {label!r}")
         # If a build includes the optional replay viewer, require its full archive.
         if b"Saved Astra review" in bundle:

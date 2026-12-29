@@ -1,38 +1,26 @@
 ---
 name: Bug report
-about: Create a report to help us improve
-title: "[Bug]: "
+about: Describe a problem you can reproduce in Task Thread
+title: "[Bug] "
 labels: bug
-assignees: ''
-
 ---
 
-<!--
-⚠️ IMPORTANT: Please fill out ALL sections below. Issues without sufficient information may be closed without investigation.
--->
+For a security concern or exposed private data, please use the [private reporting instructions](https://github.com/ramihollings/TaskThread/blob/main/SECURITY.md).
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+### What happened?
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '...'
-3. Scroll down to '...'
-4. See error
+What did you expect? What happened instead?
 
-**Environment (please complete the following information):**
-- Device: [e.g., iPhone 12, Samsung Galaxy S21]
-- OS: [e.g., iOS 14.4, Android 11]
-- App Version: [e.g., 1.11.17]
-- Device RAM: [e.g., 4GB, 6GB, 8GB]
+### How can we reproduce it?
 
-**Model Information (required for model/inference crashes):**
-- Model name: [exact name as shown in the app]
-- Model source: [Built-in / Downloaded from HuggingFace]
-- HuggingFace link: [if downloaded externally, provide the full URL]
-- Quantization: [e.g., Q4_K_M, Q8_0]
-- Context length: [if you changed it from default]
+Give the smallest set of steps using a fictional note, link or file. Redact personal data from logs and screenshots.
 
-**Screenshots**
-If applicable add screenshots (of errors, settings screen) to help explain your problem.
+### Setup
+
+- App version and build from About Task Thread
+- Phone model and Android version
+- Fresh install or upgrade
+- Offline, local model, external provider, connector or optional sync
+- For model issues, include the model name, quantization and RAM if known
+
+Leave out API keys, tokens, private messages, recordings, backups and signed links.

@@ -1,5 +1,6 @@
 import React from 'react';
-import {fireEvent, render} from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {fireEvent, render, waitFor} from '@testing-library/react-native';
 import {runInAction} from 'mobx';
 import {ttsStore} from '../../../store';
 import {ArticleReader} from '../ArticleReader';
@@ -85,4 +86,34 @@ it('keeps long unbroken passages intact when selecting near a surrogate pair', (
   fireEvent.press(getByText('🐦S'));
   fireEvent.press(getByText('Clip to knot'));
   expect(clip).toHaveBeenCalledWith('🐦S');
+});
+
+it('remembers only line spacing across items without saving text or searches', async () => {
+  await AsyncStorage.clear();
+  const writes = jest.spyOn(AsyncStorage, 'setItem');
+  writes.mockClear();
+  try {
+    const view = mount();
+    fireEvent.press(view.getByLabelText('Wide line spacing'));
+    fireEvent.press(view.getByLabelText('Find in text'));
+    fireEvent.changeText(view.getByLabelText('Search passages'), 'fox');
+    expect(
+      view.getByLabelText('Wide line spacing').props.accessibilityState
+        .selected,
+    ).toBe(true);
+    expect(writes.mock.calls).toEqual([['thread.reader.spacing.v1', 'wide']]);
+    view.unmount();
+    const next = mount('Different article.');
+    await waitFor(() =>
+      expect(next.getByText('Different article.')).toHaveStyle({
+        lineHeight: 35,
+      }),
+    );
+    expect(next.queryByLabelText('Search passages')).toBeNull();
+    fireEvent.press(next.getByLabelText('Wide line spacing'));
+    expect(next.getByText('Different article.')).toHaveStyle({lineHeight: 28});
+  } finally {
+    writes.mockRestore();
+    await AsyncStorage.clear();
+  }
 });
