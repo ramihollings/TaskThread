@@ -180,8 +180,31 @@ describe('ComposioClient', () => {
     ).rejects.toThrow(/sign-in link/);
   });
 
-  it('explains the dashboard step when no auth config exists', async () => {
-    const {fetchFn} = makeFetch([jsonResponse({items: []})]);
+  it('uses a single-toolkit managed Connect Link for a new personal project', async () => {
+    const {fetchFn, calls} = makeFetch([
+      jsonResponse({items: []}),
+      jsonResponse({session_id: 'tr_123'}),
+      jsonResponse({redirect_url: 'https://connect.composio.dev/link/ln_01'}),
+    ]);
+    const client = new ComposioClient('ak', fetchFn);
+    await expect(
+      client.createConnectLink('private', 'github', 'GitHub'),
+    ).resolves.toBe('https://connect.composio.dev/link/ln_01');
+    expect(JSON.parse(calls[1].init.body)).toEqual({
+      user_id: 'private',
+      toolkits: {enable: ['github']},
+    });
+    expect(calls[2].url).toBe(
+      COMPOSIO_API_BASE + '/tool_router/session/tr_123/link',
+    );
+    expect(JSON.parse(calls[2].init.body)).toEqual({
+      toolkit: 'github',
+      experimental: {account_type: 'PRIVATE'},
+    });
+  });
+
+  it('explains the dashboard step when the managed session is unavailable', async () => {
+    const {fetchFn} = makeFetch([jsonResponse({items: []}), jsonResponse({})]);
     const client = new ComposioClient('ak', fetchFn as any);
     const err = await client
       .createConnectLink('user-1', 'gmail', 'Gmail')

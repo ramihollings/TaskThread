@@ -32,12 +32,12 @@ export const pages = {
   privacy: {
     title: 'Data & privacy',
     icon: 'shield-lock-outline',
-    description: 'Backups, memory and offline controls',
+    description: 'Sync, backups and offline controls',
     route: ROUTES.SETTINGS,
     section: 'privacy',
     keywords:
       'offline stay this device local only settings restore encrypted back up memories backup drive ' +
-      (standalone ? 'sync account cloud' : ''),
+      (standalone ? 'sync account cloud webdav nextcloud' : ''),
   },
   help: {
     title: 'Help & about',

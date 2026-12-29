@@ -8,6 +8,7 @@ import {
   LocalPrivacy,
   OfflineReadinessPanel,
 } from '../../components/OfflineReadiness';
+import {PersonalCloud} from '../../components/PersonalCloud';
 import {KnowledgeBackup} from '../../components/KnowledgeBackup';
 import {AccountLink} from '../../navigation/WorkspaceControls';
 import {WorkspaceLink} from '../../navigation/WorkspaceLink';
@@ -97,7 +98,7 @@ export function SettingsScreen({route}: Props) {
         {section === 'privacy' && (
           <>
             <ThreadSection>
-              {!standalone && <AccountLink />}
+              {standalone ? <PersonalCloud /> : <AccountLink />}
               <KnowledgeBackup />
               <LocalPrivacy />
             </ThreadSection>

@@ -141,26 +141,56 @@ export function composioSources(project: PersonalProject): Source[] {
         );
         if (!result.successful || signal.aborted || !active())
           throw Error('Read failed');
-        const items: Candidate[] = [];
-        for (const item of rows(result.data)) {
-          const [name, description, url] = reader.fields(record(item));
-          const title = clean(name);
-          if (!title) continue;
-          const link = safeLink(url, reader.host);
-          const text = excerpt(title, reader.title, description, link);
-          items.push({
-            title,
-            summary: clean(description, 350),
-            detail: 'Preview · ' + reader.title,
-            preview: async () => {
-              if (!active() || signal.aborted) throw Error('Disconnected');
-              return text;
-            },
-          });
-        }
-        return items;
+        return candidates(
+          reader,
+          result.data,
+          () => active() && !signal.aborted,
+        );
       },
     });
   }
   return sources;
+}
+
+function candidates(
+  reader: (typeof readers)[number],
+  data: unknown,
+  active: () => boolean,
+) {
+  const items: Candidate[] = [];
+  for (const item of rows(data)) {
+    const [name, description, url] = reader.fields(record(item));
+    const title = clean(name);
+    if (!title) continue;
+    const link = safeLink(url, reader.host);
+    const text = excerpt(title, reader.title, description, link);
+    items.push({
+      title,
+      summary: clean(description, 350),
+      detail: 'Preview · ' + reader.title,
+      preview: async () => {
+        if (!active()) throw Error('Disconnected');
+        return text;
+      },
+    });
+  }
+  return items;
+}
+
+// Hosted imports reuse the exact same preview policy. The device sends only
+// the selected account and toolkit, never a tool name, query or notebook.
+export function linkedSource(
+  account: ComposioToolkitConnection,
+  read: (signal: AbortSignal) => Promise<unknown>,
+): Source {
+  const reader = readers.find(r => r.slug === account.toolkitSlug);
+  if (!reader || account.status !== 'ACTIVE') throw Error('Unavailable');
+  return {
+    title: reader.title + ' · …' + account.connectedAccountId.slice(-5),
+    async list(signal) {
+      const data = await read(signal);
+      if (signal.aborted) throw Error('Cancelled');
+      return candidates(reader, data, () => !signal.aborted);
+    },
+  };
 }

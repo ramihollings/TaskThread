@@ -30,10 +30,14 @@ const schema = z.object({
   saved: z.array(story).max(40),
   notes: z.array(note).max(150),
 });
+const personal = schema.extend({
+  saved: z.array(story).max(5000),
+  notes: z.array(note).max(5000),
+});
 export type Snapshot = z.infer<typeof schema>;
 export type Note = z.infer<typeof note>;
-export function parseSnapshot(raw: string): Snapshot {
-  const result = schema.parse(JSON.parse(raw));
+export function parseSnapshot(raw: string, usePersonalCloud = false): Snapshot {
+  const result = (usePersonalCloud ? personal : schema).parse(JSON.parse(raw));
   for (const keys of [
     result.sources.map(s => s.url),
     result.saved.map(s => s.url),

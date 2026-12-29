@@ -1,3 +1,4 @@
+import {personalCloud} from '../../store/PersonalCloudStore';
 import React, {useMemo, useRef, useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -497,7 +498,7 @@ export const LivingThread = observer(
               <Text style={hint}>
                 A match can be wrong. Replacing moves the entire saved knot to
                 Earlier across all threads.{' '}
-                {syncs
+                {syncs || personalCloud.enabled
                   ? 'Notebook sync is on. Your review labels stay here, so another phone can still use earlier or uncertain knots.'
                   : 'Your review stays on this device.'}
               </Text>

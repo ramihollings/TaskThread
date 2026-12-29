@@ -11,14 +11,21 @@ import javax.crypto.spec.SecretKeySpec
 
 /** Versioned offline archive. Android 8+ provides PBKDF2WithHmacSHA256. */
 internal object KnowledgeArchive {
-  private val magic = "TTKB1".toByteArray()
-  private const val MAX = 16 * 1024 * 1024
+  // The five-byte file kind is included in the authenticated header. An
+  // encrypted backup can never be opened as a cloud file or vice versa.
+  enum class Kind(val magic: String, val limit: Int) {
+    BACKUP("TTKB1", 16 * 1024 * 1024),
+    SYNC("TTKS1", 4 * 1024 * 1024);
+
+    val maxBytes get() = limit + HEADER + 16
+  }
   private const val HEADER = 5 + 16 + 12
 
-  fun seal(json: String, passphrase: String): ByteArray {
-    val body = json.toByteArray()
-    require(body.size in 1..MAX)
-    val header = magic + ByteArray(28).also { SecureRandom().nextBytes(it) }
+  fun seal(json: String, passphrase: String): ByteArray = seal(json.toByteArray(), passphrase, Kind.BACKUP)
+
+  fun seal(body: ByteArray, passphrase: String, kind: Kind): ByteArray {
+    require(body.size in 1..kind.limit)
+    val header = kind.magic.toByteArray() + ByteArray(28).also { SecureRandom().nextBytes(it) }
     return header + cipher(Cipher.ENCRYPT_MODE, passphrase, header).doFinal(body)
   }
 
@@ -28,11 +35,15 @@ internal object KnowledgeArchive {
     while (true) {
       val read = input.read(chunk)
       if (read < 0) break
-      require(read > 0 && output.size() + read <= MAX + HEADER + 16)
+      require(read > 0 && output.size() + read <= Kind.BACKUP.maxBytes)
       output.write(chunk, 0, read)
     }
-    val bytes = output.toByteArray()
-    require(bytes.size > HEADER + 16 && bytes.copyOf(magic.size).contentEquals(magic))
+    return open(output.toByteArray(), passphrase, Kind.BACKUP)
+  }
+
+  fun open(bytes: ByteArray, passphrase: String, kind: Kind): String {
+    require(bytes.size > HEADER + 16 && bytes.size <= kind.maxBytes)
+    require(bytes.copyOf(kind.magic.length).contentEquals(kind.magic.toByteArray()))
     return String(cipher(Cipher.DECRYPT_MODE, passphrase, bytes.copyOf(HEADER))
       .doFinal(bytes, HEADER, bytes.size - HEADER), Charsets.UTF_8)
   }

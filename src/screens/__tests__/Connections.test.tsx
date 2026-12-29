@@ -1,7 +1,9 @@
 import React from 'react';
-import {AppState, Platform} from 'react-native';
+import {AppState, Linking, Platform} from 'react-native';
+import * as Keychain from 'react-native-keychain';
 import {runInAction} from 'mobx';
 import {act, fireEvent, render, waitFor} from '../../../jest/test-utils';
+import {personalCloud} from '../../store/PersonalCloudStore';
 import {interests} from '../../services/interests/store';
 import {applyContentPolicy} from '../../services/privacy/contentPolicy';
 import {knowledgeThreads} from '../../services/notebook/threads';
@@ -20,7 +22,12 @@ jest.mock('@react-navigation/native', () => ({
 }));
 jest.mock('../../specs/NativeInterestFeed', () => ({
   __esModule: true,
-  default: {readMcp: jest.fn(), requestComposio: jest.fn(), cancel: jest.fn()},
+  default: {
+    readMcp: jest.fn(),
+    requestConnectLink: jest.fn(),
+    requestComposio: jest.fn(),
+    cancel: jest.fn(),
+  },
 }));
 const previous = AppState.currentState;
 const initial = {text: 'Ravens remember faces #birds', id: 'raven', updated: 6};
@@ -52,6 +59,9 @@ beforeEach(async () => {
   });
 });
 afterEach(() => {
+  runInAction(() => {
+    personalCloud.enabled = false;
+  });
   jest.restoreAllMocks();
   jest.clearAllMocks();
   applyContentPolicy({hydrated: true, localOnly: false});
@@ -188,6 +198,7 @@ it('uses the typed key for one account lookup and one selected read on Android',
   try {
     const view = render(<Connections onClose={jest.fn()} />);
     fireEvent.press(view.getByText('GitHub, Drive or Notion'));
+    fireEvent.press(view.getByText('My project'));
     fireEvent.changeText(
       view.getByTestId('composio-api-key-input'),
       'test-only',
@@ -254,4 +265,93 @@ it('ranks listed MCP descriptions locally before requesting any resource text', 
     'resources/list',
   ]);
   expect(interests.data.notes).toEqual([initial]);
+});
+
+it('opens an invited browser link, verifies the directory on return and keeps read results private until saved', async () => {
+  const changes = jest.spyOn(AppState, 'addEventListener');
+  runInAction(() => {
+    personalCloud.enabled = true;
+  });
+  const code = 'Z'.repeat(32);
+  const origin = 'https://owner.example';
+  const browser = 'https://connect.composio.dev/link/ln_01';
+  const saved = jest
+    .spyOn(Keychain, 'getGenericPassword')
+    .mockResolvedValue(false);
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  const request = native!.requestConnectLink as jest.Mock;
+  const respond = (payload: unknown) =>
+    request.mockResolvedValueOnce({status: 200, text: JSON.stringify(payload)});
+  respond({accounts: []});
+  respond({url: browser});
+  const account = {
+    toolkitSlug: 'github',
+    connectedAccountId: 'ca_001',
+    status: 'ACTIVE',
+  };
+  respond({accounts: [account]});
+  respond({
+    successful: true,
+    data: [
+      {
+        full_name: 'birds/research',
+        html_url: 'https://github.com/birds/research',
+      },
+    ],
+  });
+  const view = render(<Connections onClose={jest.fn()} />);
+  fireEvent.press(view.getByText('GitHub, Drive or Notion'));
+  fireEvent.changeText(await view.findByLabelText('Service URL'), origin);
+  fireEvent.changeText(view.getByLabelText('Personal access code'), code);
+  fireEvent.changeText(view.getByLabelText('Service URL'), origin + '/');
+  expect(view.getByLabelText('Personal access code').props.value).toBe('');
+  fireEvent.changeText(view.getByLabelText('Personal access code'), code);
+  expect(request).not.toHaveBeenCalled();
+  fireEvent.press(view.getByText('Use invitation'));
+  fireEvent.press(await view.findByText('Connect GitHub'));
+  expect(Keychain.setGenericPassword).toHaveBeenCalledWith(
+    origin,
+    code,
+    expect.objectContaining({
+      service: expect.stringMatching(/^taskthread-connect-v1-/),
+    }),
+  );
+  await waitFor(() => expect(open).toHaveBeenCalledWith(browser));
+  expect(view.queryByText(/GitHub stars/)).toBeNull();
+  expect(request).toHaveBeenCalledTimes(2);
+  saved.mockResolvedValue({
+    username: origin,
+    password: code,
+    service: 'test',
+    storage: Keychain.STORAGE_TYPE?.AES_GCM_NO_AUTH,
+  } as any);
+  const change = changes.mock.calls.find(([kind]) => kind === 'change')![1] as (
+    state: string,
+  ) => void;
+  act(() => change('background'));
+  expect(view.queryByText('Connect GitHub')).toBeNull();
+  expect(request).toHaveBeenCalledTimes(2);
+  act(() => change('active'));
+  const source = await view.findByText(/GitHub stars/);
+  expect(request).toHaveBeenCalledTimes(3);
+  fireEvent.press(source);
+  fireEvent.press(await view.findByText('birds/research'));
+  expect(await view.findByText('Save knot')).toBeTruthy();
+  expect(view.getByText(/included in your encrypted cloud sync/)).toBeTruthy();
+  expect(request).toHaveBeenCalledTimes(4);
+  expect(request.mock.calls.map(([, url]) => url)).toEqual(
+    ['accounts', 'link', 'accounts', 'read'].map(
+      path => origin + '/v1/' + path,
+    ),
+  );
+  expect(JSON.parse(request.mock.calls[3][2])).toEqual({
+    toolkitSlug: 'github',
+    connectedAccountId: 'ca_001',
+  });
+  expect(native!.requestComposio).not.toHaveBeenCalled();
+  expect(composioStore.hasApiKey).toBe(false);
+  expect(interests.data.notes).toEqual([initial]);
+  act(() => applyContentPolicy({hydrated: true, localOnly: true}));
+  expect(view.queryByText('Save knot')).toBeNull();
+  expect(view.getByText(/Connections are paused/)).toBeTruthy();
 });

@@ -14,6 +14,7 @@ import {tagsIn} from '../services/notebook/recall';
 import {destination, type Intake} from '../services/notebook/intake';
 import {noteText} from '../services/connections/source';
 import {buildMatcher, reason, type Match} from '../services/notebook/discovery';
+import {personalCloud} from '../store/PersonalCloudStore';
 import {interests} from '../services/interests/store';
 
 type Props = {
@@ -100,9 +101,11 @@ export const KnotReview = observer(
           </>
         )}
         <Text style={muted}>
-          {syncs
-            ? 'Saved notes sync with Firebase.'
-            : 'Saves to Notebook on this device.'}{' '}
+          {personalCloud.enabled
+            ? 'Saved notes are included in your encrypted cloud sync.'
+            : syncs
+              ? 'Saved notes sync with Firebase.'
+              : 'Saves to Notebook on this device.'}{' '}
           {!local && 'Keep only text you have permission to save.'}
         </Text>
         <SuprCard>

@@ -2,6 +2,7 @@ package com.taskthread.app
 
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
+import android.os.Build
 import com.facebook.react.BaseReactPackage
 import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.Promise
@@ -14,6 +15,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicReference
 
 @ReactModule(name = NativeKnowledgeVaultSpec.NAME)
 class KnowledgeVaultModule(private val context: ReactApplicationContext) :
@@ -167,7 +170,59 @@ class KnowledgeVaultModule(private val context: ReactApplicationContext) :
     }
   }
 
+  // Keep network and key derivation off the SQLite queue. Only one transfer
+  // can hold the current user's credentials at a time.
+  private val cloudWorker = Executors.newSingleThreadExecutor()
+  private val cloudClient by lazy { personalCloudClient(feedClient()) }
+  private val transfer = AtomicReference<CloudFile?>()
+
+  private fun cloud(promise: Promise, task: (CloudFile) -> Any) {
+    if (Build.VERSION.SDK_INT < 26) {
+      promise.reject("E_UNSUPPORTED", "Cloud sync requires Android 8 or later.")
+      return
+    }
+    val file = CloudFile(cloudClient)
+    if (!transfer.compareAndSet(null, file)) {
+      promise.reject("E_CONFLICT", "Another transfer is in progress.")
+      return
+    }
+    try {
+      cloudWorker.execute {
+        try {
+          val value = task(file)
+          if (!transfer.compareAndSet(file, null)) throw CloudError("E_NETWORK")
+          promise.resolve(value)
+        } catch (error: Exception) {
+          transfer.compareAndSet(file, null)
+          // Never forward an underlying exception that might contain a URL.
+          promise.reject((error as? CloudError)?.code ?: "E_NETWORK", "Could not sync the encrypted file.")
+        }
+      }
+    } catch (_: RejectedExecutionException) {
+      transfer.compareAndSet(file, null)
+      promise.reject("E_NETWORK", "Sync was stopped.")
+    }
+  }
+
+  override fun cloudRead(url: String, username: String, password: String, passphrase: String,
+                         promise: Promise) = cloud(promise) { file ->
+    val (etag, payload) = file.read(url, username, password, passphrase)
+    JSONObject().put("etag", etag).put("payload", payload).toString()
+  }
+
+  override fun cloudWrite(url: String, username: String, password: String, passphrase: String,
+                          etag: String, payload: String, promise: Promise) = cloud(promise) { file ->
+    file.write(url, username, password, passphrase, etag, payload)
+  }
+
+  override fun cloudCancel(promise: Promise) {
+    transfer.getAndSet(null)?.cancel()
+    promise.resolve(true)
+  }
+
   override fun invalidate() {
+    transfer.getAndSet(null)?.cancel()
+    cloudWorker.shutdown()
     worker.execute { if (database.isInitialized()) database.value.close() }
     worker.shutdown()
     super.invalidate()

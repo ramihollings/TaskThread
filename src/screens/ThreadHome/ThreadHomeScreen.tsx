@@ -1,3 +1,4 @@
+import {personalCloud} from '../../store/PersonalCloudStore';
 import {interests as notebook} from '../../services/interests/store';
 import {PortraitDock} from '../../components/ThreadPresenceDock/PortraitDock';
 import {usePendingApprovals} from '../../hooks/usePendingApprovals';
@@ -227,9 +228,11 @@ const HomeComposer = observer(
       setDraft('');
       setMore(false);
       setFeedback(
-        syncs
-          ? 'Saved in Notebook · Firebase sync enabled.'
-          : 'Saved in Notebook on this device.',
+        personalCloud.enabled
+          ? 'Saved in Notebook · Encrypted cloud sync enabled.'
+          : syncs
+            ? 'Saved in Notebook · Firebase sync enabled.'
+            : 'Saved in Notebook on this device.',
       );
     };
     const reminder = draft.trim() ? parseReminder(draft) : null;
@@ -381,9 +384,11 @@ const HomeComposer = observer(
               Review this knot, then ask a shorter question.
             </Text>
           ) : null}
-          {syncs && !!text && !asking ? (
+          {(syncs || personalCloud.enabled) && !!text && !asking ? (
             <Text style={{color: supr.colors.textMuted}}>
-              Saved notes sync with Firebase. Private questions stay here.
+              {personalCloud.enabled
+                ? 'Saved notes are included in your encrypted cloud sync. Private questions stay here.'
+                : 'Saved notes sync with Firebase. Private questions stay here.'}
             </Text>
           ) : null}
           {more && (

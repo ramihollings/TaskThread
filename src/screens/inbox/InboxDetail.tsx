@@ -1,3 +1,4 @@
+import {personalCloud} from '../../store/PersonalCloudStore';
 import React, {useEffect, useRef, useState, useSyncExternalStore} from 'react';
 import {Linking, StyleSheet, Text, View} from 'react-native';
 import {observer} from 'mobx-react-lite';
@@ -482,7 +483,11 @@ export const InboxDetail = observer(({item, syncs, close}: Props) => {
                     <Text selectable style={muted}>
                       {'This publication offers a feed at ' +
                         feed.url +
-                        (syncs ? '. Followed sources sync with Firebase.' : '')}
+                        (personalCloud.enabled
+                          ? '. Your subscriptions are included in encrypted cloud sync.'
+                          : syncs
+                            ? '. Followed sources sync with Firebase.'
+                            : '')}
                     </Text>
                     <SuprButton
                       variant="outline"

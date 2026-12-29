@@ -8,7 +8,16 @@ import React, {
 import {StyleSheet, Text} from 'react-native';
 import {observer} from 'mobx-react-lite';
 import {Sheet} from '../components/Sheet';
-import {SuprButton, SuprInput, useSuprTheme} from '../components/SuprSurface';
+import {ConnectLink} from './ConnectLink';
+import {ConnectionIssue} from '../services/composio/connectLink';
+import {
+  SuprButton,
+  SuprInput,
+  useSuprTheme,
+  SuprTabs,
+  SuprTabsList,
+  SuprTabsTrigger,
+} from '../components/SuprSurface';
 import {WorkspaceLink} from '../navigation/WorkspaceLink';
 import {useScreenVisible} from '../hooks/useScreenVisible';
 import {composioSources} from '../services/connections/composio';
@@ -28,16 +37,18 @@ import {
 } from '../services/privacy/contentPolicy';
 import {interests} from '../services/interests/store';
 import {buildMatcher, reason} from '../services/notebook/discovery';
+import {personalCloud} from '../store/PersonalCloudStore';
 import {KnotReview} from './KnotReview';
 import {composioStore as project} from '../store/ComposioStore';
 import {threadHubStore} from '../store/ThreadHubStore';
 import {workspaceSyncStore as sync} from '../store/WorkspaceSyncStore';
 import {ComposioSection} from './SettingsScreen/ComposioSection';
 
+type Setup = 'link' | 'project' | undefined;
 export const Connections = observer(({onClose}: {onClose: () => void}) => {
   const {colors} = useSuprTheme();
   const visible = useScreenVisible();
-  const [setup, showSetup] = useState(false);
+  const [setup, showSetup] = useState<Setup>();
   const allowed = useSyncExternalStore(
     subscribeContentPolicy,
     isContentNetworkAllowed,
@@ -61,28 +72,20 @@ export const Connections = observer(({onClose}: {onClose: () => void}) => {
       onClose={onClose}>
       {visible &&
         (allowed ? (
-          setup ? (
-            <Sheet.ScrollView contentContainerStyle={styles.panel}>
-              <SuprButton
-                size="sm"
-                variant="ghost"
-                onPress={() => showSetup(false)}>
-                All sources
-              </SuprButton>
-              <ComposioSection embedded reader />
-            </Sheet.ScrollView>
-          ) : (
-            <Reader
-              key={JSON.stringify([
-                profile,
-                syncs,
-                project.hasApiKey,
-                accounts,
-              ])}
-              syncs={syncs}
-              setup={() => showSetup(true)}
-            />
-          )
+          <Reader
+            key={JSON.stringify([
+              profile,
+              syncs,
+              personalCloud.enabled,
+              personalCloud.host,
+              project.hasApiKey,
+              accounts,
+            ])}
+            syncs={syncs}
+            profile={profile}
+            setup={setup}
+            showSetup={showSetup}
+          />
         ) : (
           <Text style={[styles.panel, {color: colors.text}]}>
             Connections are paused. Your saved knots still work offline. To read
@@ -96,7 +99,17 @@ export const Connections = observer(({onClose}: {onClose: () => void}) => {
 type Page = 'sources' | 'mcp' | 'list' | 'review';
 
 const Reader = observer(
-  ({syncs, setup}: {syncs: boolean; setup: () => void}) => {
+  ({
+    syncs,
+    setup,
+    showSetup,
+    profile,
+  }: {
+    syncs: boolean;
+    setup: Setup;
+    showSetup: (value: Setup) => void;
+    profile?: string;
+  }) => {
     const {colors} = useSuprTheme();
     const [page, setPage] = useState<Page>('sources');
     const [address, setAddress] = useState('');
@@ -148,11 +161,13 @@ const Reader = observer(
       } catch (error) {
         if (request.signal.aborted) return;
         setMessage(
-          error instanceof ResourcesUnavailableError
-            ? 'This server needs to offer MCP text resources (2025-06-18). Chat tools are separate.'
-            : error instanceof McpAuthRequiredError
-              ? 'Check the bearer token for this server. OAuth sign-in is unavailable here.'
-              : fallback,
+          error instanceof ConnectionIssue
+            ? error.message
+            : error instanceof ResourcesUnavailableError
+              ? 'This server needs to offer MCP text resources (2025-06-18). Chat tools are separate.'
+              : error instanceof McpAuthRequiredError
+                ? 'Check the bearer token for this server. OAuth sign-in is unavailable here.'
+                : fallback,
         );
       } finally {
         if (!request.signal.aborted) {
@@ -236,7 +251,9 @@ const Reader = observer(
               ? 'Cancel'
               : page === 'review'
                 ? 'Back to results'
-                : 'All sources'}
+                : setup === 'link'
+                  ? 'Back to apps'
+                  : 'All sources'}
           </SuprButton>
         )}
         {!!message && (
@@ -244,7 +261,44 @@ const Reader = observer(
             {message}
           </Text>
         )}
-        {page === 'sources' && (
+        {page === 'sources' && setup && (
+          <>
+            {!pending && (
+              <SuprButton
+                size="sm"
+                variant="ghost"
+                onPress={() => {
+                  setMessage('');
+                  showSetup(undefined);
+                }}>
+                All sources
+              </SuprButton>
+            )}
+            <SuprTabs
+              value={setup}
+              onValueChange={v => {
+                if (!pending) {
+                  setMessage('');
+                  showSetup(v === 'link' ? 'link' : 'project');
+                }
+              }}>
+              <SuprTabsList>
+                <SuprTabsTrigger value="link" label="Connect Link" />
+                <SuprTabsTrigger value="project" label="My project" />
+              </SuprTabsList>
+            </SuprTabs>
+            {setup === 'project' ? (
+              <ComposioSection embedded reader />
+            ) : (
+              <ConnectLink
+                profile={profile}
+                reading={pending}
+                browse={browse}
+              />
+            )}
+          </>
+        )}
+        {page === 'sources' && !setup && (
           <>
             <Text style={muted}>
               Review a source before saving. Reads use your own accounts and may
@@ -275,10 +329,10 @@ const Reader = observer(
               description={
                 project.hasApiKey
                   ? 'Add or disconnect accounts'
-                  : 'Requires your own Composio project'
+                  : 'Use a Connect Link invitation or your own project'
               }
               disabled={pending}
-              onPress={setup}
+              onPress={() => showSetup(project.hasApiKey ? 'project' : 'link')}
             />
             <WorkspaceLink
               title="MCP server"

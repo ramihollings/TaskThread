@@ -322,42 +322,54 @@ export class ComposioClient {
     return typeof id === 'string' && id ? id : null;
   }
 
-  /**
-   * Start Composio's hosted auth for a toolkit. Returns the redirect URL
-   * to open in the browser. Throws a plain-language error when the
-   * project has no auth config for the toolkit yet.
-   */
+  // Respect existing custom OAuth configurations. For a new personal project
+  // request a single-toolkit session and let Composio manage authentication.
   async createConnectLink(
     userId: string,
     toolkitSlug: string,
     toolkitLabel: string,
   ): Promise<string> {
     const authConfigId = await this.findAuthConfigId(toolkitSlug);
-    if (!authConfigId) {
-      throw new ComposioApiError(
-        0,
-        `Your Composio project has no sign-in setup for ${toolkitLabel} yet. Open your Composio dashboard, add ${toolkitLabel} under Auth Configs, then try again.`,
-      );
-    }
-    const payload = await this.request<any>(
-      'POST',
-      '/connected_accounts/link',
-      {
+    let payload;
+    if (authConfigId) {
+      payload = await this.request<any>('POST', '/connected_accounts/link', {
         user_id: userId,
         auth_config_id: authConfigId,
-      },
-    );
-    const redirectUrl = payload?.redirect_url ?? payload?.redirectUrl;
+      });
+    } else {
+      const session = await this.request<any>('POST', '/tool_router/session', {
+        user_id: userId,
+        toolkits: {enable: [toolkitSlug]},
+      });
+      const id = session?.session_id;
+      if (typeof id !== 'string' || !/^[a-z0-9_-]+$/i.test(id)) {
+        throw new ComposioApiError(
+          0,
+          `Check session permissions and Auth Configs for ${toolkitLabel} in your Composio dashboard.`,
+        );
+      }
+      payload = await this.request<any>(
+        'POST',
+        `/tool_router/session/${id}/link`,
+        {
+          toolkit: toolkitSlug,
+          experimental: {account_type: 'PRIVATE'},
+        },
+      );
+    }
     if (
-      typeof redirectUrl !== 'string' ||
-      !/^https:\/\/(?:[a-z0-9-]+\.)*composio\.(?:dev|io)\//i.test(redirectUrl)
-    ) {
+      payload?.experimental?.account_type &&
+      payload.experimental.account_type !== 'PRIVATE'
+    )
+      throw new ComposioApiError(0, 'Choose a private account.');
+    const url = payload?.redirect_url ?? payload?.redirectUrl;
+    if (!isConnectLink(url)) {
       throw new ComposioApiError(
         0,
         'Composio did not return a sign-in link for this app.',
       );
     }
-    return redirectUrl;
+    return url;
   }
 
   async deleteConnectedAccount(connectedAccountId: string): Promise<void> {
@@ -366,6 +378,14 @@ export class ComposioClient {
       `/connected_accounts/${encodeURIComponent(connectedAccountId)}`,
     );
   }
+}
+
+export function isConnectLink(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length <= 4096 &&
+    /^https:\/\/(?:[a-z0-9-]+\.)*composio\.(?:dev|io)\/[^\\\s]+$/i.test(value)
+  );
 }
 
 /** Popular toolkits offered in the "Connect an app" list. */

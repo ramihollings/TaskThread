@@ -69,6 +69,30 @@ class InterestFeedModule(context: ReactApplicationContext) : NativeInterestFeedS
     enqueueConnection(id, call, promise)
   }
 
+  // An invite authenticates to the origin the user chose. Never send a
+  // Composio project key through this path, including on redirects.
+  override fun requestConnectLink(id: String, url: String, body: String, code: String, promise: Promise) {
+    val call = try {
+      val target = url.toHttpUrl()
+      require(target.isHttps && target.port == 443 && target.username.isEmpty() && target.password.isEmpty()
+        && target.query == null && target.fragment == null && code.matches(Regex("[A-Za-z0-9_-]{32,128}")))
+      val request = Request.Builder().url(target).header("Authorization", "Bearer $code")
+      when (target.encodedPath) {
+        "/v1/accounts" -> require(body.isEmpty())
+        "/v1/link", "/v1/read", "/v1/disconnect" -> {
+          require(body.length in 1..1024)
+          request.post(body.toRequestBody("application/json".toMediaType()))
+        }
+        else -> throw IllegalArgumentException()
+      }
+      connections.newCall(request.build())
+    } catch (_: Exception) {
+      promise.reject("E_CONNECTION", "Invalid connection service.")
+      return
+    }
+    enqueueConnection(id, call, promise)
+  }
+
   override fun readMcp(id: String, url: String, body: String, authorization: String,
                        session: String, version: String, promise: Promise) {
     val call = try {

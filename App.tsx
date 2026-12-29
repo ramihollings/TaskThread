@@ -49,6 +49,7 @@ import {workspaceStore} from './src/store/WorkspaceStore';
 import {threadHubStore} from './src/store/ThreadHubStore';
 import {avatarPresence} from './src/services/avatarPresence';
 import {standalone} from './src/config/distribution';
+import {personalCloud} from './src/store/PersonalCloudStore';
 import {workspaceSyncStore} from './src/store/WorkspaceSyncStore';
 import {
   isContentNetworkAllowed,
@@ -192,7 +193,9 @@ const App = observer(() => {
   // Idempotent: a second start is a no-op.
   React.useEffect(() => {
     memoryStore.startIdleScheduler();
-    const stopSync = standalone ? undefined : workspaceSyncStore.start();
+    const stopSync = standalone
+      ? personalCloud.start()
+      : workspaceSyncStore.start();
     const syncFirebasePrivacyState = () => {
       if (standalone) return;
       const allowed = isContentNetworkAllowed();

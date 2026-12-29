@@ -311,19 +311,24 @@ class Interests {
     await this.update({notes: [note, ...this.data.notes]});
     return note.id;
   }
-  snapshot(): Snapshot {
+  snapshot(personal = false): Snapshot {
     if (!this.ready || this.busy) throw Error('Feed busy');
     const {sources, saved, notes} = this.data;
     // The optional legacy Firebase channel is a single, bounded snapshot.
     // Refuse an oversized upload instead of silently truncating a library.
-    if (notes.length > 150 || saved.length > 40)
+    if (!personal && (notes.length > 150 || saved.length > 40))
       throw new NotebookSyncCapacityError();
     return {sources, saved, notes};
   }
-  async applySync(expected: string, next: Snapshot, current: () => void) {
+  async applySync(
+    expected: string,
+    next: Snapshot,
+    current: () => void,
+    personal = false,
+  ) {
     await writes;
     current();
-    if (JSON.stringify(this.snapshot()) !== expected)
+    if (JSON.stringify(this.snapshot(personal)) !== expected)
       throw Error('Feed changed');
     const stories = this.data.stories.filter(s =>
       next.sources.some(t => s.source.url === t.url),

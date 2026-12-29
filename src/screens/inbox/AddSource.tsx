@@ -1,3 +1,4 @@
+import {personalCloud} from '../../store/PersonalCloudStore';
 import React, {useEffect, useRef, useState, useSyncExternalStore} from 'react';
 import {
   Keyboard,
@@ -281,7 +282,11 @@ const AddPanel = observer(
                     : topic
                       ? 'Following sends this topic to Google News.'
                       : 'Task Thread contacts this public feed directly. Avoid private links and feed keys.'}
-                  {syncs ? ' Your followed sources sync with Firebase.' : ''}
+                  {personalCloud.enabled
+                    ? ' Your subscriptions are included in encrypted cloud sync.'
+                    : syncs
+                      ? ' Your followed sources sync with Firebase.'
+                      : ''}
                 </Text>
                 {draft.trim() ? (
                   <SuprButton

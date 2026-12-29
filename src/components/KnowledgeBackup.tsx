@@ -16,11 +16,19 @@ import {
   restoreArchive,
 } from '../services/vault/backup';
 import {indexed} from '../services/vault/rows';
+import {
+  personalCloud,
+  supportsPersonalCloud,
+} from '../store/PersonalCloudStore';
 import {standalone} from '../config/distribution';
 import {workspaceSyncStore as sync} from '../store/WorkspaceSyncStore';
 
 const lastExport = 'TaskThread.backup.lastExport';
-const allowed = () => standalone || (sync.ready && !sync.busy && !sync.enabled);
+const allowed = () =>
+  standalone
+    ? !supportsPersonalCloud() ||
+      (personalCloud.ready && !personalCloud.busy && !personalCloud.host)
+    : sync.ready && !sync.busy && !sync.enabled;
 const supported = () =>
   indexed && Platform.OS === 'android' && Number(Platform.Version) >= 26;
 
@@ -117,7 +125,11 @@ function BackupForm({
       else if (reason === 'Library busy')
         tell('Your library is busy. Try again in a moment.');
       else if (reason === 'Disable sync first')
-        tell('Pause sync before restoring a backup.');
+        tell(
+          standalone
+            ? 'Disconnect cloud sync before restoring a backup.'
+            : 'Pause sync before restoring a backup.',
+        );
       else if (reason === 'Use an empty library')
         tell(
           'Restore needs an empty Notebook and reading list. Nothing was replaced.',

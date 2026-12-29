@@ -10,6 +10,12 @@ export interface Spec extends TurboModule {
     body: string,
     key: string,
   ): Promise<{status: number; text: string}>;
+  requestConnectLink(
+    id: string,
+    url: string,
+    body: string,
+    code: string,
+  ): Promise<{status: number; text: string}>;
   readMcp(
     id: string,
     url: string,
