@@ -53,6 +53,20 @@ describe('persistent workspace navigation', () => {
     expect(navigate).toHaveBeenCalledWith('Activity');
   });
 
+  it('moves the stronger label weight with the selected destination', () => {
+    const shell = (routeName: string) => (
+      <AppNavigationShell routeName={routeName} onNavigate={jest.fn()}>
+        <Text>Content</Text>
+      </AppNavigationShell>
+    );
+    const view = render(shell('Thread'));
+    expect(view.getByText('Home')).toHaveStyle({fontWeight: '600'});
+    expect(view.getByText('Inbox')).toHaveStyle({fontWeight: '500'});
+    view.rerender(shell('Activity'));
+    expect(view.getByText('Home')).toHaveStyle({fontWeight: '500'});
+    expect(view.getByText('Inbox')).toHaveStyle({fontWeight: '600'});
+  });
+
   it('returns to the controls on reselect without unmounting the current tab', () => {
     const navigate = jest.fn();
     const scrollTo = jest.fn();

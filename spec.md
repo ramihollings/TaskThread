@@ -1,6 +1,6 @@
 # Task Thread product specification
 
-**Private knowledge agent · December 28, 2026 · Android source**
+**Private knowledge agent · December 29, 2026 · Android 0.54.0**
 
 Task Thread is an open-source personal knowledge assistant. Its purpose is to help a person collect what catches their attention, understand how ideas relate and find the evidence again. A saved thought is useful on its own. It never requires a transaction, a task or a chat.
 
@@ -17,6 +17,13 @@ Task Thread is an open-source personal knowledge assistant. Its purpose is to he
 A **thread** is a topic. A **knot** is one saved note, link, file excerpt or story. A knot can join several threads without duplicating the source. A person who saves an observation with #birds and #memory can enter through one subject, follow the other and open the same original.
 
 The Android map uses the local Notebook and saved stories. Explicit tags take priority. Local grouping also recognizes recurring terms, shared sites and familiar subjects. Each recognized topic is a browsing aid. A shared term alone is insufficient evidence for a factual conclusion. Keep ungrouped sources in **Your knowledge**. Changing or removing a source updates the map without maintaining a second database.
+
+### Returning to a topic
+
+- The Home map has four visible positions. Order pinned threads first and fill any vacancies from the existing topic order. Pinning a fifth thread requires a specific replacement or cancellation. Unpinning only changes the layout. When the last source for a topic disappears, release its position.
+- Pins are local Notebook preferences. Omit them from remote snapshots, portable backups and agent exports. A confirmed Home save briefly highlights only visible threads containing that new knot. Reordering or syncing the map never simulates a new capture.
+- **Your knowledge → Linked** shows each knot carrying two or more distinct explicit tags once. Show its original and permit navigation to other topics. The filtered chat review still requires explicit selection and excludes earlier or uncertain evidence. An inferred connection alone cannot qualify a knot for Linked.
+- Respect large system type, narrow layouts, reduced motion and disabled avatar movement. Preserve a still highlight and accessible topic controls without requiring the user to follow an animation.
 
 ## The first 60 seconds
 
@@ -44,6 +51,8 @@ Offer **#inbox** when a new untagged knot has room. It is an editable suggestion
 Test the first save offline, with networking allowed and without credentials. Include cancellation, storage failure, oversized sources, duplicate taps and changing account or sync settings during review. Keep personal provider imports behind **Connections**. Reading sources have their own explicit permissions.
 
 ## Reading inbox
+
+**Focus reading.** For content with multiple passages, open the chosen passage in context and show its position in the original text. Identical passages at different positions must remain distinct. Previous and Next stop at the ends of the current document page or item. Canceling a clip returns to the selected passage. Changing the source clears focus. Store text size and line spacing as device preferences. Do not store a history of focused passages or queries.
 
 The [reading walkthrough](docs/private-knowledge-agent.md#reading-inbox) covers Android. Inbox opens on Reading. RSS is a filter on that list. An inbox entry is something to read. A knot is the part a person chose to keep.
 

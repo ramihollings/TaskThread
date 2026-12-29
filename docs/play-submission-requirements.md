@@ -23,7 +23,7 @@ The draft identifies Mr.Technology and `editor@mr.technology`. Publish the revie
 
 ## Listing assets and product claims
 
-Capture new store screenshots from the refreshed application on a device. The former white/blue screenshots are preserved under `doc/screenshots/store-legacy/` and removed from the active upload directory. Generated artwork is not a substitute for application screenshots.
+The [listing draft](../fastlane/metadata/android/en-US/) and [feature graphic](../fastlane/metadata/android/en-US/images/featureGraphic.png) describe the knowledge workspace. Check the copy against the final Play build. Capture new store screenshots from the refreshed application on a device. The former white/blue screenshots are preserved under `doc/screenshots/store-legacy/` and removed from the active upload directory. Generated artwork is not a substitute for application screenshots.
 
 Benchmark uploads currently use a server-free no-op in `src/api/benchmark.ts`; the UI can mark a result as submitted without transmitting it. Before public release, implement an acknowledged receiver or make that action explicitly local. Local benchmarking/history and the external community leaderboard remain available; do not advertise working result uploads yet.
 

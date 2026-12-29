@@ -1,21 +1,21 @@
-Task Thread brings local on-device AI models, connected #tag Dots, collaborative Spaces, and optional cloud tools together on Android.
+Task Thread is an open source knowledge assistant for Android. Save a thought, an article or a file. Find it later from any topic it belongs to. Start on your phone without an account, server or AI model.
 
-Download compatible GGUF models and chat offline on your device, or sign in with Firebase to sync across devices, share live Spaces, and explore the Thread Hub community marketplace.
+SAVE ONCE, FIND IT IN MORE THAN ONE PLACE
+Each saved source is a knot. Add a #topic to connect it to a thread. A note about the Moon and ocean tides can live in both #space and #oceans. Edit the original once and both threads reflect the change. Pin up to four favorite topics around the avatar on Home.
 
-FEATURES
-- Download and run compatible GGUF models locally on your hardware
-- Capture quick #tagged Dots, @person commitments, and spatial Canvas clusters
-- Create Projects, reusable /skills, saved Memories, Spaces, and deterministic Routines
-- Unlock downloadable MCP server packs (GitHub, Notion, Cloudflare, and custom HTTPS servers) via the one-time MCP add-on
-- Record or import audio in Capture with on-device Whisper speech packs
-- Benchmark local models on your own processor (CPU, GPU, or Hexagon NPU)
+READ WITHOUT LOSING YOUR PLACE
+Bring RSS and Atom feeds, articles, newsletters and PDFs into one reading inbox. Keep an offline copy of article text. Focus on a single passage, adjust type and spacing, or clip an excerpt to review before saving. Share text and files from other Android apps.
 
-YOUR DATA & PRIVACY CHOICES
-Enable "Stay on this device" in Settings anytime to pause content network connections. Optional Firebase Authentication, Cloud Firestore sync, remote AI providers, browsing, and connected tools transmit task content only when enabled. Device backup settings can also copy eligible app data.
+ASK YOUR OWN COLLECTION
+Search on your phone and open the sources behind a match. Follow a question to find related passages in stories you already downloaded. Compare new evidence with what you saved before. Explore Linked to find the knots that connect two or more topics.
 
-SUPPORT, PRIVACY & IN-APP REPORTING
-Publisher: Mr.Technology
-Website: https://mr.technology
-Privacy Policy: Available in-app under About & Privacy and at https://mr.technology
-Terms of Service: Available in-app under About & Privacy and at https://mr.technology
-Support & Content Reports: editor@mr.technology (or report generated content directly in-app)
+CHOOSE WHAT LEAVES YOUR DEVICE
+Core reading, organization and private search work locally. Optional AI chat can use a compatible downloaded model or a provider you connect with your own API key. Model compatibility and speed depend on your device. Online services may charge for use.
+
+Fetching feeds, mail, web pages, remote images or models contacts the corresponding service. Cloud AI and connected tools can send content to their providers. Review selected excerpts before sharing them with another assistant. Use Stay on this device in Settings to pause content connections.
+
+Source, guides and licenses
+https://github.com/ramihollings/TaskThread
+
+Support and content reports
+editor@mr.technology

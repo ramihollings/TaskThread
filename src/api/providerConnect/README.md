@@ -1,15 +1,21 @@
 # Provider Connect
 
-Settings → **AI providers**: one place listing every model
-provider Task Thread can use and its status. Two kinds of connection:
+Open **More → Settings → Assistant settings → OpenAI & other providers**.
+The standalone Android app accepts your API key for OpenAI, Anthropic,
+xAI, Google Gemini, OpenRouter or a compatible custom server. The
+provider receives the key for validation and requests. Usage charges
+belong to that account. OpenAI API billing is separate from ChatGPT.
 
-1. **Plan sign-in** (ChatGPT, Grok) — OAuth, tokens in the Keychain,
-   inference through the Responses API on the user's own plan.
-2. **API-key connect** (OpenAI, Anthropic, xAI, Google Gemini,
-   OpenRouter, custom OpenAI-compatible) — guided, live-validated,
-   stored as ordinary ServerStore servers.
+Private search works without a model. For local chat, use a compatible
+downloaded model in **Assistant settings**. [Android guide](../../../README.md#privacy-and-cloud-features)
 
-Code map:
+## Developer reference
+
+The plan sign-in sections below describe experimental code. ChatGPT
+and Grok subscription sign-in are unavailable in the Android build.
+See [feature flags](config.ts) and the [Android bundle guard](../../../babel.config.js)
+before evaluating this code. Check current provider requirements and
+client registration before planning a release.
 
 | File | What |
 | --- | --- |
@@ -23,7 +29,7 @@ Code map:
 | `../../store/ProviderAuthStore.ts` | Plan connection state; secrets only in Keychain (`taskthread-provider-auth-<provider>`) |
 | `../../store/ModelStore.ts` | Plan accounts as model sources; engine routing |
 
-## Sign in with ChatGPT — the exact flow implemented
+## ChatGPT plan implementation notes
 
 From OpenAI's SIWC docs (developers.openai.com/siwc, read 2026-10-21):
 
@@ -82,38 +88,13 @@ Two paths exist, and they are not interchangeable:
 5. Ship it. No store/engine changes are needed — everything else is
    implemented and unit-tested with app-auth mocked.
 
-## Sign in with ChatGPT — sideload-only OSS loopback test (EXPERIMENTAL)
+## Experimental ChatGPT loopback
 
-Separate from the commercial flow above: `ossLoopback.ts` implements
-OpenAI's open-source dynamic-registration flow with an HTTP loopback
-redirect (`http://127.0.0.1:<port>/auth/callback`, served by the
-native `LoopbackModule` — see `src/specs/NativeLoopback.ts` and
-`LoopbackModule.kt`, bound to 127.0.0.1 only), pure-TypeScript
-SHA-256/PKCE (`sha256.ts`, pinned to RFC 7636 Appendix B vectors),
-and the system browser (never an in-app WebView). First sign-in
-sends `client_id=dynamic_agent_client` + `agent_name_hint` +
-`ext_agent_host_id`; the callback's issued `oaiapp_...` client_id
-is persisted and reused for reauthorization and refresh (refresh
-form: `refresh_token` grant, issued client_id, `resource` — no
-redirect_uri/verifier/scope). The store marks such accounts
-`viaOssLoopback` (in state and in the Keychain bundle) and refreshes
-them through the OSS form; bundles saved before the marker existed
-default to the commercial path.
-
-- **Gating:** enabled only when `chatgptOssLoopbackEnabled` is true,
-  which is `__PHONE_AGENT__` — sideload builds only, never the Play
-  lane. `chatgptPlanEnabled` stays false. This test does **not**
-  settle commercial eligibility.
-- **Known gaps:** the ID token is decoded without JWKS signature
-  verification (display label only; authorization is the granted
-  scopes + OpenAI's per-call access-token validation); no token
-  revocation on disconnect (tokens are cleared locally only);
-  `id_token_hint`/`login_hint` are omitted on reauthorization.
-- **Unverified:** whether the system browser returns to a 127.0.0.1
-  listener on Android. That is what the on-device test exists to
-  prove — see
-  `~/workspace/goals/knowledge-app-fork-novamind/files/siwc-sideload-test-checklist.md`.
-  Do not claim the flow works until the device test confirms it.
+The prototype in `ossLoopback.ts` depends on `__PHONE_AGENT__`.
+Android bundles set it to false, including standalone test APKs.
+Its callback handling and eligibility remain unverified. Before any
+public use, validate registration, token handling, revocation and
+device behavior against current official documentation.
 
 ## Grok plan sign-in
 
@@ -191,7 +172,7 @@ getlimits.app's provider notes.
   fallback: silently billing a different provider would be worse than
   an honest error.
 
-## API-key connect (the part that works today)
+## API-key connections
 
 - Each card: plain description, **Get a key** (opens the provider's
   key page: platform.openai.com/api-keys,

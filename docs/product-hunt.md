@@ -1,5 +1,7 @@
 # Task Thread launch kit
 
+> Archived agreement-review launch material. For the current Android knowledge assistant, see the [feature guide](feature-tour.md) and [installation instructions](../README.md#get-task-thread).
+
 [Interactive demo](https://task-thread.subdued-ellipse.workers.dev/demo/) · [Field invoice](https://task-thread.subdued-ellipse.workers.dev/demo/field/) · [Narrated walkthrough](https://task-thread.subdued-ellipse.workers.dev/demo/walkthrough.mp4) · [Try your own brief](https://task-thread.subdued-ellipse.workers.dev/#new) · [Android app and requirements](https://task-thread.subdued-ellipse.workers.dev/android/) · [Roadmap](../ROADMAP.md)
 
 ## Product Hunt listing

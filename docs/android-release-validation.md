@@ -2,7 +2,7 @@
 
 Manual release validation builds a Google Play AAB and one Android APK for review. This workflow does not publish to GitHub Releases or Google Play. The separate [test workflow](../.github/workflows/build-test-apks.yml) builds one test-signed APK.
 
-Marketing version comes from `package.json`. Supply `APP_RELEASE_VERSION_CODE` as a positive decimal integer no greater than 2100000000; the owner must first check the existing Play version history. Debug and E2E can use development code 1 without release credentials. Production release tasks fail without complete release credentials and never use the debug key.
+Marketing version comes from `package.json`. Supply `APP_RELEASE_VERSION_CODE` as a positive decimal integer no greater than 2100000000; the owner must first check the existing Play version history. Debug and E2E can use development code 1 without release credentials. Release tasks require explicit signing inputs. The test workflow deliberately supplies the public development key. Use a private owner-controlled key for production.
 
 Signing inputs belong only in the build process environment:
 
@@ -23,7 +23,7 @@ Gradle derives JavaScript flags from the selected variant. Leave `PHONE_AGENT_BU
 
 The task graph checks for conflicting flags even on cache hits. Production and E2E Java compilation exclude the generated Loopback superclass.
 
-The per-variant Node arguments are configured after React Native finishes registering its bundle tasks, then finalized before Gradle snapshots inputs. An earlier `configureEach` assignment was overwritten by the plugin's later defaults; a successful native compile alone did not reveal that both APKs contained the prod bundle. The regression below inspects the real plugin's effective arguments and tracked inputs for all six variants, including release/E2E without executing their build actions or requiring signing keys. Warm Gradle's dependency cache with `help` first; the assertion itself runs offline:
+The per-variant Node arguments are configured after React Native finishes registering its bundle tasks, then finalized before Gradle snapshots inputs. An earlier `configureEach` assignment was overwritten by the plugin's later defaults; a successful native compile alone did not reveal that both APKs contained the prod bundle. The regression below inspects the real plugin's effective arguments and tracked inputs for all four variants, including release/E2E without executing their build actions or requiring signing keys. Warm Gradle's dependency cache with `help` first; the assertion itself runs offline:
 
 ```sh
 ./android/gradlew -p android help --no-daemon
@@ -31,7 +31,7 @@ GRADLE_TEST_EXECUTABLE="$PWD/android/gradlew" node scripts/test-android-bundle-v
 GRADLE_TEST_EXECUTABLE="$PWD/android/gradlew" node scripts/test-android-bundle-assets.js
 ```
 
-The bundle also tracks static artwork, fonts, JSON content and Metro/SVG configuration. When a variant's bundle runs, its own generated resources and bundle directory are cleared before Metro copies the current assets. This prevents removed artwork from surviving an incremental build. Canonical-path guards protect unrelated outputs, sibling variants and native caches. Up-to-date bundles retain their outputs. The asset regression checks this behavior against all six real plugin tasks in an isolated temporary build directory.
+The bundle also tracks static artwork, fonts, JSON content and Metro/SVG configuration. When a variant's bundle runs, its own generated resources and bundle directory are cleared before Metro copies the current assets. This prevents removed artwork from surviving an incremental build. Canonical-path guards protect unrelated outputs, sibling variants and native caches. Up-to-date bundles retain their outputs. The asset regression checks this behavior against all four real plugin tasks in an isolated temporary build directory.
 
 This offline regression uses synthetic Java sources to verify variant isolation and the cached-task conflict gate.
 

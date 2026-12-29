@@ -1,6 +1,6 @@
 # Task Thread Connections
 
-**Android 0.52.1.** Open **+ → Connections** in the dock.
+Open **+ → Connections** in the Android dock. [Start with a local note](getting_started.md) if you want to try the app without connecting an account.
 
 A connection lets you review something from another app before adding it to your knowledge. For example, if you already saved *Ravens remember faces #birds*, a new excerpt about ravens can suggest **Connect to #birds**. The shared word is the reason for the suggestion. You can choose another tag or skip it.
 

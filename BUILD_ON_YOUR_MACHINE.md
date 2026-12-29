@@ -1,23 +1,70 @@
-# Build Task Thread on your machine
+# Build Task Thread for Android
 
-Android uses one distribution package, `com.taskthread.app`. The E2E test harness has an isolated package for automation.
+[Install a test APK](README.md#get-task-thread) · [Documentation](docs/README.md) · [Phone checklist](docs/testing-handoff.md) · [Android release validation](docs/android-release-validation.md)
+
+Use a **standalone debug build** to work on the app. It runs against Metro on your computer. A fresh install can save and find knowledge without signing in, downloading a model, connecting Firebase or adding a provider key. Fetching build dependencies requires internet access.
+
+The **standalone test APK** includes its JavaScript and can run without Metro. For a phone test, [build it in a fork](#build-an-apk-in-a-fork) or use the [published download](README.md#get-task-thread).
 
 ## Tools
 
-- Node.js >=22.21.0 and Yarn 1.22.22.
-- JDK 17.
-- Android SDK platforms 36 and 35; build-tools 36.0.0 and 35.0.0; platform-tools; NDKs 27.3.13750724 and 27.0.12077973 (speech dependency); CMake 3.22.1.
-- Set `ANDROID_HOME` to the SDK, or use an ignored `android/local.properties` with its `sdk.dir`. Follow the repository's native payload/Hexagon requirements for release builds.
-
-Install dependencies without changing the lockfile:
+- Git, Bash, Node.js 22.21.0 or later and Yarn Classic 1.22.22. The project pins Node in [`.nvmrc`](.nvmrc) and Yarn in [`package.json`](package.json).
+- JDK 17 with `JAVA_HOME` pointing to that installation. Use the included Gradle wrapper.
+- Android SDK command-line tools, Android SDK platforms 36 and 35, build tools 36.0.0 and 35.0.0, platform tools, NDKs 27.3.13750724 and 27.0.12077973 for native dependencies, and CMake 3.22.1. Install the components in Android Studio's SDK Manager or use `sdkmanager` below.
+- Set `ANDROID_HOME` to your Android SDK directory. Include the SDK's `platform-tools` and `cmdline-tools/latest/bin` in `PATH` to run `adb` and `sdkmanager`. Gradle also accepts `sdk.dir` in an ignored `android/local.properties` file.
 
 ```sh
-yarn install --frozen-lockfile
+sdkmanager "platform-tools" "platforms;android-36" "platforms;android-35" \
+  "build-tools;36.0.0" "build-tools;35.0.0" \
+  "ndk;27.3.13750724" "ndk;27.0.12077973" "cmake;3.22.1"
+sdkmanager --licenses
 ```
 
-## CocoaPods and Fastlane
+## Run locally
 
-Use Ruby 3.4.x and Git for the iOS and release tools. The lockfile was tested with Ruby 3.4.13 and Bundler 2.6.9. From the repository root, run the following commands.
+Start with a fresh checkout. The commands below preserve an existing `.env` file. If you use a fork, substitute its clone URL.
+
+```sh
+git clone https://github.com/ramihollings/TaskThread.git
+cd TaskThread
+yarn install --frozen-lockfile
+test -e .env || sed 's/^STANDALONE_APK=.*/STANDALONE_APK=true/' .env.example > .env
+```
+
+The install script applies the repository's patches and fetches OpenCL headers. Keep lifecycle scripts enabled. For a standalone build, check that `STANDALONE_APK=true` is present, `FIREBASE_PROJECT_ID` and `FIREBASE_HOSTING_ORIGIN` are empty, and `android/app/google-services.json` is absent. Start in a separate checkout if you already have a Firebase configuration. Keep credentials out of app environment files, JavaScript bundles and Git.
+
+1. Start an ARM64 or x86-64 emulator, or connect a development phone with USB debugging enabled. Confirm it appears as `device` in `adb devices`.
+2. In the repository root, run `yarn start`. After changing app environment settings, restart Metro with `yarn start:reset`.
+3. In a second terminal, run `yarn android` from the same directory. This runs `prodDebug`. To compile without installing, use `yarn build:android`.
+4. [Save a first knot](docs/getting_started.md#save-your-first-knot) with sample text. Reopen it in **Library → Notebook**. Leave Metro connected while testing a debug build.
+
+**Keep existing data safe.** Development and GitHub test builds use `com.taskthread.app`. A local debug build usually has a lower Android version code. If Android reports a downgrade or signing conflict, leave the installed app intact and use another emulator or test phone. Uninstalling can delete local work. The separate E2E harness uses `com.taskthread.app.e2e`.
+
+## Check a change
+
+```sh
+yarn typecheck
+yarn test --runInBand --coverage=false src/screens/OnboardingScreens/__tests__/intake.test.tsx
+yarn test --runInBand --coverage=false src/screens/ThreadHome
+```
+
+The first suite exercises capture, confirmation and reading the result from the map. Run `yarn test --coverage=false --maxWorkers=2` for the full JavaScript suite. For native behavior, use the [phone checklist](docs/testing-handoff.md).
+
+## Build an APK in a fork
+
+1. In your GitHub fork, open **Actions → Build Android test APK → Run workflow**. Choose the branch containing your changes. Check your own Actions allowance first.
+2. Leave **release_tag** blank for a build artifact only. A nonempty matching tag asks the workflow to create a public prerelease in a public repository.
+3. When the job passes, download the artifact and extract the APK and `SHA256SUMS.txt`. Verify the file in that directory with `sha256sum -c SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS.
+
+The [workflow](.github/workflows/build-test-apks.yml) creates a single ARM64 APK with the public development key. Install only artifacts from a trusted build and use sample data. The same workflow checks the native payload, version, signature and absence of publisher Firebase configuration. Its [Hexagon setup](.github/actions/setup-hexagon-sdk/action.yml) verifies SDK digests for the native build. A normal debug run uses the library's default prebuilt backend. Accelerated inference depends on the device and model.
+
+## Release engineering
+
+Production builds require a private signing identity and an approved version code. Follow [Android release validation](docs/android-release-validation.md) before running `yarn build:android:release` for an AAB or `yarn build:android:apk` for an APK. Keep `APP_RELEASE_*` in the build process environment only. Leave `PHONE_AGENT_BUILD` unset. See [store submission requirements](docs/play-submission-requirements.md) for outstanding work.
+
+### CocoaPods and Fastlane
+
+These tools are optional for Android development. For iOS tooling on macOS, use Ruby 3.4.x and Git. The lockfile was tested with Ruby 3.4.13 and Bundler 2.6.9. From the repository root run the following commands.
 
 ```sh
 gem install bundler -v 2.6.9
@@ -26,35 +73,4 @@ bundle exec pod --version
 bundle exec fastlane --version
 ```
 
-Use `bundle exec` when running these tools so they use the versions in `Gemfile.lock`. The pinned [CocoaPods Core revision](https://github.com/CocoaPods/Core/commit/b026f6c820bab79a83536907145317fc7e1b473d) allows the patched Active Support 8.0 release.
-
-## Development
-
-No production signing credentials are needed for debug development. Start Metro, then use a connected Android device/emulator:
-
-```sh
-yarn start
-# In another terminal:
-yarn android
-```
-
-Use Metro with development builds. For a standalone test install use [Build Android test APK](https://github.com/ramihollings/TaskThread/actions/workflows/build-test-apks.yml) with a blank release tag. See the [testing guide](docs/testing-handoff.md).
-
-## Production builds
-
-Release tasks deliberately fail without complete build-only signing inputs and an explicit next Android version code. They never fall back to the public development key. Do not put `APP_RELEASE_*` variables in app `.env`, paste secrets into commands/chat, or replace an existing upload key blindly.
-
-Follow [Android release validation](docs/android-release-validation.md) for secure input names, the manual workflow, bundletool verification and artifact inspection. After securely provisioning those inputs:
-
-```sh
-yarn build:android:release   # Google Play AAB: bundleProdRelease
-yarn build:android:apk       # Standard APK: assembleProdRelease
-```
-
-Outputs are under `android/app/build/outputs/bundle/prodRelease/` and `android/app/build/outputs/apk/prod/release/`. Leave `PHONE_AGENT_BUILD` unset. Check the payload and release signatures before distribution.
-
-Metro keeps compression and dead-code elimination but disables Terser's costly identifier-renaming pass. Hermes still compiles release bytecode. The first release graph can take time; use modest parallelism on smaller machines.
-
-## Current handoff
-
-`docs/testing-handoff.md` records automated evidence, manual checks and outstanding network/signing/legal/report-receiver prerequisites. `docs/legal/` contains drafts for the future mr.technology policy page. `BUILD_REPORT.md` is historical build information, not certification of this change. No website publication, store upload or production rollout is implied by a successful local build.
+Use `bundle exec` so the tools use versions in `Gemfile.lock`. The pinned [CocoaPods Core revision](https://github.com/CocoaPods/Core/commit/b026f6c820bab79a83536907145317fc7e1b473d) allows the patched Active Support 8.0 release. Android is the current test distribution.

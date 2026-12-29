@@ -1,15 +1,21 @@
 # Getting started with Task Thread
 
-[Install Android 0.52.1](../README.md#get-task-thread) · [Full walkthrough](../README.md#walkthrough) · [Phone checks](testing-handoff.md)
+[Install the Android test APK](../README.md#get-task-thread) · [Full walkthrough](../README.md#walkthrough) · [Phone checks](testing-handoff.md)
 
 This standalone Android test build uses a public development key. Use sample data. You can collect and search knowledge without an account, a model download or a network connection.
 
 ## Save your first knot
 
-1. Write *Ravens recognize familiar faces* on the welcome screen or Home. Tap **Review knot**, choose **birds** and save.
-2. Open **#birds** beside the avatar. A thread is a topic, and the saved thought is a knot. Add **#memory** to connect that same knot to another topic.
+1. Write *Ravens recognize familiar faces #birds* on the welcome screen or Home. Tap **Review knot**, confirm **#birds** and save.
+2. Open **#birds** beside the avatar. A thread is a topic, and the saved thought is a knot. Tap **Pin** to keep this topic on Home. Add **#memory** to the original note to connect that same knot to another topic.
 3. Ask *What do I know about ravens?* on Home and choose **Ask privately**. Open the matching source.
 4. Tap **+** for a link, file, recording, feed, mailbox or external connection. Use **Inbox → Reading** to browse incoming material. Find saved knots in **Library → Notebook**.
+
+## Follow a thought from reading to recall
+
+Open a longer item in **Inbox → Reading**. Use **Focus reading** for one passage at a time. Adjust the font size and line spacing. Tap a passage and choose **Clip to knot**, then trim it and check the thread before saving. **Exit focus** returns to the full text.
+
+Find your pinned threads beside the avatar or open **Your knowledge** for the full list. You can keep up to four pinned on this device. [Read about pins, followed questions and backups](living-threads.md).
 
 ## Choose what leaves your phone
 

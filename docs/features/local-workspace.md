@@ -1,5 +1,7 @@
 # A more connected local workspace
 
+> Historical design and test notes for an earlier workspace. For current Android behavior, see [Living Threads](../living-threads.md), [Connections](../connections.md) and the [model catalog](../models/catalog.md).
+
 Version 1.19.0 connects projects, documents, meetings, memories, skills and saved
 Spaces while retaining the existing assistants, Patterns, tools and edition gates.
 The core workflows do not require a Task Thread backend or account.

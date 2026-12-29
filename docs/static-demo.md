@@ -1,5 +1,7 @@
 # Task Thread demo hosting
 
+> This earlier browser demonstration covers agreement review. For the current Android product and build instructions, see the [documentation index](README.md).
+
 The [design review](https://task-thread.subdued-ellipse.workers.dev/demo/), [invoice example](https://task-thread.subdued-ellipse.workers.dev/demo/field/), [private checklist](https://task-thread.subdued-ellipse.workers.dev/) and [Android tour](https://task-thread.subdued-ellipse.workers.dev/android/) share a Cloudflare Workers Static Assets deployment. Cloudflare serves matching files directly. The only dynamic route accepts an empty POST for a public sample completion. No model endpoint, shared API key or content database is attached. The synthetic clips and nine saved findings stay together. The invoice example uses local arithmetic. No viewer can bill an OpenAI account through these pages.
 
 ## Build and check

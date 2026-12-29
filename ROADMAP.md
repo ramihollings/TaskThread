@@ -1,18 +1,23 @@
 # Task Thread roadmap
 
-*Updated December 28, 2026 · [Product specification](spec.md) · [Phone walkthrough](docs/private-knowledge-agent.md)*
+*Updated December 29, 2026 · [Product specification](spec.md) · [Phone walkthrough](docs/private-knowledge-agent.md)*
 
 Task Thread helps people collect ideas and follow connections. A thread is a topic. Each knot holds one saved source and can connect several topics.
 
-## On main · Interface polish
+## Android 0.54.0 · Pinned threads and focused reading
 
-The [Home and Inbox preview](README.md#home-and-inbox-on-main) shows the next Android interface. The first save, topic map, reading filters, Library and Settings now share light and dark glass controls.
+The [test APK](README.md#get-task-thread) pairs the avatar map with a focused reader. Open the [walkthrough](README.md#walkthrough) to try both with sample data.
 
-Before the next APK, check the first save and return visit on a narrow phone with large text. Follow a topic from Home, filter unread stories, then reopen a saved item from Library. Check that TalkBack announces the selected filter and expanded settings, the keyboard leaves room to save, and the dock respects reduced motion.
+| Available in 0.54.0 | What to check next |
+| --- | --- |
+| Four pinned threads on Home, with a choice of which pin to replace | Reopen offline, change or delete a source and confirm no empty topics linger. Check that large text moves topics below the avatar. |
+| Linked view for knots with several tags | Find the same source through two threads, edit it once and verify both references. Review the exact selections offered to Chat. |
+| One-passage Focus reading, progress and local line spacing | Test article search, repeated text, a long PDF page, clipping and cancellation with TalkBack. |
+| Light and dark glass controls, offline MIT notices and an illustrated guide | Check both themes, keyboard overlap, reduced motion and a cold start without a model or account. |
 
-## Android 0.53.0 · Living Threads
+## Living Threads and local storage
 
-The [0.53.0 test build](README.md#get-task-thread) includes [Living Threads](docs/living-threads.md). Search topics in larger libraries or use **Your knowledge → Following** to revisit questions with new matches first.
+The [Living Threads guide](docs/living-threads.md) covers the knowledge features introduced in 0.53 and carried forward into 0.54.
 
 | In the test APK | Next release check |
 | --- | --- |
@@ -66,7 +71,7 @@ The [0.53.0 test build](README.md#get-task-thread) includes [Living Threads](doc
 
 ## Available now
 
-The [Android 0.53.0 test build](README.md#get-task-thread) includes the reading inbox, mail, private knowledge map and first-knot flow. See [verification and remaining phone checks](docs/testing-handoff.md). The standalone app has no shared provider credentials or publisher Firebase connection.
+The [Android 0.54.0 test build](README.md#get-task-thread) includes the reading inbox, mail, private knowledge map and first-knot flow. See [verification and remaining phone checks](docs/testing-handoff.md). The standalone app has no shared provider credentials or publisher Firebase connection.
 
 ## Other workflows
 

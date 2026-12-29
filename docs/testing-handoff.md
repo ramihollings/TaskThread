@@ -1,8 +1,29 @@
 # Test the Task Thread Android app
 
+## First device check for 0.54.0
+
+[Install and verify the APK](../README.md#get-task-thread) · [Run locally](../BUILD_ON_YOUR_MACHINE.md) · [Feature guide](feature-tour.md)
+
+Use an Android 7+ ARM64 test phone and fictional content. Build **4016** targets `com.taskthread.app`. The development signing key is public. Confirm the source and checksum before installing. Keep a separate copy of important work and original files. [Encrypted Notebook backup](living-threads.md#backup-and-recovery) is available on Android 8+ and covers only part of the workspace.
+
+The checks below are a test plan. Mark them passed only after observing the behavior on hardware.
+
+1. **Update in place.** Install over 0.53.0 with the phone offline. Stop if Android reports a signing conflict. Keep the previous installation intact. Compare notes, offline articles and saved stories before and after restarting. If upgrading from 0.52.1, also check the storage migration below.
+2. **Save offline.** Start without an account or model. On Home enter *Ravens recognize familiar faces #birds #memory*. Review, cancel once and confirm the draft survives. Save once. Check which matching topics light up. Confirm that reduced motion keeps a static highlight. Open each topic and follow the line of knots to the same source. Choose **Your knowledge → Linked** and check that one shared note appears once and a note with only one tag stays out.
+3. **Arrange Home.** Create five distinct topics. Open **Your knowledge**, choose a topic and tap **Pin**. Fill all four places. Tap **Pin** on the fifth and cancel, then try again and choose a replacement. Save another thought, restart and check the pinned topics. Unpin one and verify that the original note remains in Notebook.
+4. **Read and clip.** Open a multi-passage item from **Inbox → Reading**. Try **Focus here** on a later passage. Move backward and forward, adjust size and spacing, and cancel a clip. Reopen the review and save one passage to a thread. Verify the exact text and source. Confirm the full reader remains usable with a short item.
+5. **Check accessibility.** Try both themes, TalkBack, large type and narrow and wide windows. Verify that all four topics, the dock, the keyboard and settings headings remain usable. Confirm just one set of controls appears, the active tab is announced, and opening **+ → Voice** waits for consent before recording.
+6. **Check boundaries.** On the standalone installation, search privately, cancel an agent export, then open a reviewed export locally. Check that only selected passages are present and a later edit in Notebook does not change the earlier file. No paid model request, live mailbox or shared backend is needed for these checks.
+
+Record the device, Android version, app version, screen settings, test steps, expected behavior and observed result. Use sample material for any image or recording and remove identifiers before sharing. [Report a security issue privately](../SECURITY.md).
+
+## Archived device checks
+
+The remaining entries describe previous builds and experiments. Some linked artifacts may have expired. Use the [current installation instructions](../README.md#get-task-thread) for the latest test build.
+
 ## First device check for 0.53.0
 
-[Install and verify build 4015](../README.md#get-task-thread) · [Workflow run](https://github.com/ramihollings/TaskThread/actions/runs/52336742981) · [App source](https://github.com/ramihollings/TaskThread/commit/0bf57bb8b91b5c6f537bc3c443121fbbdae45b06)
+[Build 4015 source and original checksum](https://github.com/ramihollings/TaskThread/blob/aba68f1543e761dcc75c1a4020fea80d6add7e45/README.md#get-task-thread) · [Workflow run](https://github.com/ramihollings/TaskThread/actions/runs/52336742981) · [App source](https://github.com/ramihollings/TaskThread/commit/0bf57bb8b91b5c6f537bc3c443121fbbdae45b06)
 
 ### Verified for this build
 
@@ -60,7 +81,7 @@ Use **Home → Try a sample review** with the device offline. The bundled clips 
 
 ## Previous build checks
 
-The remaining versioned sections describe earlier APKs. Follow the 0.53.0 steps above for current menus.
+The remaining versioned sections describe earlier APKs. Follow the first checklist on this page for current menus.
 
 ### First device check for 0.48.1
 

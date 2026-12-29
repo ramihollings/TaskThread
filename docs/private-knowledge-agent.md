@@ -1,6 +1,6 @@
 # Task Thread · Private knowledge agent
 
-*Working specification · December 19, 2026 · Android source branch*
+[Android 0.54.0 guide](README.md) · [Product specification](../spec.md) · [Phone checks](testing-handoff.md)
 
 **Save something once. Ask in your own words. See where the answer came from and decide what to do next.**
 
@@ -24,6 +24,8 @@ The Loop & Knot avatar stays the common identity. A visible action should reflec
 3. Add another thought on Home. Use tags if you like. Thread also looks for familiar subjects and repeated words. Tap **Your knowledge** to see all knots, including ungrouped ones. Unsaved feed stories, recordings, chats and project files stay off the map.
 4. Choose **Ask about these knots** and select specific excerpts. Each can be marked **Needs verification**. **Review in Chat** prepares a question about connections or gaps. Check your draft before sending. If you choose a cloud model, its provider receives what you send and may charge for the request. The map and private recall need no model.
 
+You can [pin up to four threads](living-threads.md#pin-a-topic-to-home) to keep familiar topics near the avatar. Open a topic through **Your knowledge** to manage its pin. Choose **Linked** to see just the knots carrying two or more different tags.
+
 ## Bring in a source
 
 - **Link or text** · Paste into the welcome screen or Home and tap **Review knot**. Check the address, including any private query details. Task Thread never loads the page to create a bookmark.
@@ -45,6 +47,8 @@ Open **Inbox → Reading**. The **+** in the dock opens the same six options fro
 | An image | Use Android Share from the gallery, tap **Read text on device**, correct the words and add them to the reading inbox. The picker can keep a reference to a picture without copying its pixels. |
 
 **Read and connect.** Tap a headline or cover. Adjust the type size, find a phrase, or tap a passage to see **Clip to knot**. A selected downloaded voice can read a passage aloud. Inspect the source, trim the quote, choose a thread and confirm. Try opening that thread on Home. An incoming story that matches an existing topic can show its tag before you open it.
+
+**Read one passage at a time.** In an item with several passages, choose **Focus reading**, or tap a passage and choose **Focus here**. Step through the text with **Previous passage** and **Next passage**. Use **Wide line spacing** or the size controls for comfort. Choose **Exit focus** to return to the article. Layout preferences stay on this device.
 
 **Try your brief.** Add three unread items outside your mailbox. Open **Your reading brief** to see up to three picks, with priority for thread matches and starred or deferred reading. The list refills from your inbox as you read. Choose **Back to all reading** to leave it.
 
@@ -69,7 +73,7 @@ Open **Inbox → Reading**. The **+** in the dock opens the same six options fro
 
 ### Before using personal material
 
-Try fictional mail and documents first. The reading queue and article text use the app’s local storage. They are outside Notebook sync and agent exports. Android 0.53.0 moves local copies and pinned summaries to individual SQLite records. Keep original documents and messages. Only a confirmed knot enters Notebook from the reader. Read the whole preview, including any sender, URL or private query, before confirming.
+Try fictional mail and documents first. The reading queue and article text use the app’s local storage. They are outside Notebook sync and agent exports. Android stores local copies and pinned summaries in individual SQLite records. Keep original documents and messages. Only a confirmed knot enters Notebook from the reader. Read the whole preview, including any sender, URL or private query, before confirming.
 
 ## Find something related
 
@@ -94,17 +98,17 @@ The [local connector guide](../tools/thread-knowledge/README.md) includes a fict
 
 - **Personal search** includes Notebook notes, saved story titles and excerpts, open unfiled tasks without an attached source, and searchable pages from unlinked documents. Project documents and tasks are filtered before retrieval. If project information cannot be verified, leave those categories out. Chat, assistant memories, private recaps, raw recordings, transcripts, Dots, unsaved news and external websites stay outside this search.
 - **Processing** happens on the phone. Text retrieval needs no model. MiniLM is optional for notes, stories and tasks. Document passages use text search. Questions and generated answers stay in temporary UI state. The answer path cannot route to a remote model or use tools. Editing, leaving the screen or changing sources cancels pending work. Chat, external article links and exports are separate choices.
-- **Storage** uses the existing local Notebook. On Android main, [Living Threads](living-threads.md) replaces the shared storage limit with SQLite. The 4,000-character note limit and 32 subscriptions still apply. Search uses a short question up to 512 characters. Android backup rules exclude the AsyncStorage databases that also hold preferences, along with sync snapshots. Other data such as chats can remain eligible for system backup. A phone loss or uninstall can lose unsynced notes. This version makes no claim of an encrypted vault or secure erasure.
+- **Storage** uses the existing local Notebook. On Android, [Living Threads](living-threads.md) stores per-item records in SQLite. The 4,000-character note limit and 32 subscriptions still apply. Search uses a short question up to 512 characters. Android backup rules exclude the AsyncStorage databases that also hold preferences, along with sync snapshots. Other data such as chats can remain eligible for system backup. A phone loss or uninstall can lose unsynced notes. This version makes no claim of an encrypted vault or secure erasure.
 - **Firebase** remains optional in configured Android builds. **Settings → Account & sync → Sync only Notebook and feed** asks for explicit consent on each phone. The existing interests channel carries notes, saved stories, links, feed URLs and topics together. Sources may be refreshed on linked devices. This option skips the full workspace categories and the two-minute poll. Sync checks run on activation, sign-in or connectivity-policy changes and **Sync now**. Pausing leaves existing copies. Edits and deletions propagate. Firestore access is account-scoped and data is not end-to-end encrypted. Firebase usage can incur charges. No new scheduled service is required.
 - **Public builds** keep publisher Firebase and shared model credentials disabled. Sign-in, scheduled briefings and cloud AI are independent of this search. Permission from everyone being recorded is required for meeting capture.
 
 ## Next product decisions
 
-The [roadmap](../ROADMAP.md) covers reusable collections and the access controls required before live agent access. All of the following need further work.
+Android already supports [reviewed collections, source history and encrypted exports](living-threads.md). The [roadmap](../ROADMAP.md) tracks additional work, including the access controls needed for live agent access.
 
-1. **Make answers trustworthy in messy notebooks.** Test later corrections, contradictory notes, amounts, partial evidence and unanswered questions. Let people choose evidence, mark an item outdated and undo a correction. Show which version supplied an answer.
+1. **Make answers trustworthy in messy notebooks.** Test later corrections, contradictory notes, amounts, partial evidence and unanswered questions. Check that an earlier or uncertain source stays out of private answers until the user reverses a correction.
 2. **Offer a project-specific question.** Explicitly select one project. Include only that project's linked sources, with page, timestamp or message links. Start with user-approved transcript passages. Never widen the scope silently.
-3. **Protect and move the library.** Test the existing limited sync on two physical phones with synthetic data, airplane mode, simultaneous edits, wrong account, sign-out, deletion and interrupted restore. Separate notes from subscriptions, validate recovery and measure Firestore reads and bytes before wider access. Design encrypted backup, key recovery and verified restore before offering a vault.
+3. **Protect and move the library.** Test the existing limited sync on two physical phones with synthetic data, airplane mode, simultaneous edits, wrong account, sign-out, deletion and interrupted restore. Separate notes from subscriptions, validate recovery and measure Firestore reads and bytes before wider access. Check encrypted backup and restore with a wrong passphrase and an interrupted migration.
 4. **Make follow-through helpful.** Link an approved task back to its note or specific page and surface it at the right time. Ask whether the suggestion helped. Keep feedback and dismissal local unless the user chooses to share.
 
 ## Phone checks before release
@@ -130,4 +134,4 @@ Give five people a small fictional library and ask each to find a price, locate 
 - The [December 13 walkthrough](https://github.com/ramihollings/TaskThread/blob/e04ec60a752bf28a5c54c69d302402f5c5f00c51/README.md#6-build-a-personal-notebook) described the second brain in practice. Android share intake, editable notes, saved stories, automatic groups, related items, optional MiniLM search and a single older note worth revisiting were already present.
 - The [December 14 specification](https://github.com/ramihollings/TaskThread/blob/af5f2652caa1332154be4a454d62f1adb4667d88/spec.md) explored a specific job. Remember what people agreed on, distinguish suggestions from requirements and check a delivery. Preserve this workflow, including consent, revisions and human review.
 
-The walkthrough above covers the [Android 0.53.0 test build](../README.md#get-task-thread). The browser examples still demonstrate the earlier agreement workflow.
+The walkthrough above covers the [Android test build](../README.md#get-task-thread). The browser examples still demonstrate the earlier agreement workflow.

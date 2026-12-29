@@ -1,12 +1,18 @@
 # Task Thread feature guide
 
-[Walkthrough and Android download](../README.md)
+[Install the Android test APK](../README.md#get-task-thread) · [First save](getting_started.md) · [Documentation](README.md)
 
-## New in Android 0.53.0
+## Android 0.54.0
+
+- Save one thought with two tags. Open **Home → Your knowledge → Linked** to see knots that belong to multiple tagged topics.
+- Open a thread in **Your knowledge** and tap **Pin** to keep it beside the avatar. You can choose up to four. [How pins work](living-threads.md#pin-a-topic-to-home)
+- In **Inbox → Reading**, open a longer item and choose **Focus reading**. See an estimated reading time, adjust spacing and move through passages before deciding what to save. [Reading and clipping](private-knowledge-agent.md#reading-inbox)
+- Look for the two-color knot symbol on Home, in the review sheet and along the line of sources inside each thread. Try saving one thought under two topics to see which visible threads it touches.
+
 
 [Living Threads](living-threads.md) explains followed questions, private source reviews, saved image previews, agent collections and encrypted Notebook backups. Open **Your knowledge → Following** after saving a question to search your questions and review matches.
 
-## Remember something in 0.53.0
+## Remember something
 
 A thread is a topic. Each knot holds one note, link, excerpt or saved story. Start on the welcome screen or Home. Type “A lunar eclipse happens at full moon”, paste a link or choose **+ → File**. Tap **Review knot** for text or links. The file picker opens a preview when you choose a readable document.
 
@@ -21,11 +27,13 @@ Want another agent to use a detail? On Android tap **Choose excerpts for an agen
 3. **Library** starts in Notebook. Search your knots, browse **Files** or **Media**, or open **Projects** for tasks and agreements. To check written terms, start a recap from Home’s **…** menu.
 4. **More** holds tools and settings. Open **Settings → Assistant settings** for local models and API keys. Search More to locate a feature. Tap an active tab to scroll back to its controls without discarding a draft.
 
-**Coming soon in the standalone APK** · ChatGPT sign-in, Firebase sync, shared reviews and the cloud Hub. The test build uses local storage and optional personal connections.
+**Standalone build.** This test APK uses local storage and optional personal connections. ChatGPT account sign-in, Firebase sync, shared reviews and the cloud Hub are unavailable here. Cloud providers may charge your own account.
 
 ## Feature tour
 
-### 🧠 Pick your model. Find your pace.
+[Notebook](#find-something-you-saved) · [Models](#local-models-and-personal-providers) · [Memories](#assistant-memories) · [Documents](#document-questions) · [Projects](#projects-tasks-and-reminders) · [Voice](#voice-and-transcription) · [Privacy](#offline-mode) · [Tools](#tools-and-connections)
+
+### Local models and personal providers
 
 Run compatible **GGUF models on your device**, connect a cloud provider, or point Task Thread at an OpenAI-compatible server on your own network.
 
@@ -41,9 +49,7 @@ Run compatible **GGUF models on your device**, connect a cloud provider, or poin
 
 CPU inference and optional GPU/Hexagon backends support different devices and models. The available acceleration depends on your hardware and build.
 
-### 💬 Keep the conversation moving
-
-Brainstorm, write, explain, debug—or take an answer in a completely different direction.
+### Chat and history
 
 - **Streaming replies** and a stop button for when you've seen enough.
 - Edit a prompt, regenerate an answer, or try the answer with another model.
@@ -53,19 +59,17 @@ Brainstorm, write, explain, debug—or take an answer in a completely different 
 - Rename, pin, duplicate or delete conversations; manage multiple chats from the drawer, including bulk export and deletion.
 - Export the current chat as Markdown or JSON, export chat collections, and import JSON conversations.
 
-### 🎭 Build your own cast of Threads
+### Assistant styles
 
-Create a focused assistant for work, a roleplay character for a story, or a Video Thread for looking at the world around you. Give each one a job and a personality of its own.
+Assistant styles change how chat responds. Some older screens also call these “Threads.” On the knowledge map, a thread always means a topic.
 
-- Give each Thread a name, description, model and system prompt.
+- Give each style a name, description, model and system prompt.
 - Write its instructions yourself or use AI-assisted prompt generation.
 - Customize roleplay parameters, greetings, suggested prompts and colors.
 - Choose its talents and generation settings so it has the tools its job needs.
-- Search and filter your collection, share individual Threads, or import/export a collection.
+- Search, filter, share or export your styles.
 
-_A patient study partner, a picky editor, a curious camera companion—your cast, your call._
-
-### 🧩 Skip the blank page with Patterns
+### Patterns
 
 Patterns give recurring tasks a useful starting point. Browse **100 bundled Patterns** across **Writing, Creativity, Analysis, Research, Study, Summarize and Productivity**.
 
@@ -80,11 +84,11 @@ _Try turning rough notes into an action plan, simplifying a tricky passage, or g
 
 **Library → Notebook** brings together notes, links and saved stories. Save a thought from Home or the Android share sheet. Repeated topics, websites and your own tags become filters automatically. Tap one to narrow the list, then tap it again to clear it.
 
-Open a note or story to see related items. A short label explains the connection. Follow a task to its editor, review a general memory or go back to the previous note. Search also checks document passages and workspace titles. With the optional MiniLM pack installed, it recognizes similar wording on this device. Review the [illustrated Notebook guide](../README.md#6-build-a-personal-notebook) for examples.
+Open a note or story to see related items. A short label explains the connection. Follow a task to its editor, review a general memory or go back to the previous note. Search also checks document passages and workspace titles. With the optional MiniLM pack installed, it recognizes similar wording on this device. Review the [private knowledge walkthrough](private-knowledge-agent.md#find-the-original-and-follow-through) for examples.
 
 **Inbox → Ideas** can resurface one older note per day. Tap it to review, or choose **Hide for two weeks**. Opening the note also pauses reminders about it on this device. This does not edit the original or turn it into an assistant memory.
 
-### 🧠 Keep the details that matter
+### Assistant memories
 
 Give useful facts, preferences and decisions a place to live between conversations.
 
@@ -99,7 +103,7 @@ Give useful facts, preferences and decisions a place to live between conversatio
 
 Saved memories are local records you can manage; deleting a conversation and deleting its memories are separate actions.
 
-### 📚 Ask your own documents
+### Document questions
 
 Give your Thread something real to work with. Import **PDF, TXT or DOCX** files into a local document library, search their text, and open a conversation about the files you select.
 
@@ -110,7 +114,7 @@ Give your Thread something real to work with. Import **PDF, TXT or DOCX** files 
 
 Search uses local text matching. Scanned PDFs need OCR, which is not included yet. Excerpts cover only part of a document; check citations and ask specific questions when you need detail. Deleting a source does not remove excerpts already saved in chat history.
 
-### 🗂️ Give every idea a next step
+### Projects, tasks and reminders
 
 Create a **Project** for a trip, a course, a client brief or your next big thing. Keep its conversations, documents, meetings, memories and Spaces together without copying them into separate silos.
 
@@ -124,7 +128,7 @@ Type “Call Sam tomorrow at 3 pm” on Home or in the task editor. Review the s
 
 Enable **Daily briefings on this phone** in Settings for a local morning plan and evening recap. Home also follows up on unfinished work. Dismiss a single suggestion for today with **×**.
 
-### ✨ Bottle your best instructions
+### Reusable skills
 
 Create reusable **Skills** for the way you like to write, plan or review. A thoughtful brief becomes a little shortcut you can use again.
 
@@ -135,7 +139,7 @@ Create reusable **Skills** for the way you like to write, plan or review. A thou
 
 Skills supply text instructions. They cannot install tools, execute scripts or grant extra access. Patterns remain available for ready-made workflows.
 
-### 📌 Give your ideas a Space · Pro
+### Spaces · Pro
 
 Describe a tracker, planner or board, then pin the resulting **Space** where you can come back to it.
 
@@ -148,7 +152,7 @@ Describe a tracker, planner or board, then pin the resulting **Space** where you
 
 _“Build a tracker for my workouts” is a good place to start._
 
-### 🎙️ Talk it through
+### Voice and transcription
 
 Speak a thought while it's fresh, review the transcript, and send it when you're ready.
 
@@ -162,9 +166,9 @@ Speak a thought while it's fresh, review the transcript, and send it when you're
 
 Voice and vision features depend on the chosen models and device resources. Cloud transcription asks for a provider/server choice before uploading a recording.
 
-### 📝 Turn meetings into next steps
+### Meeting capture
 
-Open **Capture** to record a meeting or import WAV, MP3, M4A or AAC audio. Your chosen **Whisper speech pack** turns it into editable text on your device. Review the words, save the transcript to your workspace, then ask your selected model for a summary and proposed action items.
+With everyone’s permission, open **+ → Voice** to record a meeting or import WAV, MP3, M4A or AAC audio. Your chosen **Whisper speech pack** turns it into editable text on your device. Review the words, save the transcript to your workspace, then ask your selected model for a summary and proposed action items.
 
 - Keep the app open while recording: Capture stops when the app leaves the foreground. Recordings and imports are limited to **60 minutes**; imported files must be no larger than **256 MiB**.
 - Audio is written in small WAV pieces. Retained recordings can be retried after a transcription failure; completed pieces from an interrupted recording can be recovered. An unfinished piece may be lost.
@@ -175,25 +179,25 @@ Open **Capture** to record a meeting or import WAV, MP3, M4A or AAC audio. Your 
 
 Capture keeps up to 100 records. Import codecs, transcription quality, speed and resource use depend on your device. Speaker identification and background/locked-screen recording are not available. Review summaries before relying on names, decisions or deadlines.
 
-### 📥 Bring a thought into Thread
+### Android widget and sharing
 
 The **Quick capture** Android widget opens Home, a task draft, Voice or Chat. Use Android’s **Share** sheet for text, images, documents and audio. For a screenshot, tap **Read text on device** and correct the words. Use them in an editable draft or task, or save them locally as a TXT document. Documents go to your local library and audio goes to Capture for transcription when you choose.
 
-**Coming soon for standalone users.** On a separate Firebase-enabled build, use **Home → … → Draft on other devices** to save or retrieve one text draft. The app checks for more recent changes before saving. No draft is sent automatically.
+**On independently configured Firebase builds**, use **Home → … → Draft on other devices** to save or retrieve one text draft. The app checks for more recent changes before saving. No draft is sent automatically.
 
-### 🔒 Make room for offline focus
+### Offline mode
 
 Turn on **Settings → On-device workspace → Stay on this device** to pause content connections, including cloud chat and transcription, web tools and connected apps. A readiness panel helps you check your downloaded model and speech packs before you go offline.
 
 Model and voice downloads, catalog checks, sign-in, purchases and exports you explicitly choose remain separate internet or sharing actions. This setting does not control Android backups or other apps. Downloaded neural voices work locally; system voices pause because their offline eligibility cannot be verified.
 
-### 📷 Give your Thread a view
+### Images and the camera
 
 Bring a photo into the conversation from your camera or gallery, preview your selected images, and use a compatible vision model to help understand them.
 
 **Video Threads** add a live camera view: set the prompt, choose the capture interval, and read streaming observations over the camera image. Start and stop the camera as needed. Video Threads use a loaded local multimodal model with vision enabled.
 
-### 🛠️ Give your assistant a toolbelt
+### Tools and connections
 
 Enable the talents a Thread needs, then put them to work in conversation.
 
@@ -209,15 +213,13 @@ Enable the talents a Thread needs, then put them to work in conversation.
 
 Connected services use your configuration, credentials and permissions. Available tools depend on the model, enabled talents, edition and active entitlement.
 
-### 🔁 Put familiar steps into a Routine · Pro
+### Android routines · Pro
 
 Create, record, edit and run **user-authored Android Routines** for repeatable sequences. A Thread with the routine talents can list and run the routines you've defined.
 
 Routines use Android Accessibility with system consent.
 
-### 🧪 A workbench for model explorers
-
-If you enjoy finding just the right model setup, there are plenty of knobs to turn.
+### Model settings and benchmarks
 
 - Adjust context, device/GPU layers, CPU threads and batching.
 - Configure model chat templates, system prompts, special tokens, stop words and reasoning overrides.
@@ -230,15 +232,15 @@ Advanced controls vary by model and device. Start with the defaults, then experi
 
 ## Customize your assistant
 
-Tap the avatar on Home. Choose a Loop & Knot variation or tap **Shuffle**. Open **Advanced** for individual controls. See the [animated avatar preview](../README.md#meet-your-thread).
+Tap the avatar on Home. Choose a Loop & Knot variation or tap **Shuffle**. Open **Advanced** for individual controls. See the [design guide](../DESIGN_LANGUAGE.md).
 
 ## Purchases
 
-Task Thread Pro uses Google Play Billing for monthly and yearly plans. The MCP add-on is separate. Availability and prices depend on Google Play and your account. Test builds may have limited billing access.
+Some tools in the source tree have entitlement checks for Google Play Billing. Do not assume that subscriptions or the MCP add-on can be purchased from a GitHub test build. You can save and search your own material without a purchase. The [read-only MCP companion](../tools/thread-knowledge/README.md) uses an approved export and works independently of in-app tool entitlements.
 
 ## Technical references
 
 - [Agent and talent engines](../src/services/talents/) · [Completion engines](../src/api/completionEngines.ts) · [Routing](../src/services/router/)
 - [MCP](../src/services/mcp/README.md) · [Composio](../src/services/composio/README.md) · [Browser](../src/services/browser/README.md) · [JavaScript sandbox](../src/services/sandbox/README.md) · [Billing](../src/services/billing/README.md)
 - [Versioned Thread artwork](../assets/brand/README.md) · [Avatar renderer studies](../assets/brand/versions/thread-avatar-v3/) · [Visual reference archive](../doc/screenshots/README.md) · [Design language](../DESIGN_LANGUAGE.md)
-- [Testing guide](testing-handoff.md) · [Release requirements](play-submission-requirements.md) · [Cloud setup](cloud-environment-handoff.md)
+- [Testing guide](testing-handoff.md) · [Release requirements](play-submission-requirements.md) · [Build from source](../BUILD_ON_YOUR_MACHINE.md)

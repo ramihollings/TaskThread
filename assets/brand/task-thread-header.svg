@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="title">
+  <title id="title">Task Thread · A private knowledge assistant for Android</title>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".5"><stop stop-color="#0b1621"/><stop offset=".45" stop-color="#0d1c2b"/><stop offset=".74" stop-color="#172f44"/><stop offset="1" stop-color="#221e38"/></linearGradient>
+    <radialGradient id="aura"><stop stop-color="#69dfef" stop-opacity=".29"/><stop offset="1" stop-color="#32ccea" stop-opacity="0"/></radialGradient>
+    <linearGradient id="filament" x2="1" y2=".04"><stop stop-color="#7afad2" stop-opacity=".1"/><stop offset=".34" stop-color="#68f7d9"/><stop offset=".62" stop-color="#8bd7ff"/><stop offset=".8" stop-color="#c5a8fd"/><stop offset="1" stop-color="#ffacb8"/></linearGradient>
+    <clipPath id="canvas"><rect width="1280" height="360" rx="30"/></clipPath>
+    <g id="node"><circle r="16" opacity=".08"/><circle r="8" opacity=".17"/><circle r="4"/></g>
+  </defs>
+  <g clip-path="url(#canvas)">
+    <rect width="1280" height="360" fill="url(#night)"/>
+    <ellipse cx="909" cy="170" rx="328" ry="264" fill="url(#aura)"/>
+    <g fill="#d1f0ff">
+      <circle cx="640" cy="18" r="1.7" opacity="0.7"/>
+      <circle cx="737" cy="148" r="1" opacity="0.35"/>
+      <circle cx="834" cy="149" r="1" opacity="0.35"/>
+      <circle cx="931" cy="21" r="1" opacity="0.7"/>
+      <circle cx="1028" cy="119" r="1" opacity="0.35"/>
+      <circle cx="1125" cy="88" r="1.7" opacity="0.35"/>
+      <circle cx="1222" cy="283" r="1" opacity="0.7"/>
+      <circle cx="686" cy="349" r="1" opacity="0.35"/>
+      <circle cx="783" cy="286" r="1" opacity="0.35"/>
+      <circle cx="880" cy="94" r="1" opacity="0.7"/>
+      <circle cx="977" cy="128" r="1.7" opacity="0.35"/>
+      <circle cx="1074" cy="33" r="1" opacity="0.35"/>
+      <circle cx="1171" cy="164" r="1" opacity="0.7"/>
+      <circle cx="1268" cy="166" r="1" opacity="0.35"/>
+      <circle cx="732" cy="39" r="1" opacity="0.35"/>
+      <circle cx="829" cy="138" r="1.7" opacity="0.7"/>
+      <circle cx="926" cy="108" r="1" opacity="0.35"/>
+      <circle cx="1023" cy="304" r="1" opacity="0.35"/>
+      <circle cx="1120" cy="16" r="1" opacity="0.7"/>
+      <circle cx="1217" cy="309" r="1" opacity="0.35"/>
+      <circle cx="681" cy="118" r="1.7" opacity="0.35"/>
+      <circle cx="778" cy="153" r="1" opacity="0.7"/>
+      <circle cx="875" cy="59" r="1" opacity="0.35"/>
+      <circle cx="972" cy="191" r="1" opacity="0.35"/>
+      <circle cx="1069" cy="194" r="1" opacity="0.7"/>
+      <circle cx="1166" cy="68" r="1.7" opacity="0.35"/>
+      <circle cx="1263" cy="168" r="1" opacity="0.35"/>
+      <circle cx="727" cy="139" r="1" opacity="0.7"/>
+      <circle cx="824" cy="336" r="1" opacity="0.35"/>
+      <circle cx="921" cy="49" r="1" opacity="0.35"/>
+      <circle cx="1018" cy="343" r="1.7" opacity="0.7"/>
+      <circle cx="1115" cy="153" r="1" opacity="0.35"/>
+      <circle cx="1212" cy="189" r="1" opacity="0.35"/>
+      <circle cx="676" cy="96" r="1" opacity="0.7"/>
+      <circle cx="773" cy="229" r="1" opacity="0.35"/>
+      <circle cx="870" cy="233" r="1.7" opacity="0.35"/>
+      <circle cx="967" cy="108" r="1" opacity="0.7"/>
+      <circle cx="1064" cy="209" r="1" opacity="0.35"/>
+      <circle cx="1161" cy="181" r="1" opacity="0.35"/>
+      <circle cx="1258" cy="24" r="1" opacity="0.7"/>
+      <circle cx="722" cy="93" r="1.7" opacity="0.35"/>
+      <circle cx="819" cy="33" r="1" opacity="0.35"/>
+      <circle cx="916" cy="199" r="1" opacity="0.7"/>
+      <circle cx="1013" cy="236" r="1" opacity="0.35"/>
+      <circle cx="1110" cy="144" r="1" opacity="0.35"/>
+      <circle cx="1207" cy="278" r="1.7" opacity="0.7"/>
+      <circle cx="671" cy="283" r="1" opacity="0.35"/>
+      <circle cx="768" cy="159" r="1" opacity="0.35"/>
+      <circle cx="865" cy="261" r="1" opacity="0.7"/>
+      <circle cx="962" cy="234" r="1" opacity="0.35"/>
+      <circle cx="1059" cy="78" r="1.7" opacity="0.35"/>
+      <circle cx="1156" cy="148" r="1" opacity="0.7"/>
+      <circle cx="1253" cy="89" r="1" opacity="0.35"/>
+      <circle cx="717" cy="256" r="1" opacity="0.35"/>
+    </g>
+    <g fill="none" stroke="url(#filament)">
+      <path d="M 554 286 C 709 295 755 53 902 142 S 1060 365 1292 128" stroke-width="14" opacity=".05"/><path d="M 554 286 C 709 295 755 53 902 142 S 1060 365 1292 128" stroke-width="2" opacity="0.95"/>
+      <path d="M 412 374 C 691 349 761 65 950 178 S 1220 213 1300 177" stroke-width="7" opacity=".05"/><path d="M 412 374 C 691 349 761 65 950 178 S 1220 213 1300 177" stroke-width="1" opacity="0.47"/>
+      <path d="M 543 3 C 713 -24 746 293 933 189 S 1124 48 1290 155" stroke-width="14" opacity=".05"/><path d="M 543 3 C 713 -24 746 293 933 189 S 1124 48 1290 155" stroke-width="2" opacity="0.95"/>
+      <path d="M 451 -17 C 734 -18 766 364 965 226 S 1168 31 1297 64" stroke-width="7" opacity=".05"/><path d="M 451 -17 C 734 -18 766 364 965 226 S 1168 31 1297 64" stroke-width="1" opacity="0.47"/>
+      <path d="M 690 370 C 815 222 945 280 1060 220 S 1224 205 1300 229" stroke-width="7" opacity=".05"/><path d="M 690 370 C 815 222 945 280 1060 220 S 1224 205 1300 229" stroke-width="1" opacity="0.47"/>
+    </g>
+    <use xlink:href="#node" x="716" y="199" fill="#80F0D1"/>
+    <use xlink:href="#node" x="653" y="38" fill="#80F0D1"/>
+    <use xlink:href="#node" x="1065" y="257" fill="#ffb8bf"/>
+    <use xlink:href="#node" x="1190" y="101" fill="#f6b6ce"/>
+    <use xlink:href="#node" x="822" y="276" fill="#c6b6ff"/>
+    <g transform="translate(788 31) scale(2.97)">
+    <defs>
+    <radialGradient id="pearl" cx="39%" cy="25%" r="78%">
+      <stop stop-color="white"/><stop offset=".47" stop-color="#ecf9ff"/>
+      <stop offset=".78" stop-color="#b3cbea"/><stop offset=".92" stop-color="#a596cd"/><stop offset="1" stop-color="#ffd0db"/>
+    </radialGradient>
+    <linearGradient id="thread" x1="0" x2="1" y1="0" y2=".3">
+      <stop stop-color="#39f7ed"/><stop offset=".32" stop-color="#7cdfff"/><stop offset=".54" stop-color="#c6b6ff"/><stop offset=".76" stop-color="#ffb0cd"/><stop offset="1" stop-color="#ff8677"/>
+    </linearGradient>
+    <linearGradient id="eye" x1="0" x2=".3" y1="0" y2="1">
+      <stop stop-color="#101d32"/><stop offset=".6" stop-color="#15283f"/><stop offset="1" stop-color="#38618c"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#thread)" stroke-width="4">
+    <ellipse cx="50" cy="50" rx="46" ry="24" transform="rotate(39 50 50)"/>
+    <ellipse cx="50" cy="50" rx="46" ry="24" transform="rotate(-50 50 50)"/>
+    <ellipse cx="50" cy="50" rx="47" ry="20" transform="rotate(-16 50 50)"/>
+  </g>
+  <circle cx="50" cy="50" r="27" fill="url(#pearl)"/>
+  <g fill="url(#eye)"><ellipse cx="40" cy="46" rx="4.1" ry="6.6"/><ellipse cx="60" cy="46" rx="4.1" ry="6.6"/></g>
+  <g fill="white"><circle cx="41" cy="43" r="1.36"/><circle cx="61" cy="43" r="1.36"/></g>
+  <path d="M4.82 62.96a47 20 -16 0 0 90.36 -25.92" fill="none" stroke="#27315a" opacity=".25" stroke-width="6.5"/>
+  <path d="M4.82 62.96a47 20 -16 0 0 90.36 -25.92" fill="none" stroke="url(#thread)" stroke-width="4.2"/>
+  <circle cx="16" cy="26" r="2.65" fill="#90fff3"/><circle cx="87" cy="70" r="2.35" fill="#ffb3aa"/>
+    </g>
+    <g font-family="Inter, DejaVu Sans, sans-serif">
+      <g transform="translate(75 65) scale(1.55)" fill="none" stroke-linecap="round" stroke-width="2.5">
+        <path d="M11.7 16.7C3.5 25.8 -2.9 11.4 6.5 9.2C11.8 8 15.4 19.8 21.5 18.8" stroke="#c6b6ff"/>
+        <path d="M16.3 11.3C24.5 2.2 30.9 16.6 21.5 18.8C16.2 20 12.6 8.2 6.5 9.2" stroke="#80f0d1"/>
+      </g>
+      <text x="136" y="94" font-size="22" letter-spacing="2.6" font-weight="500" fill="#90f2d7">OPEN SOURCE  ·  ANDROID</text>
+      <text x="70" y="202" font-size="91" fill="#f4fbff" font-weight="600" letter-spacing="-4">Task Thread</text>
+      <text x="77" y="265" font-size="33" fill="#c4d6e6" letter-spacing="-.6">Your private knowledge assistant</text>
+    </g>
+  </g>
+</svg>

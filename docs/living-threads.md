@@ -1,14 +1,24 @@
 # Living Threads on Android
 
-[Install from source](../README.md#build-from-source) · [Product spec](../spec.md) · [Roadmap](../ROADMAP.md)
+[Build from source](../BUILD_ON_YOUR_MACHINE.md) · [Product spec](../spec.md) · [Roadmap](../ROADMAP.md)
 
-This walkthrough covers Android 0.53.0. If you are upgrading from 0.52.1, keep the existing installation and back up your work before updating.
+This walkthrough covers Android 0.54.0. Keep the existing installation and back up your work before updating. An upgrade from 0.52.1 or earlier also changes the storage format.
 
 ## Your first minute
 
 Save *Ravens recognize familiar faces #birds*. Save a second source about ravens in **#birds**. Tap the topic beside the avatar on Home. **What I’ve saved** highlights recurring words and quotes current sources. Open a quote to inspect the original. This works in airplane mode without an AI model.
 
 A **knot** is a saved source. A **thread** gathers knots around a topic. One knot can appear in several threads. Its review status follows it everywhere.
+
+## Pin a topic to Home
+
+Open **Home → Your knowledge**, choose a thread and tap **Pin** in its overview. The map puts pinned topics first and fills spare places from your library. Pin up to four on this phone. To add a fifth, choose one to replace or cancel. Tap **Pinned** on a chosen topic to remove its pin. Unpinning leaves the knots in Notebook.
+
+Try saving *Ravens remember people #birds #memory* on Home. Only matching topics visible on the map light up when you confirm. With reduced motion enabled the highlight stays still. Open either topic and follow the line of knots back to the original. Use **Your knowledge** to find a thread that does not fit beside the avatar.
+
+## Find knots that link topics
+
+Open **Home → Your knowledge → Linked** after saving at least one knot with two or more different #tags. The filter counts each matching knot once. Follow a topic beneath it to open the complete thread. **Ask about these knots** starts with the current sources in this filtered view. Review the selected passages before moving to chat.
 
 ## Follow a question
 

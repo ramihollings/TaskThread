@@ -4,6 +4,8 @@ A thread is a topic. A knot is a saved source. A good first contribution makes i
 
 Read the [walkthrough](README.md#walkthrough), [roadmap](ROADMAP.md) and [code of conduct](CODE_OF_CONDUCT.md). [Open an issue](https://github.com/ramihollings/TaskThread/issues/new/choose) for a reproducible bug or a proposal. For a privacy or security concern, [report it privately](SECURITY.md).
 
+For a documentation change, stage new guides and images, then run `python3 scripts/check-project-docs.py`. This checks relative links in current Markdown guides, the Android license copy and the download links for the version in `package.json`. Pass the APK path as an argument to compare its checksum with the README before publishing a new version.
+
 ## Try a change
 
 1. Fork the repository, clone your fork and create a small branch from `main`.
@@ -17,7 +19,7 @@ yarn typecheck
 yarn lint
 ```
 
-Choose the suites closest to the change. Run `yarn l10n:validate` for copy changes and `yarn verify:fonts` for typography. [Additional checks](README.md#build-from-source) cover optional services.
+Choose the suites closest to the change. Run `yarn l10n:validate` for copy changes and `yarn verify:fonts` for typography. [Additional checks](docs/android-reference.md#developer-checks) cover optional services.
 
 ## Where to start
 

@@ -150,6 +150,8 @@ describe('design-token grep invariants', () => {
       'components/ServerDetailsSheet/styles.ts',
       'components/Sheet/Sheet.tsx',
       'components/ThreadScaffold/ThreadScaffold.tsx',
+      // Dock and rail share selected/idle weights. See DESIGN_LANGUAGE.md.
+      'navigation/AppNavigationShell.tsx',
       'components/VisionDownloadSheet/styles.ts',
       'screens/CaptureScreen/CaptureScreen.tsx',
       // Local workspace expansion: reviewed source/pack labels share the
