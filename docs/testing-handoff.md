@@ -1,6 +1,30 @@
 # Test the Task Thread Android app
 
-## Source changes after 0.54.0
+## First device check for 0.55.0
+
+[Install and verify](../README.md#get-task-thread) · [Build 4017 workflow](https://github.com/ramihollings/TaskThread/actions/runs/52641171542) · [Source](https://github.com/ramihollings/TaskThread/tree/b27477306f0a1f6e4f9f1c19e9d641cd545c17f9)
+
+Use fictional data with this publicly test-signed APK. Back up 0.54.0 before updating. On Android 8+, its export is under **Library → Notebook → Encrypted backup** with filters cleared. Keep a separate copy of original files. Install 0.55.0 in place and check for your saved knots, feed settings and model choices. If Android reports a signing conflict, keep your earlier installation.
+
+### Checks completed before phone testing
+
+- The full JavaScript suite passed in a single process, with 6,403 tests across 523 suites. TypeScript checks passed. Eight Connect Link service tests used simulated provider responses. Real provider sign-in and revocation still need the device checks below.
+- Two JVM clients using the Android sync code exchanged encrypted fictional notes through a live Cloudflare test Worker. A stale edit was rejected, and a simultaneous save produced one success and one conflict. A fresh notebook accepted the new credential and rejected the retired one. The maximum 4 MiB round trip was checked locally with the [Worker simulator](../tools/thread-sync/README.md#test-locally).
+- These checks leave the Android installation, browser handoff, device key storage and the full sync screens to test on hardware.
+
+### Personal cloud
+
+1. Follow [Pair two phones](personal-cloud.md#pair-two-phones) with an empty test folder and a different app password and encryption phrase. Try one saved story and one subscription in addition to the note. Confirm that pins, previews, private questions and unread stories stay local.
+2. Pause sync on both phones. Make separate changes to the same note. Resume and sync phone A, then phone B. Read both versions on B before choosing. Keep a second note changed only on A and check that it survives either choice.
+3. Try **Stay on this device**, an incorrect passphrase on a spare installation, and an offline edit. A rejected sign-in or decryption should pause automatic attempts. Check that a verified backup can be opened while the library has content. Disconnect before restoring into an empty installation.
+
+### Connected sources
+
+1. In **+ → Connections → GitHub, Drive or Notion**, try **My project** with a dedicated Composio test project, or use an invitation from a [private service](../tools/thread-connect/README.md). Never put credentials in bug reports.
+2. Cancel browser consent once. Confirm that an inactive account cannot read results. Finish the flow and check the permissions. Import one test result, edit its text and save a knot. Reopen it offline after disconnecting.
+3. With two operator invitations, verify that each sees only its own accounts. Revoke one. Check that the other still works. Check provider usage before and after each test. A personal project and an invitation use separate account lists.
+
+### Navigation and backup
 
 1. Open **More**. Check Settings, Memories and Tools. Search for *avatar*, *voice*, *backup*, *OpenAI* and *mail*. Each should go to the same destination as its regular entry point. Try both the in-app back button and Android Back.
 2. Confirm that opening Settings requires no model loading or provider setup. Open Assistant settings with content connections paused, then allowed. Test with a fictional key and cancel. Switch away and verify that no unsaved key reappears.
@@ -12,7 +36,7 @@ The isolated Firestore check runs with two simulated Android clients using the a
 
 ## First device check for 0.54.0
 
-[Install and verify the APK](../README.md#get-task-thread) · [Run locally](../BUILD_ON_YOUR_MACHINE.md) · [Feature guide](feature-tour.md)
+[Previous APK](https://github.com/ramihollings/TaskThread/releases/tag/v0.54.0) · [Run locally](../BUILD_ON_YOUR_MACHINE.md) · [Feature guide](feature-tour.md)
 
 Use an Android 7+ ARM64 test phone and fictional content. Build **4016** targets `com.taskthread.app`. The development signing key is public. Confirm the source and checksum before installing. Keep a separate copy of important work and original files. [Encrypted Notebook backup](living-threads.md#backup-and-recovery) is available on Android 8+ and covers only part of the workspace.
 

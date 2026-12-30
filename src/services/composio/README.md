@@ -1,18 +1,15 @@
-# Composio integration (BYOK)
+# Composio connections
 
-Task Thread can use the user's accounts in other apps (Gmail, Google
-Calendar, GitHub, Slack, Notion, …) through **Composio**, with the
-user's own Composio project API key. There is no Task Thread server and no
-shared key: the key is pasted by the user in Settings and stored only
-in the device Keychain.
+[Connections](../../../docs/connections.md) offers two paths to GitHub stars, Drive metadata and Notion titles. The APK ships without a shared account. The invitation path uses a separately [configured service](../../../tools/thread-connect/README.md). The personal path stores the supplied project key in device secure storage. Only the personal path can opt in to chat tools.
 
-[Connections](../../../docs/connections.md) uses this client for explicit reads. The store loads a private account list when the person saves a key or taps Refresh. Returning users must enable chat tools separately before the app starts a Tool Router session or registers dynamic tools. Android uses the isolated native HTTPS reader with redirects disabled.
+Both paths use browser authorization and check the private account list before importing. Composio can omit the deprecated owner field. For that case the personal client requires the account to match a local link fingerprint, and the invitation service checks its own per-person link record. Neither uses the browser return as evidence of authorization. The personal client retains the latest 100 fingerprints, without storing the redirect URLs.
 
 ## Pieces
 
 | File | Role |
 | --- | --- |
-| `client.ts` | `ComposioClient` — thin wrapper over `https://backend.composio.dev/api/v3.1` (`x-api-key` header): key validation, Tool Router session create, connected-account list/delete, per-toolkit tool list, tool execution, hosted-auth link (auth-config lookup → `POST /connected_accounts/link`). Injectable fetch; response parsing tolerates Composio's wrapper/field variations. |
+| `connectLink.ts` | Invitation, account list, browser link, fixed reads and disconnect over an isolated HTTPS connection. |
+| `client.ts` | `ComposioClient` — thin wrapper over `https://backend.composio.dev/api/v3.1` (`x-api-key` header): key validation, Tool Router session create, connected-account list/delete, per-toolkit tool list, tool execution, hosted-auth link (custom configuration or managed single-app session). Injectable fetch; response parsing tolerates Composio's wrapper/field variations. |
 | `catalogSnapshot.ts` | The last synced catalog (connected toolkits + exposed tools) shared between the sync (writer) and the talent engines (readers) without an import cycle. |
 | `syncTalents.ts` | Reconciles the talent registry with the user's connections: registers one `ComposioToolEngine` per remote tool of a connected toolkit, capped at **25 tools** (`MAX_COMPOSIO_TOOLS`); unregisters everything when the key is removed. |
 | `src/store/ComposioStore.ts` | MobX store: Keychain custody of the API key (service `taskthread-composio-api-key`), a stable per-install `userId` (uuid, persisted non-secret state only), Tool Router session caching, connection refresh, connect/disconnect. Triggers `syncTalents` via lazy require after key save/clear and every refresh. |
@@ -47,21 +44,14 @@ toolkits' core tools for a typical install; connections beyond the cap
 still show in Settings and in the catalog tool's connected-apps list,
 they just don't all get schemas.
 
-## Data flow (matches the Play privacy policy)
+## Personal chat tools
 
-When the model calls a `composio_*` tool, the arguments go from the
-device to Composio's API, which executes them against the user's
-connected account at the third-party service; the result returns the
-same way. Task Thread stores nothing about tool calls server-side (there
-is no Task Thread server); the API key never leaves the device except as
-the `x-api-key` header to Composio itself.
+On explicit opt-in, the phone sends the tool arguments and project authorization directly to Composio. The connected app can perform the requested operation. The invitation service cannot be selected as a chat tool.
 
 ## Errors
 
 - Bad key → validation fails in Settings with Composio's own message;
   nothing is saved.
-- Toolkit with no auth config in the user's project → the client
-  throws a plain-language error telling the user to add the app under
-  Auth Configs in their Composio dashboard first.
+- When no custom configuration exists, check the managed session permission and available providers.
 - Tool execution failure → the API's error becomes the tool result's
   error text; the chat continues.

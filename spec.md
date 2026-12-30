@@ -1,6 +1,6 @@
 # Task Thread product specification
 
-**Private knowledge agent · December 29, 2026 · Android 0.54.0**
+**Private knowledge agent · December 29, 2026 · Android 0.55.0**
 
 Task Thread is an open-source personal knowledge assistant. Its purpose is to help a person collect what catches their attention, understand how ideas relate and find the evidence again. A saved thought is useful on its own. It never requires a transaction, a task or a chat.
 
@@ -68,15 +68,17 @@ The [reading walkthrough](docs/private-knowledge-agent.md#reading-inbox) covers 
 
 ## Task Thread Connections
 
+[Personal cloud sync](docs/personal-cloud.md) is independent of connected apps. In the standalone Android 8+ app, use a user-selected HTTPS WebDAV file or a separately deployed private Worker. A person explicitly approves sending an encrypted notebook and can stop traffic with **Stay on this device**. Sync notes, saved stories and subscription addresses only. Compare each side against the last acknowledged revision. Stop for overlapping changes, reject older or missing copies and confirm every upload by reading back the ciphertext. Local edits must survive an interrupted transfer. Keep encrypted backups separate.
+
 A person can collect from an external source without setting up Chat. Keep sign-in out of onboarding. Put [Connections](docs/connections.md) under **+ → Connections**. Treat the source as evidence to inspect. A thread is a local topic, independent of which service supplied a knot.
 
 | Permission | Product behavior |
 | --- | --- |
-| Read | The person explicitly requests a bounded list, then selects one result. Direct MCP uses only handshake and resource methods. Optional Composio uses a personal project and three fixed reads for GitHub stars, Drive metadata and Notion page titles. |
+| Read | The person explicitly requests a bounded list, then selects one result. Direct MCP uses only handshake and resource methods. Optional Composio uses a personal project or a private invitation and three fixed reads for GitHub stars, Drive metadata and Notion page titles. |
 | Curate | Show the exact proposed text, source and sync status. Suggest a thread locally when a distinctive word matches a tagged knot. The person can decline, change the tag or save. Save once to Notebook and keep the knot useful offline after disconnect. |
 | Act | Outside the reader. No model-selected calls, external writes, scheduled imports or automatic sharing. Existing chat tools have a separate opt-in. Future actions require a specific destination, preview, scope and confirmation. |
 
-Every adapter implements the same open list and preview interface. A saved knot requires no provider ID or provider runtime. Never supply an operator key, relay requests through a shared project or substitute an instant account. Keep bearer tokens in the current session and personal project keys in device secure storage. Pause reads under **Stay on this device**. Drop pending previews on close, backgrounding and account changes. Apply existing Notebook sync choices only after a save.
+Every adapter implements the same open list and preview interface. A saved knot requires no provider ID or provider runtime. Never bundle a publisher key or a shared address in the APK. Do not substitute an instant account. Keep MCP tokens in the current session. Store personal project keys and private invitations in device secure storage. An invitation service verifies each owner and active account, isolates provider credentials, and caps requests per person and across the deployment. It has no chat or write capability. Pause reads under **Stay on this device**. Drop pending previews on close, backgrounding and account changes. Apply existing Notebook sync choices only after a save.
 
 Release gates include testing with Composio absent, a tools-only MCP endpoint, a revoked account, an unexpected resource URI, duplicate saves and an interrupted request. Check real provider bills and account identity with controlled fixtures before distribution. The [connection guide](docs/connections.md) distinguishes supported transports, metadata and excerpts from full document ingestion.
 

@@ -19,7 +19,15 @@ A **knot** is one saved source. A **thread** is a topic that connects related kn
 
 *Design previews use the app’s artwork and fictional data. Screen layout and motion vary by device.*
 
-## New in Android 0.54.0
+## New in Android 0.55.0
+
+**[Personal cloud sync](docs/personal-cloud.md)** keeps notes, saved stories and subscriptions together across phones. Use your own Nextcloud or compatible WebDAV folder, or [run a private Cloudflare Worker](tools/thread-sync/README.md). Task Thread encrypts the file before it leaves the phone. If both copies changed, compare them before deciding what to keep.
+
+**[Composio Connect Link](docs/connections.md)** brings GitHub stars, Google Drive listings and Notion page titles into knot review. Go to **+ → Connections → GitHub, Drive or Notion**. Choose **My project** for your own Composio key or **Connect Link** for a private invitation. The APK includes no shared credentials or hosted sign-in service.
+
+**Simpler settings.** More has three choices and a search field. Tap the avatar to try a look or pause motion. Open **Customize** to adjust individual details. Model tuning stays under **Advanced**.
+
+## Explore your threads
 
 **Pinned threads** give favorite topics a place around the avatar. Save from Home and the visible threads that received your knot light up. With reduced motion enabled you get a still highlight. Pins stay on this device.
 
@@ -31,31 +39,23 @@ A **knot** is one saved source. A **thread** is a topic that connects related kn
 
 ## Get Task Thread
 
-**Android test build 0.54.0 · 4016 · ARM64 · Android 7 or later**
+**Android test build 0.55.0 · 4017 · ARM64 · Android 7 or later**
 
-Package `com.taskthread.app` · [Release notes](https://github.com/ramihollings/TaskThread/releases/tag/v0.54.0) · [Build log](https://github.com/ramihollings/TaskThread/actions/runs/52465057365) · [Phone checklist](docs/testing-handoff.md)
+Package `com.taskthread.app` · [Release notes](https://github.com/ramihollings/TaskThread/releases/tag/v0.55.0) · [Build log](https://github.com/ramihollings/TaskThread/actions/runs/52641171542) · [Phone checklist](docs/testing-handoff.md)
 
-**[Download TaskThread-0.54.0.apk](https://github.com/ramihollings/TaskThread/releases/download/v0.54.0/TaskThread-0.54.0.apk)** · [SHA256SUMS.txt](https://github.com/ramihollings/TaskThread/releases/download/v0.54.0/SHA256SUMS.txt)
+**[Download TaskThread-0.55.0.apk](https://github.com/ramihollings/TaskThread/releases/download/v0.55.0/TaskThread-0.55.0.apk)** · [SHA256SUMS.txt](https://github.com/ramihollings/TaskThread/releases/download/v0.55.0/SHA256SUMS.txt)
 
 This prerelease uses a public development signing key. Use sample data on a test device. Download only from this repository, check the checksum and keep a separate backup before installing. Google Play purchases may be unavailable.
 
 <details>
 <summary>Check the APK and update an existing test installation</summary>
 
-1. Put the APK and checksum file together. Run `sha256sum -c SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS. On Windows, compare `Get-FileHash .\TaskThread-0.54.0.apk -Algorithm SHA256` with the checksum file.
-2. **SHA-256** · `255c23065ebaaf2f9939d8443dfef0f1d50910b576c12bc0136a81caf6210de8`
+1. Put the APK and checksum file together. Run `sha256sum -c SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS. On Windows, compare `Get-FileHash .\TaskThread-0.55.0.apk -Algorithm SHA256` with the checksum file.
+2. **SHA-256** · `4b56d380f8274416c2c1916525217059a3ee4d3f9a4d0bfeefb85e60bb14e62e`
 3. Open the verified APK on an ARM64 phone. If prompted, allow installation from that file manager only for this install. Turn the permission off afterward. If Android reports a signing conflict, keep your current installation and use a different test device.
-4. Upgrading from 0.52.1 or earlier moves saved knowledge into SQLite. Previous versions cannot read that database. On Android 8 or later, use **Library → Notebook → Encrypted backup** with filters cleared. Keep the passphrase, original files and images separately. [Backup contents and recovery](docs/living-threads.md#backup-and-recovery)
+4. Upgrading from 0.52.1 or earlier moves saved knowledge into SQLite. Previous versions cannot read that database. On Android 8 or later, use **More → Settings → Data & privacy → Back up & restore**. In 0.54.0, find **Encrypted backup** under **Library → Notebook** with filters cleared. Keep the passphrase, original files and images separately. [Backup contents and recovery](docs/living-threads.md#backup-and-recovery)
 
 </details>
-
-## Changes on main since 0.54.0
-
-The public APK above still uses the 0.54.0 layout. These changes are available from source.
-
-- **More** shows Settings, Memories and Tools. Search there for a specific feature such as voice, backup or OpenAI. Settings has five choices. Diagnostics and model tuning stay under **Advanced**.
-- Tap the avatar on Home or in Chat to try six looks, preview expressions, pause motion or **Customize** one detail at a time.
-- On Android 8+, **More → Settings → Data & privacy → Back up & restore** exports an encrypted snapshot to a phone folder or a cloud provider in the Android picker. Check the file without restoring it. Your storage provider handles any upload. [Backup and recovery](docs/living-threads.md#backup-and-recovery)
 
 ## Find your way around
 
@@ -79,7 +79,7 @@ Follow up to 32 feeds, import an OPML list, use folders, or opt up to four publi
 
 ### Use another assistant
 
-- **Bring knowledge in.** Use **+ → Connections** with your own Composio account or MCP server. Request a read and review what to keep. [Connections guide](docs/connections.md)
+- **Bring knowledge in.** Use **+ → Connections** with a Composio invitation, your own project or an MCP server. Request a read and review what to keep. [Connections guide](docs/connections.md)
 - **Give selected knowledge to another agent.** Review excerpts, optionally remember the selection as a collection, then export Markdown or MCP JSON. The [read-only MCP companion](tools/thread-knowledge/README.md) searches that snapshot. Later edits require a fresh export. Anyone who has a copy can keep it.
 
 ## Privacy and cloud features
@@ -89,7 +89,8 @@ Follow up to 32 feeds, import an OPML list, use folders, or opt up to four publi
 | **Local workspace** | Notes, topic links, private search and reading copies work on the phone. Use **Settings → Data & privacy → Stay on this device** to pause content connections. |
 | **AI** | In **More → Settings → Assistant settings**, download a compatible model or supply your own provider key. Cloud chat and connected tools can send data off the phone and incur charges. |
 | **Network sources** | Fetching feeds, pages, models, mail and remote images contacts their providers. A pasted link stays unopened during knot review. |
-| **Sync** | This standalone APK has no publisher Firebase configuration or shared inference key. Cloud sign-in, sync and shared projects require a separately configured build. Back up cloud-only work before switching. |
+| **Personal sync** | Android 8+ · [Use your own storage](docs/personal-cloud.md) under **Settings → Data & privacy → Cloud sync**. Edits and deletions travel both ways. Independent [encrypted backups](docs/living-threads.md#backup-and-recovery) are manual. |
+| **Firebase** | The standalone APK omits publisher Firebase configuration. Account sign-in, broader workspace sync and shared projects need an independently configured build. Back up cloud-only work before switching. |
 
 See [data and device controls](docs/android-reference.md#privacy-and-cloud-features), [Firebase setup and testing](docs/testing-handoff.md) and the [privacy policy draft](docs/legal/privacy-policy.md).
 

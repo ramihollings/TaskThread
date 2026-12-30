@@ -4,15 +4,17 @@
 
 Task Thread helps people collect ideas and follow connections. A thread is a topic. Each knot holds one saved source and can connect several topics.
 
-## After 0.54.0
+## Android 0.55.0 · Private connections and sync
 
-The source now has a three-row More menu, five Settings destinations, a shared avatar editor and one place for encrypted backups. [Phone checks](docs/testing-handoff.md#source-changes-after-0540) cover privacy changes, upgrades, offline access and backup recovery.
+Open **More** for Settings, Memories or Tools. The same search finds cloud sync, backups and assistant preferences. Try the [phone checklist](docs/testing-handoff.md#first-device-check-for-0550) before trusting the prerelease with real material.
 
-| Next decision | Evidence needed |
+| Available | Next evidence |
 | --- | --- |
-| Personal cloud files | Confirm Android provider support, cancellation and recovery on a second device. Keep manual snapshots distinct from live sync. |
-| Optional private sync | Test the Firebase-enabled build with two signed-in phones and App Check. Keep the public APK independent of a shared project. |
-| [Customer sign-in](docs/connections.md#customer-sign-in-proposal) | Verify per-user isolation, revocation and project cost limits before offering hosted connections. Keep direct MCP and personal projects working. |
+| [Personal encrypted sync](docs/personal-cloud.md) | Check a hosted Nextcloud account and a private Cloudflare deployment on two physical phones. Measure battery and transfer size. Check conflict recovery and airplane mode. |
+| [Connect Link](docs/connections.md#connect-link-invitation) and personal Composio projects | Validate real OAuth scopes, returned metadata, cancellation and revocation on GitHub, Drive and Notion with disposable accounts. Compare request counts with service limits before inviting others. |
+| Separate encrypted backups and an optional Firebase build | Check recovery after a phone change. Keep Firebase opt-in for independently configured builds and validate App Check on hardware. |
+
+Keep the public APK free of publisher credentials and default cloud endpoints. Any wider sync scope or automatic import needs separate consent and a clear cost owner.
 
 ## Android 0.54.0 · Pinned threads and focused reading
 
@@ -81,7 +83,7 @@ The [Living Threads guide](docs/living-threads.md) covers the knowledge features
 
 ## Available now
 
-The [Android 0.54.0 test build](README.md#get-task-thread) includes the reading inbox, mail, private knowledge map and first-knot flow. See [verification and remaining phone checks](docs/testing-handoff.md). The standalone app has no shared provider credentials or publisher Firebase connection.
+The [Android 0.55.0 test build](README.md#get-task-thread) includes the reading inbox, mail, private knowledge map and first-knot flow. See [verification and remaining phone checks](docs/testing-handoff.md). The standalone app has no shared provider credentials or publisher Firebase connection.
 
 ## Other workflows
 

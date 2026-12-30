@@ -35,6 +35,12 @@ Open **More → Settings → Assistant settings**.
 
 In **On this device**, use **Browse Hugging Face** for GGUF files or **Device picks → Catalog settings** to manage recommendations. **Manage models** keeps installed models, files and servers together.
 
+## Use another phone or a connected app
+
+On Android 8+, **More → Settings → Data & privacy → Cloud sync** can keep notes, subscriptions and saved stories in your own encrypted file. [Pair two phones](personal-cloud.md) using Nextcloud, a compatible WebDAV folder or a private Cloudflare Worker.
+
+**+ → Connections → GitHub, Drive or Notion** starts a separate sign-in. Use **My project** for a personal Composio key or **Connect Link** for an invitation. [Review before saving](connections.md).
+
 ## Keep a copy
 
 Use **More → Settings → Data & privacy → Back up & restore** on Android 8 or newer. You can save an encrypted file to your phone or a cloud folder through Android. Check the file before relying on it. Read [backup and recovery](living-threads.md#backup-and-recovery) for the contents and limits.

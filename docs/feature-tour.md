@@ -2,7 +2,10 @@
 
 [Install the Android test APK](../README.md#get-task-thread) · [First save](getting_started.md) · [Documentation](README.md)
 
-## Android 0.54.0
+## Android 0.55.0
+
+- [Sync notes and saved stories](personal-cloud.md) with your own storage. Search for *sync* under **More**.
+- [Connect an app](connections.md) with a personal project or invitation. Choose what to keep before saving a knot.
 
 - Save one thought with two tags. Open **Home → Your knowledge → Linked** to see knots that belong to multiple tagged topics.
 - Open a thread in **Your knowledge** and tap **Pin** to keep it beside the avatar. You can choose up to four. [How pins work](living-threads.md#pin-a-topic-to-home)

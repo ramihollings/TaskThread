@@ -2,11 +2,11 @@
 
 [Current test APK](../README.md#get-task-thread) · [Quick start](getting_started.md) · [Living Threads](living-threads.md) · [Local build](../BUILD_ON_YOUR_MACHINE.md)
 
-This reference includes optional integrations. The public test APK runs standalone. Cloud sync, project sharing and scheduled Firebase jobs require your own Firebase-enabled build. Some tools in the source have [purchase checks](feature-tour.md#purchases).
+This reference includes optional integrations. The public test APK runs standalone. On Android 8+, [personal encrypted sync](personal-cloud.md) works in the public APK. Wider workspace sync, project sharing and scheduled Firebase jobs require your own Firebase-enabled build. Some tools in the source have [purchase checks](feature-tour.md#purchases).
 
 ## Find your way around Android
 
-These directions follow the current source. The 0.54.0 test APK has the earlier menus.
+These directions follow Android 0.55.0. The 0.54.0 test APK has the earlier menus.
 
 Open **More** for Settings, Memories or Tools. Search on More to open a specific feature, including the shared avatar editor. Settings has five choices.
 
@@ -99,7 +99,7 @@ The [Living Threads guide](living-threads.md) covers pinning, the Linked view, q
 
 **Search by meaning** is optional. In **Settings → Data & privacy → Assistant memory → Find related memories**, download the 23 MB English MiniLM pack once. Searching for “vacation in Japan” can then find “Book a flight to Tokyo.” The same pack powers related items without a model picker. It compares the beginnings of notes and saved stories, then recent titles and general memories, up to 256 items in total. Document passages use keyword search. Similarity calculations stay on the phone. Text search, topic groups and word-based connections work without the pack.
 
-Android 0.54.0 stores notes, saved stories and reading copies in SQLite. The previous 150-note, 40-story and 80-copy limits apply to 0.52.1. Notes still have a 4,000-character limit and you can follow 32 feeds. The optional Firebase snapshot format retains its smaller limits. A larger library stays local. Notes enter chat only when you choose them.
+Android 0.55.0 stores notes, saved stories and reading copies in SQLite. The previous 150-note, 40-story and 80-copy limits apply to 0.52.1. Notes still have a 4,000-character limit and you can follow 32 feeds. The optional Firebase snapshot format retains its smaller limits. A larger library stays local. Notes enter chat only when you choose them.
 
 ## Meet your Thread
 

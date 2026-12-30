@@ -1,6 +1,12 @@
 # Task Thread changelog
 
-## Unreleased
+## 0.55.0 · Android test build 4017
+
+[Phone checks](docs/testing-handoff.md#first-device-check-for-0550) · [Changes since 0.54.0](https://github.com/ramihollings/TaskThread/compare/e5f41d179db20341987696470b64a01cbec9597d...b27477306f0a1f6e4f9f1c19e9d641cd545c17f9)
+
+- Connect GitHub, Google Drive and Notion with a [personal Composio project or private invitation](docs/connections.md). Review each result before saving it.
+- [Sync notes, saved stories and subscriptions](docs/personal-cloud.md) on Android 8+ with your own encrypted file. Use Nextcloud, a compatible WebDAV server or a dedicated [Cloudflare Worker](tools/thread-sync/README.md).
+- Resolve conflicting edits on the phone. Automatic sync pauses after rejected credentials. Neither the publisher’s storage nor a shared provider key is configured.
 
 - Search from More. Open Settings, Memories or Tools without browsing the whole catalog.
 - Choose a look or pause avatar motion directly. Customize individual details one group at a time.

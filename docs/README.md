@@ -16,6 +16,7 @@ Start with one idea. Save it once, connect it to two topics and reopen the same 
 | Look up something I saved or send a reviewed copy to another agent | [Private knowledge walkthrough](private-knowledge-agent.md) |
 | Connect a personal account or tool | [Connections, Composio and MCP](connections.md) |
 | Explore chat, voice, documents and projects | [Feature guide](feature-tour.md) · [Android reference](android-reference.md) |
+| Sync two phones with my own storage | [Encrypted cloud sync](personal-cloud.md) · [Private Cloudflare setup](../tools/thread-sync/README.md) |
 | Move a collection to a new installation | [Backup and recovery](living-threads.md#backup-and-recovery) |
 
 **Before connecting a service**, review which material it receives and who pays for usage. The standalone APK omits publisher Firebase configuration. Providers, mail servers, remote tools and downloads each have their own requirements. Use sample data for testing.

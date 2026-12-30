@@ -2,7 +2,7 @@
 
 [Build from source](../BUILD_ON_YOUR_MACHINE.md) · [Product spec](../spec.md) · [Roadmap](../ROADMAP.md)
 
-This walkthrough covers Android 0.54.0. Keep the existing installation and back up your work before updating. An upgrade from 0.52.1 or earlier also changes the storage format.
+This walkthrough covers Android 0.55.0. Keep the existing installation and back up your work before updating. An upgrade from 0.52.1 or earlier also changes the storage format.
 
 ## Your first minute
 
@@ -54,6 +54,8 @@ Ask privately, then choose **Choose excerpts for an agent**. Select up to five p
 Choose **Markdown** for a readable handoff or **JSON · MCP** for the [read-only desktop connector](../tools/thread-knowledge/README.md). Both files are unencrypted. Check for personal information in the visible text. Replacing a file changes what the connector sees next. It cannot recall a copy another person or service already received.
 
 ## Backup and recovery
+
+A backup is a manual snapshot. For an encrypted notebook that follows edits across phones, see [Personal cloud sync](personal-cloud.md). Disconnect personal cloud sync before restoring a snapshot.
 
 On Android 8 or newer, open **More → Settings → Data & privacy → Back up & restore**. In the 0.54.0 test APK the older control is under **Library → Notebook → Encrypted backup** with filters cleared.
 
